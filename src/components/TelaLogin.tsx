@@ -9,6 +9,7 @@ import { sanitizarTexto, validarEmail } from '../utils/sigapLogic';
 interface TelaLoginProps {
   aoAutenticar: (resultado: ResultadoAuth) => void;
   mensagemBloqueio?: string | null;
+  tema?: 'claro' | 'escuro';
 }
 
 type ModoTelaLogin = 'entrar' | 'cadastro' | 'recuperar';
@@ -17,7 +18,11 @@ type ModoTelaLogin = 'entrar' | 'cadastro' | 'recuperar';
  * Tela de login aberta a qualquer domínio de e-mail válido,
  * com suporte a E-mail/Senha, Primeiro Acesso e Recuperação de Senha.
  */
-export function TelaLogin({ aoAutenticar, mensagemBloqueio }: TelaLoginProps) {
+export function TelaLogin({
+  aoAutenticar,
+  mensagemBloqueio,
+  tema = 'claro',
+}: TelaLoginProps) {
   const [modo, setModo] = useState<ModoTelaLogin>('entrar');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
@@ -110,7 +115,11 @@ export function TelaLogin({ aoAutenticar, mensagemBloqueio }: TelaLoginProps) {
       <section className="login-cartao" aria-labelledby="titulo-login">
         <div className="login-marca-ifrn">
           <img
-            src="/assets/logos/logo-campus-color.png"
+            src={
+              tema === 'escuro'
+                ? '/assets/logos/logo-campus-negativa.png'
+                : '/assets/logos/logo-campus-color.png'
+            }
             alt="IFRN Campus Natal - Centro Histórico"
             className="login-logo-ifrn"
             referrerPolicy="no-referrer"

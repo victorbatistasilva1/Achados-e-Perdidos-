@@ -1,3 +1,4 @@
+import { PackagePlus } from 'lucide-react';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   LOCAIS_OPCOES,
@@ -382,6 +383,7 @@ export function FormularioObjeto({
                   src={previewFoto}
                   alt="Pré-visualização do objeto selecionado"
                   className="foto-preview-img"
+                  referrerPolicy="no-referrer"
                 />
                 <button
                   type="button"
@@ -400,8 +402,9 @@ export function FormularioObjeto({
           )}
         </div>
 
-        <button type="submit" className="btn-primario" disabled={enviando}>
-          {enviando ? 'Registrando...' : 'Registrar objeto'}
+        <button type="submit" className="btn-primario btn-com-icone" disabled={enviando}>
+          <PackagePlus size={17} aria-hidden="true" />
+          <span>{enviando ? 'Registrando...' : 'Registrar objeto'}</span>
         </button>
       </form>
     </aside>

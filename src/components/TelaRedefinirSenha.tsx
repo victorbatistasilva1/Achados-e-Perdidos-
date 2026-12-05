@@ -7,6 +7,7 @@ import {
 interface TelaRedefinirSenhaProps {
   resetToken?: string | null;
   aoConcluir: () => void;
+  tema?: 'claro' | 'escuro';
 }
 
 /**
@@ -15,6 +16,7 @@ interface TelaRedefinirSenhaProps {
 export function TelaRedefinirSenha({
   resetToken,
   aoConcluir,
+  tema = 'claro',
 }: TelaRedefinirSenhaProps) {
   const [validandoLink, setValidandoLink] = useState(true);
   const [emailAlvo, setEmailAlvo] = useState<string>('');
@@ -82,7 +84,11 @@ export function TelaRedefinirSenha({
       <section className="login-cartao" aria-labelledby="titulo-redefinir-senha">
         <div className="login-marca-ifrn">
           <img
-            src="/assets/logos/logo-campus-color.png"
+            src={
+              tema === 'escuro'
+                ? '/assets/logos/logo-campus-negativa.png'
+                : '/assets/logos/logo-campus-color.png'
+            }
             alt="IFRN Campus Natal - Centro Histórico"
             className="login-logo-ifrn"
             referrerPolicy="no-referrer"

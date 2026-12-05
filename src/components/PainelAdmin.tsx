@@ -277,7 +277,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                         <div className="usuario-celula-nome">
                           <span>{u.nome}</span>
                           {u.email === usuarioAtual.email && (
-                            <span className="tag-voce">Você</span>
+                            <span className="tag-voce">· Você</span>
                           )}
                         </div>
                       </td>

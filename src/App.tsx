@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Download, FileSpreadsheet, Search } from 'lucide-react';
+import { Download, FileSpreadsheet, PackageSearch, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Cabecalho, type AbaSigap } from './components/Cabecalho';
+import { Cabecalho, type AbaSigap, type TemaSigap } from './components/Cabecalho';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
 import { FormularioObjeto } from './components/FormularioObjeto';
@@ -51,7 +51,26 @@ function lerParametroRedefinicao(): string | null {
   return params.get('resetToken');
 }
 
+function lerTemaInicial(): TemaSigap {
+  if (typeof window === 'undefined') {
+    return 'claro';
+  }
+  try {
+    const salvo = window.localStorage.getItem('sigap_tema');
+    if (salvo === 'claro' || salvo === 'escuro') {
+      return salvo;
+    }
+    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+      return 'escuro';
+    }
+  } catch {
+    // ignora erro de acesso ao armazenamento
+  }
+  return 'claro';
+}
+
 function ConteudoSigap() {
+  const [tema, setTema] = useState<TemaSigap>(() => lerTemaInicial());
   const [usuario, setUsuario] = useState<UsuarioSessao | null>(null);
   const [authCarregando, setAuthCarregando] = useState(true);
   const [mensagemBloqueio, setMensagemBloqueio] = useState<string | null>(null);
@@ -59,6 +78,22 @@ function ConteudoSigap() {
   const [resetToken, setResetToken] = useState(() => lerParametroRedefinicao());
 
   const [itens, setItens] = useState<ItemAchado[]>([]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const escuro = tema === 'escuro';
+    root.classList.toggle('dark', escuro);
+    root.style.colorScheme = escuro ? 'dark' : 'light';
+    try {
+      window.localStorage.setItem('sigap_tema', tema);
+    } catch {
+      // ignora erro de armazenamento
+    }
+  }, [tema]);
+
+  const alternarTema = useCallback(() => {
+    setTema((prev) => (prev === 'escuro' ? 'claro' : 'escuro'));
+  }, []);
 
   // Filtros da lista de objetos
   const [busca, setBusca] = useState('');
@@ -305,12 +340,15 @@ function ConteudoSigap() {
         abaAtiva={abaAtiva}
         aoMudarAba={(aba) => void aoMudarAba(aba)}
         aoSair={aoSair}
+        tema={tema}
+        aoAlternarTema={alternarTema}
       />
 
       {temLinkRedefinicao ? (
         <TelaRedefinirSenha
           resetToken={resetToken}
           aoConcluir={concluirRedefinicao}
+          tema={tema}
         />
       ) : authCarregando ? (
         <main className="login-conteudo">
@@ -319,7 +357,11 @@ function ConteudoSigap() {
           </div>
         </main>
       ) : !usuario ? (
-        <TelaLogin aoAutenticar={aoAutenticar} mensagemBloqueio={mensagemBloqueio} />
+        <TelaLogin
+          aoAutenticar={aoAutenticar}
+          mensagemBloqueio={mensagemBloqueio}
+          tema={tema}
+        />
       ) : abaAtiva === 'admin' &&
         (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
         <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
@@ -360,25 +402,38 @@ function ConteudoSigap() {
                 />
               </div>
 
-              <div>
-                <label htmlFor="filtro-situacao" className="sr-only">
-                  Filtrar por situação
-                </label>
-                <select
-                  id="filtro-situacao"
-                  className="form-select"
-                  value={filtroStatus}
-                  onChange={(e) =>
-                    setFiltroStatus(e.target.value as 'todos' | StatusItem)
-                  }
+              <div
+                className="filtro-segmentado"
+                role="group"
+                aria-label="Filtrar por situação"
+              >
+                <button
+                  type="button"
+                  aria-pressed={filtroStatus === 'todos'}
+                  className={`filtro-seg-btn ${filtroStatus === 'todos' ? 'filtro-seg-ativo' : ''}`}
+                  onClick={() => setFiltroStatus('todos')}
                 >
-                  <option value="todos">Todos</option>
-                  <option value="aguardando">Aguardando dono</option>
-                  <option value="devolvido">Devolvidos</option>
-                </select>
+                  Todos
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={filtroStatus === 'aguardando'}
+                  className={`filtro-seg-btn ${filtroStatus === 'aguardando' ? 'filtro-seg-ativo' : ''}`}
+                  onClick={() => setFiltroStatus('aguardando')}
+                >
+                  Aguardando
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={filtroStatus === 'devolvido'}
+                  className={`filtro-seg-btn ${filtroStatus === 'devolvido' ? 'filtro-seg-ativo' : ''}`}
+                  onClick={() => setFiltroStatus('devolvido')}
+                >
+                  Devolvidos
+                </button>
               </div>
 
-              <div>
+              <div className="filtro-turno-wrap">
                 <label htmlFor="filtro-turno" className="sr-only">
                   Filtrar por turno
                 </label>
@@ -406,7 +461,7 @@ function ConteudoSigap() {
                   onClick={() => void aoExportarExcel()}
                 >
                   <FileSpreadsheet size={16} aria-hidden="true" />
-                  <span>Exportar Excel</span>
+                  <span>Excel</span>
                 </button>
                 <button
                   type="button"
@@ -414,13 +469,14 @@ function ConteudoSigap() {
                   onClick={aoExportarCsv}
                 >
                   <Download size={16} aria-hidden="true" />
-                  <span>Exportar CSV</span>
+                  <span>CSV</span>
                 </button>
               </div>
             </div>
 
             {itensFiltrados.length === 0 ? (
               <div className="lista-vazia">
+                <PackageSearch className="lista-vazia-icone" size={28} aria-hidden="true" />
                 <p>
                   Nenhum objeto encontrado com esses filtros. Registre um novo objeto no formulário ao lado.
                 </p>
@@ -443,14 +499,23 @@ function ConteudoSigap() {
       <footer className="rodape">
         <div className="rodape-interno">
           <img
-            src="/assets/logos/logo-campus-completa.png"
+            src={
+              tema === 'escuro'
+                ? '/assets/aistudio/Campus_Natal-Centro_Hist_rico_-_Logo_Negat_Hor_Compl_947e43b9.png'
+                : '/assets/logos/logo-campus-completa.png'
+            }
             alt="IFRN Campus Natal - Centro Histórico"
             className="rodape-logo-ifrn"
             referrerPolicy="no-referrer"
           />
-          <p className="rodape-texto">
-            Entrega de objetos na Secretaria Acadêmica, sala D3. Confira o documento do aluno antes de devolver.
-          </p>
+          <div className="rodape-info">
+            <p className="rodape-texto">
+              Entrega de objetos na Secretaria Acadêmica, sala D3. Confira o documento do aluno antes de devolver.
+            </p>
+            <p className="rodape-creditos">
+              Criado e desenvolvido por <strong>Victor Batista e Erick Santana</strong>
+            </p>
+          </div>
         </div>
       </footer>
 

@@ -1,8 +1,9 @@
-import { LogOut, Package, Shield, User } from 'lucide-react';
+import { LogOut, Moon, Package, Shield, Sun, User } from 'lucide-react';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
 
 export type AbaSigap = 'objetos' | 'admin' | 'conta';
+export type TemaSigap = 'claro' | 'escuro';
 
 interface CabecalhoProps {
   aguardando: number;
@@ -11,11 +12,13 @@ interface CabecalhoProps {
   abaAtiva?: AbaSigap;
   aoMudarAba?: (aba: AbaSigap) => void;
   aoSair?: () => void;
+  tema: TemaSigap;
+  aoAlternarTema: () => void;
 }
 
 /**
- * Cabeçalho institucional minimalista do SIGAP com logo oficial do campus
- * e navegação contextual por perfil de acesso.
+ * Cabeçalho institucional do SIGAP com logo oficial do campus,
+ * alternância de tema claro/escuro e navegação contextual por perfil de acesso.
  */
 export function Cabecalho({
   aguardando,
@@ -24,12 +27,15 @@ export function Cabecalho({
   abaAtiva = 'objetos',
   aoMudarAba,
   aoSair,
+  tema,
+  aoAlternarTema,
 }: CabecalhoProps) {
   const podeVerPainelAdmin =
     Boolean(usuario) &&
     (usuario!.perfil === 'superadmin' || usuario!.perfil === 'admin');
 
   const podeNavegar = Boolean(usuario);
+  const temaEscuro = tema === 'escuro';
 
   return (
     <>
@@ -53,44 +59,62 @@ export function Cabecalho({
             </div>
           </div>
 
-          {usuario && (
-            <div className="cabecalho-direita">
-              <div className="contadores" aria-label="Resumo dos objetos registrados">
-                <div className="contador contador-aguardando">
-                  <span className="contador-numero" data-testid="contador-aguardando">
-                    {aguardando}
-                  </span>
-                  <span className="contador-rotulo">Aguardando dono</span>
+          <div className="cabecalho-direita">
+            {usuario && (
+              <>
+                <div className="contadores" aria-label="Resumo dos objetos registrados">
+                  <div className="contador contador-aguardando">
+                    <span className="contador-numero" data-testid="contador-aguardando">
+                      {aguardando}
+                    </span>
+                    <span className="contador-rotulo">Aguardando dono</span>
+                  </div>
+                  <div className="contador contador-devolvidos">
+                    <span className="contador-numero" data-testid="contador-devolvidos">
+                      {devolvidos}
+                    </span>
+                    <span className="contador-rotulo">Devolvidos</span>
+                  </div>
                 </div>
-                <div className="contador contador-devolvidos">
-                  <span className="contador-numero" data-testid="contador-devolvidos">
-                    {devolvidos}
-                  </span>
-                  <span className="contador-rotulo">Devolvidos</span>
-                </div>
-              </div>
 
-              <div className="usuario-barra">
-                <div className="usuario-info">
-                  <span className="usuario-nome" title={usuario.email}>
-                    {usuario.nome}
-                  </span>
-                  <span className="usuario-perfil-sub">
-                    {rotuloPerfil(usuario.perfil)}
-                    {usuario.perfil === 'bolsista' && usuario.acessoValidoAte
-                      ? ` · até ${formatarDataBR(usuario.acessoValidoAte)}`
-                      : ''}
-                  </span>
+                <div className="usuario-barra">
+                  <div className="usuario-info">
+                    <span className="usuario-nome" title={usuario.email}>
+                      {usuario.nome}
+                    </span>
+                    <span className="usuario-perfil-sub">
+                      {rotuloPerfil(usuario.perfil)}
+                      {usuario.perfil === 'bolsista' && usuario.acessoValidoAte
+                        ? ` · até ${formatarDataBR(usuario.acessoValidoAte)}`
+                        : ''}
+                    </span>
+                  </div>
+                  {aoSair && (
+                    <button type="button" className="btn-sair" onClick={aoSair}>
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>Sair</span>
+                    </button>
+                  )}
                 </div>
-                {aoSair && (
-                  <button type="button" className="btn-sair" onClick={aoSair}>
-                    <LogOut size={15} aria-hidden="true" />
-                    <span>Sair</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+              </>
+            )}
+
+            <button
+              type="button"
+              className="btn-tema"
+              onClick={aoAlternarTema}
+              aria-label={temaEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+              aria-pressed={temaEscuro}
+              data-testid="btn-alternar-tema"
+            >
+              {temaEscuro ? (
+                <Sun size={15} aria-hidden="true" />
+              ) : (
+                <Moon size={15} aria-hidden="true" />
+              )}
+              <span>{temaEscuro ? 'Tema claro' : 'Tema escuro'}</span>
+            </button>
+          </div>
         </div>
       </header>
 

@@ -1,3 +1,4 @@
+import { CheckCircle2, Clock, ImageOff, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
 import { formatarDataBR, sanitizarUrlImagem } from '../utils/sigapLogic';
@@ -8,7 +9,7 @@ interface EtiquetaObjetoProps {
 }
 
 /**
- * Componente visual central: etiqueta física de objeto encontrado.
+ * Cartão catalográfico moderno para exibição de objeto encontrado ou devolvido.
  */
 export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoProps) {
   const [falhaFoto, setFalhaFoto] = useState(false);
@@ -21,8 +22,6 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
       className={`etiqueta ${devolvido ? 'etiqueta-devolvido' : 'etiqueta-aguardando'}`}
       aria-label={`${item.codigo} - ${item.nome}`}
     >
-      <span className="etiqueta-furo" aria-hidden="true" />
-
       <div className="etiqueta-topo">
         <span
           className={`etiqueta-carimbo ${
@@ -32,26 +31,44 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
           {item.codigo}
         </span>
 
+        <span aria-hidden="true" className="etiqueta-separador">
+          ·
+        </span>
+
         <span
           className={`etiqueta-status ${
             devolvido ? 'etiqueta-status-devolvido' : 'etiqueta-status-aguardando'
           }`}
         >
-          {devolvido
-            ? `Devolvido em ${formatarDataBR(item.devolvidoEm)}`
-            : 'Aguardando dono'}
+          {devolvido ? (
+            <CheckCircle2 size={14} aria-hidden="true" />
+          ) : (
+            <Clock size={14} aria-hidden="true" />
+          )}
+          <span>
+            {devolvido
+              ? `Devolvido em ${formatarDataBR(item.devolvidoEm)}`
+              : 'Aguardando dono'}
+          </span>
         </span>
       </div>
 
-      {fotoSegura && !falhaFoto && (
+      {fotoSegura && (
         <div className="etiqueta-foto-wrap">
-          <img
-            src={fotoSegura}
-            alt={`Foto do objeto ${item.nome}`}
-            className="etiqueta-foto"
-            referrerPolicy="no-referrer"
-            onError={() => setFalhaFoto(true)}
-          />
+          {!falhaFoto ? (
+            <img
+              src={fotoSegura}
+              alt={`Foto do objeto ${item.nome}`}
+              className="etiqueta-foto"
+              referrerPolicy="no-referrer"
+              onError={() => setFalhaFoto(true)}
+            />
+          ) : (
+            <div className="etiqueta-foto-fallback" role="img" aria-label={`Foto indisponível para ${item.nome}`}>
+              <ImageOff size={20} aria-hidden="true" />
+              <span>Imagem indisponível</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -92,7 +109,10 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
 
       {devolvido ? (
         <div className="etiqueta-recibo">
-          {item.donoNome} · matrícula {item.donoMatricula}
+          <span className="etiqueta-recibo-rotulo">Entregue para</span>
+          <span className="etiqueta-recibo-valor">
+            {item.donoNome} · matrícula {item.donoMatricula}
+          </span>
         </div>
       ) : (
         <div className="etiqueta-rodape">
@@ -102,7 +122,8 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
             aria-label={`Devolver objeto ${item.codigo} ${item.nome}`}
             onClick={(e) => aoSolicitarDevolucao(item, e.currentTarget)}
           >
-            Devolver objeto
+            <span>Devolver objeto</span>
+            <ArrowUpRight size={16} aria-hidden="true" />
           </button>
         </div>
       )}
