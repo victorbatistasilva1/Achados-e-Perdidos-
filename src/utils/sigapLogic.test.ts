@@ -259,6 +259,7 @@ test('validarNovoItem valida campos obrigatórios e sanitiza entrada', () => {
   assert.ok(invalido.erros.nome);
   assert.ok(invalido.erros.local);
   assert.ok(invalido.erros.turno);
+  assert.ok(invalido.erros.encontradoPorTipo);
 
   const valido = validarNovoItem({
     nome: '<b>Chaveiro</b>',
@@ -287,6 +288,7 @@ test('validarNovoItem valida campos obrigatórios e sanitiza entrada', () => {
     sala: '',
     turno: 'Vespertino',
     dataAchado: '2026-12-05',
+    encontradoPorTipo: 'Servidor',
   });
   assert.equal(outroSemTexto.valido, false);
   assert.ok(outroSemTexto.erros.localOutro);

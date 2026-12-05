@@ -62,7 +62,7 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
           'Sempre que um item chegar à Secretaria Acadêmica, cadastre-o pelo formulário na coluna esquerda da tela Objetos.',
         detalhes: [
           'Informe o nome do objeto, descrição (cor, marca, detalhes), local (com campo para descrever quando for "Outro local"), sala, data e turno.',
-          'Opcionalmente, registre quem encontrou indicando o vínculo (Aluno, Servidor ou Terceirizado, com matrícula no caso de aluno) e anexe uma foto de até 4 MB.',
+          'Selecione obrigatoriamente o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado) e, se desejar, informe o nome, a matrícula (no caso de aluno) e anexe uma foto de até 4 MB.',
           'Ao salvar, o sistema gera automaticamente um código único sequencial (ex.: SIG-0001).',
         ],
         dica: 'Anote o código gerado em uma etiqueta física no objeto para localizá-lo facilmente na sala D3.',

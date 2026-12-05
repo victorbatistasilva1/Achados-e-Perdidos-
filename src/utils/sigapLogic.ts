@@ -474,7 +474,7 @@ export function validarNovoItem(input: NovoItemInput): {
     turno: Turno;
     dataAchado: string;
     encontradoPor: string;
-    encontradoPorTipo?: TipoEncontradoPor;
+    encontradoPorTipo: TipoEncontradoPor;
     encontradoPorMatricula?: string;
     registradoPor?: string;
     fotoUrl?: string;
@@ -518,8 +518,13 @@ export function validarNovoItem(input: NovoItemInput): {
     erros.turno = 'Selecione o turno.';
   }
 
+  if (!encontradoPorTipo) {
+    erros.encontradoPorTipo =
+      'Selecione o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado).';
+  }
+
   let encontradoPorMatricula: string | undefined;
-  if (encontradoPorMatriculaBruta && (!encontradoPorTipo || encontradoPorTipo === 'Aluno')) {
+  if (encontradoPorMatriculaBruta && encontradoPorTipo === 'Aluno') {
     const matriculaCheck = validarMatricula(encontradoPorMatriculaBruta);
     if (!matriculaCheck.valido) {
       erros.encontradoPorMatricula = matriculaCheck.erro;
@@ -529,7 +534,7 @@ export function validarNovoItem(input: NovoItemInput): {
   }
 
   const valido = Object.keys(erros).length === 0;
-  if (!valido) {
+  if (!valido || !encontradoPorTipo) {
     return { valido: false, erros, dadosLimpos: null };
   }
 
@@ -545,7 +550,7 @@ export function validarNovoItem(input: NovoItemInput): {
       turno: input.turno as Turno,
       dataAchado,
       encontradoPor,
-      ...(encontradoPorTipo ? { encontradoPorTipo } : {}),
+      encontradoPorTipo,
       ...(encontradoPorMatricula ? { encontradoPorMatricula } : {}),
       ...(registradoPor ? { registradoPor } : {}),
       ...(fotoUrl ? { fotoUrl } : {}),

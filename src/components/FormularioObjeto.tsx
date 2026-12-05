@@ -311,7 +311,7 @@ export function FormularioObjeto({
 
         <div className="form-grupo">
           <label htmlFor="campo-encontrado-por" className="form-label">
-            Encontrado por <span className="form-opcional">(opcional)</span>
+            Encontrado por <span className="form-opcional">(nome, opcional)</span>
           </label>
           <input
             id="campo-encontrado-por"
@@ -325,12 +325,13 @@ export function FormularioObjeto({
 
           <div className="vinculo-grupo-wrap">
             <span id="rotulo-vinculo" className="form-label form-label-sub">
-              Vínculo <span className="form-opcional">(opcional)</span>
+              Vínculo de quem encontrou
             </span>
             <div
               className="turnos-grupo"
-              role="group"
+              role="radiogroup"
               aria-labelledby="rotulo-vinculo"
+              aria-required="true"
             >
               {VINCULOS_ENCONTRADO_POR.map((opcao) => {
                 const selecionado = encontradoPorTipo === opcao;
@@ -338,12 +339,18 @@ export function FormularioObjeto({
                   <button
                     key={opcao}
                     type="button"
-                    aria-pressed={selecionado}
+                    role="radio"
+                    aria-checked={selecionado}
                     className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
                     onClick={() => {
-                      const proximo = selecionado ? '' : opcao;
-                      setEncontradoPorTipo(proximo);
-                      if (proximo !== 'Aluno') {
+                      setEncontradoPorTipo(opcao);
+                      if (erros.encontradoPorTipo) {
+                        setErros((prev) => ({
+                          ...prev,
+                          encontradoPorTipo: undefined,
+                        }));
+                      }
+                      if (opcao !== 'Aluno') {
                         setEncontradoPorMatricula('');
                         if (erros.encontradoPorMatricula) {
                           setErros((prev) => ({
@@ -359,6 +366,11 @@ export function FormularioObjeto({
                 );
               })}
             </div>
+            {erros.encontradoPorTipo && (
+              <p className="form-erro" role="alert">
+                {erros.encontradoPorTipo}
+              </p>
+            )}
           </div>
 
           {encontradoPorTipo === 'Aluno' && (
