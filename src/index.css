@@ -349,6 +349,13 @@ body {
   flex-shrink: 0;
 }
 
+.cabecalho-sigap-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .cabecalho-sistema {
   min-width: 0;
 }
@@ -2107,6 +2114,14 @@ body {
   gap: 18px;
 }
 
+.sobre-logo-vitrine {
+  padding: 16px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+}
+
 .sobre-autores-bloco {
   padding-bottom: 18px;
   margin-bottom: 20px;
@@ -2694,36 +2709,100 @@ body {
   animation: sigap-entrada-caixa 0.62s var(--curva-padrao) both;
 }
 
-.entrada-emblema-svg {
+/* ==========================================================================
+   Logotipo Criativo do SIGAP (Emblema, Horizontal e Vitrine Completa)
+   ========================================================================== */
+.logo-sigap {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.logo-sigap-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.logo-sigap-sm .logo-sigap-svg {
+  width: 38px;
+  height: 38px;
+}
+
+.logo-sigap-md .logo-sigap-svg {
+  width: 48px;
+  height: 48px;
+}
+
+.logo-sigap-lg .logo-sigap-svg {
+  width: 60px;
+  height: 60px;
+}
+
+.logo-sigap-xl .logo-sigap-svg {
   width: 78px;
   height: 78px;
-  display: block;
 }
 
-.entrada-svg-moldura {
-  stroke-dasharray: 280;
-  stroke-dashoffset: 280;
-  animation: sigap-entrada-traco 0.75s var(--curva-padrao) 0.12s forwards;
+.logo-sigap-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
 }
 
-.entrada-svg-ponto-vermelho {
+.logo-sigap-nome {
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.4rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--texto);
+}
+
+.logo-sigap-lema {
+  margin-top: 3px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--texto-secundario);
+}
+
+.logo-sigap-clara .logo-sigap-nome {
+  color: #FFFFFF;
+}
+
+.logo-sigap-clara .logo-sigap-lema {
+  color: rgba(220, 252, 231, 0.86);
+}
+
+.logo-sigap-animado .logo-sigap-s-traco {
+  stroke-dasharray: 150;
+  stroke-dashoffset: 150;
+  animation: sigap-entrada-traco 0.72s var(--curva-padrao) 0.16s forwards;
+}
+
+.logo-sigap-animado .logo-sigap-ilo-halo,
+.logo-sigap-animado .logo-sigap-ilo-pino,
+.logo-sigap-animado .logo-sigap-ponto-busca {
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
-  animation: sigap-entrada-ponto 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) 0.26s forwards;
+  animation: sigap-entrada-ponto 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
 }
 
-.entrada-svg-bloco {
+.logo-sigap-animado .logo-sigap-dobra {
   transform-box: fill-box;
-  transform-origin: center;
+  transform-origin: top right;
   opacity: 0;
-  animation: sigap-entrada-bloco 0.42s var(--curva-padrao) forwards;
+  animation: sigap-entrada-bloco 0.42s var(--curva-padrao) 0.14s forwards;
 }
 
-.entrada-svg-bloco-1 { animation-delay: 0.18s; }
-.entrada-svg-bloco-2 { animation-delay: 0.26s; }
-.entrada-svg-bloco-3 { animation-delay: 0.34s; }
-.entrada-svg-bloco-4 { animation-delay: 0.42s; }
+.logo-sigap-animado .logo-sigap-filete-vermelho {
+  stroke-dasharray: 46;
+  stroke-dashoffset: 46;
+  animation: sigap-entrada-traco 0.45s var(--curva-padrao) 0.44s forwards;
+}
 
 .entrada-identidade-bloco {
   animation: sigap-entrada-subir 0.52s var(--curva-padrao) 0.28s both;
@@ -3361,12 +3440,15 @@ body {
     transform: none;
   }
 
-  .entrada-svg-moldura {
+  .logo-sigap-animado .logo-sigap-s-traco,
+  .logo-sigap-animado .logo-sigap-filete-vermelho {
     stroke-dashoffset: 0;
   }
 
-  .entrada-svg-ponto-vermelho,
-  .entrada-svg-bloco {
+  .logo-sigap-animado .logo-sigap-ilo-halo,
+  .logo-sigap-animado .logo-sigap-ilo-pino,
+  .logo-sigap-animado .logo-sigap-ponto-busca,
+  .logo-sigap-animado .logo-sigap-dobra {
     opacity: 1;
     transform: none;
   }

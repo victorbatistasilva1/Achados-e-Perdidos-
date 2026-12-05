@@ -5,6 +5,7 @@ import {
   SALA_ENTREGA,
   SETOR_RESPONSAVEL,
 } from '../config/instituicao';
+import { LogoSigap } from './LogoSigap';
 
 interface SobreSigapProps {
   aoVoltarLogin?: () => void;
@@ -153,6 +154,15 @@ export function SobreSigap({
             <h3 id="sobre-dev-titulo" className="sobre-subtitulo-cartao">
               Desenvolvimento do aplicativo
             </h3>
+          </div>
+
+          <div className="sobre-logo-vitrine">
+            <LogoSigap modo="completo" variante="padrao" tamanho="lg" />
+            <p className="sobre-texto sobre-texto-compacto">
+              A marca reúne uma etiqueta de catalogação com canto dobrado, o monograma
+              contínuo <strong>S</strong> e o ponto vermelho IFRN simbolizando pertences
+              encontrados e devolvidos com segurança na {SALA_ENTREGA}.
+            </p>
           </div>
 
           <div className="sobre-autores-bloco">

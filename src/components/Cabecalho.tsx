@@ -12,6 +12,7 @@ import {
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
 import { ParticulasDecorativas } from './Ilustracoes3D';
+import { LogoSigap } from './LogoSigap';
 
 export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
 export type TemaSigap = 'claro' | 'escuro';
@@ -62,11 +63,14 @@ export function Cabecalho({
                 referrerPolicy="no-referrer"
               />
               <span className="cabecalho-divisor" aria-hidden="true" />
-              <div className="cabecalho-sistema">
-                <h1 className="cabecalho-titulo">SIGAP</h1>
-                <p className="cabecalho-legenda">
-                  Sistema de Gestão de Achados &amp; Perdidos · Sala D3
-                </p>
+              <div className="cabecalho-sigap-marca">
+                <LogoSigap modo="emblema" variante="clara" tamanho="sm" />
+                <div className="cabecalho-sistema">
+                  <h1 className="cabecalho-titulo">SIGAP</h1>
+                  <p className="cabecalho-legenda">
+                    Sistema de Gestão de Achados &amp; Perdidos · Sala D3
+                  </p>
+                </div>
               </div>
             </div>
           </div>

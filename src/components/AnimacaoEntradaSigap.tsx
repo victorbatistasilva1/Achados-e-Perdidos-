@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMPUS_NOME, SALA_ENTREGA, SETOR_RESPONSAVEL } from '../config/instituicao';
 import { obterDuracaoAnimacaoEntradaMs } from '../utils/sigapLogic';
 import { ParticulasDecorativas } from './Ilustracoes3D';
+import { LogoSigap } from './LogoSigap';
 
 interface AnimacaoEntradaSigapProps {
   aoConcluir: () => void;
@@ -83,98 +84,7 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
         <div className="entrada-emblema-envoltorio" aria-hidden="true">
           <div className="entrada-emblema-anel" />
           <div className="entrada-emblema-caixa">
-            <svg
-              viewBox="0 0 96 96"
-              className="entrada-emblema-svg"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* Moldura geométrica do emblema SIGAP com desenho progressivo */}
-              <rect
-                x="14"
-                y="14"
-                width="68"
-                height="68"
-                rx="18"
-                className="entrada-svg-moldura"
-                stroke="rgba(187, 247, 208, 0.45)"
-                strokeWidth="2"
-              />
-
-              {/* Grade modular inspirada no símbolo do IFRN + etiqueta de organização */}
-              <circle
-                cx="31"
-                cy="31"
-                r="7.5"
-                className="entrada-svg-ponto-vermelho"
-                fill="#EF4444"
-              />
-              <rect
-                x="42"
-                y="24"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-1"
-                fill="#ECFDF5"
-              />
-              <rect
-                x="59"
-                y="24"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-2"
-                fill="#4ADE80"
-              />
-
-              <rect
-                x="24"
-                y="41"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-2"
-                fill="#ECFDF5"
-              />
-              <rect
-                x="42"
-                y="41"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-3"
-                fill="#86EFAC"
-              />
-
-              <rect
-                x="24"
-                y="58"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-3"
-                fill="#86EFAC"
-              />
-              <rect
-                x="42"
-                y="58"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-4"
-                fill="#ECFDF5"
-              />
-              <rect
-                x="59"
-                y="58"
-                width="14"
-                height="14"
-                rx="3.5"
-                className="entrada-svg-bloco entrada-svg-bloco-4"
-                fill="#22C55E"
-              />
-            </svg>
+            <LogoSigap modo="emblema" variante="clara" tamanho="xl" animado />
           </div>
         </div>
 
