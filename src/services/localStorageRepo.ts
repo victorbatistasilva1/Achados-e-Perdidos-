@@ -34,6 +34,7 @@ const CHAVE_SEED = 'sigap_seed_aplicado_v1';
 const CHAVE_SESSAO = 'sigap_sessao_local_v1';
 const CHAVE_USUARIOS = 'sigap_usuarios_local_v1';
 const CHAVE_RESET_TOKENS = 'sigap_reset_tokens_v1';
+const CHAVE_TUTORIAL_VISTO = 'sigap_tutorial_visto_v1';
 
 const DURACAO_TOKEN_RESET_MS = 60 * 60 * 1000; // 1 hora
 
@@ -733,4 +734,34 @@ export async function concluirRedefinicaoSenhaLocal(params: {
 
 export function sairLocal(): void {
   localStorage.removeItem(CHAVE_SESSAO);
+}
+
+function lerEmailsTutorialVisto(): string[] {
+  try {
+    const bruto = localStorage.getItem(CHAVE_TUTORIAL_VISTO);
+    const parsed = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function tutorialJaVistoLocal(email: string): boolean {
+  const normalizado = normalizarEmail(email);
+  if (!normalizado) return true;
+  return lerEmailsTutorialVisto().includes(normalizado);
+}
+
+export function marcarTutorialVistoLocal(email: string): void {
+  const normalizado = normalizarEmail(email);
+  if (!normalizado) return;
+  const atuais = lerEmailsTutorialVisto();
+  if (!atuais.includes(normalizado)) {
+    localStorage.setItem(
+      CHAVE_TUTORIAL_VISTO,
+      JSON.stringify([...atuais, normalizado])
+    );
+  }
 }

@@ -15,6 +15,7 @@ import { PainelAdmin } from './components/PainelAdmin';
 import { SobreSigap } from './components/SobreSigap';
 import { TelaLogin } from './components/TelaLogin';
 import { TelaRedefinirSenha } from './components/TelaRedefinirSenha';
+import { TutorialSigap } from './components/TutorialSigap';
 import {
   encerrarSessao,
   observarSessao,
@@ -25,7 +26,9 @@ import {
   comprimirImagemParaDataUrl,
   devolverItemLocal,
   listarItensLocal,
+  marcarTutorialVistoLocal,
   registrarItemLocal,
+  tutorialJaVistoLocal,
 } from './services/localStorageRepo';
 import {
   TURNOS_OPCOES,
@@ -77,6 +80,7 @@ function ConteudoSigap() {
   const [mensagemBloqueio, setMensagemBloqueio] = useState<string | null>(null);
   const [abaAtiva, setAbaAtiva] = useState<AbaSigap>('objetos');
   const [resetToken, setResetToken] = useState(() => lerParametroRedefinicao());
+  const [tutorialAberto, setTutorialAberto] = useState(false);
 
   const [itens, setItens] = useState<ItemAchado[]>([]);
 
@@ -170,10 +174,11 @@ function ConteudoSigap() {
     [usuario, exibirMensagemStatus]
   );
 
-  // Carrega dados locais quando autenticado e ativo
+  // Carrega dados locais quando autenticado e ativo e exibe tutorial no 1º acesso
   useEffect(() => {
     if (!usuario) {
       setItens([]);
+      setTutorialAberto(false);
       return;
     }
 
@@ -187,6 +192,7 @@ function ConteudoSigap() {
       void encerrarSessao().then(() => {
         setUsuario(null);
         setItens([]);
+        setTutorialAberto(false);
         setMensagemBloqueio(
           expCheck.mensagem || 'Seu acesso expirou. Procure um administrador.'
         );
@@ -195,6 +201,16 @@ function ConteudoSigap() {
     }
 
     setItens(listarItensLocal());
+    if (!tutorialJaVistoLocal(usuario.email)) {
+      setTutorialAberto(true);
+    }
+  }, [usuario]);
+
+  const concluirTutorial = useCallback(() => {
+    if (usuario) {
+      marcarTutorialVistoLocal(usuario.email);
+    }
+    setTutorialAberto(false);
   }, [usuario]);
 
   const totais = useMemo(() => {
@@ -231,6 +247,7 @@ function ConteudoSigap() {
     setUsuario(null);
     setItens([]);
     setItemParaDevolver(null);
+    setTutorialAberto(false);
     setAbaAtiva('objetos');
     setMensagemBloqueio(null);
   }
@@ -369,7 +386,7 @@ function ConteudoSigap() {
           />
         )
       ) : abaAtiva === 'sobre' ? (
-        <SobreSigap />
+        <SobreSigap aoAbrirTutorial={() => setTutorialAberto(true)} />
       ) : abaAtiva === 'admin' &&
         (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
         <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
@@ -533,6 +550,10 @@ function ConteudoSigap() {
           aoFechar={fecharModalDevolucao}
           aoConfirmar={aoConfirmarDevolucao}
         />
+      )}
+
+      {usuario && !temLinkRedefinicao && tutorialAberto && (
+        <TutorialSigap usuario={usuario} aoConcluir={concluirTutorial} />
       )}
 
       {mensagemStatus && (

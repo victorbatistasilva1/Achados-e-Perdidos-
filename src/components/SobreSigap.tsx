@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Code2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BookOpen, Code2, Compass, ShieldCheck } from 'lucide-react';
 import {
   CAMPUS_NOME,
   SALA_ENTREGA,
@@ -7,13 +7,14 @@ import {
 
 interface SobreSigapProps {
   aoVoltarLogin?: () => void;
+  aoAbrirTutorial?: () => void;
 }
 
 /**
  * Aba institucional explicando o propósito do projeto SIGAP,
  * seu fluxo de funcionamento e os responsáveis pelo desenvolvimento.
  */
-export function SobreSigap({ aoVoltarLogin }: SobreSigapProps) {
+export function SobreSigap({ aoVoltarLogin, aoAbrirTutorial }: SobreSigapProps) {
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-sobre-sigap">
       <div className="secao-cabecalho">
@@ -26,7 +27,7 @@ export function SobreSigap({ aoVoltarLogin }: SobreSigapProps) {
           </p>
         </div>
 
-        {aoVoltarLogin && (
+        {aoVoltarLogin ? (
           <button
             type="button"
             className="btn-secundario"
@@ -35,6 +36,18 @@ export function SobreSigap({ aoVoltarLogin }: SobreSigapProps) {
             <ArrowLeft size={16} aria-hidden="true" />
             <span>Voltar para o login</span>
           </button>
+        ) : (
+          aoAbrirTutorial && (
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={aoAbrirTutorial}
+              data-testid="btn-rever-tutorial"
+            >
+              <Compass size={16} aria-hidden="true" />
+              <span>Rever tutorial</span>
+            </button>
+          )
         )}
       </div>
 

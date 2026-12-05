@@ -1657,6 +1657,195 @@ body {
 }
 
 /* ==========================================================================
+   Tutorial Guiado de Primeiro Acesso
+   ========================================================================== */
+.tutorial-cartao {
+  max-width: 560px;
+}
+
+.tutorial-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.tutorial-progresso-texto {
+  font-family: var(--fonte-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--verde-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.tutorial-btn-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--texto-secundario);
+  background-color: transparent;
+  border: 1px solid var(--borda);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.tutorial-btn-fechar:hover {
+  color: var(--texto);
+  background-color: var(--fundo-sutil);
+  border-color: var(--borda-forte);
+}
+
+.tutorial-barra-trilha {
+  width: 100%;
+  height: 4px;
+  background-color: var(--fundo-sutil);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+.tutorial-barra-preenchimento {
+  height: 100%;
+  background-color: var(--verde-principal);
+  border-radius: 4px;
+  transition: width 0.2s var(--curva-padrao);
+}
+
+.tutorial-passo-1 { width: 20%; }
+.tutorial-passo-2 { width: 40%; }
+.tutorial-passo-3 { width: 60%; }
+.tutorial-passo-4 { width: 80%; }
+.tutorial-passo-5 { width: 100%; }
+
+.tutorial-cabecalho-passo {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.tutorial-icone-caixa {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  color: var(--verde-texto);
+}
+
+.tutorial-titulo {
+  margin: 0 0 6px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--texto);
+}
+
+.tutorial-resumo {
+  margin: 0;
+  font-size: 0.925rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.tutorial-lista-detalhes {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--borda);
+}
+
+.tutorial-lista-detalhes li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda-divisoria-sutil);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--texto);
+}
+
+.tutorial-lista-detalhes li:last-child {
+  border-bottom: none;
+}
+
+.tutorial-dica {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font-size: 0.84rem;
+  color: var(--texto-secundario);
+}
+
+.tutorial-dica strong {
+  color: var(--verde-texto);
+}
+
+.tutorial-etapas-atalho {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 20px;
+  background-color: var(--fundo-sutil);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.tutorial-etapa-btn {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-family: var(--fonte-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
+  background-color: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao), box-shadow 0.16s var(--curva-padrao);
+}
+
+.tutorial-etapa-btn:hover:not(.tutorial-etapa-ativa) {
+  color: var(--texto);
+  background-color: var(--seg-hover-bg);
+}
+
+.tutorial-etapa-ativa {
+  background-color: var(--seg-ativo-bg);
+  color: var(--seg-ativo-texto);
+  box-shadow: var(--sombra-seg);
+}
+
+.tutorial-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tutorial-navegacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ==========================================================================
    Toast de Status Inferior e Rodapé Institucional
    ========================================================================== */
 .toast-status {
@@ -1842,6 +2031,26 @@ body {
   .modal-acoes .btn-primario,
   .modal-acoes .btn-secundario {
     width: 100%;
+  }
+
+  .tutorial-rodape {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .tutorial-navegacao {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tutorial-navegacao .btn-primario,
+  .tutorial-navegacao .btn-secundario {
+    flex: 1;
+  }
+
+  .tutorial-pular {
+    text-align: center;
+    padding: 6px 0;
   }
 }
 
