@@ -1,4 +1,13 @@
-import { AlertCircle, CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  KeyRound,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { alterarSenhaUsuarioAtual } from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
@@ -23,9 +32,15 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [mostrarSenhaAtual, setMostrarSenhaAtual] = useState(false);
+  const [mostrarNovaSenha, setMostrarNovaSenha] = useState(false);
+  const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
+
+  const senhaTemMinimo = novaSenha.length >= 6;
+  const confirmacaoConfere = novaSenha.length > 0 && novaSenha === confirmarSenha;
 
   async function aoAlterarSenha(evento: FormEvent) {
     evento.preventDefault();
@@ -80,9 +95,27 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             <div className="conta-avatar-monograma" aria-hidden="true">
               {obterIniciais(usuario.nome)}
             </div>
-            <div>
+            <div className="conta-resumo-textos">
               <p className="conta-resumo-nome">{usuario.nome}</p>
               <p className="conta-resumo-email">{usuario.email}</p>
+              <span
+                className={`tag-perfil ${
+                  usuario.perfil === 'superadmin'
+                    ? 'tag-perfil-super'
+                    : usuario.perfil === 'admin'
+                      ? 'tag-perfil-admin'
+                      : 'tag-perfil-bolsista'
+                }`}
+              >
+                {usuario.perfil === 'superadmin' ? (
+                  <ShieldAlert size={13} aria-hidden="true" />
+                ) : usuario.perfil === 'admin' ? (
+                  <ShieldCheck size={13} aria-hidden="true" />
+                ) : (
+                  <GraduationCap size={13} aria-hidden="true" />
+                )}
+                <span>{rotuloPerfil(usuario.perfil)}</span>
+              </span>
             </div>
           </div>
 
@@ -97,19 +130,7 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             </div>
             <div className="conta-linha">
               <dt>Perfil</dt>
-              <dd>
-                <span
-                  className={`tag-perfil ${
-                    usuario.perfil === 'superadmin'
-                      ? 'tag-perfil-super'
-                      : usuario.perfil === 'admin'
-                        ? 'tag-perfil-admin'
-                        : 'tag-perfil-bolsista'
-                  }`}
-                >
-                  {rotuloPerfil(usuario.perfil)}
-                </span>
-              </dd>
+              <dd>{rotuloPerfil(usuario.perfil)}</dd>
             </div>
             {usuario.perfil === 'bolsista' && (
               <div className="conta-linha">
@@ -152,50 +173,108 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             <div className="form-grupo">
               <label htmlFor="conta-senha-atual" className="form-label">
                 Senha atual
+                <span className="form-obrigatorio" aria-hidden="true">*</span>
               </label>
-              <input
-                id="conta-senha-atual"
-                type="password"
-                className="form-input"
-                value={senhaAtual}
-                onChange={(e) => setSenhaAtual(e.target.value)}
-                placeholder="Digite sua senha atual"
-                autoComplete="current-password"
-                required
-              />
+              <div className="campo-senha-wrap">
+                <input
+                  id="conta-senha-atual"
+                  type={mostrarSenhaAtual ? 'text' : 'password'}
+                  className="form-input campo-senha-input"
+                  value={senhaAtual}
+                  onChange={(e) => setSenhaAtual(e.target.value)}
+                  placeholder="Digite sua senha atual"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="btn-ver-senha"
+                  onClick={() => setMostrarSenhaAtual((v) => !v)}
+                  aria-label={mostrarSenhaAtual ? 'Ocultar senha atual' : 'Mostrar senha atual'}
+                >
+                  {mostrarSenhaAtual ? (
+                    <EyeOff size={16} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="form-grupo">
               <label htmlFor="conta-nova-senha" className="form-label">
                 Nova senha
+                <span className="form-obrigatorio" aria-hidden="true">*</span>
               </label>
-              <input
-                id="conta-nova-senha"
-                type="password"
-                className="form-input"
-                value={novaSenha}
-                onChange={(e) => setNovaSenha(e.target.value)}
-                placeholder="Mínimo de 6 caracteres"
-                autoComplete="new-password"
-                required
-              />
+              <div className="campo-senha-wrap">
+                <input
+                  id="conta-nova-senha"
+                  type={mostrarNovaSenha ? 'text' : 'password'}
+                  className="form-input campo-senha-input"
+                  value={novaSenha}
+                  onChange={(e) => setNovaSenha(e.target.value)}
+                  placeholder="Mínimo de 6 caracteres"
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="btn-ver-senha"
+                  onClick={() => setMostrarNovaSenha((v) => !v)}
+                  aria-label={mostrarNovaSenha ? 'Ocultar nova senha' : 'Mostrar nova senha'}
+                >
+                  {mostrarNovaSenha ? (
+                    <EyeOff size={16} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="form-grupo">
               <label htmlFor="conta-confirmar-senha" className="form-label">
                 Confirmar nova senha
+                <span className="form-obrigatorio" aria-hidden="true">*</span>
               </label>
-              <input
-                id="conta-confirmar-senha"
-                type="password"
-                className="form-input"
-                value={confirmarSenha}
-                onChange={(e) => setConfirmarSenha(e.target.value)}
-                placeholder="Repita a nova senha"
-                autoComplete="new-password"
-                required
-              />
+              <div className="campo-senha-wrap">
+                <input
+                  id="conta-confirmar-senha"
+                  type={mostrarConfirmarSenha ? 'text' : 'password'}
+                  className="form-input campo-senha-input"
+                  value={confirmarSenha}
+                  onChange={(e) => setConfirmarSenha(e.target.value)}
+                  placeholder="Repita a nova senha"
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="btn-ver-senha"
+                  onClick={() => setMostrarConfirmarSenha((v) => !v)}
+                  aria-label={
+                    mostrarConfirmarSenha
+                      ? 'Ocultar confirmação de senha'
+                      : 'Mostrar confirmação de senha'
+                  }
+                >
+                  {mostrarConfirmarSenha ? (
+                    <EyeOff size={16} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
+
+            <ul className="senha-requisitos-lista" aria-label="Requisitos da nova senha">
+              <li className={senhaTemMinimo ? 'senha-req-ok' : ''}>
+                {senhaTemMinimo ? '✓ ' : '· '}Mínimo de 6 caracteres
+              </li>
+              <li className={confirmacaoConfere ? 'senha-req-ok' : ''}>
+                {confirmacaoConfere ? '✓ ' : '· '}Confirmação igual à nova senha
+              </li>
+            </ul>
 
             <button
               type="submit"

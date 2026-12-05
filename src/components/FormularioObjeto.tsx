@@ -1,5 +1,14 @@
-import { AlertCircle, ImagePlus, PackagePlus } from 'lucide-react';
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ImagePlus,
+  Loader2,
+  MapPin,
+  PackagePlus,
+  Tag,
+  UserCheck,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   LOCAIS_OPCOES,
   TURNOS_OPCOES,
@@ -13,11 +22,12 @@ import { obterDataHojeISO, validarNovoItem } from '../utils/sigapLogic';
 
 interface FormularioObjetoProps {
   servidorPadrao: string;
-  aoRegistrar: (dados: NovoItemInput, arquivoFoto?: File | null) => Promise<void>;
+  aoRegistrar: (dados: NovoItemInput, arquivoFoto?: File | null) => Promise<string | void>;
 }
 
 /**
- * Formulário fixo da coluna esquerda para registrar novos objetos encontrados.
+ * Formulário da coluna esquerda organizado em grupos lógicos
+ * para registrar novos objetos encontrados na Secretaria Acadêmica.
  */
 export function FormularioObjeto({
   servidorPadrao,
@@ -38,7 +48,17 @@ export function FormularioObjeto({
   const [previewFoto, setPreviewFoto] = useState<string>('');
   const [erros, setErros] = useState<Partial<Record<keyof NovoItemInput, string>>>({});
   const [enviando, setEnviando] = useState(false);
+  const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
   const inputFileRef = useRef<HTMLInputElement | null>(null);
+  const timerSucessoRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerSucessoRef.current) {
+        window.clearTimeout(timerSucessoRef.current);
+      }
+    };
+  }, []);
 
   function aoSelecionarFoto(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0];
@@ -78,6 +98,7 @@ export function FormularioObjeto({
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
+    setMensagemSucesso(null);
 
     const payload: NovoItemInput = {
       nome,
@@ -103,7 +124,7 @@ export function FormularioObjeto({
     setErros({});
     setEnviando(true);
     try {
-      await aoRegistrar(payload, arquivoFoto);
+      const codigoGerado = await aoRegistrar(payload, arquivoFoto);
       setNome('');
       setDescricao('');
       setLocal('');
@@ -116,6 +137,17 @@ export function FormularioObjeto({
       setRegistradoPor(servidorPadrao);
       setDataAchado(obterDataHojeISO());
       limparFoto();
+
+      const textoSucesso = codigoGerado
+        ? `Objeto catalogado com o código ${codigoGerado}.`
+        : 'Objeto registrado no catálogo da Sala D3.';
+      setMensagemSucesso(textoSucesso);
+      if (timerSucessoRef.current) {
+        window.clearTimeout(timerSucessoRef.current);
+      }
+      timerSucessoRef.current = window.setTimeout(() => {
+        setMensagemSucesso(null);
+      }, 5000);
     } finally {
       setEnviando(false);
     }
@@ -127,224 +159,256 @@ export function FormularioObjeto({
         <span className="painel-titulo-icone" aria-hidden="true">
           <PackagePlus size={18} />
         </span>
-        <h2 id="titulo-registrar" className="painel-titulo">
-          Registrar objeto encontrado
-        </h2>
+        <div>
+          <h2 id="titulo-registrar" className="painel-titulo">
+            Registrar objeto encontrado
+          </h2>
+          <p className="painel-subtitulo-form">
+            Catalogação oficial da Secretaria Acadêmica
+          </p>
+        </div>
       </div>
 
+      {mensagemSucesso && (
+        <div className="form-sucesso-inline" role="status" aria-live="polite">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{mensagemSucesso}</span>
+        </div>
+      )}
+
       <form onSubmit={aoEnviar} noValidate>
-        <div className="form-grupo">
-          <label htmlFor="campo-objeto" className="form-label">
-            Objeto
-          </label>
-          <input
-            id="campo-objeto"
-            type="text"
-            className="form-input"
-            maxLength={60}
-            value={nome}
-            onChange={(e) => {
-              setNome(e.target.value);
-              if (erros.nome) setErros((prev) => ({ ...prev, nome: undefined }));
-            }}
-            placeholder="Ex.: Garrafa térmica azul"
-            aria-invalid={Boolean(erros.nome)}
-            required
-          />
-          <span className="form-contador-chars">{nome.length}/60</span>
-          {erros.nome && (
-            <p className="form-erro" role="alert">
-              <AlertCircle size={14} aria-hidden="true" />
-              <span>{erros.nome}</span>
-            </p>
-          )}
-        </div>
+        {/* Seção 1 — Identificação do objeto */}
+        <div className="form-secao">
+          <h3 className="form-secao-titulo">
+            <Tag size={14} aria-hidden="true" />
+            <span>01. Identificação do objeto</span>
+          </h3>
 
-        <div className="form-grupo">
-          <label htmlFor="campo-descricao" className="form-label">
-            Descrição <span className="form-opcional">(opcional)</span>
-          </label>
-          <textarea
-            id="campo-descricao"
-            className="form-textarea"
-            rows={2}
-            maxLength={200}
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder="Cor, marca, adesivos ou detalhes"
-          />
-          <span className="form-contador-chars">{descricao.length}/200</span>
-        </div>
-
-        <div className="form-grupo">
-          <label htmlFor="campo-local" className="form-label">
-            Local onde foi encontrado
-          </label>
-          <select
-            id="campo-local"
-            className="form-select"
-            value={local}
-            onChange={(e) => {
-              const novoLocal = e.target.value as LocalAchado | '';
-              setLocal(novoLocal);
-              if (novoLocal !== 'Outro') {
-                setLocalOutro('');
-                if (erros.localOutro) {
-                  setErros((prev) => ({ ...prev, localOutro: undefined }));
-                }
-              }
-              if (erros.local) setErros((prev) => ({ ...prev, local: undefined }));
-            }}
-            aria-invalid={Boolean(erros.local)}
-            required
-          >
-            <option value="">Selecione o local</option>
-            {LOCAIS_OPCOES.map((opcao) => (
-              <option key={opcao} value={opcao}>
-                {opcao === 'Outro' ? 'Outro local' : opcao}
-              </option>
-            ))}
-          </select>
-          {erros.local && (
-            <p className="form-erro" role="alert">
-              <AlertCircle size={14} aria-hidden="true" />
-              <span>{erros.local}</span>
-            </p>
-          )}
-          {local === 'Outro' && (
-            <div className="form-subcampo">
-              <label htmlFor="campo-local-outro" className="form-label form-label-sub">
-                Qual foi o local?
-              </label>
-              <input
-                id="campo-local-outro"
-                type="text"
-                className="form-input"
-                maxLength={80}
-                value={localOutro}
-                onChange={(e) => {
-                  setLocalOutro(e.target.value);
-                  if (erros.localOutro) {
-                    setErros((prev) => ({ ...prev, localOutro: undefined }));
-                  }
-                }}
-                placeholder="Ex.: Banco do estacionamento"
-                aria-invalid={Boolean(erros.localOutro)}
-                required
-              />
-              {erros.localOutro && (
-                <p className="form-erro" role="alert">
-                  <AlertCircle size={14} aria-hidden="true" />
-                  <span>{erros.localOutro}</span>
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="form-linha-dupla">
-          <div>
-            <label htmlFor="campo-data" className="form-label">
-              Data do achado
+          <div className="form-grupo">
+            <label htmlFor="campo-objeto" className="form-label">
+              Objeto<span className="form-obrigatorio" aria-hidden="true">*</span>
             </label>
             <input
-              id="campo-data"
-              type="date"
+              id="campo-objeto"
+              type="text"
               className="form-input"
-              value={dataAchado}
+              maxLength={60}
+              value={nome}
               onChange={(e) => {
-                setDataAchado(e.target.value);
-                if (erros.dataAchado) setErros((prev) => ({ ...prev, dataAchado: undefined }));
+                setNome(e.target.value);
+                if (erros.nome) setErros((prev) => ({ ...prev, nome: undefined }));
               }}
-              aria-invalid={Boolean(erros.dataAchado)}
+              placeholder="Ex.: Garrafa térmica azul"
+              aria-invalid={Boolean(erros.nome)}
               required
             />
-            {erros.dataAchado && (
+            <span className="form-contador-chars">{nome.length}/60</span>
+            {erros.nome && (
               <p className="form-erro" role="alert">
                 <AlertCircle size={14} aria-hidden="true" />
-                <span>{erros.dataAchado}</span>
+                <span>{erros.nome}</span>
               </p>
             )}
           </div>
 
-          <div>
-            <label htmlFor="campo-sala" className="form-label">
-              Sala <span className="form-opcional">(opcional)</span>
+          <div className="form-grupo">
+            <label htmlFor="campo-descricao" className="form-label">
+              Descrição <span className="form-opcional">(opcional)</span>
             </label>
-            <input
-              id="campo-sala"
-              type="text"
-              className="form-input"
-              maxLength={30}
-              value={sala}
-              onChange={(e) => setSala(e.target.value)}
-              placeholder="Ex.: D3"
+            <textarea
+              id="campo-descricao"
+              className="form-textarea"
+              rows={2}
+              maxLength={200}
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Cor, marca, adesivos ou detalhes"
             />
+            <span className="form-contador-chars">{descricao.length}/200</span>
           </div>
-        </div>
 
-        <div className="form-grupo">
-          <span id="rotulo-turno" className="form-label">
-            Turno
-          </span>
-          <div
-            className="turnos-grupo"
-            role="radiogroup"
-            aria-labelledby="rotulo-turno"
-          >
-            {TURNOS_OPCOES.map((opcao) => {
-              const selecionado = turno === opcao;
-              return (
+          <div className="form-grupo">
+            <label htmlFor="campo-foto" className="form-label">
+              Foto do objeto <span className="form-opcional">(opcional · até 4 MB)</span>
+            </label>
+            <div className="foto-campo">
+              <input
+                ref={inputFileRef}
+                id="campo-foto"
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={aoSelecionarFoto}
+              />
+              <div className="foto-controle">
                 <button
-                  key={opcao}
                   type="button"
-                  role="radio"
-                  aria-checked={selecionado}
-                  className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
-                  onClick={() => {
-                    setTurno(opcao);
-                    if (erros.turno) setErros((prev) => ({ ...prev, turno: undefined }));
-                  }}
+                  className="btn-secundario btn-arquivo"
+                  onClick={() => inputFileRef.current?.click()}
                 >
-                  {opcao}
+                  <ImagePlus size={15} aria-hidden="true" />
+                  <span>Selecionar foto</span>
                 </button>
-              );
-            })}
+                <span className="foto-nome-arquivo">
+                  {arquivoFoto ? arquivoFoto.name : 'Nenhuma foto selecionada'}
+                </span>
+              </div>
+              {previewFoto && (
+                <div className="foto-preview-caixa">
+                  <div className="foto-preview-info">
+                    <img
+                      src={previewFoto}
+                      alt="Pré-visualização do objeto selecionado"
+                      className="foto-preview-img"
+                      referrerPolicy="no-referrer"
+                    />
+                    <span className="foto-preview-dica">Pronta para envio</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-remover-foto"
+                    onClick={limparFoto}
+                  >
+                    Remover
+                  </button>
+                </div>
+              )}
+            </div>
+            {erros.fotoUrl && (
+              <p className="form-erro" role="alert">
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.fotoUrl}</span>
+              </p>
+            )}
           </div>
-          {erros.turno && (
-            <p className="form-erro" role="alert">
-              <AlertCircle size={14} aria-hidden="true" />
-              <span>{erros.turno}</span>
-            </p>
-          )}
         </div>
 
-        <div className="form-grupo">
-          <label htmlFor="campo-encontrado-por" className="form-label">
-            Encontrado por <span className="form-opcional">(nome, opcional)</span>
-          </label>
-          <input
-            id="campo-encontrado-por"
-            type="text"
-            className="form-input"
-            maxLength={80}
-            value={encontradoPor}
-            onChange={(e) => setEncontradoPor(e.target.value)}
-            placeholder="Ex.: Maria Oliveira"
-          />
+        {/* Seção 2 — Localização e data */}
+        <div className="form-secao">
+          <h3 className="form-secao-titulo">
+            <MapPin size={14} aria-hidden="true" />
+            <span>02. Local e data do achado</span>
+          </h3>
 
-          <div className="vinculo-grupo-wrap">
-            <span id="rotulo-vinculo" className="form-label form-label-sub">
-              Vínculo de quem encontrou<span className="form-obrigatorio" aria-hidden="true">*</span>
+          <div className="form-grupo">
+            <label htmlFor="campo-local" className="form-label">
+              Local onde foi encontrado<span className="form-obrigatorio" aria-hidden="true">*</span>
+            </label>
+            <select
+              id="campo-local"
+              className="form-select"
+              value={local}
+              onChange={(e) => {
+                const novoLocal = e.target.value as LocalAchado | '';
+                setLocal(novoLocal);
+                if (novoLocal !== 'Outro') {
+                  setLocalOutro('');
+                  if (erros.localOutro) {
+                    setErros((prev) => ({ ...prev, localOutro: undefined }));
+                  }
+                }
+                if (erros.local) setErros((prev) => ({ ...prev, local: undefined }));
+              }}
+              aria-invalid={Boolean(erros.local)}
+              required
+            >
+              <option value="">Selecione o local</option>
+              {LOCAIS_OPCOES.map((opcao) => (
+                <option key={opcao} value={opcao}>
+                  {opcao === 'Outro' ? 'Outro local' : opcao}
+                </option>
+              ))}
+            </select>
+            {erros.local && (
+              <p className="form-erro" role="alert">
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.local}</span>
+              </p>
+            )}
+            {local === 'Outro' && (
+              <div className="form-subcampo">
+                <label htmlFor="campo-local-outro" className="form-label form-label-sub">
+                  Qual foi o local?<span className="form-obrigatorio" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="campo-local-outro"
+                  type="text"
+                  className="form-input"
+                  maxLength={80}
+                  value={localOutro}
+                  onChange={(e) => {
+                    setLocalOutro(e.target.value);
+                    if (erros.localOutro) {
+                      setErros((prev) => ({ ...prev, localOutro: undefined }));
+                    }
+                  }}
+                  placeholder="Ex.: Banco do estacionamento"
+                  aria-invalid={Boolean(erros.localOutro)}
+                  required
+                />
+                {erros.localOutro && (
+                  <p className="form-erro" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    <span>{erros.localOutro}</span>
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="form-linha-dupla">
+            <div>
+              <label htmlFor="campo-data" className="form-label">
+                Data do achado<span className="form-obrigatorio" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="campo-data"
+                type="date"
+                className="form-input"
+                value={dataAchado}
+                onChange={(e) => {
+                  setDataAchado(e.target.value);
+                  if (erros.dataAchado) setErros((prev) => ({ ...prev, dataAchado: undefined }));
+                }}
+                aria-invalid={Boolean(erros.dataAchado)}
+                required
+              />
+              {erros.dataAchado && (
+                <p className="form-erro" role="alert">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{erros.dataAchado}</span>
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="campo-sala" className="form-label">
+                Sala <span className="form-opcional">(opcional)</span>
+              </label>
+              <input
+                id="campo-sala"
+                type="text"
+                className="form-input"
+                maxLength={30}
+                value={sala}
+                onChange={(e) => setSala(e.target.value)}
+                placeholder="Ex.: D3"
+              />
+            </div>
+          </div>
+
+          <div className="form-grupo">
+            <span id="rotulo-turno" className="form-label">
+              Turno<span className="form-obrigatorio" aria-hidden="true">*</span>
             </span>
             <div
               className="turnos-grupo"
               role="radiogroup"
-              aria-labelledby="rotulo-vinculo"
+              aria-labelledby="rotulo-turno"
               aria-required="true"
             >
-              {VINCULOS_ENCONTRADO_POR.map((opcao) => {
-                const selecionado = encontradoPorTipo === opcao;
+              {TURNOS_OPCOES.map((opcao) => {
+                const selecionado = turno === opcao;
                 return (
                   <button
                     key={opcao}
@@ -353,22 +417,8 @@ export function FormularioObjeto({
                     aria-checked={selecionado}
                     className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
                     onClick={() => {
-                      setEncontradoPorTipo(opcao);
-                      if (erros.encontradoPorTipo) {
-                        setErros((prev) => ({
-                          ...prev,
-                          encontradoPorTipo: undefined,
-                        }));
-                      }
-                      if (opcao !== 'Aluno') {
-                        setEncontradoPorMatricula('');
-                        if (erros.encontradoPorMatricula) {
-                          setErros((prev) => ({
-                            ...prev,
-                            encontradoPorMatricula: undefined,
-                          }));
-                        }
-                      }
+                      setTurno(opcao);
+                      if (erros.turno) setErros((prev) => ({ ...prev, turno: undefined }));
                     }}
                   >
                     {opcao}
@@ -376,122 +426,153 @@ export function FormularioObjeto({
                 );
               })}
             </div>
-            {erros.encontradoPorTipo && (
+            {erros.turno && (
               <p className="form-erro" role="alert">
                 <AlertCircle size={14} aria-hidden="true" />
-                <span>{erros.encontradoPorTipo}</span>
+                <span>{erros.turno}</span>
               </p>
             )}
           </div>
+        </div>
 
-          {encontradoPorTipo === 'Aluno' && (
-            <div className="form-subcampo">
-              <label
-                htmlFor="campo-encontrado-matricula"
-                className="form-label form-label-sub"
+        {/* Seção 3 — Origem e responsabilidade */}
+        <div className="form-secao">
+          <h3 className="form-secao-titulo">
+            <UserCheck size={14} aria-hidden="true" />
+            <span>03. Origem e registro</span>
+          </h3>
+
+          <div className="form-grupo">
+            <label htmlFor="campo-encontrado-por" className="form-label">
+              Encontrado por <span className="form-opcional">(nome, opcional)</span>
+            </label>
+            <input
+              id="campo-encontrado-por"
+              type="text"
+              className="form-input"
+              maxLength={80}
+              value={encontradoPor}
+              onChange={(e) => setEncontradoPor(e.target.value)}
+              placeholder="Ex.: Maria Oliveira"
+            />
+
+            <div className="vinculo-grupo-wrap">
+              <span id="rotulo-vinculo" className="form-label form-label-sub">
+                Vínculo de quem encontrou<span className="form-obrigatorio" aria-hidden="true">*</span>
+              </span>
+              <div
+                className="turnos-grupo"
+                role="radiogroup"
+                aria-labelledby="rotulo-vinculo"
+                aria-required="true"
               >
-                Matrícula do aluno <span className="form-opcional">(opcional)</span>
-              </label>
-              <input
-                id="campo-encontrado-matricula"
-                type="text"
-                inputMode="numeric"
-                className="form-input"
-                maxLength={15}
-                value={encontradoPorMatricula}
-                onChange={(e) => {
-                  setEncontradoPorMatricula(e.target.value);
-                  if (erros.encontradoPorMatricula) {
-                    setErros((prev) => ({
-                      ...prev,
-                      encontradoPorMatricula: undefined,
-                    }));
-                  }
-                }}
-                placeholder="Ex.: 20241012345"
-                aria-invalid={Boolean(erros.encontradoPorMatricula)}
-              />
-              {erros.encontradoPorMatricula && (
+                {VINCULOS_ENCONTRADO_POR.map((opcao) => {
+                  const selecionado = encontradoPorTipo === opcao;
+                  return (
+                    <button
+                      key={opcao}
+                      type="button"
+                      role="radio"
+                      aria-checked={selecionado}
+                      className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
+                      onClick={() => {
+                        setEncontradoPorTipo(opcao);
+                        if (erros.encontradoPorTipo) {
+                          setErros((prev) => ({
+                            ...prev,
+                            encontradoPorTipo: undefined,
+                          }));
+                        }
+                        if (opcao !== 'Aluno') {
+                          setEncontradoPorMatricula('');
+                          if (erros.encontradoPorMatricula) {
+                            setErros((prev) => ({
+                              ...prev,
+                              encontradoPorMatricula: undefined,
+                            }));
+                          }
+                        }
+                      }}
+                    >
+                      {opcao}
+                    </button>
+                  );
+                })}
+              </div>
+              {erros.encontradoPorTipo && (
                 <p className="form-erro" role="alert">
                   <AlertCircle size={14} aria-hidden="true" />
-                  <span>{erros.encontradoPorMatricula}</span>
+                  <span>{erros.encontradoPorTipo}</span>
                 </p>
               )}
             </div>
-          )}
-        </div>
 
-        <div className="form-grupo">
-          <label htmlFor="campo-registrado-por" className="form-label">
-            Servidor que registrou no SIGAP
-          </label>
-          <input
-            id="campo-registrado-por"
-            type="text"
-            className="form-input"
-            maxLength={120}
-            value={registradoPor}
-            onChange={(e) => setRegistradoPor(e.target.value)}
-            placeholder={servidorPadrao}
-          />
-        </div>
-
-        <div className="form-grupo">
-          <label htmlFor="campo-foto" className="form-label">
-            Foto do objeto <span className="form-opcional">(opcional)</span>
-          </label>
-          <div className="foto-campo">
-            <input
-              ref={inputFileRef}
-              id="campo-foto"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={aoSelecionarFoto}
-            />
-            <div className="foto-controle">
-              <button
-                type="button"
-                className="btn-secundario btn-arquivo"
-                onClick={() => inputFileRef.current?.click()}
-              >
-                <ImagePlus size={15} aria-hidden="true" />
-                <span>Selecionar foto</span>
-              </button>
-              <span className="foto-nome-arquivo">
-                {arquivoFoto ? arquivoFoto.name : 'Nenhuma foto selecionada'}
-              </span>
-            </div>
-            {previewFoto && (
-              <div className="foto-preview-caixa">
-                <img
-                  src={previewFoto}
-                  alt="Pré-visualização do objeto selecionado"
-                  className="foto-preview-img"
-                  referrerPolicy="no-referrer"
-                />
-                <button
-                  type="button"
-                  className="btn-remover-foto"
-                  onClick={limparFoto}
+            {encontradoPorTipo === 'Aluno' && (
+              <div className="form-subcampo">
+                <label
+                  htmlFor="campo-encontrado-matricula"
+                  className="form-label form-label-sub"
                 >
-                  Remover foto
-                </button>
+                  Matrícula do aluno <span className="form-opcional">(opcional)</span>
+                </label>
+                <input
+                  id="campo-encontrado-matricula"
+                  type="text"
+                  inputMode="numeric"
+                  className="form-input"
+                  maxLength={15}
+                  value={encontradoPorMatricula}
+                  onChange={(e) => {
+                    setEncontradoPorMatricula(e.target.value);
+                    if (erros.encontradoPorMatricula) {
+                      setErros((prev) => ({
+                        ...prev,
+                        encontradoPorMatricula: undefined,
+                      }));
+                    }
+                  }}
+                  placeholder="Ex.: 20241012345"
+                  aria-invalid={Boolean(erros.encontradoPorMatricula)}
+                />
+                {erros.encontradoPorMatricula && (
+                  <p className="form-erro" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    <span>{erros.encontradoPorMatricula}</span>
+                  </p>
+                )}
               </div>
             )}
           </div>
-          {erros.fotoUrl && (
-            <p className="form-erro" role="alert">
-              <AlertCircle size={14} aria-hidden="true" />
-              <span>{erros.fotoUrl}</span>
-            </p>
-          )}
+
+          <div className="form-grupo">
+            <label htmlFor="campo-registrado-por" className="form-label">
+              Servidor que registrou no SIGAP
+            </label>
+            <input
+              id="campo-registrado-por"
+              type="text"
+              className="form-input"
+              maxLength={120}
+              value={registradoPor}
+              onChange={(e) => setRegistradoPor(e.target.value)}
+              placeholder={servidorPadrao}
+            />
+          </div>
         </div>
 
-        <button type="submit" className="btn-primario btn-com-icone" disabled={enviando}>
-          <PackagePlus size={17} aria-hidden="true" />
-          <span>{enviando ? 'Registrando...' : 'Registrar objeto'}</span>
-        </button>
+        <div className="form-submit-area">
+          <button type="submit" className="btn-primario btn-com-icone" disabled={enviando}>
+            {enviando ? (
+              <Loader2 size={17} className="girar-icone" aria-hidden="true" />
+            ) : (
+              <PackagePlus size={17} aria-hidden="true" />
+            )}
+            <span>{enviando ? 'Registrando...' : 'Registrar objeto'}</span>
+          </button>
+          <p className="form-nota-obrigatorios">
+            Campos marcados com <span className="form-obrigatorio">*</span> são obrigatórios.
+          </p>
+        </div>
       </form>
     </aside>
   );

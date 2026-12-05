@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   concluirRedefinicaoSenha,
@@ -26,9 +26,14 @@ export function TelaRedefinirSenha({
 
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
+  const [mostrarNovaSenha, setMostrarNovaSenha] = useState(false);
+  const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [concluido, setConcluido] = useState(false);
+
+  const senhaTemMinimo = novaSenha.length >= 6;
+  const confirmacaoConfere = novaSenha.length > 0 && novaSenha === confirmarSenha;
 
   useEffect(() => {
     let ativo = true;
@@ -145,34 +150,77 @@ export function TelaRedefinirSenha({
               <div className="form-grupo">
                 <label htmlFor="reset-nova-senha" className="form-label">
                   Nova senha
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
-                <input
-                  id="reset-nova-senha"
-                  type="password"
-                  className="form-input"
-                  value={novaSenha}
-                  onChange={(e) => setNovaSenha(e.target.value)}
-                  placeholder="Mínimo de 6 caracteres"
-                  autoComplete="new-password"
-                  required
-                />
+                <div className="campo-senha-wrap">
+                  <input
+                    id="reset-nova-senha"
+                    type={mostrarNovaSenha ? 'text' : 'password'}
+                    className="form-input campo-senha-input"
+                    value={novaSenha}
+                    onChange={(e) => setNovaSenha(e.target.value)}
+                    placeholder="Mínimo de 6 caracteres"
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn-ver-senha"
+                    onClick={() => setMostrarNovaSenha((v) => !v)}
+                    aria-label={mostrarNovaSenha ? 'Ocultar nova senha' : 'Mostrar nova senha'}
+                  >
+                    {mostrarNovaSenha ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="form-grupo">
                 <label htmlFor="reset-confirmar-senha" className="form-label">
                   Confirmar nova senha
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
-                <input
-                  id="reset-confirmar-senha"
-                  type="password"
-                  className="form-input"
-                  value={confirmarSenha}
-                  onChange={(e) => setConfirmarSenha(e.target.value)}
-                  placeholder="Repita a nova senha"
-                  autoComplete="new-password"
-                  required
-                />
+                <div className="campo-senha-wrap">
+                  <input
+                    id="reset-confirmar-senha"
+                    type={mostrarConfirmarSenha ? 'text' : 'password'}
+                    className="form-input campo-senha-input"
+                    value={confirmarSenha}
+                    onChange={(e) => setConfirmarSenha(e.target.value)}
+                    placeholder="Repita a nova senha"
+                    autoComplete="new-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn-ver-senha"
+                    onClick={() => setMostrarConfirmarSenha((v) => !v)}
+                    aria-label={
+                      mostrarConfirmarSenha
+                        ? 'Ocultar confirmação de senha'
+                        : 'Mostrar confirmação de senha'
+                    }
+                  >
+                    {mostrarConfirmarSenha ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
+
+              <ul className="senha-requisitos-lista" aria-label="Requisitos da nova senha">
+                <li className={senhaTemMinimo ? 'senha-req-ok' : ''}>
+                  {senhaTemMinimo ? '✓ ' : '· '}Mínimo de 6 caracteres
+                </li>
+                <li className={confirmacaoConfere ? 'senha-req-ok' : ''}>
+                  {confirmacaoConfere ? '✓ ' : '· '}Confirmação igual à nova senha
+                </li>
+              </ul>
 
               <div className="login-acoes-extras">
                 <button type="submit" className="btn-primario" disabled={salvando}>

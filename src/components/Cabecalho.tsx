@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
-import { ParticulasDecorativas } from './Ilustracoes3D';
+import { MarcaGeometricaIFRN, ParticulasDecorativas } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
 
 export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
@@ -28,9 +28,16 @@ interface CabecalhoProps {
   aoAlternarTema: () => void;
 }
 
+function obterIniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'SG';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
 /**
- * Cabeçalho institucional do SIGAP com logo oficial do campus,
- * alternância de tema claro/escuro e navegação contextual por perfil de acesso.
+ * Cabeçalho institucional do SIGAP com gradiente verde-floresta/esmeralda,
+ * motivos geométricos do IFRN, indicadores operacionais e navegação contextual.
  */
 export function Cabecalho({
   aguardando,
@@ -53,6 +60,8 @@ export function Cabecalho({
     <>
       <header className="cabecalho">
         <ParticulasDecorativas variante="clara" />
+        <MarcaGeometricaIFRN className="cabecalho-ifrn-geometria" />
+
         <div className="cabecalho-interno">
           <div className="cabecalho-marca">
             <div className="cabecalho-identidade">
@@ -66,9 +75,11 @@ export function Cabecalho({
               <div className="cabecalho-sigap-marca">
                 <LogoSigap modo="emblema" variante="clara" tamanho="sm" />
                 <div className="cabecalho-sistema">
-                  <h1 className="cabecalho-titulo">SIGAP</h1>
+                  <div className="cabecalho-titulo-linha">
+                    <h1 className="cabecalho-titulo">SIGAP</h1>
+                  </div>
                   <p className="cabecalho-legenda">
-                    Sistema de Gestão de Achados &amp; Perdidos · Sala D3
+                    Secretaria Acadêmica · Sala D3 · Achados &amp; Perdidos
                   </p>
                 </div>
               </div>
@@ -80,62 +91,93 @@ export function Cabecalho({
               <>
                 <div className="contadores" aria-label="Resumo dos objetos registrados">
                   <div className="contador contador-aguardando">
-                    <span className="contador-numero" data-testid="contador-aguardando">
-                      {aguardando}
+                    <span className="contador-icone-wrap" aria-hidden="true">
+                      <Clock size={15} />
                     </span>
-                    <span className="contador-rotulo">
-                      <Clock size={12} aria-hidden="true" />
-                      <span>Aguardando dono</span>
-                    </span>
+                    <div className="contador-dados">
+                      <span className="contador-numero" data-testid="contador-aguardando">
+                        {aguardando}
+                      </span>
+                      <span className="contador-rotulo">Aguardando dono</span>
+                    </div>
                   </div>
+
                   <div className="contador contador-devolvidos">
-                    <span className="contador-numero" data-testid="contador-devolvidos">
-                      {devolvidos}
+                    <span className="contador-icone-wrap" aria-hidden="true">
+                      <CheckCircle2 size={15} />
                     </span>
-                    <span className="contador-rotulo">
-                      <CheckCircle2 size={12} aria-hidden="true" />
-                      <span>Devolvidos</span>
-                    </span>
+                    <div className="contador-dados">
+                      <span className="contador-numero" data-testid="contador-devolvidos">
+                        {devolvidos}
+                      </span>
+                      <span className="contador-rotulo">Devolvidos</span>
+                    </div>
                   </div>
                 </div>
 
                 <div className="usuario-barra">
-                  <div className="usuario-info">
-                    <span className="usuario-nome" title={usuario.email}>
-                      {usuario.nome}
+                  <div className="usuario-chip">
+                    <span className="usuario-avatar" aria-hidden="true">
+                      {obterIniciais(usuario.nome || usuario.email)}
                     </span>
-                    <span className="usuario-perfil-sub">
-                      {rotuloPerfil(usuario.perfil)}
-                      {usuario.perfil === 'bolsista' && usuario.acessoValidoAte
-                        ? ` · até ${formatarDataBR(usuario.acessoValidoAte)}`
-                        : ''}
-                    </span>
+                    <div className="usuario-info">
+                      <span className="usuario-nome" title={usuario.email}>
+                        {usuario.nome}
+                      </span>
+                      <span className="usuario-perfil-sub">
+                        {rotuloPerfil(usuario.perfil)}
+                        {usuario.perfil === 'bolsista' && usuario.acessoValidoAte
+                          ? ` · até ${formatarDataBR(usuario.acessoValidoAte)}`
+                          : ''}
+                      </span>
+                    </div>
                   </div>
-                  {aoSair && (
-                    <button type="button" className="btn-sair" onClick={aoSair}>
-                      <LogOut size={15} aria-hidden="true" />
-                      <span>Sair</span>
+
+                  <div className="cabecalho-acoes-compactas">
+                    <button
+                      type="button"
+                      className="btn-tema"
+                      onClick={aoAlternarTema}
+                      aria-label={temaEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+                      aria-pressed={temaEscuro}
+                      data-testid="btn-alternar-tema"
+                    >
+                      {temaEscuro ? (
+                        <Sun size={15} aria-hidden="true" />
+                      ) : (
+                        <Moon size={15} aria-hidden="true" />
+                      )}
+                      <span>{temaEscuro ? 'Tema claro' : 'Tema escuro'}</span>
                     </button>
-                  )}
+
+                    {aoSair && (
+                      <button type="button" className="btn-sair" onClick={aoSair}>
+                        <LogOut size={15} aria-hidden="true" />
+                        <span>Sair</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </>
             )}
 
-            <button
-              type="button"
-              className="btn-tema"
-              onClick={aoAlternarTema}
-              aria-label={temaEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
-              aria-pressed={temaEscuro}
-              data-testid="btn-alternar-tema"
-            >
-              {temaEscuro ? (
-                <Sun size={15} aria-hidden="true" />
-              ) : (
-                <Moon size={15} aria-hidden="true" />
-              )}
-              <span>{temaEscuro ? 'Tema claro' : 'Tema escuro'}</span>
-            </button>
+            {!usuario && (
+              <button
+                type="button"
+                className="btn-tema"
+                onClick={aoAlternarTema}
+                aria-label={temaEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+                aria-pressed={temaEscuro}
+                data-testid="btn-alternar-tema"
+              >
+                {temaEscuro ? (
+                  <Sun size={15} aria-hidden="true" />
+                ) : (
+                  <Moon size={15} aria-hidden="true" />
+                )}
+                <span>{temaEscuro ? 'Tema claro' : 'Tema escuro'}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -148,7 +190,7 @@ export function Cabecalho({
               className={`nav-aba ${abaAtiva === 'objetos' ? 'nav-aba-ativa' : ''}`}
               onClick={() => aoMudarAba('objetos')}
             >
-              <Package size={15} aria-hidden="true" />
+              <Package size={16} aria-hidden="true" />
               <span>Objetos</span>
             </button>
 
@@ -159,7 +201,7 @@ export function Cabecalho({
                 onClick={() => aoMudarAba('admin')}
                 data-testid="nav-painel-admin"
               >
-                <Shield size={15} aria-hidden="true" />
+                <Shield size={16} aria-hidden="true" />
                 <span>Painel administrativo</span>
               </button>
             )}
@@ -170,7 +212,7 @@ export function Cabecalho({
               onClick={() => aoMudarAba('conta')}
               data-testid="nav-minha-conta"
             >
-              <User size={15} aria-hidden="true" />
+              <User size={16} aria-hidden="true" />
               <span>Minha conta</span>
             </button>
 
@@ -180,7 +222,7 @@ export function Cabecalho({
               onClick={() => aoMudarAba('sobre')}
               data-testid="nav-sobre"
             >
-              <Info size={15} aria-hidden="true" />
+              <Info size={16} aria-hidden="true" />
               <span>Sobre o SIGAP</span>
             </button>
           </div>

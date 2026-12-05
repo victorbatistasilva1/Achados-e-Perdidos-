@@ -1,6 +1,8 @@
 import {
   AlertCircle,
   CheckCircle2,
+  Eye,
+  EyeOff,
   MapPin,
   PackageCheck,
   Search,
@@ -18,7 +20,11 @@ import {
   type ResultadoAuth,
 } from '../services/authService';
 import { sanitizarTexto, validarEmail } from '../utils/sigapLogic';
-import { IlustracaoLogin3D, ParticulasDecorativas } from './Ilustracoes3D';
+import {
+  IlustracaoLogin3D,
+  MarcaGeometricaIFRN,
+  ParticulasDecorativas,
+} from './Ilustracoes3D';
 
 interface TelaLoginProps {
   aoAutenticar: (resultado: ResultadoAuth) => void;
@@ -43,6 +49,7 @@ export function TelaLogin({
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(mensagemBloqueio || null);
   const [avisoSucesso, setAvisoSucesso] = useState<string | null>(null);
@@ -131,6 +138,7 @@ export function TelaLogin({
       <div className="login-palco">
         <aside className="login-vitrine" aria-label="Apresentação do SIGAP">
           <ParticulasDecorativas variante="clara" />
+          <MarcaGeometricaIFRN className="cabecalho-ifrn-geometria" />
 
           <div className="login-vitrine-conteudo">
             <p className="login-vitrine-kicker">
@@ -250,6 +258,7 @@ export function TelaLogin({
               <div className="form-grupo">
                 <label htmlFor="login-nome" className="form-label">
                   Nome completo
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="login-nome"
@@ -268,6 +277,7 @@ export function TelaLogin({
             <div className="form-grupo">
               <label htmlFor="login-email" className="form-label">
                 E-mail
+                <span className="form-obrigatorio" aria-hidden="true">*</span>
               </label>
               <input
                 id="login-email"
@@ -287,6 +297,7 @@ export function TelaLogin({
                 <div className="login-senha-topo">
                   <label htmlFor="login-senha" className="form-label">
                     Senha
+                    <span className="form-obrigatorio" aria-hidden="true">*</span>
                   </label>
                   {modo === 'entrar' && (
                     <button
@@ -298,16 +309,30 @@ export function TelaLogin({
                     </button>
                   )}
                 </div>
-                <input
-                  id="login-senha"
-                  type="password"
-                  className="form-input"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  placeholder="Mínimo de 6 caracteres"
-                  autoComplete={modo === 'cadastro' ? 'new-password' : 'current-password'}
-                  required
-                />
+                <div className="campo-senha-wrap">
+                  <input
+                    id="login-senha"
+                    type={mostrarSenha ? 'text' : 'password'}
+                    className="form-input campo-senha-input"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    placeholder="Mínimo de 6 caracteres"
+                    autoComplete={modo === 'cadastro' ? 'new-password' : 'current-password'}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="btn-ver-senha"
+                    onClick={() => setMostrarSenha((v) => !v)}
+                    aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {mostrarSenha ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
             )}
 

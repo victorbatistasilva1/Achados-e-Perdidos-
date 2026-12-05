@@ -3,13 +3,20 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Search,
+  ShieldAlert,
   ShieldCheck,
+  Trash2,
   UserCheck,
   UserPlus,
   Users,
+  X,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   alternarAtivoUsuarioLocal,
   atualizarValidadeBolsistaLocal,
@@ -33,6 +40,31 @@ interface PainelAdminProps {
   aoNotificar: (msg: string) => void;
 }
 
+type FiltroPerfilAdmin = 'todos' | 'admin' | 'bolsista';
+
+interface ConfirmacaoAcaoAdmin {
+  tipo: 'remover' | 'desativar';
+  usuario: UsuarioSistema;
+}
+
+function obterIniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'SG';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+function descreverValidadeDetalhe(diasRestantes: number | null, ativo: boolean): string {
+  if (!ativo) return 'Acesso suspenso manualmente';
+  if (diasRestantes === null) return 'Sem data válida';
+  if (diasRestantes < 0) {
+    const atraso = Math.abs(diasRestantes);
+    return `Vencido há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}`;
+  }
+  if (diasRestantes === 0) return 'Vence hoje';
+  return `Restam ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'}`;
+}
+
 /**
  * Painel administrativo exclusivo para "superadmin" e "admin".
  */
@@ -42,6 +74,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
   const [usuarios, setUsuarios] = useState<UsuarioSistema[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [buscaUsuario, setBuscaUsuario] = useState('');
+  const [filtroPerfil, setFiltroPerfil] = useState<FiltroPerfilAdmin>('todos');
 
   // Modal de cadastro (admin ou bolsista)
   const [tipoCadastro, setTipoCadastro] = useState<'admin' | 'bolsista' | null>(null);
@@ -49,6 +83,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   const [emailNovo, setEmailNovo] = useState('');
   const [validadeNovo, setValidadeNovo] = useState(() => adicionarDiasISO(90));
   const [senhaInicial, setSenhaInicial] = useState('');
+  const [mostrarSenhaInicial, setMostrarSenhaInicial] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -56,6 +91,10 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   const [bolsistaEditando, setBolsistaEditando] = useState<UsuarioSistema | null>(null);
   const [novaValidade, setNovaValidade] = useState('');
   const [erroEdicao, setErroEdicao] = useState<string | null>(null);
+
+  // Modal de confirmação para ações críticas (desativar ou remover)
+  const [confirmacao, setConfirmacao] = useState<ConfirmacaoAcaoAdmin | null>(null);
+  const ultimoFocoRef = useRef<HTMLElement | null>(null);
 
   const atorRbac = useMemo(
     () => ({ email: usuarioAtual.email, perfil: usuarioAtual.perfil }),
@@ -72,6 +111,30 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     setCarregando(false);
   }, [temPermissao]);
 
+  const algumModalAberto = Boolean(tipoCadastro || bolsistaEditando || confirmacao);
+
+  useEffect(() => {
+    if (!algumModalAberto) {
+      if (ultimoFocoRef.current && typeof ultimoFocoRef.current.focus === 'function') {
+        ultimoFocoRef.current.focus();
+        ultimoFocoRef.current = null;
+      }
+      return;
+    }
+
+    function aoPressionarEsc(evento: KeyboardEvent) {
+      if (evento.key === 'Escape' && !salvando) {
+        evento.preventDefault();
+        setTipoCadastro(null);
+        setBolsistaEditando(null);
+        setConfirmacao(null);
+      }
+    }
+
+    document.addEventListener('keydown', aoPressionarEsc);
+    return () => document.removeEventListener('keydown', aoPressionarEsc);
+  }, [algumModalAberto, salvando]);
+
   if (!temPermissao) {
     return (
       <main className="conteudo-secao">
@@ -82,16 +145,24 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     );
   }
 
+  function guardarFocoAtual() {
+    if (document.activeElement instanceof HTMLElement) {
+      ultimoFocoRef.current = document.activeElement;
+    }
+  }
+
   function recarregarUsuarios() {
     setUsuarios(listarUsuariosLocal());
   }
 
   function abrirCadastro(tipo: 'admin' | 'bolsista') {
+    guardarFocoAtual();
     setTipoCadastro(tipo);
     setNomeNovo('');
     setEmailNovo('');
     setValidadeNovo(adicionarDiasISO(90));
     setSenhaInicial('');
+    setMostrarSenhaInicial(false);
     setErroForm(null);
   }
 
@@ -129,6 +200,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   }
 
   function abrirEdicaoValidade(u: UsuarioSistema) {
+    guardarFocoAtual();
     setBolsistaEditando(u);
     setNovaValidade(u.acessoValidoAte || adicionarDiasISO(30));
     setErroEdicao(null);
@@ -155,36 +227,96 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   }
 
   function aoAlternarAtivo(u: UsuarioSistema) {
+    if (u.ativo) {
+      guardarFocoAtual();
+      setConfirmacao({ tipo: 'desativar', usuario: u });
+      return;
+    }
+
     try {
-      alternarAtivoUsuarioLocal(atorRbac, u.id, !u.ativo);
+      alternarAtivoUsuarioLocal(atorRbac, u.id, true);
       recarregarUsuarios();
-      aoNotificar(!u.ativo ? 'Acesso reativado' : 'Acesso desativado');
+      aoNotificar('Acesso reativado');
     } catch (err) {
       aoNotificar(err instanceof Error ? err.message : 'Operação não permitida.');
     }
   }
 
-  function aoRemover(u: UsuarioSistema) {
+  function solicitarRemocao(u: UsuarioSistema) {
+    guardarFocoAtual();
+    setConfirmacao({ tipo: 'remover', usuario: u });
+  }
+
+  function aoConfirmarAcaoCritica() {
+    if (!confirmacao) return;
+
     try {
-      removerUsuarioLocal(atorRbac, u.id);
-      recarregarUsuarios();
-      aoNotificar('Usuário removido');
+      if (confirmacao.tipo === 'remover') {
+        removerUsuarioLocal(atorRbac, confirmacao.usuario.id);
+        recarregarUsuarios();
+        aoNotificar('Usuário removido');
+      } else {
+        alternarAtivoUsuarioLocal(atorRbac, confirmacao.usuario.id, false);
+        recarregarUsuarios();
+        aoNotificar('Acesso desativado');
+      }
     } catch (err) {
-      aoNotificar(err instanceof Error ? err.message : 'Não foi possível remover.');
+      aoNotificar(
+        err instanceof Error ? err.message : 'Não foi possível concluir a operação.'
+      );
+    } finally {
+      setConfirmacao(null);
     }
   }
 
-  const contagemBolsistasAlerta = useMemo(() => {
+  const resumo = useMemo(() => {
+    let totalAdmins = 0;
+    let bolsistasAtivos = 0;
     let expirados = 0;
     let perto = 0;
+
     for (const u of usuarios) {
-      if (u.perfil !== 'bolsista') continue;
-      const st = obterStatusVisualBolsista(u.acessoValidoAte, u.ativo);
-      if (st.status === 'expirado') expirados += 1;
-      if (st.status === 'perto_expirar') perto += 1;
+      if (u.perfil === 'superadmin' || u.perfil === 'admin') {
+        totalAdmins += 1;
+        continue;
+      }
+      if (u.perfil === 'bolsista') {
+        const st = obterStatusVisualBolsista(u.acessoValidoAte, u.ativo);
+        if (st.status === 'ativo') bolsistasAtivos += 1;
+        if (st.status === 'expirado') expirados += 1;
+        if (st.status === 'perto_expirar') perto += 1;
+      }
     }
-    return { expirados, perto };
+
+    return {
+      total: usuarios.length,
+      totalAdmins,
+      bolsistasAtivos,
+      expirados,
+      perto,
+      alertas: expirados + perto,
+    };
   }, [usuarios]);
+
+  const usuariosFiltrados = useMemo(() => {
+    const termo = buscaUsuario.trim().toLowerCase();
+    return usuarios.filter((u) => {
+      if (
+        filtroPerfil === 'admin' &&
+        u.perfil !== 'admin' &&
+        u.perfil !== 'superadmin'
+      ) {
+        return false;
+      }
+      if (filtroPerfil === 'bolsista' && u.perfil !== 'bolsista') {
+        return false;
+      }
+      if (!termo) return true;
+      return `${u.nome} ${u.email} ${rotuloPerfil(u.perfil)}`
+        .toLowerCase()
+        .includes(termo);
+    });
+  }, [usuarios, buscaUsuario, filtroPerfil]);
 
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-painel-admin">
@@ -218,23 +350,76 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         </div>
       </div>
 
-      {(contagemBolsistasAlerta.expirados > 0 || contagemBolsistasAlerta.perto > 0) && (
+      {!carregando && (
+        <section className="admin-resumo-grade" aria-label="Resumo de contas cadastradas">
+          <article className="admin-resumo-cartao">
+            <div>
+              <span className="admin-resumo-rotulo">Total de usuários</span>
+              <strong className="admin-resumo-valor">{resumo.total}</strong>
+            </div>
+            <span className="admin-resumo-icone" aria-hidden="true">
+              <Users size={18} />
+            </span>
+          </article>
+
+          <article className="admin-resumo-cartao">
+            <div>
+              <span className="admin-resumo-rotulo">Administradores</span>
+              <strong className="admin-resumo-valor">{resumo.totalAdmins}</strong>
+            </div>
+            <span className="admin-resumo-icone" aria-hidden="true">
+              <ShieldCheck size={18} />
+            </span>
+          </article>
+
+          <article className="admin-resumo-cartao">
+            <div>
+              <span className="admin-resumo-rotulo">Bolsistas regulares</span>
+              <strong className="admin-resumo-valor">{resumo.bolsistasAtivos}</strong>
+            </div>
+            <span className="admin-resumo-icone" aria-hidden="true">
+              <GraduationCap size={18} />
+            </span>
+          </article>
+
+          <article className="admin-resumo-cartao">
+            <div>
+              <span className="admin-resumo-rotulo">Prazos em atenção</span>
+              <strong className="admin-resumo-valor">{resumo.alertas}</strong>
+            </div>
+            <span
+              className={`admin-resumo-icone ${
+                resumo.expirados > 0
+                  ? 'admin-resumo-icone-vermelho'
+                  : resumo.perto > 0
+                    ? 'admin-resumo-icone-atencao'
+                    : ''
+              }`}
+              aria-hidden="true"
+            >
+              <Clock size={18} />
+            </span>
+          </article>
+        </section>
+      )}
+
+      {(resumo.expirados > 0 || resumo.perto > 0) && (
         <div className="alerta-atencao" role="status">
           <AlertTriangle className="alerta-icone" size={17} aria-hidden="true" />
           <div>
-            {contagemBolsistasAlerta.expirados > 0 && (
+            {resumo.expirados > 0 && (
               <span>
-                <strong>{contagemBolsistasAlerta.expirados}</strong>{' '}
-                {contagemBolsistasAlerta.expirados === 1
+                <strong>{resumo.expirados}</strong>{' '}
+                {resumo.expirados === 1
                   ? 'bolsista com acesso expirado'
                   : 'bolsistas com acesso expirado'}
                 .{' '}
               </span>
             )}
-            {contagemBolsistasAlerta.perto > 0 && (
+            {resumo.perto > 0 && (
               <span>
-                <strong>{contagemBolsistasAlerta.perto}</strong>{' '}
-                {contagemBolsistasAlerta.perto === 1
+                <strong>{resumo.perto}</strong>{' '}
+                {resumo.perto === 1
                   ? 'bolsista perto de expirar'
                   : 'bolsistas perto de expirar'}
                 .
@@ -245,6 +430,43 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       )}
 
       <section className="cartao-tabela" aria-label="Lista de usuários">
+        {!carregando && usuarios.length > 0 && (
+          <div className="admin-barra-filtro">
+            <div className="campo-busca-wrap admin-busca-wrap">
+              <Search size={15} className="campo-busca-icone" aria-hidden="true" />
+              <input
+                type="search"
+                className="form-input campo-busca-input"
+                value={buscaUsuario}
+                onChange={(e) => setBuscaUsuario(e.target.value)}
+                placeholder="Buscar por nome ou e-mail..."
+                aria-label="Buscar usuário por nome ou e-mail"
+              />
+            </div>
+
+            <div className="filtro-segmentado" role="group" aria-label="Filtrar por perfil">
+              {(
+                [
+                  { id: 'todos', rotulo: 'Todos' },
+                  { id: 'admin', rotulo: 'Administradores' },
+                  { id: 'bolsista', rotulo: 'Bolsistas' },
+                ] as const
+              ).map((opcao) => (
+                <button
+                  key={opcao.id}
+                  type="button"
+                  className={`filtro-seg-btn ${
+                    filtroPerfil === opcao.id ? 'filtro-seg-ativo' : ''
+                  }`}
+                  onClick={() => setFiltroPerfil(opcao.id)}
+                >
+                  {opcao.rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {carregando ? (
           <div className="lista-vazia">
             <IndicadorCarregamento mensagem="Carregando usuários..." />
@@ -254,6 +476,12 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             <IlustracaoVazia3D />
             <h3 className="lista-vazia-titulo">Nenhum usuário cadastrado</h3>
             <p>Cadastre administradores ou bolsistas pelos botões acima.</p>
+          </div>
+        ) : usuariosFiltrados.length === 0 ? (
+          <div className="lista-vazia">
+            <IlustracaoVazia3D />
+            <h3 className="lista-vazia-titulo">Nenhum usuário encontrado</h3>
+            <p>Limpe a busca ou troque o filtro de perfil para ver todas as contas.</p>
           </div>
         ) : (
           <div className="tabela-scroll">
@@ -269,7 +497,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 </tr>
               </thead>
               <tbody>
-                {usuarios.map((u) => {
+                {usuariosFiltrados.map((u) => {
                   const ehSuper = u.perfil === 'superadmin' || ehSuperAdminEmail(u.email);
                   const statusBolsista =
                     u.perfil === 'bolsista'
@@ -289,16 +517,23 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                             : ''
                       }
                     >
-                      <td>
-                        <div className="usuario-celula-nome">
-                          <span>{u.nome}</span>
-                          {u.email === usuarioAtual.email && (
-                            <span className="tag-voce">· Você</span>
-                          )}
+                      <td data-label="Nome">
+                        <div className="usuario-celula-identidade">
+                          <span className="tabela-avatar" aria-hidden="true">
+                            {obterIniciais(u.nome)}
+                          </span>
+                          <div className="usuario-celula-nome">
+                            <span>{u.nome}</span>
+                            {u.email === usuarioAtual.email && (
+                              <span className="tag-voce">· Você</span>
+                            )}
+                          </div>
                         </div>
                       </td>
-                      <td className="celula-mono">{u.email}</td>
-                      <td>
+                      <td data-label="E-mail" className="celula-mono">
+                        {u.email}
+                      </td>
+                      <td data-label="Perfil">
                         <span
                           className={`tag-perfil ${
                             ehSuper
@@ -308,10 +543,17 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                                 : 'tag-perfil-bolsista'
                           }`}
                         >
-                          {rotuloPerfil(u.perfil)}
+                          {ehSuper ? (
+                            <ShieldAlert size={14} aria-hidden="true" />
+                          ) : u.perfil === 'admin' ? (
+                            <ShieldCheck size={14} aria-hidden="true" />
+                          ) : (
+                            <GraduationCap size={14} aria-hidden="true" />
+                          )}
+                          <span>{rotuloPerfil(u.perfil)}</span>
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         {u.perfil === 'bolsista' && statusBolsista ? (
                           <span
                             className={`tag-status tag-status-${statusBolsista.status}`}
@@ -337,12 +579,24 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                           </span>
                         )}
                       </td>
-                      <td className="celula-mono">
-                        {u.perfil === 'bolsista' && u.acessoValidoAte
-                          ? formatarDataBR(u.acessoValidoAte)
-                          : '—'}
+                      <td data-label="Acesso válido até" className="celula-mono">
+                        {u.perfil === 'bolsista' && u.acessoValidoAte ? (
+                          <div className="validade-celula">
+                            <span>{formatarDataBR(u.acessoValidoAte)}</span>
+                            {statusBolsista && (
+                              <span className="validade-sub">
+                                {descreverValidadeDetalhe(
+                                  statusBolsista.diasRestantes,
+                                  u.ativo
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          '—'
+                        )}
                       </td>
-                      <td>
+                      <td data-label="Ações">
                         {ehSuper ? (
                           <span className="texto-protegido">
                             <UserCheck size={14} aria-hidden="true" />
@@ -372,7 +626,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                               <button
                                 type="button"
                                 className="btn-tabela btn-tabela-perigo"
-                                onClick={() => aoRemover(u)}
+                                onClick={() => solicitarRemocao(u)}
                               >
                                 Remover
                               </button>
@@ -398,21 +652,42 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       {tipoCadastro && (
         <div
           className="modal-fundo"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-modal-cadastro-usuario"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !salvando) {
+              setTipoCadastro(null);
+            }
+          }}
         >
-          <div className="modal-cartao">
-            <h3 id="titulo-modal-cadastro-usuario" className="modal-titulo">
-              {tipoCadastro === 'admin'
-                ? 'Cadastrar administrador'
-                : 'Cadastrar bolsista'}
-            </h3>
-            <p className="modal-subtitulo">
-              {tipoCadastro === 'admin'
-                ? 'Qualquer e-mail válido pode ser autorizado como administrador.'
-                : 'Defina a data limite em que o bolsista poderá acessar o sistema.'}
-            </p>
+          <div
+            className="modal-cartao"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-cadastro-usuario"
+          >
+            <div className="modal-cabecalho">
+              <div>
+                <h3 id="titulo-modal-cadastro-usuario" className="modal-titulo">
+                  {tipoCadastro === 'admin'
+                    ? 'Cadastrar administrador'
+                    : 'Cadastrar bolsista'}
+                </h3>
+                <p className="modal-subtitulo">
+                  {tipoCadastro === 'admin'
+                    ? 'Qualquer e-mail válido pode ser autorizado como administrador.'
+                    : 'Defina a data limite em que o bolsista poderá acessar o sistema.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="tutorial-btn-fechar"
+                onClick={() => setTipoCadastro(null)}
+                disabled={salvando}
+                aria-label="Fechar janela de cadastro"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
+            </div>
 
             {erroForm && (
               <div className="alerta-erro" role="alert">
@@ -425,6 +700,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               <div className="form-grupo">
                 <label htmlFor="admin-cad-nome" className="form-label">
                   Nome completo
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="admin-cad-nome"
@@ -434,6 +710,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                   value={nomeNovo}
                   onChange={(e) => setNomeNovo(e.target.value)}
                   placeholder="Ex.: Lucas Ferreira"
+                  autoFocus
                   required
                 />
               </div>
@@ -441,6 +718,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               <div className="form-grupo">
                 <label htmlFor="admin-cad-email" className="form-label">
                   E-mail
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="admin-cad-email"
@@ -458,6 +736,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 <div className="form-grupo">
                   <label htmlFor="admin-cad-validade" className="form-label">
                     Acesso válido até
+                    <span className="form-obrigatorio" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="admin-cad-validade"
@@ -474,14 +753,28 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 <label htmlFor="admin-cad-senha" className="form-label">
                   Senha inicial <span className="form-opcional">(opcional)</span>
                 </label>
-                <input
-                  id="admin-cad-senha"
-                  type="password"
-                  className="form-input"
-                  value={senhaInicial}
-                  onChange={(e) => setSenhaInicial(e.target.value)}
-                  placeholder="Mínimo 6 caracteres (ou definida no primeiro acesso)"
-                />
+                <div className="campo-senha-wrap">
+                  <input
+                    id="admin-cad-senha"
+                    type={mostrarSenhaInicial ? 'text' : 'password'}
+                    className="form-input campo-senha-input"
+                    value={senhaInicial}
+                    onChange={(e) => setSenhaInicial(e.target.value)}
+                    placeholder="Mínimo 6 caracteres (ou definida no primeiro acesso)"
+                  />
+                  <button
+                    type="button"
+                    className="btn-ver-senha"
+                    onClick={() => setMostrarSenhaInicial((v) => !v)}
+                    aria-label={mostrarSenhaInicial ? 'Ocultar senha inicial' : 'Mostrar senha inicial'}
+                  >
+                    {mostrarSenhaInicial ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div className="modal-acoes">
@@ -505,17 +798,38 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       {bolsistaEditando && (
         <div
           className="modal-fundo"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="titulo-modal-validade"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !salvando) {
+              setBolsistaEditando(null);
+            }
+          }}
         >
-          <div className="modal-cartao">
-            <h3 id="titulo-modal-validade" className="modal-titulo">
-              Editar validade do bolsista
-            </h3>
-            <p className="modal-subtitulo">
-              {bolsistaEditando.nome} ({bolsistaEditando.email})
-            </p>
+          <div
+            className="modal-cartao"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-validade"
+          >
+            <div className="modal-cabecalho">
+              <div>
+                <h3 id="titulo-modal-validade" className="modal-titulo">
+                  Editar validade do bolsista
+                </h3>
+                <p className="modal-subtitulo">
+                  {bolsistaEditando.nome} ({bolsistaEditando.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                className="tutorial-btn-fechar"
+                onClick={() => setBolsistaEditando(null)}
+                disabled={salvando}
+                aria-label="Fechar edição de validade"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
+            </div>
 
             {erroEdicao && (
               <div className="alerta-erro" role="alert">
@@ -528,6 +842,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               <div className="form-grupo">
                 <label htmlFor="admin-edit-validade" className="form-label">
                   Acesso válido até
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="admin-edit-validade"
@@ -535,6 +850,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                   className="form-input"
                   value={novaValidade}
                   onChange={(e) => setNovaValidade(e.target.value)}
+                  autoFocus
                   required
                 />
               </div>
@@ -553,6 +869,86 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {confirmacao && (
+        <div
+          className="modal-fundo"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setConfirmacao(null);
+            }
+          }}
+        >
+          <div
+            className="modal-cartao"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-confirmacao"
+            aria-describedby="desc-modal-confirmacao"
+          >
+            <div className="modal-cabecalho">
+              <div>
+                <h3 id="titulo-modal-confirmacao" className="modal-titulo">
+                  {confirmacao.tipo === 'remover'
+                    ? 'Remover usuário do sistema'
+                    : 'Desativar acesso do usuário'}
+                </h3>
+                <p id="desc-modal-confirmacao" className="modal-subtitulo">
+                  {confirmacao.tipo === 'remover'
+                    ? 'A conta será excluída permanentemente e perderá acesso imediato ao SIGAP.'
+                    : 'A conta permanecerá registrada, mas ficará impedida de entrar até ser reativada.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="tutorial-btn-fechar"
+                onClick={() => setConfirmacao(null)}
+                aria-label="Cancelar e fechar confirmação"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="modal-item-resumo">
+              <span className="modal-item-codigo">
+                {rotuloPerfil(confirmacao.usuario.perfil)}
+              </span>
+              <span className="modal-item-nome">
+                {confirmacao.usuario.nome} · {confirmacao.usuario.email}
+              </span>
+            </div>
+
+            <div className="modal-acoes">
+              <button
+                type="button"
+                className="btn-secundario"
+                onClick={() => setConfirmacao(null)}
+                autoFocus
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn-perigo"
+                onClick={aoConfirmarAcaoCritica}
+              >
+                {confirmacao.tipo === 'remover' ? (
+                  <>
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span>Confirmar remoção</span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle size={15} aria-hidden="true" />
+                    <span>Confirmar desativação</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

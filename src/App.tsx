@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Search } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
 import { Cabecalho, type AbaSigap, type TemaSigap } from './components/Cabecalho';
@@ -152,6 +152,14 @@ function ConteudoSigap() {
   const [itemParaDevolver, setItemParaDevolver] = useState<ItemAchado | null>(null);
   const botaoOrigemModalRef = useRef<HTMLButtonElement | null>(null);
 
+  // Estado do modal de ampliação de foto (Lightbox)
+  const [fotoAmpliada, setFotoAmpliada] = useState<{
+    item: ItemAchado;
+    url: string;
+  } | null>(null);
+  const botaoOrigemFotoRef = useRef<HTMLButtonElement | null>(null);
+  const btnFecharFotoRef = useRef<HTMLButtonElement | null>(null);
+
   // Notificação temporária inferior (role="status")
   const [mensagemStatus, setMensagemStatus] = useState<string | null>(null);
   const timerStatusRef = useRef<number | null>(null);
@@ -181,6 +189,26 @@ function ConteudoSigap() {
       }
     };
   }, []);
+
+  const fecharFotoAmpliada = useCallback(() => {
+    setFotoAmpliada(null);
+    window.setTimeout(() => {
+      botaoOrigemFotoRef.current?.focus();
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    if (!fotoAmpliada) return;
+    btnFecharFotoRef.current?.focus();
+    function aoPressionarEsc(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        evento.preventDefault();
+        fecharFotoAmpliada();
+      }
+    }
+    document.addEventListener('keydown', aoPressionarEsc);
+    return () => document.removeEventListener('keydown', aoPressionarEsc);
+  }, [fotoAmpliada, fecharFotoAmpliada]);
 
   // Verifica validade e permissão ao navegar entre páginas protegidas
   const aoMudarAba = useCallback(
@@ -349,6 +377,7 @@ function ConteudoSigap() {
     setUsuario(null);
     setItens([]);
     setItemParaDevolver(null);
+    setFotoAmpliada(null);
     setTutorialAberto(false);
     setAbaAtiva('objetos');
     setMensagemBloqueio(null);
@@ -357,7 +386,7 @@ function ConteudoSigap() {
   async function aoRegistrarObjeto(
     dados: NovoItemInput,
     arquivoFoto?: File | null
-  ) {
+  ): Promise<string | void> {
     if (!usuario) return;
 
     const acesso = await validarAcessoUsuarioAtual(usuario);
@@ -379,12 +408,22 @@ function ConteudoSigap() {
     const novo = registrarItemLocal({ ...dados, fotoUrl }, usuario);
     setItens(listarItensLocal());
     exibirMensagemStatus(`Objeto registrado como ${novo.codigo}`);
+    return novo.codigo;
   }
 
   function aoSolicitarDevolucao(item: ItemAchado, origem: HTMLButtonElement) {
     if (item.status === 'devolvido') return;
     botaoOrigemModalRef.current = origem;
     setItemParaDevolver(item);
+  }
+
+  function aoAmpliarFoto(
+    item: ItemAchado,
+    url: string,
+    origem: HTMLButtonElement
+  ) {
+    botaoOrigemFotoRef.current = origem;
+    setFotoAmpliada({ item, url });
   }
 
   function fecharModalDevolucao() {
@@ -457,28 +496,28 @@ function ConteudoSigap() {
   return (
     <div className="sigap-app">
       <Cabecalho
-          aguardando={totais.aguardando}
-          devolvidos={totais.devolvidos}
-          usuario={temLinkRedefinicao ? null : usuario}
-          abaAtiva={abaAtiva}
-          aoMudarAba={(aba) => void aoMudarAba(aba)}
-          aoSair={aoSair}
-          tema={tema}
-          aoAlternarTema={alternarTema}
-        />
+        aguardando={totais.aguardando}
+        devolvidos={totais.devolvidos}
+        usuario={temLinkRedefinicao ? null : usuario}
+        abaAtiva={abaAtiva}
+        aoMudarAba={(aba) => void aoMudarAba(aba)}
+        aoSair={aoSair}
+        tema={tema}
+        aoAlternarTema={alternarTema}
+      />
 
-        {temLinkRedefinicao ? (
-          <TelaRedefinirSenha
-            resetToken={resetToken}
-            aoConcluir={concluirRedefinicao}
-            tema={tema}
-          />
-        ) : authCarregando ? (
-          <main className="login-conteudo">
-            <div className="login-cartao login-cartao-centralizado">
-              <IndicadorCarregamento mensagem="Carregando sessão..." />
-            </div>
-          </main>
+      {temLinkRedefinicao ? (
+        <TelaRedefinirSenha
+          resetToken={resetToken}
+          aoConcluir={concluirRedefinicao}
+          tema={tema}
+        />
+      ) : authCarregando ? (
+        <main className="login-conteudo">
+          <div className="login-cartao login-cartao-centralizado">
+            <IndicadorCarregamento mensagem="Carregando sessão..." />
+          </div>
+        </main>
       ) : !usuario ? (
         abaAtiva === 'sobre' ? (
           <SobreSigap
@@ -641,6 +680,7 @@ function ConteudoSigap() {
                     key={item.id}
                     item={item}
                     aoSolicitarDevolucao={aoSolicitarDevolucao}
+                    aoAmpliarFoto={aoAmpliarFoto}
                   />
                 ))}
               </div>
@@ -665,6 +705,51 @@ function ConteudoSigap() {
           aoFechar={fecharModalDevolucao}
           aoConfirmar={aoConfirmarDevolucao}
         />
+      )}
+
+      {fotoAmpliada && (
+        <div
+          className="modal-fundo"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              fecharFotoAmpliada();
+            }
+          }}
+        >
+          <div
+            className="lightbox-cartao"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lightbox-titulo"
+          >
+            <div className="lightbox-cabecalho">
+              <div className="lightbox-titulo-wrap">
+                <span className="lightbox-codigo">{fotoAmpliada.item.codigo}</span>
+                <h2 id="lightbox-titulo" className="lightbox-titulo">
+                  {fotoAmpliada.item.nome}
+                </h2>
+              </div>
+              <button
+                ref={btnFecharFotoRef}
+                type="button"
+                className="tutorial-btn-fechar"
+                aria-label="Fechar ampliação da foto"
+                onClick={fecharFotoAmpliada}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="lightbox-imagem-caixa">
+              <img
+                src={fotoAmpliada.url}
+                alt={`Foto ampliada de ${fotoAmpliada.item.nome}`}
+                className="lightbox-imagem"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          </div>
+        </div>
       )}
 
       {usuario && !temLinkRedefinicao && !entradaVisivel && tutorialAberto && (

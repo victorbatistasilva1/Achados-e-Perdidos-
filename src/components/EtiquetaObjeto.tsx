@@ -7,6 +7,7 @@ import {
   MapPin,
   User,
   UserCheck,
+  ZoomIn,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
@@ -20,17 +21,28 @@ import {
 interface EtiquetaObjetoProps {
   item: ItemAchado;
   aoSolicitarDevolucao: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
+  aoAmpliarFoto?: (
+    item: ItemAchado,
+    fotoUrl: string,
+    elementoOrigem: HTMLButtonElement
+  ) => void;
 }
 
 /**
- * Cartão catalográfico moderno para exibição de objeto encontrado ou devolvido.
+ * Cartão catalográfico institucional para exibição de objeto encontrado ou devolvido,
+ * com hierarquia clara, categoria de localização, fotografia ampliável e estado semântico.
  */
-export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoProps) {
+export function EtiquetaObjeto({
+  item,
+  aoSolicitarDevolucao,
+  aoAmpliarFoto,
+}: EtiquetaObjetoProps) {
   const [falhaFoto, setFalhaFoto] = useState(false);
   const devolvido = item.status === 'devolvido';
   const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
   const localExibido = formatarLocalItem(item, true);
   const encontradoPorExibido = formatarEncontradoPorItem(item);
+  const categoriaExibida = item.local === 'Outro' ? 'Outro local' : item.local;
 
   return (
     <article
@@ -38,13 +50,21 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
       aria-label={`${item.codigo} - ${item.nome}`}
     >
       <div className="etiqueta-topo">
-        <span
-          className={`etiqueta-carimbo ${
-            devolvido ? 'etiqueta-carimbo-devolvido' : 'etiqueta-carimbo-aguardando'
-          }`}
-        >
-          {item.codigo}
-        </span>
+        <div className="etiqueta-codigo-grupo">
+          <span
+            className={`etiqueta-carimbo ${
+              devolvido ? 'etiqueta-carimbo-devolvido' : 'etiqueta-carimbo-aguardando'
+            }`}
+          >
+            {item.codigo}
+          </span>
+          <span className="etiqueta-separador" aria-hidden="true">
+            ·
+          </span>
+          <span className="etiqueta-categoria" title={categoriaExibida}>
+            {categoriaExibida}
+          </span>
+        </div>
 
         <span
           className={`etiqueta-status ${
@@ -67,13 +87,34 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
       {fotoSegura && (
         <div className="etiqueta-foto-wrap">
           {!falhaFoto ? (
-            <img
-              src={fotoSegura}
-              alt={`Foto do objeto ${item.nome}`}
-              className="etiqueta-foto"
-              referrerPolicy="no-referrer"
-              onError={() => setFalhaFoto(true)}
-            />
+            aoAmpliarFoto ? (
+              <button
+                type="button"
+                className="etiqueta-foto-botao"
+                aria-label={`Ampliar foto do objeto ${item.codigo} ${item.nome}`}
+                onClick={(e) => aoAmpliarFoto(item, fotoSegura, e.currentTarget)}
+              >
+                <img
+                  src={fotoSegura}
+                  alt={`Foto do objeto ${item.nome}`}
+                  className="etiqueta-foto"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFalhaFoto(true)}
+                />
+                <span className="etiqueta-foto-zoom-ind" aria-hidden="true">
+                  <ZoomIn size={13} />
+                  <span>Ampliar</span>
+                </span>
+              </button>
+            ) : (
+              <img
+                src={fotoSegura}
+                alt={`Foto do objeto ${item.nome}`}
+                className="etiqueta-foto"
+                referrerPolicy="no-referrer"
+                onError={() => setFalhaFoto(true)}
+              />
+            )
           ) : (
             <div
               className="etiqueta-foto-fallback"
@@ -95,7 +136,7 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
         <li>
           <span className="etiqueta-detalhe-rotulo">
             <MapPin size={13} aria-hidden="true" />
-            <span>Local</span>
+            <span>Localização</span>
           </span>
           <span className="etiqueta-detalhe-valor">{localExibido}</span>
         </li>
@@ -109,7 +150,7 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
         <li>
           <span className="etiqueta-detalhe-rotulo">
             <Calendar size={13} aria-hidden="true" />
-            <span>Encontrado em</span>
+            <span>Data do achado</span>
           </span>
           <span className="etiqueta-detalhe-valor">{formatarDataBR(item.dataAchado)}</span>
         </li>

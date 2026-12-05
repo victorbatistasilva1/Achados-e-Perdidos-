@@ -1,4 +1,4 @@
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, PackageCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { DevolucaoInput, ItemAchado } from '../types/sigap';
 import { validarDevolucao } from '../utils/sigapLogic';
@@ -26,7 +26,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     inputNomeRef.current?.focus();
 
     function aoPressionarTecla(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') {
+      if (evento.key === 'Escape' && !enviando) {
         evento.preventDefault();
         aoFechar();
         return;
@@ -55,7 +55,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
 
     document.addEventListener('keydown', aoPressionarTecla);
     return () => document.removeEventListener('keydown', aoPressionarTecla);
-  }, [aoFechar]);
+  }, [aoFechar, enviando]);
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
@@ -94,17 +94,36 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
         aria-modal="true"
         aria-labelledby="modal-devolver-titulo"
       >
-        <h2 id="modal-devolver-titulo" className="modal-titulo">
-          Devolver objeto
-        </h2>
-        <p className="modal-subtitulo">
-          <strong>{item.codigo}</strong> — {item.nome}
-        </p>
+        <div className="modal-cabecalho">
+          <div>
+            <h2 id="modal-devolver-titulo" className="modal-titulo">
+              Devolver objeto
+            </h2>
+            <p className="modal-subtitulo">
+              Confirme os dados de quem está retirando o pertence na Sala D3.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="tutorial-btn-fechar"
+            onClick={aoFechar}
+            disabled={enviando}
+            aria-label="Fechar janela de devolução"
+          >
+            <X size={17} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="modal-item-resumo">
+          <span className="modal-item-codigo">{item.codigo}</span>
+          <span className="modal-item-nome">{item.nome}</span>
+        </div>
 
         <form onSubmit={aoEnviar} noValidate>
           <div className="form-grupo">
             <label htmlFor="campo-dono-nome" className="form-label">
               Nome de quem disse ser o dono
+              <span className="form-obrigatorio" aria-hidden="true">*</span>
             </label>
             <input
               ref={inputNomeRef}
@@ -131,6 +150,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
           <div className="form-grupo">
             <label htmlFor="campo-dono-matricula" className="form-label">
               Matrícula
+              <span className="form-obrigatorio" aria-hidden="true">*</span>
             </label>
             <input
               id="campo-dono-matricula"
@@ -166,8 +186,13 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
             >
               Cancelar
             </button>
-            <button type="submit" className="btn-primario" disabled={enviando}>
-              {enviando ? 'Confirmando...' : 'Confirmar devolução'}
+            <button
+              type="submit"
+              className="btn-primario btn-com-icone"
+              disabled={enviando}
+            >
+              <PackageCheck size={16} aria-hidden="true" />
+              <span>{enviando ? 'Confirmando...' : 'Confirmar devolução'}</span>
             </button>
           </div>
         </form>
