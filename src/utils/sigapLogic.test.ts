@@ -1,0 +1,316 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  determinarPerfilInicial,
+  filtrarItens,
+  formatarDataBR,
+  gerarCsvItens,
+  gerarProximoCodigo,
+  obterStatusVisualBolsista,
+  podeGerenciarUsuario,
+  sanitizarTexto,
+  sanitizarUrlImagem,
+  validarAlteracaoSenha,
+  validarCadastroUsuarioAdmin,
+  validarDevolucao,
+  validarEmail,
+  validarMatricula,
+  validarNovoItem,
+  verificarExpiracaoUsuario,
+} from './sigapLogic';
+import type { ItemAchado } from '../types/sigap';
+
+const itensBase: ItemAchado[] = [
+  {
+    id: '1',
+    codigo: 'SIG-0001',
+    nome: 'Casaco cinza do IFRN',
+    descricao: 'Tamanho M com capuz',
+    local: 'Sala de aula',
+    sala: 'D3',
+    turno: 'Noturno',
+    dataAchado: '2026-11-28',
+    status: 'devolvido',
+    campus: 'natal-centro-historico',
+    registradoPor: 'Secretaria',
+    criadoEm: '2026-11-28T20:00:00.000Z',
+    donoNome: 'Maria Souza',
+    donoMatricula: '20241012345',
+    devolvidoEm: '2026-11-29T14:00:00.000Z',
+    devolvidoPor: 'Secretaria',
+  },
+  {
+    id: '2',
+    codigo: 'SIG-0002',
+    nome: 'Calculadora científica Casio fx-82',
+    descricao: 'Sem tampa protetora',
+    local: 'Biblioteca',
+    sala: '',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-01',
+    status: 'aguardando',
+    campus: 'natal-centro-historico',
+    registradoPor: 'Secretaria',
+    criadoEm: '2026-12-01T15:00:00.000Z',
+  },
+];
+
+test('sanitizarTexto neutraliza injeção de HTML e respeita limite', () => {
+  const sujo = '  <script>alert(1)</script><b>Garrafa</b> <img onerror=x>  ';
+  assert.equal(sanitizarTexto(sujo), 'Garrafa');
+  assert.equal(sanitizarTexto('Texto muito longo', 5), 'Texto');
+});
+
+test('sanitizarUrlImagem bloqueia esquemas perigosos e aceita https/imagem', () => {
+  assert.equal(sanitizarUrlImagem('javascript:alert(1)'), undefined);
+  assert.equal(sanitizarUrlImagem('data:text/html,<script>'), undefined);
+  assert.equal(
+    sanitizarUrlImagem('https://cdn.exemplo.edu.br/imagens/foto.jpg'),
+    'https://cdn.exemplo.edu.br/imagens/foto.jpg'
+  );
+});
+
+test('validarEmail aceita qualquer domínio válido (Gmail, Outlook, corporativo, educacional)', () => {
+  assert.equal(validarEmail('usuario@gmail.com').valido, true);
+  assert.equal(validarEmail('pessoa@outlook.com').valido, true);
+  assert.equal(validarEmail('contato@universidade.edu.br').valido, true);
+  assert.equal(validarEmail('ERICK@EMPRESA.COM.BR').emailNormalizado, 'erick@empresa.com.br');
+  assert.equal(validarEmail('').valido, false);
+  assert.equal(validarEmail('invalido@semtld').valido, false);
+  assert.equal(validarEmail('sem-arroba.com').valido, false);
+});
+
+test('determinarPerfilInicial atribui superadmin apenas ao e-mail mestre', () => {
+  assert.equal(
+    determinarPerfilInicial('ericksantana.profissional@gmail.com'),
+    'superadmin'
+  );
+  assert.equal(
+    determinarPerfilInicial('ERICKSANTANA.PROFISSIONAL@GMAIL.COM'),
+    'superadmin'
+  );
+  assert.equal(determinarPerfilInicial('bolsista@gmail.com'), 'bolsista');
+  assert.equal(determinarPerfilInicial('gestor@outlook.com', 'admin'), 'admin');
+});
+
+test('verificarExpiracaoUsuario bloqueia bolsista expirado com mensagem padronizada', () => {
+  const hojeSimulado = new Date(2026, 11, 4, 10, 0, 0); // 04/12/2026
+
+  const superadmin = verificarExpiracaoUsuario(
+    {
+      email: 'ericksantana.profissional@gmail.com',
+      perfil: 'superadmin',
+      ativo: true,
+      acessoValidoAte: null,
+    },
+    hojeSimulado
+  );
+  assert.equal(superadmin.bloqueado, false);
+
+  const bolsistaValidoHoje = verificarExpiracaoUsuario(
+    {
+      email: 'bolsista@gmail.com',
+      perfil: 'bolsista',
+      ativo: true,
+      acessoValidoAte: '2026-12-04',
+    },
+    hojeSimulado
+  );
+  assert.equal(bolsistaValidoHoje.bloqueado, false);
+
+  const bolsistaExpirado = verificarExpiracaoUsuario(
+    {
+      email: 'bolsista@gmail.com',
+      perfil: 'bolsista',
+      ativo: true,
+      acessoValidoAte: '2026-12-03',
+    },
+    hojeSimulado
+  );
+  assert.equal(bolsistaExpirado.bloqueado, true);
+  assert.equal(
+    bolsistaExpirado.mensagem,
+    'Seu acesso expirou em 03/12/2026. Procure um administrador.'
+  );
+
+  const inativo = verificarExpiracaoUsuario(
+    {
+      email: 'gestor@outlook.com',
+      perfil: 'admin',
+      ativo: false,
+      acessoValidoAte: null,
+    },
+    hojeSimulado
+  );
+  assert.equal(inativo.bloqueado, true);
+});
+
+test('obterStatusVisualBolsista identifica expirado, perto de expirar e ativo', () => {
+  const ref = new Date(2026, 11, 4, 12, 0, 0);
+  assert.equal(obterStatusVisualBolsista('2026-12-02', true, ref).status, 'expirado');
+  assert.equal(obterStatusVisualBolsista('2026-12-04', true, ref).status, 'perto_expirar');
+  assert.equal(obterStatusVisualBolsista('2026-12-08', true, ref).status, 'perto_expirar');
+  assert.equal(obterStatusVisualBolsista('2026-12-30', true, ref).status, 'ativo');
+  assert.equal(obterStatusVisualBolsista('2026-12-30', false, ref).status, 'inativo');
+});
+
+test('podeGerenciarUsuario protege superadmin e restringe permissões de admin', () => {
+  const superadmin = {
+    email: 'ericksantana.profissional@gmail.com',
+    perfil: 'superadmin' as const,
+  };
+  const admin = { email: 'gestor@outlook.com', perfil: 'admin' as const };
+  const bolsista = { email: 'bolsista@gmail.com', perfil: 'bolsista' as const };
+
+  // Ninguém remove ou edita superadmin
+  assert.equal(podeGerenciarUsuario(admin, superadmin, 'remover'), false);
+  assert.equal(podeGerenciarUsuario(admin, superadmin, 'editar'), false);
+  assert.equal(podeGerenciarUsuario(superadmin, superadmin, 'remover'), false);
+
+  // Superadmin gerencia admin e bolsista
+  assert.equal(podeGerenciarUsuario(superadmin, admin, 'remover'), true);
+  assert.equal(podeGerenciarUsuario(superadmin, bolsista, 'editar'), true);
+
+  // Admin gerencia bolsista, mas não outro admin nem superadmin
+  assert.equal(podeGerenciarUsuario(admin, bolsista, 'editar'), true);
+  assert.equal(podeGerenciarUsuario(admin, bolsista, 'remover'), true);
+  assert.equal(podeGerenciarUsuario(admin, admin, 'remover'), false);
+  assert.equal(podeGerenciarUsuario(bolsista, bolsista, 'editar'), false);
+});
+
+test('validarCadastroUsuarioAdmin exige data de validade apenas para bolsistas', () => {
+  const bolsistaSemData = validarCadastroUsuarioAdmin({
+    nome: 'Lucas',
+    email: 'lucas@gmail.com',
+    perfil: 'bolsista',
+    acessoValidoAte: '',
+  });
+  assert.equal(bolsistaSemData.valido, false);
+
+  const bolsistaValido = validarCadastroUsuarioAdmin({
+    nome: 'Lucas',
+    email: 'lucas@gmail.com',
+    perfil: 'bolsista',
+    acessoValidoAte: '2026-12-31',
+  });
+  assert.equal(bolsistaValido.valido, true);
+  assert.equal(bolsistaValido.dadosLimpos?.acessoValidoAte, '2026-12-31');
+
+  const adminValido = validarCadastroUsuarioAdmin({
+    nome: 'Carla',
+    email: 'carla@outlook.com',
+    perfil: 'admin',
+    acessoValidoAte: '2026-12-31',
+  });
+  assert.equal(adminValido.valido, true);
+  assert.equal(adminValido.dadosLimpos?.acessoValidoAte, null);
+});
+
+test('validarAlteracaoSenha verifica comprimento e confirmação', () => {
+  assert.equal(
+    validarAlteracaoSenha({
+      senhaAtual: '123456',
+      novaSenha: '123',
+      confirmarSenha: '123',
+      exigirAtual: true,
+    }).valido,
+    false
+  );
+  assert.equal(
+    validarAlteracaoSenha({
+      senhaAtual: '123456',
+      novaSenha: 'novaSenha1',
+      confirmarSenha: 'outra',
+      exigirAtual: true,
+    }).valido,
+    false
+  );
+  assert.equal(
+    validarAlteracaoSenha({
+      senhaAtual: '123456',
+      novaSenha: 'novaSenha1',
+      confirmarSenha: 'novaSenha1',
+      exigirAtual: true,
+    }).valido,
+    true
+  );
+});
+
+test('validarMatricula aceita apenas 5 a 15 dígitos numéricos', () => {
+  assert.equal(validarMatricula('20241012345').valido, true);
+  assert.equal(validarMatricula('12345').valido, true);
+  assert.equal(validarMatricula('1234').valido, false);
+  assert.equal(validarMatricula('2024abc').erro, 'Use apenas números, de 5 a 15 dígitos.');
+  assert.equal(validarMatricula('1234567890123456').valido, false);
+});
+
+test('validarNovoItem valida campos obrigatórios e sanitiza entrada', () => {
+  const invalido = validarNovoItem({
+    nome: '',
+    descricao: 'Desc',
+    local: '',
+    sala: 'D3',
+    turno: '',
+    dataAchado: '2026-12-04',
+  });
+  assert.equal(invalido.valido, false);
+  assert.ok(invalido.erros.nome);
+  assert.ok(invalido.erros.local);
+  assert.ok(invalido.erros.turno);
+
+  const valido = validarNovoItem({
+    nome: '<b>Chaveiro</b>',
+    descricao: 'Com 2 chaves',
+    local: 'Pátio',
+    sala: 'B2',
+    turno: 'Matutino',
+    dataAchado: '2026-12-04',
+    encontradoPor: '<i>Pedro Henrique (aluno)</i>',
+    encontradoPorMatricula: '20241098765',
+    registradoPor: 'Ana Servidor',
+  });
+  assert.equal(valido.valido, true);
+  assert.equal(valido.dadosLimpos?.nome, 'Chaveiro');
+  assert.equal(valido.dadosLimpos?.encontradoPor, 'Pedro Henrique (aluno)');
+  assert.equal(valido.dadosLimpos?.encontradoPorMatricula, '20241098765');
+  assert.equal(valido.dadosLimpos?.registradoPor, 'Ana Servidor');
+});
+
+test('validarDevolucao valida nome e matrícula', () => {
+  const res = validarDevolucao({
+    donoNome: 'João da Silva',
+    donoMatricula: '20241012345',
+  });
+  assert.equal(res.valido, true);
+  assert.equal(res.dadosLimpos?.donoNome, 'João da Silva');
+});
+
+test('gerarProximoCodigo é sequencial e nunca repete', () => {
+  const res1 = gerarProximoCodigo(itensBase, 0);
+  assert.equal(res1.codigo, 'SIG-0003');
+  assert.equal(res1.proximoNumero, 3);
+
+  const res2 = gerarProximoCodigo(itensBase, 5);
+  assert.equal(res2.codigo, 'SIG-0006');
+});
+
+test('formatarDataBR converte datas para dd/mm/aaaa', () => {
+  assert.equal(formatarDataBR('2026-12-04'), '04/12/2026');
+  assert.equal(formatarDataBR('2026-11-29T14:00:00.000Z').length, 10);
+});
+
+test('filtrarItens filtra por busca, situação e turno ordenando mais recentes primeiro', () => {
+  const todos = filtrarItens(itensBase, { busca: '', status: 'todos', turno: 'todos' });
+  assert.equal(todos[0].codigo, 'SIG-0002');
+  assert.equal(todos[1].codigo, 'SIG-0001');
+
+  const porCodigo = filtrarItens(itensBase, { busca: 'SIG-0001', status: 'todos', turno: 'todos' });
+  assert.equal(porCodigo.length, 1);
+  assert.equal(porCodigo[0].codigo, 'SIG-0001');
+});
+
+test('gerarCsvItens gera UTF-8 com BOM e separador ponto e vírgula', () => {
+  const csv = gerarCsvItens(itensBase);
+  assert.ok(csv.startsWith('\uFEFFCódigo;Objeto;Local;Sala;Turno;Data do achado;Encontrado por;Matrícula (encontrado por);Registrado por;Situação;Nome do dono;Matrícula do dono;Data da devolução'));
+  assert.ok(csv.includes('SIG-0001;Casaco cinza do IFRN;Sala de aula;D3;Noturno;28/11/2026;;;Secretaria;Devolvido;Maria Souza;20241012345;'));
+});

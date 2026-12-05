@@ -1,0 +1,1533 @@
+/* ==========================================================================
+   SIGAP — Folha de estilos institucional minimalista (IFRN)
+   Sistema cromático: Base arquitetônica neutra + Verde (#137333 / #093B1D) + Vermelho (#CC1F2B)
+   ========================================================================== */
+
+:root {
+  --verde-principal: #137333;
+  --verde-escuro: #093B1D;
+  --verde-medio: #0E5A2A;
+  --verde-suave: #EAF4ED;
+  --verde-claro-borda: #6EE787;
+  --vermelho: #CC1F2B;
+  --vermelho-escuro: #A31621;
+  --texto: #0F2318;
+  --texto-secundario: #4E6357;
+  --fundo-pagina: #F6F8F7;
+  --cartao-branco: #FFFFFF;
+  --fundo-devolvido: #F2F7F4;
+  --borda: #DCE4DF;
+  --borda-forte: #BFCBC3;
+  --fonte-titulo: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --fonte-corpo: 'Public Sans', system-ui, -apple-system, sans-serif;
+  --fonte-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --curva-padrao: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fonte-corpo);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--texto);
+  background-color: var(--fundo-pagina);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Foco visível acessível em toda a aplicação */
+:focus-visible {
+  outline: 3px solid var(--vermelho);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sigap-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   Cabeçalho Institucional Minimalista
+   ========================================================================== */
+.cabecalho {
+  background-color: var(--verde-escuro);
+  color: #FFFFFF;
+  border-bottom: 3px solid var(--vermelho);
+}
+
+.cabecalho-interno {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cabecalho-marca {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.cabecalho-identidade {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.cabecalho-logo-ifrn {
+  display: block;
+  height: 44px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.cabecalho-divisor {
+  width: 1px;
+  height: 36px;
+  background-color: rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+.cabecalho-sistema {
+  min-width: 0;
+}
+
+.cabecalho-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.cabecalho-legenda {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: rgba(235, 244, 238, 0.86);
+}
+
+.cabecalho-direita {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.contadores {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.contador {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.contador + .contador {
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.contador-numero {
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+}
+
+.contador-rotulo {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.contador-aguardando .contador-rotulo {
+  color: #FFB4BA;
+}
+
+.contador-devolvidos .contador-rotulo {
+  color: #9EEBB0;
+}
+
+.usuario-barra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.usuario-info {
+  display: flex;
+  flex-direction: column;
+  text-align: right;
+  max-width: 210px;
+}
+
+.usuario-nome {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.usuario-perfil-sub {
+  font-size: 0.75rem;
+  color: rgba(235, 244, 238, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Barra de Navegação Principal Contextual */
+.nav-principal {
+  background-color: var(--cartao-branco);
+  border-bottom: 1px solid var(--borda);
+}
+
+.nav-principal-interno {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.nav-aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  background-color: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.nav-aba:hover {
+  color: var(--texto);
+}
+
+.nav-aba-ativa {
+  color: var(--verde-escuro);
+  border-bottom-color: var(--verde-principal);
+}
+
+.btn-sair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 14px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.btn-sair:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ==========================================================================
+   Conteúdo Principal em Duas Colunas
+   ========================================================================== */
+.conteudo-principal {
+  flex: 1;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* ==========================================================================
+   Coluna Esquerda — Formulário "Registrar objeto encontrado"
+   ========================================================================== */
+.painel-formulario {
+  position: sticky;
+  top: 20px;
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(15, 35, 24, 0.03);
+}
+
+.painel-titulo {
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--borda);
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+}
+
+.form-grupo {
+  margin-bottom: 14px;
+}
+
+.form-linha-dupla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 124px;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.form-opcional {
+  font-weight: 400;
+  color: var(--texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.925rem;
+  color: var(--texto);
+  background-color: #FFFFFF;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  transition: border-color 0.16s var(--curva-padrao), box-shadow 0.16s var(--curva-padrao);
+}
+
+.form-textarea {
+  min-height: 62px;
+  resize: vertical;
+}
+
+.form-input:hover,
+.form-select:hover,
+.form-textarea:hover {
+  border-color: var(--borda-forte);
+}
+
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus {
+  border-color: var(--verde-principal);
+  box-shadow: 0 0 0 3px rgba(19, 115, 51, 0.12);
+}
+
+.form-input[aria-invalid="true"],
+.form-select[aria-invalid="true"] {
+  border-color: var(--vermelho);
+}
+
+.form-contador-chars {
+  display: block;
+  margin-top: 4px;
+  text-align: right;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  color: var(--texto-secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.form-erro {
+  margin: 5px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--vermelho-escuro);
+}
+
+.form-checkbox-linha {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.form-checkbox-linha input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--verde-principal);
+  cursor: pointer;
+}
+
+.form-subcampo {
+  margin-top: 8px;
+  padding: 10px 12px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.form-label-sub {
+  margin-bottom: 5px;
+  font-size: 0.8125rem;
+}
+
+/* Controle segmentado de Turno */
+.turnos-grupo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  background-color: #EFF3F0;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.btn-turno {
+  min-height: 36px;
+  padding: 6px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao);
+}
+
+.btn-turno:hover:not(.btn-turno-ativo) {
+  color: var(--texto);
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+.btn-turno-ativo {
+  background-color: var(--verde-principal);
+  color: #FFFFFF;
+}
+
+/* Upload de foto opcional */
+.foto-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foto-controle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-arquivo {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.foto-nome-arquivo {
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foto-preview-caixa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+
+.foto-preview-img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid var(--borda);
+}
+
+.btn-remover-foto {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--vermelho-escuro);
+  background-color: #FFFFFF;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* Botões Principais e Secundários */
+.btn-primario {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 18px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: var(--verde-principal);
+  border: 1px solid var(--verde-principal);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.btn-primario:hover:not(:disabled) {
+  background-color: var(--verde-escuro);
+  border-color: var(--verde-escuro);
+}
+
+.btn-primario:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto);
+  background-color: #FFFFFF;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background-color: var(--fundo-pagina);
+  border-color: var(--borda-forte);
+}
+
+/* ==========================================================================
+   Coluna Direita — "Objetos registrados" e Barra de Ferramentas
+   ========================================================================== */
+.painel-lista {
+  min-width: 0;
+}
+
+.lista-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.lista-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.45rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+.lista-contagem {
+  font-family: var(--fonte-mono);
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.barra-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+
+.campo-busca-wrap {
+  position: relative;
+  flex: 1 1 230px;
+  min-width: 200px;
+}
+
+.campo-busca-icone {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--texto-secundario);
+  pointer-events: none;
+}
+
+.campo-busca-input {
+  padding-left: 36px;
+}
+
+.barra-exportacao {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-exportar-excel {
+  border-color: rgba(19, 115, 51, 0.36);
+  color: var(--verde-escuro);
+  background-color: var(--verde-suave);
+}
+
+.btn-exportar-excel:hover:not(:disabled) {
+  background-color: #DCEEE1;
+  border-color: var(--verde-principal);
+}
+
+.grade-etiquetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* Estado vazio */
+.lista-vazia {
+  padding: 44px 24px;
+  text-align: center;
+  background-color: var(--cartao-branco);
+  border: 1px dashed var(--borda-forte);
+  border-radius: 12px;
+  color: var(--texto-secundario);
+  font-size: 0.95rem;
+}
+
+.lista-vazia p {
+  margin: 0;
+  max-width: 440px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ==========================================================================
+   ETIQUETA DE OBJETO (Minimalista, moderna e técnica)
+   ========================================================================== */
+.etiqueta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  border-radius: 10px 20px 10px 10px;
+  padding: 18px;
+  transition: transform 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), box-shadow 0.16s var(--curva-padrao);
+}
+
+.etiqueta:hover {
+  transform: translateY(-1px);
+  border-color: var(--borda-forte);
+  box-shadow: 0 4px 14px rgba(15, 35, 24, 0.05);
+}
+
+.etiqueta-devolvido {
+  background-color: var(--fundo-devolvido);
+  border-color: #CCE0D3;
+}
+
+/* Furo técnico discreto da etiqueta */
+.etiqueta-furo {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda-forte);
+  box-shadow: inset 0 1px 2px rgba(15, 35, 24, 0.16);
+}
+
+.etiqueta-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-right: 20px;
+  margin-bottom: 12px;
+}
+
+/* Código técnico monoespaçado SIG-XXXX */
+.etiqueta-carimbo {
+  display: inline-block;
+  padding: 3px 8px;
+  font-family: var(--fonte-mono);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.03em;
+  border-radius: 6px;
+  border: 1px solid;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.etiqueta-carimbo-aguardando {
+  color: var(--vermelho-escuro);
+  border-color: rgba(204, 31, 43, 0.34);
+  background-color: #FEF5F6;
+}
+
+.etiqueta-carimbo-devolvido {
+  color: var(--verde-escuro);
+  border-color: rgba(19, 115, 51, 0.3);
+  background-color: var(--verde-suave);
+}
+
+.etiqueta-status {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  text-align: right;
+  font-weight: 600;
+}
+
+.etiqueta-status-aguardando {
+  color: var(--vermelho-escuro);
+}
+
+.etiqueta-status-devolvido {
+  color: var(--verde-principal);
+}
+
+.etiqueta-foto-wrap {
+  margin-bottom: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  background-color: var(--fundo-pagina);
+}
+
+.etiqueta-foto {
+  display: block;
+  width: 100%;
+  height: 148px;
+  object-fit: cover;
+}
+
+.etiqueta-nome {
+  margin: 0 0 4px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.125rem;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+  word-break: break-word;
+}
+
+.etiqueta-descricao {
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+  word-break: break-word;
+}
+
+.etiqueta-detalhes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8375rem;
+  color: var(--texto);
+}
+
+.etiqueta-detalhes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(15, 35, 24, 0.06);
+}
+
+.etiqueta-detalhes li:last-child {
+  border-bottom: none;
+}
+
+.etiqueta-detalhe-rotulo {
+  color: var(--texto-secundario);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.etiqueta-detalhe-valor {
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.etiqueta-rodape {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.btn-devolver {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: var(--verde-principal);
+  border: 1px solid var(--verde-principal);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.btn-devolver:hover {
+  background-color: var(--verde-escuro);
+  border-color: var(--verde-escuro);
+}
+
+.etiqueta-recibo {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--borda-forte);
+  font-size: 0.8375rem;
+  font-weight: 500;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   Modal "Devolver objeto"
+   ========================================================================== */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(9, 32, 18, 0.48);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-cartao {
+  width: 100%;
+  max-width: 460px;
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 20px 44px rgba(9, 32, 18, 0.18);
+}
+
+.modal-titulo {
+  margin: 0 0 6px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+.modal-subtitulo {
+  margin: 0 0 18px;
+  font-size: 0.925rem;
+  color: var(--texto-secundario);
+}
+
+.modal-subtitulo strong {
+  font-family: var(--fonte-mono);
+  color: var(--texto);
+}
+
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-acoes .btn-primario {
+  width: auto;
+}
+
+/* ==========================================================================
+   Tela de Login Institucional
+   ========================================================================== */
+.login-conteudo {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+}
+
+.login-cartao {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 28px 24px;
+  box-shadow: 0 4px 20px rgba(15, 35, 24, 0.05);
+}
+
+.login-marca-ifrn {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.login-logo-ifrn {
+  display: block;
+  height: 46px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.login-titulo {
+  margin: 0 0 6px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.45rem;
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+.login-descricao {
+  margin: 0 0 20px;
+  font-size: 0.925rem;
+  color: var(--texto-secundario);
+}
+
+.login-abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 18px;
+  background-color: #EFF3F0;
+  border: 1px solid var(--borda);
+  border-radius: 9px;
+}
+
+.login-aba {
+  min-height: 38px;
+  padding: 7px 12px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao);
+}
+
+.login-aba-ativa {
+  background-color: var(--verde-escuro);
+  color: #FFFFFF;
+}
+
+.alerta-erro,
+.alerta-aviso {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  margin-bottom: 16px;
+}
+
+.alerta-erro {
+  background-color: #FEF3F4;
+  border: 1px solid #F3BFC4;
+  color: var(--vermelho-escuro);
+}
+
+.alerta-aviso {
+  background-color: var(--verde-suave);
+  border: 1px solid var(--borda);
+  color: var(--texto);
+}
+
+.login-divisor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+}
+
+.login-divisor::before,
+.login-divisor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--borda);
+}
+
+.login-acoes-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-acoes-extras .btn-secundario {
+  width: 100%;
+}
+
+.login-acoes-topo {
+  margin-top: 12px;
+}
+
+.login-senha-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-link-inline {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--fonte-corpo);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--verde-principal);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.btn-link-inline:hover {
+  color: var(--verde-escuro);
+}
+
+/* ==========================================================================
+   Painel Administrativo & Minha Conta
+   ========================================================================== */
+.conteudo-secao {
+  flex: 1;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.secao-cabecalho {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.secao-subtitulo {
+  margin: 4px 0 0;
+  font-size: 0.925rem;
+  color: var(--texto-secundario);
+}
+
+.admin-acoes-topo {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-primario-auto {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.btn-com-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-largura-total {
+  width: 100%;
+}
+
+.cartao-tabela {
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 35, 24, 0.03);
+}
+
+.tabela-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabela-usuarios {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.tabela-usuarios th {
+  padding: 12px 16px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  color: var(--texto-secundario);
+  background-color: var(--fundo-pagina);
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+}
+
+.tabela-usuarios td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--borda);
+  vertical-align: middle;
+}
+
+.tabela-usuarios tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.linha-expirada {
+  background-color: #FEF7F7;
+}
+
+.linha-perto-expirar {
+  background-color: #FFFDF5;
+}
+
+.celula-mono {
+  font-family: var(--fonte-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.usuario-celula-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.tag-voce {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--verde-escuro);
+  background-color: var(--verde-suave);
+  border: 1px solid rgba(19, 115, 51, 0.25);
+  border-radius: 4px;
+}
+
+.tag-perfil,
+.tag-status {
+  display: inline-block;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.tag-perfil-super {
+  background-color: #093B1D;
+  color: #FFFFFF;
+}
+
+.tag-perfil-admin {
+  background-color: var(--verde-suave);
+  color: var(--verde-escuro);
+  border-color: rgba(19, 115, 51, 0.26);
+}
+
+.tag-perfil-bolsista {
+  background-color: #F3F5F4;
+  color: var(--texto);
+  border-color: var(--borda);
+}
+
+.tag-status-ativo {
+  background-color: var(--verde-suave);
+  color: var(--verde-escuro);
+  border-color: rgba(19, 115, 51, 0.26);
+}
+
+.tag-status-perto_expirar {
+  background-color: #FEF6E0;
+  color: #8A5300;
+  border-color: #E7C873;
+}
+
+.tag-status-expirado {
+  background-color: #FEF3F4;
+  color: var(--vermelho-escuro);
+  border-color: #F3BFC4;
+}
+
+.tag-status-inativo {
+  background-color: #F1F3F2;
+  color: var(--texto-secundario);
+  border-color: var(--borda);
+}
+
+.acoes-linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-tabela {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto);
+  background-color: #FFFFFF;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-tabela:hover {
+  background-color: var(--fundo-pagina);
+  border-color: var(--borda-forte);
+}
+
+.btn-tabela-perigo {
+  color: var(--vermelho-escuro);
+}
+
+.btn-tabela-perigo:hover {
+  background-color: #FEF3F4;
+  border-color: #F3BFC4;
+}
+
+.texto-protegido,
+.texto-secundario-tabela {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.minha-conta-grade {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 480px);
+  gap: 24px;
+  align-items: start;
+}
+
+.painel-cartao {
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(15, 35, 24, 0.03);
+}
+
+.conta-detalhes {
+  margin: 0;
+}
+
+.conta-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.conta-linha:last-child {
+  border-bottom: none;
+}
+
+.conta-linha dt {
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+}
+
+.conta-linha dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.conta-divisor {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borda);
+}
+
+/* ==========================================================================
+   Toast de Status Inferior e Rodapé
+   ========================================================================== */
+.toast-status {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 11px 20px;
+  background-color: var(--verde-escuro);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 10px 28px rgba(9, 59, 29, 0.24);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.rodape {
+  border-top: 1px solid var(--borda);
+  background-color: var(--cartao-branco);
+  padding: 16px 24px;
+}
+
+.rodape-interno {
+  max-width: 1360px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.rodape-logo-ifrn {
+  display: block;
+  height: 30px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.rodape-texto {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--texto-secundario);
+}
+
+/* ==========================================================================
+   Responsividade (abaixo de 860px: uma coluna; mínimo 360px)
+   ========================================================================== */
+@media (max-width: 860px) {
+  .cabecalho-interno {
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .cabecalho-direita {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .usuario-barra {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .usuario-info {
+    text-align: left;
+  }
+
+  .conteudo-principal {
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .conteudo-secao {
+    padding: 16px;
+  }
+
+  .nav-principal-interno {
+    padding: 0 16px;
+  }
+
+  .minha-conta-grade {
+    grid-template-columns: 1fr;
+  }
+
+  .painel-formulario {
+    position: static;
+  }
+
+  .rodape-interno {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .cabecalho-divisor {
+    display: none;
+  }
+
+  .cabecalho-identidade {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .cabecalho-logo-ifrn {
+    height: 38px;
+  }
+}
+
+@media (max-width: 520px) {
+  .nav-principal-interno {
+    flex-wrap: wrap;
+    padding: 4px 12px;
+    gap: 4px;
+  }
+
+  .nav-aba {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 0.8125rem;
+  }
+
+  .barra-ferramentas > div {
+    width: 100%;
+  }
+
+  .barra-exportacao .btn-secundario {
+    flex: 1;
+  }
+
+  .form-linha-dupla {
+    grid-template-columns: 1fr;
+  }
+
+  .contadores {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .modal-acoes {
+    flex-direction: column-reverse;
+  }
+
+  .modal-acoes .btn-primario,
+  .modal-acoes .btn-secundario {
+    width: 100%;
+  }
+}
+
+/* Respeito integral à preferência de redução de movimento */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+
+  .etiqueta:hover {
+    transform: none;
+  }
+}

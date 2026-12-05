@@ -1,0 +1,480 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { Download, FileSpreadsheet, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Cabecalho, type AbaSigap } from './components/Cabecalho';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { EtiquetaObjeto } from './components/EtiquetaObjeto';
+import { FormularioObjeto } from './components/FormularioObjeto';
+import { MinhaConta } from './components/MinhaConta';
+import { ModalDevolucao } from './components/ModalDevolucao';
+import { PainelAdmin } from './components/PainelAdmin';
+import { TelaLogin } from './components/TelaLogin';
+import { TelaRedefinirSenha } from './components/TelaRedefinirSenha';
+import {
+  encerrarSessao,
+  observarSessao,
+  validarAcessoUsuarioAtual,
+  type ResultadoAuth,
+} from './services/authService';
+import {
+  comprimirImagemParaDataUrl,
+  devolverItemLocal,
+  listarItensLocal,
+  registrarItemLocal,
+} from './services/localStorageRepo';
+import {
+  TURNOS_OPCOES,
+  type DevolucaoInput,
+  type ItemAchado,
+  type NovoItemInput,
+  type StatusItem,
+  type Turno,
+  type UsuarioSessao,
+} from './types/sigap';
+import { gerarPlanilhaExcelItens } from './utils/exportExcel';
+import {
+  filtrarItens,
+  gerarCsvItens,
+  obterDataHojeISO,
+  verificarExpiracaoUsuario,
+} from './utils/sigapLogic';
+
+function lerParametroRedefinicao(): string | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  const params = new URLSearchParams(window.location.search);
+  return params.get('resetToken');
+}
+
+function ConteudoSigap() {
+  const [usuario, setUsuario] = useState<UsuarioSessao | null>(null);
+  const [authCarregando, setAuthCarregando] = useState(true);
+  const [mensagemBloqueio, setMensagemBloqueio] = useState<string | null>(null);
+  const [abaAtiva, setAbaAtiva] = useState<AbaSigap>('objetos');
+  const [resetToken, setResetToken] = useState(() => lerParametroRedefinicao());
+
+  const [itens, setItens] = useState<ItemAchado[]>([]);
+
+  // Filtros da lista de objetos
+  const [busca, setBusca] = useState('');
+  const [filtroStatus, setFiltroStatus] = useState<'todos' | StatusItem>('todos');
+  const [filtroTurno, setFiltroTurno] = useState<'todos' | Turno>('todos');
+
+  // Estado do modal de devolução e botão de origem para restauração de foco
+  const [itemParaDevolver, setItemParaDevolver] = useState<ItemAchado | null>(null);
+  const botaoOrigemModalRef = useRef<HTMLButtonElement | null>(null);
+
+  // Notificação temporária inferior (role="status")
+  const [mensagemStatus, setMensagemStatus] = useState<string | null>(null);
+  const timerStatusRef = useRef<number | null>(null);
+
+  const exibirMensagemStatus = useCallback((texto: string) => {
+    setMensagemStatus(texto);
+    if (timerStatusRef.current) {
+      window.clearTimeout(timerStatusRef.current);
+    }
+    timerStatusRef.current = window.setTimeout(() => {
+      setMensagemStatus(null);
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    const cancelar = observarSessao((sessaoAtual, erroBloqueio) => {
+      if (erroBloqueio) {
+        setMensagemBloqueio(erroBloqueio);
+      }
+      setUsuario(sessaoAtual);
+      setAuthCarregando(false);
+    });
+    return () => {
+      cancelar();
+      if (timerStatusRef.current) {
+        window.clearTimeout(timerStatusRef.current);
+      }
+    };
+  }, []);
+
+  // Verifica validade e permissão ao navegar entre páginas protegidas
+  const aoMudarAba = useCallback(
+    async (novaAba: AbaSigap) => {
+      if (!usuario) return;
+
+      const check = await validarAcessoUsuarioAtual(usuario);
+      if (!check.permitido) {
+        setUsuario(null);
+        setItens([]);
+        setAbaAtiva('objetos');
+        setMensagemBloqueio(
+          check.mensagem || 'Seu acesso expirou. Procure um administrador.'
+        );
+        return;
+      }
+
+      const usuarioAtualizado = check.sessaoAtualizada || usuario;
+      if (check.sessaoAtualizada) {
+        setUsuario(check.sessaoAtualizada);
+      }
+
+      if (
+        novaAba === 'admin' &&
+        usuarioAtualizado.perfil !== 'superadmin' &&
+        usuarioAtualizado.perfil !== 'admin'
+      ) {
+        exibirMensagemStatus('Acesso restrito a administradores');
+        return;
+      }
+
+      setAbaAtiva(novaAba);
+    },
+    [usuario, exibirMensagemStatus]
+  );
+
+  // Carrega dados locais quando autenticado e ativo
+  useEffect(() => {
+    if (!usuario) {
+      setItens([]);
+      return;
+    }
+
+    const expCheck = verificarExpiracaoUsuario({
+      email: usuario.email,
+      perfil: usuario.perfil,
+      ativo: usuario.ativo,
+      acessoValidoAte: usuario.acessoValidoAte,
+    });
+    if (expCheck.bloqueado) {
+      void encerrarSessao().then(() => {
+        setUsuario(null);
+        setItens([]);
+        setMensagemBloqueio(
+          expCheck.mensagem || 'Seu acesso expirou. Procure um administrador.'
+        );
+      });
+      return;
+    }
+
+    setItens(listarItensLocal());
+  }, [usuario]);
+
+  const totais = useMemo(() => {
+    let aguardando = 0;
+    let devolvidos = 0;
+    for (const item of itens) {
+      if (item.status === 'devolvido') {
+        devolvidos += 1;
+      } else {
+        aguardando += 1;
+      }
+    }
+    return { aguardando, devolvidos };
+  }, [itens]);
+
+  const itensFiltrados = useMemo(
+    () =>
+      filtrarItens(itens, {
+        busca,
+        status: filtroStatus,
+        turno: filtroTurno,
+      }),
+    [itens, busca, filtroStatus, filtroTurno]
+  );
+
+  function aoAutenticar(resultado: ResultadoAuth) {
+    setMensagemBloqueio(null);
+    setAbaAtiva('objetos');
+    setUsuario(resultado.sessao);
+  }
+
+  async function aoSair() {
+    await encerrarSessao();
+    setUsuario(null);
+    setItens([]);
+    setItemParaDevolver(null);
+    setAbaAtiva('objetos');
+    setMensagemBloqueio(null);
+  }
+
+  async function aoRegistrarObjeto(
+    dados: NovoItemInput,
+    arquivoFoto?: File | null
+  ) {
+    if (!usuario) return;
+
+    const acesso = await validarAcessoUsuarioAtual(usuario);
+    if (!acesso.permitido) {
+      setUsuario(null);
+      setItens([]);
+      setMensagemBloqueio(acesso.mensagem || 'Seu acesso expirou.');
+      return;
+    }
+
+    let fotoUrl: string | undefined;
+    if (arquivoFoto) {
+      try {
+        fotoUrl = await comprimirImagemParaDataUrl(arquivoFoto);
+      } catch {
+        fotoUrl = undefined;
+      }
+    }
+    const novo = registrarItemLocal({ ...dados, fotoUrl }, usuario);
+    setItens(listarItensLocal());
+    exibirMensagemStatus(`Objeto registrado como ${novo.codigo}`);
+  }
+
+  function aoSolicitarDevolucao(item: ItemAchado, origem: HTMLButtonElement) {
+    if (item.status === 'devolvido') return;
+    botaoOrigemModalRef.current = origem;
+    setItemParaDevolver(item);
+  }
+
+  function fecharModalDevolucao() {
+    setItemParaDevolver(null);
+    window.setTimeout(() => {
+      botaoOrigemModalRef.current?.focus();
+    }, 0);
+  }
+
+  async function aoConfirmarDevolucao(dados: DevolucaoInput) {
+    if (!usuario || !itemParaDevolver) return;
+
+    const acesso = await validarAcessoUsuarioAtual(usuario);
+    if (!acesso.permitido) {
+      setItemParaDevolver(null);
+      setUsuario(null);
+      setItens([]);
+      setMensagemBloqueio(acesso.mensagem || 'Seu acesso expirou.');
+      return;
+    }
+
+    devolverItemLocal(itemParaDevolver.id, dados, usuario);
+    setItens(listarItensLocal());
+    fecharModalDevolucao();
+    exibirMensagemStatus('Objeto devolvido');
+  }
+
+  function aoExportarCsv() {
+    const conteudoCsv = gerarCsvItens(itensFiltrados);
+    const blob = new Blob([conteudoCsv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sigap-objetos-${obterDataHojeISO()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  async function aoExportarExcel() {
+    try {
+      const blob = await gerarPlanilhaExcelItens(itensFiltrados);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `sigap-objetos-${obterDataHojeISO()}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      exibirMensagemStatus('Planilha Excel exportada');
+    } catch {
+      exibirMensagemStatus('Não foi possível gerar a planilha Excel');
+    }
+  }
+
+  function concluirRedefinicao() {
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    setResetToken(null);
+  }
+
+  const temLinkRedefinicao = Boolean(resetToken);
+
+  return (
+    <div className="sigap-app">
+      <Cabecalho
+        aguardando={totais.aguardando}
+        devolvidos={totais.devolvidos}
+        usuario={temLinkRedefinicao ? null : usuario}
+        abaAtiva={abaAtiva}
+        aoMudarAba={(aba) => void aoMudarAba(aba)}
+        aoSair={aoSair}
+      />
+
+      {temLinkRedefinicao ? (
+        <TelaRedefinirSenha
+          resetToken={resetToken}
+          aoConcluir={concluirRedefinicao}
+        />
+      ) : authCarregando ? (
+        <main className="login-conteudo">
+          <div className="login-cartao">
+            <p className="login-descricao">Carregando sessão...</p>
+          </div>
+        </main>
+      ) : !usuario ? (
+        <TelaLogin aoAutenticar={aoAutenticar} mensagemBloqueio={mensagemBloqueio} />
+      ) : abaAtiva === 'admin' &&
+        (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
+        <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
+      ) : abaAtiva === 'conta' ? (
+        <MinhaConta usuario={usuario} aoNotificar={exibirMensagemStatus} />
+      ) : (
+        <main className="conteudo-principal">
+          <FormularioObjeto
+            key={usuario.uid}
+            servidorPadrao={usuario.nome || usuario.email}
+            aoRegistrar={aoRegistrarObjeto}
+          />
+
+          <section className="painel-lista" aria-labelledby="titulo-objetos">
+            <div className="lista-cabecalho">
+              <h2 id="titulo-objetos" className="lista-titulo">
+                Objetos registrados
+              </h2>
+              <span className="lista-contagem">
+                {itensFiltrados.length}{' '}
+                {itensFiltrados.length === 1 ? 'objeto exibido' : 'objetos exibidos'}
+              </span>
+            </div>
+
+            <div className="barra-ferramentas">
+              <div className="campo-busca-wrap">
+                <label htmlFor="filtro-busca" className="sr-only">
+                  Buscar por objeto, local, descrição ou código
+                </label>
+                <Search className="campo-busca-icone" size={16} aria-hidden="true" />
+                <input
+                  id="filtro-busca"
+                  type="search"
+                  className="form-input campo-busca-input"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Buscar por objeto, local, descrição ou código"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="filtro-situacao" className="sr-only">
+                  Filtrar por situação
+                </label>
+                <select
+                  id="filtro-situacao"
+                  className="form-select"
+                  value={filtroStatus}
+                  onChange={(e) =>
+                    setFiltroStatus(e.target.value as 'todos' | StatusItem)
+                  }
+                >
+                  <option value="todos">Todos</option>
+                  <option value="aguardando">Aguardando dono</option>
+                  <option value="devolvido">Devolvidos</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="filtro-turno" className="sr-only">
+                  Filtrar por turno
+                </label>
+                <select
+                  id="filtro-turno"
+                  className="form-select"
+                  value={filtroTurno}
+                  onChange={(e) =>
+                    setFiltroTurno(e.target.value as 'todos' | Turno)
+                  }
+                >
+                  <option value="todos">Todos os turnos</option>
+                  {TURNOS_OPCOES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="barra-exportacao">
+                <button
+                  type="button"
+                  className="btn-secundario btn-exportar-excel"
+                  onClick={() => void aoExportarExcel()}
+                >
+                  <FileSpreadsheet size={16} aria-hidden="true" />
+                  <span>Exportar Excel</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secundario"
+                  onClick={aoExportarCsv}
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>Exportar CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {itensFiltrados.length === 0 ? (
+              <div className="lista-vazia">
+                <p>
+                  Nenhum objeto encontrado com esses filtros. Registre um novo objeto no formulário ao lado.
+                </p>
+              </div>
+            ) : (
+              <div className="grade-etiquetas" data-testid="grade-etiquetas">
+                {itensFiltrados.map((item) => (
+                  <EtiquetaObjeto
+                    key={item.id}
+                    item={item}
+                    aoSolicitarDevolucao={aoSolicitarDevolucao}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
+      )}
+
+      <footer className="rodape">
+        <div className="rodape-interno">
+          <img
+            src="/assets/logos/logo-campus-completa.png"
+            alt="IFRN Campus Natal - Centro Histórico"
+            className="rodape-logo-ifrn"
+            referrerPolicy="no-referrer"
+          />
+          <p className="rodape-texto">
+            Entrega de objetos na Secretaria Acadêmica, sala D3. Confira o documento do aluno antes de devolver.
+          </p>
+        </div>
+      </footer>
+
+      {itemParaDevolver && (
+        <ModalDevolucao
+          item={itemParaDevolver}
+          aoFechar={fecharModalDevolucao}
+          aoConfirmar={aoConfirmarDevolucao}
+        />
+      )}
+
+      {mensagemStatus && (
+        <div className="toast-status" role="status" aria-live="polite">
+          {mensagemStatus}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ConteudoSigap />
+    </ErrorBoundary>
+  );
+}

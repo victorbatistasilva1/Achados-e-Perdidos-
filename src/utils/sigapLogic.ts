@@ -1,0 +1,680 @@
+import {
+  DIAS_ALERTA_EXPIRACAO,
+  SUPERADMIN_EMAIL,
+} from '../config/instituicao';
+import type {
+  DevolucaoInput,
+  FiltrosItens,
+  ItemAchado,
+  LocalAchado,
+  NovoItemInput,
+  PerfilUsuario,
+  Turno,
+  UsuarioSistema,
+} from '../types/sigap';
+import { LOCAIS_OPCOES, TURNOS_OPCOES } from '../types/sigap';
+
+/**
+ * Remove tags HTML, payloads de script e caracteres de controle invisíveis
+ * para proteger todo texto digitado contra injeção de HTML.
+ */
+export function sanitizarTexto(valor: string, maxLength?: number): string {
+  if (typeof valor !== 'string') return '';
+  let limpo = valor
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim();
+
+  if (typeof maxLength === 'number' && maxLength >= 0) {
+    limpo = limpo.slice(0, maxLength);
+  }
+  return limpo;
+}
+
+/**
+ * Garante que URLs de imagens anexadas usem apenas esquemas seguros.
+ */
+export function sanitizarUrlImagem(url?: string): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const aparada = url.trim();
+  if (!aparada) return undefined;
+
+  if (aparada.startsWith('https://') || aparada.startsWith('http://')) {
+    return aparada.slice(0, 500);
+  }
+
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(aparada)) {
+    return aparada;
+  }
+
+  return undefined;
+}
+
+/**
+ * Normaliza e-mail removendo espaços e convertendo para minúsculas.
+ */
+export function normalizarEmail(emailBruto: string): string {
+  return sanitizarTexto(emailBruto, 160).toLowerCase();
+}
+
+/**
+ * Valida qualquer endereço de e-mail válido (sem restrição de domínio).
+ */
+export function validarEmail(emailBruto: string): {
+  valido: boolean;
+  emailNormalizado: string;
+  erro?: string;
+} {
+  const email = normalizarEmail(emailBruto);
+  if (!email) {
+    return {
+      valido: false,
+      emailNormalizado: '',
+      erro: 'Informe seu e-mail.',
+    };
+  }
+
+  const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!regexEmail.test(email)) {
+    return {
+      valido: false,
+      emailNormalizado: email,
+      erro: 'Digite um endereço de e-mail válido.',
+    };
+  }
+
+  return { valido: true, emailNormalizado: email };
+}
+
+/**
+ * Verifica se o e-mail corresponde ao administrador geral único do sistema.
+ */
+export function ehSuperAdminEmail(emailBruto: string): boolean {
+  return normalizarEmail(emailBruto) === SUPERADMIN_EMAIL.toLowerCase();
+}
+
+/**
+ * Determina o perfil inicial de um usuário no primeiro acesso ou pré-cadastro.
+ */
+export function determinarPerfilInicial(
+  emailBruto: string,
+  perfilSolicitado?: 'admin' | 'bolsista'
+): PerfilUsuario {
+  if (ehSuperAdminEmail(emailBruto)) {
+    return 'superadmin';
+  }
+  if (perfilSolicitado === 'admin') {
+    return 'admin';
+  }
+  return 'bolsista';
+}
+
+/**
+ * Retorna a data local de hoje no formato AAAA-MM-DD.
+ */
+export function obterDataHojeISO(agora: Date = new Date()): string {
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+/**
+ * Soma N dias a uma data e retorna AAAA-MM-DD.
+ */
+export function adicionarDiasISO(dias: number, base: Date = new Date()): string {
+  const copia = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dias);
+  return obterDataHojeISO(copia);
+}
+
+/**
+ * Converte AAAA-MM-DD para Date local às 00:00:00 sem deslocamento de fuso.
+ */
+export function parseDataLocalISO(dataISO: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dataISO.trim());
+  if (!match) return null;
+  const ano = Number(match[1]);
+  const mes = Number(match[2]);
+  const dia = Number(match[3]);
+  const dt = new Date(ano, mes - 1, dia);
+  if (
+    dt.getFullYear() !== ano ||
+    dt.getMonth() !== mes - 1 ||
+    dt.getDate() !== dia
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+/**
+ * Calcula a diferença em dias inteiros entre dataAlvoISO e hojeISO (positivo = futuro, negativo = expirado).
+ */
+export function calcularDiferencaDias(
+  dataAlvoISO: string,
+  hojeISO: string = obterDataHojeISO()
+): number | null {
+  const alvo = parseDataLocalISO(dataAlvoISO);
+  const hoje = parseDataLocalISO(hojeISO);
+  if (!alvo || !hoje) return null;
+  const msPorDia = 24 * 60 * 60 * 1000;
+  return Math.round((alvo.getTime() - hoje.getTime()) / msPorDia);
+}
+
+/**
+ * Formata datas AAAA-MM-DD ou ISO 8601 no padrão brasileiro dd/mm/aaaa.
+ */
+export function formatarDataBR(valor?: string | null): string {
+  if (!valor) return '';
+  const matchSimples = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
+  if (matchSimples) {
+    return `${matchSimples[3]}/${matchSimples[2]}/${matchSimples[1]}`;
+  }
+
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) {
+    return '';
+  }
+  const dia = String(data.getDate()).padStart(2, '0');
+  const mes = String(data.getMonth() + 1).padStart(2, '0');
+  const ano = data.getFullYear();
+  return `${dia}/${mes}/${ano}`;
+}
+
+/**
+ * Verifica se o usuário (especialmente bolsista) está ativo e dentro da validade.
+ */
+export function verificarExpiracaoUsuario(
+  usuario: Pick<UsuarioSistema, 'email' | 'perfil' | 'ativo' | 'acessoValidoAte'>,
+  agora: Date = new Date()
+): {
+  bloqueado: boolean;
+  motivo?: 'inativo' | 'expirado' | 'sem_validade';
+  dataFormatada?: string;
+  mensagem?: string;
+} {
+  if (ehSuperAdminEmail(usuario.email) || usuario.perfil === 'superadmin') {
+    return { bloqueado: false };
+  }
+
+  if (!usuario.ativo) {
+    return {
+      bloqueado: true,
+      motivo: 'inativo',
+      mensagem: 'Sua conta foi desativada. Procure um administrador.',
+    };
+  }
+
+  if (usuario.perfil === 'admin') {
+    return { bloqueado: false };
+  }
+
+  if (!usuario.acessoValidoAte || !parseDataLocalISO(usuario.acessoValidoAte)) {
+    return {
+      bloqueado: true,
+      motivo: 'sem_validade',
+      mensagem: 'Seu acesso de bolsista não possui data de validade definida. Procure um administrador.',
+    };
+  }
+
+  const hojeISO = obterDataHojeISO(agora);
+  const dataFormatada = formatarDataBR(usuario.acessoValidoAte);
+  if (hojeISO > usuario.acessoValidoAte) {
+    return {
+      bloqueado: true,
+      motivo: 'expirado',
+      dataFormatada,
+      mensagem: `Seu acesso expirou em ${dataFormatada}. Procure um administrador.`,
+    };
+  }
+
+  return { bloqueado: false, dataFormatada };
+}
+
+export type StatusVisualBolsista = 'ativo' | 'perto_expirar' | 'expirado' | 'inativo';
+
+/**
+ * Calcula indicador visual de status do bolsista para o painel administrativo.
+ */
+export function obterStatusVisualBolsista(
+  acessoValidoAte: string | null,
+  ativo: boolean,
+  agora: Date = new Date()
+): { status: StatusVisualBolsista; diasRestantes: number | null; rotulo: string } {
+  if (!ativo) {
+    return { status: 'inativo', diasRestantes: null, rotulo: 'Inativo' };
+  }
+  if (!acessoValidoAte) {
+    return { status: 'expirado', diasRestantes: null, rotulo: 'Sem validade' };
+  }
+  const hojeISO = obterDataHojeISO(agora);
+  const diff = calcularDiferencaDias(acessoValidoAte, hojeISO);
+  if (diff === null) {
+    return { status: 'expirado', diasRestantes: null, rotulo: 'Data inválida' };
+  }
+  if (diff < 0) {
+    return { status: 'expirado', diasRestantes: diff, rotulo: 'Expirado' };
+  }
+  if (diff === 0) {
+    return { status: 'perto_expirar', diasRestantes: 0, rotulo: 'Expira hoje' };
+  }
+  if (diff <= DIAS_ALERTA_EXPIRACAO) {
+    return {
+      status: 'perto_expirar',
+      diasRestantes: diff,
+      rotulo: `Expira em ${diff} ${diff === 1 ? 'dia' : 'dias'}`,
+    };
+  }
+  return { status: 'ativo', diasRestantes: diff, rotulo: 'Ativo' };
+}
+
+/**
+ * Regras estritas de RBAC para ações no painel administrativo.
+ * Garante que o administrador geral nunca possa ser removido nem rebaixado,
+ * e que administradores comuns não alterem o administrador geral.
+ */
+export function podeGerenciarUsuario(
+  ator: Pick<UsuarioSistema, 'email' | 'perfil'>,
+  alvo: Pick<UsuarioSistema, 'email' | 'perfil'>,
+  acao: 'editar' | 'alternar_ativo' | 'remover'
+): boolean {
+  if (ator.perfil !== 'superadmin' && ator.perfil !== 'admin') {
+    return false;
+  }
+
+  // O administrador geral é protegido contra remoção, desativação ou rebaixamento
+  if (alvo.perfil === 'superadmin' || ehSuperAdminEmail(alvo.email)) {
+    return false;
+  }
+
+  if (ator.perfil === 'superadmin') {
+    return true;
+  }
+
+  // Administrador comum pode gerenciar bolsistas (validade/ativação/remoção)
+  if (alvo.perfil === 'bolsista') {
+    return true;
+  }
+
+  // Administrador comum não remove nem altera outro administrador
+  void acao;
+  return false;
+}
+
+/**
+ * Valida cadastro de administrador ou bolsista pelo painel administrativo.
+ */
+export function validarCadastroUsuarioAdmin(input: {
+  nome: string;
+  email: string;
+  perfil: 'admin' | 'bolsista';
+  acessoValidoAte?: string | null;
+  senha?: string;
+  exigirSenha?: boolean;
+}): {
+  valido: boolean;
+  erro?: string;
+  dadosLimpos?: {
+    nome: string;
+    email: string;
+    perfil: 'admin' | 'bolsista';
+    acessoValidoAte: string | null;
+    senha?: string;
+  };
+} {
+  const nome = sanitizarTexto(input.nome, 80);
+  if (!nome) {
+    return { valido: false, erro: 'Informe o nome completo do usuário.' };
+  }
+
+  const emailRes = validarEmail(input.email);
+  if (!emailRes.valido) {
+    return { valido: false, erro: emailRes.erro || 'E-mail inválido.' };
+  }
+
+  if (ehSuperAdminEmail(emailRes.emailNormalizado)) {
+    return {
+      valido: false,
+      erro: 'O e-mail do administrador geral é reservado e não pode ser alterado.',
+    };
+  }
+
+  let acessoValidoAte: string | null = null;
+  if (input.perfil === 'bolsista') {
+    const dataLimpa = sanitizarTexto(input.acessoValidoAte || '', 10);
+    if (!dataLimpa || !parseDataLocalISO(dataLimpa)) {
+      return {
+        valido: false,
+        erro: 'Informe uma data válida em "Acesso válido até" para o bolsista.',
+      };
+    }
+    acessoValidoAte = dataLimpa;
+  }
+
+  const senha = input.senha || '';
+  if (input.exigirSenha && senha.length < 6) {
+    return {
+      valido: false,
+      erro: 'Informe uma senha inicial com pelo menos 6 caracteres.',
+    };
+  }
+  if (!input.exigirSenha && senha.length > 0 && senha.length < 6) {
+    return {
+      valido: false,
+      erro: 'A senha inicial, quando informada, deve ter pelo menos 6 caracteres.',
+    };
+  }
+
+  return {
+    valido: true,
+    dadosLimpos: {
+      nome,
+      email: emailRes.emailNormalizado,
+      perfil: input.perfil,
+      acessoValidoAte,
+      ...(senha ? { senha } : {}),
+    },
+  };
+}
+
+/**
+ * Valida alteração ou redefinição de senha.
+ */
+export function validarAlteracaoSenha(params: {
+  novaSenha: string;
+  confirmarSenha: string;
+  senhaAtual?: string;
+  exigirAtual?: boolean;
+}): { valido: boolean; erro?: string } {
+  if (params.exigirAtual && !params.senhaAtual) {
+    return { valido: false, erro: 'Informe sua senha atual.' };
+  }
+  if (!params.novaSenha || params.novaSenha.length < 6) {
+    return { valido: false, erro: 'A nova senha deve ter pelo menos 6 caracteres.' };
+  }
+  if (params.novaSenha.length > 128) {
+    return { valido: false, erro: 'A senha deve ter no máximo 128 caracteres.' };
+  }
+  if (params.novaSenha !== params.confirmarSenha) {
+    return { valido: false, erro: 'A confirmação da nova senha não confere.' };
+  }
+  return { valido: true };
+}
+
+export function rotuloPerfil(perfil: PerfilUsuario): string {
+  switch (perfil) {
+    case 'superadmin':
+      return 'Administrador geral';
+    case 'admin':
+      return 'Administrador';
+    case 'bolsista':
+      return 'Bolsista';
+  }
+}
+
+/**
+ * Valida os campos do formulário de cadastro de objeto encontrado.
+ */
+export function validarNovoItem(input: NovoItemInput): {
+  valido: boolean;
+  erros: Partial<Record<keyof NovoItemInput, string>>;
+  dadosLimpos: {
+    nome: string;
+    descricao: string;
+    local: LocalAchado;
+    sala: string;
+    turno: Turno;
+    dataAchado: string;
+    encontradoPor: string;
+    encontradoPorMatricula?: string;
+    registradoPor?: string;
+    fotoUrl?: string;
+  } | null;
+} {
+  const erros: Partial<Record<keyof NovoItemInput, string>> = {};
+
+  const nome = sanitizarTexto(input.nome, 60);
+  const descricao = sanitizarTexto(input.descricao, 200);
+  const sala = sanitizarTexto(input.sala, 30);
+  const dataAchado = sanitizarTexto(input.dataAchado, 10);
+  const encontradoPor = sanitizarTexto(input.encontradoPor || '', 80);
+  const encontradoPorMatriculaBruta = sanitizarTexto(
+    input.encontradoPorMatricula || '',
+    30
+  );
+  const registradoPor = sanitizarTexto(input.registradoPor || '', 120);
+  const fotoUrl = sanitizarUrlImagem(input.fotoUrl);
+
+  if (!nome) {
+    erros.nome = 'Informe o nome do objeto.';
+  }
+
+  if (!input.local || !LOCAIS_OPCOES.includes(input.local as LocalAchado)) {
+    erros.local = 'Selecione o local onde o objeto foi encontrado.';
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAchado)) {
+    erros.dataAchado = 'Informe uma data válida.';
+  }
+
+  if (!input.turno || !TURNOS_OPCOES.includes(input.turno as Turno)) {
+    erros.turno = 'Selecione o turno.';
+  }
+
+  let encontradoPorMatricula: string | undefined;
+  if (encontradoPorMatriculaBruta) {
+    const matriculaCheck = validarMatricula(encontradoPorMatriculaBruta);
+    if (!matriculaCheck.valido) {
+      erros.encontradoPorMatricula = matriculaCheck.erro;
+    } else {
+      encontradoPorMatricula = matriculaCheck.matriculaLimpa;
+    }
+  }
+
+  const valido = Object.keys(erros).length === 0;
+  if (!valido) {
+    return { valido: false, erros, dadosLimpos: null };
+  }
+
+  return {
+    valido: true,
+    erros: {},
+    dadosLimpos: {
+      nome,
+      descricao,
+      local: input.local as LocalAchado,
+      sala,
+      turno: input.turno as Turno,
+      dataAchado,
+      encontradoPor,
+      ...(encontradoPorMatricula ? { encontradoPorMatricula } : {}),
+      ...(registradoPor ? { registradoPor } : {}),
+      ...(fotoUrl ? { fotoUrl } : {}),
+    },
+  };
+}
+
+/**
+ * Valida matrícula estudantil: apenas números, de 5 a 15 dígitos.
+ */
+export function validarMatricula(matriculaBruta: string): {
+  valido: boolean;
+  matriculaLimpa: string;
+  erro?: string;
+} {
+  const matricula = sanitizarTexto(matriculaBruta, 30);
+  if (!/^[0-9]{5,15}$/.test(matricula)) {
+    return {
+      valido: false,
+      matriculaLimpa: matricula,
+      erro: 'Use apenas números, de 5 a 15 dígitos.',
+    };
+  }
+  return { valido: true, matriculaLimpa: matricula };
+}
+
+/**
+ * Valida os dados do modal "Devolver objeto".
+ */
+export function validarDevolucao(input: DevolucaoInput): {
+  valido: boolean;
+  erros: Partial<Record<keyof DevolucaoInput, string>>;
+  dadosLimpos: { donoNome: string; donoMatricula: string } | null;
+} {
+  const erros: Partial<Record<keyof DevolucaoInput, string>> = {};
+  const donoNome = sanitizarTexto(input.donoNome, 80);
+  const matriculaRes = validarMatricula(input.donoMatricula);
+
+  if (!donoNome) {
+    erros.donoNome = 'Informe o nome de quem está retirando o objeto.';
+  }
+  if (!matriculaRes.valido) {
+    erros.donoMatricula = matriculaRes.erro;
+  }
+
+  if (Object.keys(erros).length > 0) {
+    return { valido: false, erros, dadosLimpos: null };
+  }
+
+  return {
+    valido: true,
+    erros: {},
+    dadosLimpos: {
+      donoNome,
+      donoMatricula: matriculaRes.matriculaLimpa,
+    },
+  };
+}
+
+/**
+ * Extrai o número inteiro de um código no formato SIG-XXXX.
+ */
+export function extrairNumeroCodigo(codigo: string): number {
+  const match = /^SIG-(\d+)$/.exec(codigo.trim().toUpperCase());
+  if (!match) return 0;
+  return Number.parseInt(match[1], 10) || 0;
+}
+
+/**
+ * Gera o próximo código sequencial SIG-XXXX sem jamais repetir códigos existentes.
+ */
+export function gerarProximoCodigo(
+  itensExistentes: Pick<ItemAchado, 'codigo'>[],
+  ultimoContador: number = 0
+): { codigo: string; proximoNumero: number } {
+  let maior = Math.max(0, Math.floor(ultimoContador));
+  for (const item of itensExistentes) {
+    const num = extrairNumeroCodigo(item.codigo);
+    if (num > maior) {
+      maior = num;
+    }
+  }
+  const proximoNumero = maior + 1;
+  const codigo = `SIG-${String(proximoNumero).padStart(4, '0')}`;
+  return { codigo, proximoNumero };
+}
+
+/**
+ * Filtra por texto (objeto, local, descrição ou código), situação e turno,
+ * retornando os itens ordenados do mais recente para o mais antigo.
+ */
+export function filtrarItens(
+  itens: ItemAchado[],
+  filtros: FiltrosItens
+): ItemAchado[] {
+  const termo = filtros.busca.trim().toLowerCase();
+
+  const filtrados = itens.filter((item) => {
+    if (filtros.status !== 'todos' && item.status !== filtros.status) {
+      return false;
+    }
+    if (filtros.turno !== 'todos' && item.turno !== filtros.turno) {
+      return false;
+    }
+    if (!termo) {
+      return true;
+    }
+    const alvo = [
+      item.codigo,
+      item.nome,
+      item.local,
+      item.sala,
+      item.descricao,
+      item.encontradoPor || '',
+      item.encontradoPorMatricula || '',
+      item.registradoPor || '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return alvo.includes(termo);
+  });
+
+  return [...filtrados].sort((a, b) => {
+    const numA = extrairNumeroCodigo(a.codigo);
+    const numB = extrairNumeroCodigo(b.codigo);
+    if (numA !== numB) {
+      return numB - numA;
+    }
+    return b.criadoEm.localeCompare(a.criadoEm);
+  });
+}
+
+/**
+ * Escapa uma célula CSV para separador `;` e protege contra fórmulas de planilha.
+ */
+function escaparCelulaCsv(valor: string): string {
+  let texto = String(valor ?? '').replace(/\r?\n/g, ' ');
+  if (/^[=+\-@\t\r]/.test(texto)) {
+    texto = `'${texto}`;
+  }
+  if (texto.includes(';') || texto.includes('"')) {
+    return `"${texto.replace(/"/g, '""')}"`;
+  }
+  return texto;
+}
+
+/**
+ * Gera conteúdo CSV separado por ponto e vírgula em UTF-8 com BOM para Excel.
+ */
+export function gerarCsvItens(itens: ItemAchado[]): string {
+  const cabecalho = [
+    'Código',
+    'Objeto',
+    'Local',
+    'Sala',
+    'Turno',
+    'Data do achado',
+    'Encontrado por',
+    'Matrícula (encontrado por)',
+    'Registrado por',
+    'Situação',
+    'Nome do dono',
+    'Matrícula do dono',
+    'Data da devolução',
+  ];
+
+  const linhas = itens.map((item) => {
+    const situacao =
+      item.status === 'devolvido' ? 'Devolvido' : 'Aguardando dono';
+    return [
+      escaparCelulaCsv(item.codigo),
+      escaparCelulaCsv(item.nome),
+      escaparCelulaCsv(item.local),
+      escaparCelulaCsv(item.sala || ''),
+      escaparCelulaCsv(item.turno),
+      escaparCelulaCsv(formatarDataBR(item.dataAchado)),
+      escaparCelulaCsv(item.encontradoPor || ''),
+      escaparCelulaCsv(item.encontradoPorMatricula || ''),
+      escaparCelulaCsv(item.registradoPor || ''),
+      escaparCelulaCsv(situacao),
+      escaparCelulaCsv(item.donoNome || ''),
+      escaparCelulaCsv(item.donoMatricula || ''),
+      escaparCelulaCsv(item.devolvidoEm ? formatarDataBR(item.devolvidoEm) : ''),
+    ].join(';');
+  });
+
+  return `\uFEFF${[cabecalho.join(';'), ...linhas].join('\r\n')}`;
+}

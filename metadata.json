@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix SIGAP — IFRN Campus Natal – Centro Histórico",
+  "description": "Sistema de Gestão de Achados \u0026 Perdidos da Secretaria Acadêmica (sala D3) do IFRN Campus Natal – Centro Histórico.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
