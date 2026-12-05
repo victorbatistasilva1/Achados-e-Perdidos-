@@ -1,8 +1,8 @@
-import { LogOut, Moon, Package, Shield, Sun, User } from 'lucide-react';
+import { Info, LogOut, Moon, Package, Shield, Sun, User } from 'lucide-react';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
 
-export type AbaSigap = 'objetos' | 'admin' | 'conta';
+export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
 export type TemaSigap = 'claro' | 'escuro';
 
 interface CabecalhoProps {
@@ -150,6 +150,16 @@ export function Cabecalho({
             >
               <User size={15} aria-hidden="true" />
               <span>Minha conta</span>
+            </button>
+
+            <button
+              type="button"
+              className={`nav-aba ${abaAtiva === 'sobre' ? 'nav-aba-ativa' : ''}`}
+              onClick={() => aoMudarAba('sobre')}
+              data-testid="nav-sobre"
+            >
+              <Info size={15} aria-hidden="true" />
+              <span>Sobre o SIGAP</span>
             </button>
           </div>
         </nav>

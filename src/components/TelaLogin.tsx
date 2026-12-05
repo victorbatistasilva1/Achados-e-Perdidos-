@@ -10,6 +10,7 @@ interface TelaLoginProps {
   aoAutenticar: (resultado: ResultadoAuth) => void;
   mensagemBloqueio?: string | null;
   tema?: 'claro' | 'escuro';
+  aoAbrirSobre?: () => void;
 }
 
 type ModoTelaLogin = 'entrar' | 'cadastro' | 'recuperar';
@@ -22,6 +23,7 @@ export function TelaLogin({
   aoAutenticar,
   mensagemBloqueio,
   tema = 'claro',
+  aoAbrirSobre,
 }: TelaLoginProps) {
   const [modo, setModo] = useState<ModoTelaLogin>('entrar');
   const [nome, setNome] = useState('');
@@ -259,6 +261,18 @@ export function TelaLogin({
               onClick={() => trocarModo('entrar')}
             >
               Voltar para o login
+            </button>
+          </div>
+        )}
+
+        {aoAbrirSobre && (
+          <div className="login-rodape-link">
+            <button
+              type="button"
+              className="btn-link-inline"
+              onClick={aoAbrirSobre}
+            >
+              Saiba mais sobre o projeto SIGAP
             </button>
           </div>
         )}

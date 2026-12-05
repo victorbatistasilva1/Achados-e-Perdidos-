@@ -1267,6 +1267,13 @@ body {
   color: var(--verde-texto-forte);
 }
 
+.login-rodape-link {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borda);
+  text-align: center;
+}
+
 /* ==========================================================================
    Painel Administrativo & Minha Conta
    ========================================================================== */
@@ -1517,6 +1524,139 @@ body {
 }
 
 /* ==========================================================================
+   Sobre o SIGAP
+   ========================================================================== */
+.sobre-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sobre-cabecalho-cartao {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+}
+
+.sobre-icone {
+  color: var(--verde-texto);
+  flex-shrink: 0;
+}
+
+.sobre-subtitulo-cartao {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+.sobre-texto {
+  margin: 0 0 18px;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--texto-secundario);
+}
+
+.sobre-texto strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.sobre-texto-compacto {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+
+.sobre-subsecao-titulo {
+  margin: 0 0 12px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.025rem;
+  color: var(--texto);
+}
+
+.sobre-subsecao-sem-margem {
+  margin-bottom: 0;
+}
+
+.sobre-etapas {
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.sobre-etapa {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borda-divisoria-sutil);
+}
+
+.sobre-etapa:last-child {
+  border-bottom: none;
+}
+
+.sobre-etapa-num {
+  font-family: var(--fonte-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--verde-texto);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.sobre-etapa strong {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--texto);
+  margin-bottom: 3px;
+}
+
+.sobre-etapa p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.sobre-bloco-perfis {
+  padding-top: 16px;
+  border-top: 1px solid var(--borda);
+}
+
+.sobre-autores-bloco {
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.sobre-autores-rotulo {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--verde-texto);
+  margin-bottom: 4px;
+}
+
+.sobre-autores-nomes {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+/* ==========================================================================
    Toast de Status Inferior e Rodapé Institucional
    ========================================================================== */
 .toast-status {
@@ -1624,7 +1764,8 @@ body {
     padding: 0 16px;
   }
 
-  .minha-conta-grade {
+  .minha-conta-grade,
+  .sobre-grade {
     grid-template-columns: 1fr;
   }
 

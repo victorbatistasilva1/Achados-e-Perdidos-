@@ -12,6 +12,7 @@ import { FormularioObjeto } from './components/FormularioObjeto';
 import { MinhaConta } from './components/MinhaConta';
 import { ModalDevolucao } from './components/ModalDevolucao';
 import { PainelAdmin } from './components/PainelAdmin';
+import { SobreSigap } from './components/SobreSigap';
 import { TelaLogin } from './components/TelaLogin';
 import { TelaRedefinirSenha } from './components/TelaRedefinirSenha';
 import {
@@ -357,11 +358,18 @@ function ConteudoSigap() {
           </div>
         </main>
       ) : !usuario ? (
-        <TelaLogin
-          aoAutenticar={aoAutenticar}
-          mensagemBloqueio={mensagemBloqueio}
-          tema={tema}
-        />
+        abaAtiva === 'sobre' ? (
+          <SobreSigap aoVoltarLogin={() => setAbaAtiva('objetos')} />
+        ) : (
+          <TelaLogin
+            aoAutenticar={aoAutenticar}
+            mensagemBloqueio={mensagemBloqueio}
+            tema={tema}
+            aoAbrirSobre={() => setAbaAtiva('sobre')}
+          />
+        )
+      ) : abaAtiva === 'sobre' ? (
+        <SobreSigap />
       ) : abaAtiva === 'admin' &&
         (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
         <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
