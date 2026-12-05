@@ -4,6 +4,8 @@ import {
   determinarPerfilInicial,
   filtrarItens,
   formatarDataBR,
+  formatarEncontradoPorItem,
+  formatarLocalItem,
   gerarCsvItens,
   gerarProximoCodigo,
   obterStatusVisualBolsista,
@@ -265,15 +267,79 @@ test('validarNovoItem valida campos obrigatórios e sanitiza entrada', () => {
     sala: 'B2',
     turno: 'Matutino',
     dataAchado: '2026-12-04',
-    encontradoPor: '<i>Pedro Henrique (aluno)</i>',
+    encontradoPor: '<i>Pedro Henrique</i>',
+    encontradoPorTipo: 'Aluno',
     encontradoPorMatricula: '20241098765',
     registradoPor: 'Ana Servidor',
   });
   assert.equal(valido.valido, true);
   assert.equal(valido.dadosLimpos?.nome, 'Chaveiro');
-  assert.equal(valido.dadosLimpos?.encontradoPor, 'Pedro Henrique (aluno)');
+  assert.equal(valido.dadosLimpos?.encontradoPor, 'Pedro Henrique');
+  assert.equal(valido.dadosLimpos?.encontradoPorTipo, 'Aluno');
   assert.equal(valido.dadosLimpos?.encontradoPorMatricula, '20241098765');
   assert.equal(valido.dadosLimpos?.registradoPor, 'Ana Servidor');
+
+  const outroSemTexto = validarNovoItem({
+    nome: 'Sombrinha',
+    descricao: '',
+    local: 'Outro',
+    localOutro: '   ',
+    sala: '',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-05',
+  });
+  assert.equal(outroSemTexto.valido, false);
+  assert.ok(outroSemTexto.erros.localOutro);
+
+  const outroComTexto = validarNovoItem({
+    nome: 'Sombrinha',
+    descricao: '',
+    local: 'Outro',
+    localOutro: '  <b>Banco do estacionamento</b> ',
+    sala: '',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-05',
+    encontradoPor: 'José Carlos',
+    encontradoPorTipo: 'Terceirizado',
+    encontradoPorMatricula: '20241099999',
+  });
+  assert.equal(outroComTexto.valido, true);
+  assert.equal(outroComTexto.dadosLimpos?.localOutro, 'Banco do estacionamento');
+  assert.equal(outroComTexto.dadosLimpos?.encontradoPorTipo, 'Terceirizado');
+  assert.equal(outroComTexto.dadosLimpos?.encontradoPorMatricula, undefined);
+});
+
+test('formatarLocalItem e formatarEncontradoPorItem exibem local específico e vínculo', () => {
+  assert.equal(
+    formatarLocalItem({
+      local: 'Outro',
+      localOutro: 'Banco do estacionamento',
+      sala: '',
+    }),
+    'Outro · Banco do estacionamento'
+  );
+  assert.equal(
+    formatarLocalItem({
+      local: 'Outro',
+      localOutro: 'Portaria principal',
+      sala: 'Guarita',
+    }),
+    'Outro · Portaria principal (Guarita)'
+  );
+  assert.equal(
+    formatarEncontradoPorItem({
+      encontradoPor: 'José Carlos',
+      encontradoPorTipo: 'Terceirizado',
+    }),
+    'José Carlos (Terceirizado)'
+  );
+  assert.equal(
+    formatarEncontradoPorItem({
+      encontradoPor: '',
+      encontradoPorTipo: 'Servidor',
+    }),
+    'Servidor'
+  );
 });
 
 test('validarDevolucao valida nome e matrícula', () => {
@@ -307,6 +373,27 @@ test('filtrarItens filtra por busca, situação e turno ordenando mais recentes 
   const porCodigo = filtrarItens(itensBase, { busca: 'SIG-0001', status: 'todos', turno: 'todos' });
   assert.equal(porCodigo.length, 1);
   assert.equal(porCodigo[0].codigo, 'SIG-0001');
+
+  const comOutro = [
+    ...itensBase,
+    {
+      ...itensBase[1],
+      id: '3',
+      codigo: 'SIG-0003',
+      local: 'Outro' as const,
+      localOutro: 'Banco do estacionamento',
+      encontradoPor: 'José',
+      encontradoPorTipo: 'Terceirizado' as const,
+    },
+  ];
+  assert.equal(
+    filtrarItens(comOutro, { busca: 'estacionamento', status: 'todos', turno: 'todos' }).length,
+    1
+  );
+  assert.equal(
+    filtrarItens(comOutro, { busca: 'terceirizado', status: 'todos', turno: 'todos' }).length,
+    1
+  );
 });
 
 test('gerarCsvItens gera UTF-8 com BOM e separador ponto e vírgula', () => {

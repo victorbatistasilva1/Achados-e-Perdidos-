@@ -1,6 +1,10 @@
 import writeXlsxFile, { type Row, type SheetData } from 'write-excel-file/universal';
 import type { ItemAchado } from '../types/sigap';
-import { formatarDataBR } from './sigapLogic';
+import {
+  formatarDataBR,
+  formatarEncontradoPorItem,
+  formatarLocalItem,
+} from './sigapLogic';
 
 /**
  * Neutraliza prefixos de fórmula em planilhas para evitar execução indevida no Excel.
@@ -77,11 +81,11 @@ export function montarDadosPlanilhaExcel(itens: ItemAchado[]): SheetData {
       { value: sanitizarCelulaPlanilha(item.codigo), type: String, fontWeight: 'bold' },
       { value: sanitizarCelulaPlanilha(item.nome), type: String, wrap: true },
       { value: sanitizarCelulaPlanilha(item.descricao || ''), type: String, wrap: true },
-      { value: sanitizarCelulaPlanilha(item.local), type: String },
+      { value: sanitizarCelulaPlanilha(formatarLocalItem(item, false)), type: String },
       { value: sanitizarCelulaPlanilha(item.sala || ''), type: String },
       { value: sanitizarCelulaPlanilha(item.turno), type: String },
       { value: sanitizarCelulaPlanilha(formatarDataBR(item.dataAchado)), type: String },
-      { value: sanitizarCelulaPlanilha(item.encontradoPor || ''), type: String },
+      { value: sanitizarCelulaPlanilha(formatarEncontradoPorItem(item)), type: String },
       { value: sanitizarCelulaPlanilha(item.encontradoPorMatricula || ''), type: String },
       { value: sanitizarCelulaPlanilha(item.registradoPor || ''), type: String },
       { value: situacao, type: String, ...estiloSituacao },

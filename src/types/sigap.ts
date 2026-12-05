@@ -15,6 +15,8 @@ export type LocalAchado =
   | 'Auditório'
   | 'Outro';
 
+export type TipoEncontradoPor = 'Aluno' | 'Servidor' | 'Terceirizado';
+
 export type StatusItem = 'aguardando' | 'devolvido';
 
 export type PerfilUsuario = 'superadmin' | 'admin' | 'bolsista';
@@ -38,6 +40,7 @@ export interface ItemAchado {
   nome: string;
   descricao: string;
   local: LocalAchado;
+  localOutro?: string;
   sala: string;
   turno: Turno;
   dataAchado: string; // Formato AAAA-MM-DD
@@ -45,6 +48,7 @@ export interface ItemAchado {
   fotoUrl?: string;
   campus: string;
   encontradoPor?: string;
+  encontradoPorTipo?: TipoEncontradoPor;
   encontradoPorMatricula?: string;
   registradoPor: string;
   registradoPorUid?: string;
@@ -61,10 +65,12 @@ export interface NovoItemInput {
   nome: string;
   descricao: string;
   local: LocalAchado | '';
+  localOutro?: string;
   sala: string;
   turno: Turno | '';
   dataAchado: string;
   encontradoPor?: string;
+  encontradoPorTipo?: TipoEncontradoPor | '';
   encontradoPorMatricula?: string;
   registradoPor?: string;
   fotoUrl?: string;
@@ -100,6 +106,12 @@ export const LOCAIS_OPCOES: LocalAchado[] = [
   'Sala de aula',
   'Auditório',
   'Outro',
+];
+
+export const VINCULOS_ENCONTRADO_POR: TipoEncontradoPor[] = [
+  'Aluno',
+  'Servidor',
+  'Terceirizado',
 ];
 
 export const TURNOS_OPCOES: Turno[] = ['Matutino', 'Vespertino', 'Noturno'];

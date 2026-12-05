@@ -19,10 +19,28 @@ const itensTeste: ItemAchado[] = [
     dataAchado: '2026-12-04',
     status: 'aguardando',
     campus: 'natal-centro-historico',
-    encontradoPor: 'Lucas Ferreira (aluno)',
+    encontradoPor: 'Lucas Ferreira',
+    encontradoPorTipo: 'Aluno',
     encontradoPorMatricula: '20251038410',
     registradoPor: 'Erick Santana',
     criadoEm: '2026-12-04T09:00:00.000Z',
+  },
+  {
+    id: '2',
+    codigo: 'SIG-0002',
+    nome: 'Chave de motocicleta',
+    descricao: 'Com chaveiro vermelho',
+    local: 'Outro',
+    localOutro: 'Banco do estacionamento',
+    sala: '',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-05',
+    status: 'aguardando',
+    campus: 'natal-centro-historico',
+    encontradoPor: 'José Carlos',
+    encontradoPorTipo: 'Terceirizado',
+    registradoPor: 'Erick Santana',
+    criadoEm: '2026-12-05T14:00:00.000Z',
   },
 ];
 
@@ -34,12 +52,15 @@ test('sanitizarCelulaPlanilha neutraliza fórmulas e remove quebras de linha', (
 
 test('montarDadosPlanilhaExcel inclui cabeçalho e todas as colunas esperadas', () => {
   const linhas = montarDadosPlanilhaExcel(itensTeste);
-  assert.equal(linhas.length, 2);
+  assert.equal(linhas.length, 3);
   assert.equal(linhas[0].length, 14);
   assert.equal((linhas[1][0] as { value: string }).value, 'SIG-0001');
+  assert.equal((linhas[1][7] as { value: string }).value, 'Lucas Ferreira (Aluno)');
   assert.equal((linhas[1][8] as { value: string }).value, '20251038410');
   assert.equal((linhas[1][9] as { value: string }).value, 'Erick Santana');
   assert.equal((linhas[1][10] as { value: string }).value, 'Aguardando dono');
+  assert.equal((linhas[2][3] as { value: string }).value, 'Outro · Banco do estacionamento');
+  assert.equal((linhas[2][7] as { value: string }).value, 'José Carlos (Terceirizado)');
 });
 
 test('gerarPlanilhaExcelItens gera arquivo .xlsx válido (assinatura ZIP PK)', async () => {

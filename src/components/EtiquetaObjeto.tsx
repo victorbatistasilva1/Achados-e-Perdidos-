@@ -1,7 +1,12 @@
 import { CheckCircle2, Clock, ImageOff, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
-import { formatarDataBR, sanitizarUrlImagem } from '../utils/sigapLogic';
+import {
+  formatarDataBR,
+  formatarEncontradoPorItem,
+  formatarLocalItem,
+  sanitizarUrlImagem,
+} from '../utils/sigapLogic';
 
 interface EtiquetaObjetoProps {
   item: ItemAchado;
@@ -15,7 +20,8 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
   const [falhaFoto, setFalhaFoto] = useState(false);
   const devolvido = item.status === 'devolvido';
   const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
-  const localExibido = item.sala ? `${item.local} (${item.sala})` : item.local;
+  const localExibido = formatarLocalItem(item, true);
+  const encontradoPorExibido = formatarEncontradoPorItem(item);
 
   return (
     <article
@@ -89,13 +95,13 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
           <span className="etiqueta-detalhe-rotulo">Encontrado em</span>
           <span className="etiqueta-detalhe-valor">{formatarDataBR(item.dataAchado)}</span>
         </li>
-        {(item.encontradoPor || item.encontradoPorMatricula) && (
+        {(encontradoPorExibido || item.encontradoPorMatricula) && (
           <li>
             <span className="etiqueta-detalhe-rotulo">Encontrado por</span>
             <span className="etiqueta-detalhe-valor">
-              {item.encontradoPor && item.encontradoPorMatricula
-                ? `${item.encontradoPor} · matrícula ${item.encontradoPorMatricula}`
-                : item.encontradoPor || `Matrícula ${item.encontradoPorMatricula}`}
+              {encontradoPorExibido && item.encontradoPorMatricula
+                ? `${encontradoPorExibido} · matrícula ${item.encontradoPorMatricula}`
+                : encontradoPorExibido || `Matrícula ${item.encontradoPorMatricula}`}
             </span>
           </li>
         )}

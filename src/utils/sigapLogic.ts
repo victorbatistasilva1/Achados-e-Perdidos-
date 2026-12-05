@@ -9,10 +9,15 @@ import type {
   LocalAchado,
   NovoItemInput,
   PerfilUsuario,
+  TipoEncontradoPor,
   Turno,
   UsuarioSistema,
 } from '../types/sigap';
-import { LOCAIS_OPCOES, TURNOS_OPCOES } from '../types/sigap';
+import {
+  LOCAIS_OPCOES,
+  TURNOS_OPCOES,
+  VINCULOS_ENCONTRADO_POR,
+} from '../types/sigap';
 
 /**
  * Remove tags HTML, payloads de script e caracteres de controle invisíveis
@@ -416,6 +421,45 @@ export function rotuloPerfil(perfil: PerfilUsuario): string {
 }
 
 /**
+ * Formata o local de um objeto para exibição e exportação, incluindo
+ * a especificação digitada quando "Outro local" for selecionado.
+ */
+export function formatarLocalItem(
+  item: Pick<ItemAchado, 'local' | 'localOutro' | 'sala'>,
+  incluirSala: boolean = true
+): string {
+  const base =
+    item.local === 'Outro' && item.localOutro
+      ? `Outro · ${item.localOutro}`
+      : item.local === 'Outro'
+        ? 'Outro local'
+        : item.local;
+
+  if (incluirSala && item.sala) {
+    return `${base} (${item.sala})`;
+  }
+  return base;
+}
+
+/**
+ * Formata o nome e o vínculo (Aluno, Servidor ou Terceirizado) de quem encontrou.
+ */
+export function formatarEncontradoPorItem(
+  item: Pick<ItemAchado, 'encontradoPor' | 'encontradoPorTipo'>
+): string {
+  const nome = (item.encontradoPor || '').trim();
+  const tipo = item.encontradoPorTipo;
+
+  if (nome && tipo) {
+    const jaContemVinculo = new RegExp(`\\(${tipo}\\)`, 'i').test(nome);
+    return jaContemVinculo ? nome : `${nome} (${tipo})`;
+  }
+  if (nome) return nome;
+  if (tipo) return tipo;
+  return '';
+}
+
+/**
  * Valida os campos do formulário de cadastro de objeto encontrado.
  */
 export function validarNovoItem(input: NovoItemInput): {
@@ -425,10 +469,12 @@ export function validarNovoItem(input: NovoItemInput): {
     nome: string;
     descricao: string;
     local: LocalAchado;
+    localOutro?: string;
     sala: string;
     turno: Turno;
     dataAchado: string;
     encontradoPor: string;
+    encontradoPorTipo?: TipoEncontradoPor;
     encontradoPorMatricula?: string;
     registradoPor?: string;
     fotoUrl?: string;
@@ -438,9 +484,15 @@ export function validarNovoItem(input: NovoItemInput): {
 
   const nome = sanitizarTexto(input.nome, 60);
   const descricao = sanitizarTexto(input.descricao, 200);
+  const localOutro = sanitizarTexto(input.localOutro || '', 80);
   const sala = sanitizarTexto(input.sala, 30);
   const dataAchado = sanitizarTexto(input.dataAchado, 10);
   const encontradoPor = sanitizarTexto(input.encontradoPor || '', 80);
+  const encontradoPorTipo = VINCULOS_ENCONTRADO_POR.includes(
+    input.encontradoPorTipo as TipoEncontradoPor
+  )
+    ? (input.encontradoPorTipo as TipoEncontradoPor)
+    : undefined;
   const encontradoPorMatriculaBruta = sanitizarTexto(
     input.encontradoPorMatricula || '',
     30
@@ -454,6 +506,8 @@ export function validarNovoItem(input: NovoItemInput): {
 
   if (!input.local || !LOCAIS_OPCOES.includes(input.local as LocalAchado)) {
     erros.local = 'Selecione o local onde o objeto foi encontrado.';
+  } else if (input.local === 'Outro' && !localOutro) {
+    erros.localOutro = 'Digite onde o objeto foi encontrado.';
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAchado)) {
@@ -465,7 +519,7 @@ export function validarNovoItem(input: NovoItemInput): {
   }
 
   let encontradoPorMatricula: string | undefined;
-  if (encontradoPorMatriculaBruta) {
+  if (encontradoPorMatriculaBruta && (!encontradoPorTipo || encontradoPorTipo === 'Aluno')) {
     const matriculaCheck = validarMatricula(encontradoPorMatriculaBruta);
     if (!matriculaCheck.valido) {
       erros.encontradoPorMatricula = matriculaCheck.erro;
@@ -486,10 +540,12 @@ export function validarNovoItem(input: NovoItemInput): {
       nome,
       descricao,
       local: input.local as LocalAchado,
+      ...(input.local === 'Outro' && localOutro ? { localOutro } : {}),
       sala,
       turno: input.turno as Turno,
       dataAchado,
       encontradoPor,
+      ...(encontradoPorTipo ? { encontradoPorTipo } : {}),
       ...(encontradoPorMatricula ? { encontradoPorMatricula } : {}),
       ...(registradoPor ? { registradoPor } : {}),
       ...(fotoUrl ? { fotoUrl } : {}),
@@ -601,9 +657,11 @@ export function filtrarItens(
       item.codigo,
       item.nome,
       item.local,
+      item.localOutro || '',
       item.sala,
       item.descricao,
       item.encontradoPor || '',
+      item.encontradoPorTipo || '',
       item.encontradoPorMatricula || '',
       item.registradoPor || '',
     ]
@@ -662,11 +720,11 @@ export function gerarCsvItens(itens: ItemAchado[]): string {
     return [
       escaparCelulaCsv(item.codigo),
       escaparCelulaCsv(item.nome),
-      escaparCelulaCsv(item.local),
+      escaparCelulaCsv(formatarLocalItem(item, false)),
       escaparCelulaCsv(item.sala || ''),
       escaparCelulaCsv(item.turno),
       escaparCelulaCsv(formatarDataBR(item.dataAchado)),
-      escaparCelulaCsv(item.encontradoPor || ''),
+      escaparCelulaCsv(formatarEncontradoPorItem(item)),
       escaparCelulaCsv(item.encontradoPorMatricula || ''),
       escaparCelulaCsv(item.registradoPor || ''),
       escaparCelulaCsv(situacao),

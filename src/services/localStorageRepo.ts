@@ -211,6 +211,9 @@ export function registrarItemLocal(
     nome: validacao.dadosLimpos.nome,
     descricao: validacao.dadosLimpos.descricao,
     local: validacao.dadosLimpos.local,
+    ...(validacao.dadosLimpos.localOutro
+      ? { localOutro: validacao.dadosLimpos.localOutro }
+      : {}),
     sala: validacao.dadosLimpos.sala,
     turno: validacao.dadosLimpos.turno,
     dataAchado: validacao.dadosLimpos.dataAchado,
@@ -219,6 +222,9 @@ export function registrarItemLocal(
     campus: CAMPUS_ID,
     ...(validacao.dadosLimpos.encontradoPor
       ? { encontradoPor: validacao.dadosLimpos.encontradoPor }
+      : {}),
+    ...(validacao.dadosLimpos.encontradoPorTipo
+      ? { encontradoPorTipo: validacao.dadosLimpos.encontradoPorTipo }
       : {}),
     ...(validacao.dadosLimpos.encontradoPorMatricula
       ? { encontradoPorMatricula: validacao.dadosLimpos.encontradoPorMatricula }

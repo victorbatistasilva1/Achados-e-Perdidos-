@@ -3,8 +3,10 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   LOCAIS_OPCOES,
   TURNOS_OPCOES,
+  VINCULOS_ENCONTRADO_POR,
   type LocalAchado,
   type NovoItemInput,
+  type TipoEncontradoPor,
   type Turno,
 } from '../types/sigap';
 import { obterDataHojeISO, validarNovoItem } from '../utils/sigapLogic';
@@ -24,11 +26,12 @@ export function FormularioObjeto({
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
   const [local, setLocal] = useState<LocalAchado | ''>('');
+  const [localOutro, setLocalOutro] = useState('');
   const [dataAchado, setDataAchado] = useState(() => obterDataHojeISO());
   const [sala, setSala] = useState('');
   const [turno, setTurno] = useState<Turno | ''>('');
   const [encontradoPor, setEncontradoPor] = useState('');
-  const [encontradoPorAluno, setEncontradoPorAluno] = useState(false);
+  const [encontradoPorTipo, setEncontradoPorTipo] = useState<TipoEncontradoPor | ''>('');
   const [encontradoPorMatricula, setEncontradoPorMatricula] = useState('');
   const [registradoPor, setRegistradoPor] = useState(servidorPadrao);
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
@@ -80,11 +83,14 @@ export function FormularioObjeto({
       nome,
       descricao,
       local,
+      localOutro: local === 'Outro' ? localOutro : '',
       sala,
       turno,
       dataAchado,
       encontradoPor,
-      encontradoPorMatricula: encontradoPorAluno ? encontradoPorMatricula : '',
+      encontradoPorTipo,
+      encontradoPorMatricula:
+        encontradoPorTipo === 'Aluno' ? encontradoPorMatricula : '',
       registradoPor: registradoPor.trim() || servidorPadrao,
     };
 
@@ -101,10 +107,11 @@ export function FormularioObjeto({
       setNome('');
       setDescricao('');
       setLocal('');
+      setLocalOutro('');
       setSala('');
       setTurno('');
       setEncontradoPor('');
-      setEncontradoPorAluno(false);
+      setEncontradoPorTipo('');
       setEncontradoPorMatricula('');
       setRegistradoPor(servidorPadrao);
       setDataAchado(obterDataHojeISO());
@@ -172,7 +179,14 @@ export function FormularioObjeto({
             className="form-select"
             value={local}
             onChange={(e) => {
-              setLocal(e.target.value as LocalAchado | '');
+              const novoLocal = e.target.value as LocalAchado | '';
+              setLocal(novoLocal);
+              if (novoLocal !== 'Outro') {
+                setLocalOutro('');
+                if (erros.localOutro) {
+                  setErros((prev) => ({ ...prev, localOutro: undefined }));
+                }
+              }
               if (erros.local) setErros((prev) => ({ ...prev, local: undefined }));
             }}
             aria-invalid={Boolean(erros.local)}
@@ -181,7 +195,7 @@ export function FormularioObjeto({
             <option value="">Selecione o local</option>
             {LOCAIS_OPCOES.map((opcao) => (
               <option key={opcao} value={opcao}>
-                {opcao}
+                {opcao === 'Outro' ? 'Outro local' : opcao}
               </option>
             ))}
           </select>
@@ -189,6 +203,34 @@ export function FormularioObjeto({
             <p className="form-erro" role="alert">
               {erros.local}
             </p>
+          )}
+          {local === 'Outro' && (
+            <div className="form-subcampo">
+              <label htmlFor="campo-local-outro" className="form-label form-label-sub">
+                Qual foi o local?
+              </label>
+              <input
+                id="campo-local-outro"
+                type="text"
+                className="form-input"
+                maxLength={80}
+                value={localOutro}
+                onChange={(e) => {
+                  setLocalOutro(e.target.value);
+                  if (erros.localOutro) {
+                    setErros((prev) => ({ ...prev, localOutro: undefined }));
+                  }
+                }}
+                placeholder="Ex.: Banco do estacionamento"
+                aria-invalid={Boolean(erros.localOutro)}
+                required
+              />
+              {erros.localOutro && (
+                <p className="form-erro" role="alert">
+                  {erros.localOutro}
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -269,7 +311,7 @@ export function FormularioObjeto({
 
         <div className="form-grupo">
           <label htmlFor="campo-encontrado-por" className="form-label">
-            Encontrado por <span className="form-opcional">(aluno/servidor, opcional)</span>
+            Encontrado por <span className="form-opcional">(opcional)</span>
           </label>
           <input
             id="campo-encontrado-por"
@@ -278,36 +320,54 @@ export function FormularioObjeto({
             maxLength={80}
             value={encontradoPor}
             onChange={(e) => setEncontradoPor(e.target.value)}
-            placeholder="Ex.: Maria Oliveira (aluna)"
+            placeholder="Ex.: Maria Oliveira"
           />
-          <label className="form-checkbox-linha">
-            <input
-              id="campo-encontrado-aluno"
-              type="checkbox"
-              checked={encontradoPorAluno}
-              onChange={(e) => {
-                const marcado = e.target.checked;
-                setEncontradoPorAluno(marcado);
-                if (!marcado) {
-                  setEncontradoPorMatricula('');
-                  if (erros.encontradoPorMatricula) {
-                    setErros((prev) => ({
-                      ...prev,
-                      encontradoPorMatricula: undefined,
-                    }));
-                  }
-                }
-              }}
-            />
-            <span>É aluno (informar matrícula)</span>
-          </label>
-          {encontradoPorAluno && (
+
+          <div className="vinculo-grupo-wrap">
+            <span id="rotulo-vinculo" className="form-label form-label-sub">
+              Vínculo <span className="form-opcional">(opcional)</span>
+            </span>
+            <div
+              className="turnos-grupo"
+              role="group"
+              aria-labelledby="rotulo-vinculo"
+            >
+              {VINCULOS_ENCONTRADO_POR.map((opcao) => {
+                const selecionado = encontradoPorTipo === opcao;
+                return (
+                  <button
+                    key={opcao}
+                    type="button"
+                    aria-pressed={selecionado}
+                    className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
+                    onClick={() => {
+                      const proximo = selecionado ? '' : opcao;
+                      setEncontradoPorTipo(proximo);
+                      if (proximo !== 'Aluno') {
+                        setEncontradoPorMatricula('');
+                        if (erros.encontradoPorMatricula) {
+                          setErros((prev) => ({
+                            ...prev,
+                            encontradoPorMatricula: undefined,
+                          }));
+                        }
+                      }
+                    }}
+                  >
+                    {opcao}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {encontradoPorTipo === 'Aluno' && (
             <div className="form-subcampo">
               <label
                 htmlFor="campo-encontrado-matricula"
                 className="form-label form-label-sub"
               >
-                Matrícula do aluno
+                Matrícula do aluno <span className="form-opcional">(opcional)</span>
               </label>
               <input
                 id="campo-encontrado-matricula"

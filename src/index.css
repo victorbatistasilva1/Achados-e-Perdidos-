@@ -540,7 +540,11 @@ body {
   font-size: 0.8125rem;
 }
 
-/* Controle segmentado de Turno */
+.vinculo-grupo-wrap {
+  margin-top: 10px;
+}
+
+/* Controle segmentado de Turno e Vínculo */
 .turnos-grupo {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -553,9 +557,9 @@ body {
 
 .btn-turno {
   min-height: 36px;
-  padding: 6px 8px;
+  padding: 6px 6px;
   font-family: var(--fonte-corpo);
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--texto-secundario);
   background-color: transparent;
