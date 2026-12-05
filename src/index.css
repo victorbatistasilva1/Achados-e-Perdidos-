@@ -2320,6 +2320,506 @@ body {
 }
 
 /* ==========================================================================
+   Tela de Atualizações Automáticas ("O que há de novo no SIGAP")
+   ========================================================================== */
+.atualizacoes-cartao {
+  max-width: 616px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.atualizacoes-cabecalho-faixa {
+  flex-shrink: 0;
+  padding: 22px 24px 20px;
+  background: var(--cartao-vitrine);
+  border-bottom: 3px solid var(--vermelho);
+  color: #FFFFFF;
+}
+
+.atualizacoes-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.atualizacoes-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--fonte-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: #FCA5A5;
+}
+
+.atualizacoes-btn-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  color: rgba(236, 253, 245, 0.85);
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(187, 247, 208, 0.24);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao);
+}
+
+.atualizacoes-btn-fechar:hover {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.atualizacoes-titulo {
+  margin: 0 0 6px;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.38rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #FFFFFF;
+}
+
+.atualizacoes-subtitulo {
+  margin: 0;
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: rgba(236, 253, 245, 0.88);
+}
+
+.atualizacoes-subtitulo strong {
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.atualizacoes-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 20px;
+}
+
+.atualizacoes-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.atualizacoes-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--borda-divisoria-sutil);
+}
+
+.atualizacoes-item:first-child {
+  padding-top: 2px;
+}
+
+.atualizacoes-item:last-child {
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.atualizacoes-icone {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.atualizacoes-icone-novo {
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  color: var(--verde-texto);
+}
+
+.atualizacoes-icone-melhoria {
+  background-color: var(--vermelho-suave);
+  border: 1px solid var(--vermelho-borda);
+  color: var(--vermelho-texto);
+}
+
+.atualizacoes-icone-correcao {
+  background-color: var(--amber-suave);
+  border: 1px solid var(--amber-borda);
+  color: var(--amber-texto);
+}
+
+.atualizacoes-item-conteudo {
+  min-width: 0;
+  flex: 1;
+}
+
+.atualizacoes-tipo-rotulo {
+  display: inline-block;
+  margin-bottom: 2px;
+  font-family: var(--fonte-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.atualizacoes-tipo-novo {
+  color: var(--verde-texto);
+}
+
+.atualizacoes-tipo-melhoria {
+  color: var(--vermelho-texto);
+}
+
+.atualizacoes-tipo-correcao {
+  color: var(--amber-texto);
+}
+
+.atualizacoes-item-titulo {
+  margin: 0 0 3px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.3;
+  color: var(--texto);
+}
+
+.atualizacoes-item-desc {
+  margin: 0;
+  font-size: 0.855rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.atualizacoes-anteriores-bloco {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borda);
+}
+
+.atualizacoes-toggle-historico {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background-color: var(--fundo-sutil);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--texto);
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+}
+
+.atualizacoes-toggle-historico:hover {
+  background-color: var(--btn-secundario-hover);
+  border-color: var(--borda-forte);
+}
+
+.atualizacoes-toggle-esquerda {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.atualizacoes-historico {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.atualizacoes-historico-versao {
+  padding: 12px 14px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.atualizacoes-historico-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.atualizacoes-historico-tag {
+  font-family: var(--fonte-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--verde-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.atualizacoes-historico-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--texto);
+}
+
+.atualizacoes-historico-resumo {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+}
+
+.atualizacoes-historico-itens {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+}
+
+.atualizacoes-historico-itens strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.atualizacoes-rodape {
+  flex-shrink: 0;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--borda);
+  background-color: var(--cartao-branco);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.atualizacoes-nota-rodape {
+  margin: 0;
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: var(--texto-suave);
+}
+
+/* ==========================================================================
+   Animação de Entrada do SIGAP (Apresentação do Emblema & Logo IFRN)
+   ========================================================================== */
+.entrada-sigap-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: hidden;
+  background-color: #052613;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(34, 197, 94, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 84% 78%, rgba(200, 30, 43, 0.18) 0%, transparent 44%),
+    linear-gradient(145deg, #041E0F 0%, #07351B 52%, #0E582D 100%);
+  color: #FFFFFF;
+  transition: opacity 0.38s var(--curva-padrao), transform 0.38s var(--curva-padrao);
+}
+
+.entrada-sigap-saindo {
+  opacity: 0;
+  transform: scale(1.015);
+  pointer-events: none;
+}
+
+.entrada-sigap-palco {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.entrada-emblema-envoltorio {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.entrada-emblema-anel {
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+  border: 1px solid rgba(187, 247, 208, 0.24);
+  animation: sigap-entrada-anel 0.7s var(--curva-padrao) both;
+}
+
+.entrada-emblema-caixa {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 36, 18, 0.74);
+  border: 1px solid rgba(187, 247, 208, 0.30);
+  border-bottom: 3px solid var(--vermelho);
+  box-shadow: 0 22px 48px rgba(2, 16, 8, 0.55);
+  animation: sigap-entrada-caixa 0.62s var(--curva-padrao) both;
+}
+
+.entrada-emblema-svg {
+  width: 78px;
+  height: 78px;
+  display: block;
+}
+
+.entrada-svg-moldura {
+  stroke-dasharray: 280;
+  stroke-dashoffset: 280;
+  animation: sigap-entrada-traco 0.75s var(--curva-padrao) 0.12s forwards;
+}
+
+.entrada-svg-ponto-vermelho {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sigap-entrada-ponto 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) 0.26s forwards;
+}
+
+.entrada-svg-bloco {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sigap-entrada-bloco 0.42s var(--curva-padrao) forwards;
+}
+
+.entrada-svg-bloco-1 { animation-delay: 0.18s; }
+.entrada-svg-bloco-2 { animation-delay: 0.26s; }
+.entrada-svg-bloco-3 { animation-delay: 0.34s; }
+.entrada-svg-bloco-4 { animation-delay: 0.42s; }
+
+.entrada-identidade-bloco {
+  animation: sigap-entrada-subir 0.52s var(--curva-padrao) 0.28s both;
+}
+
+.entrada-sigap-titulo {
+  margin: 0 0 6px;
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 5vw, 3.35rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: #FFFFFF;
+}
+
+.entrada-sigap-subtitulo {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(236, 253, 245, 0.94);
+  text-wrap: balance;
+}
+
+.entrada-sigap-setor {
+  margin: 0;
+  font-size: 0.84rem;
+  color: rgba(187, 247, 208, 0.82);
+}
+
+.entrada-ifrn-bloco {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(187, 247, 208, 0.20);
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  justify-content: center;
+  animation: sigap-entrada-subir 0.52s var(--curva-padrao) 0.44s both;
+}
+
+.entrada-logo-ifrn {
+  display: block;
+  height: 42px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.entrada-barra-trilha {
+  width: 100%;
+  max-width: 240px;
+  height: 3px;
+  margin-top: 24px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  animation: sigap-entrada-subir 0.4s var(--curva-padrao) 0.52s both;
+}
+
+.entrada-barra-preenchimento {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #4ADE80 0%, #22C55E 55%, #EF4444 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: sigap-entrada-progresso 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+}
+
+.entrada-btn-pular {
+  margin-top: 20px;
+  min-height: 44px;
+  padding: 9px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgba(236, 253, 245, 0.88);
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(187, 247, 208, 0.24);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao);
+  animation: sigap-entrada-subir 0.45s var(--curva-padrao) 0.35s both;
+}
+
+.entrada-btn-pular:hover {
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(187, 247, 208, 0.46);
+}
+
+/* ==========================================================================
    Toast de Status Inferior (Glassmorphism Seletivo) e Rodapé Institucional
    ========================================================================== */
 .toast-status {
@@ -2686,6 +3186,28 @@ body {
     text-align: center;
     padding: 6px 0;
   }
+
+  .atualizacoes-cabecalho-faixa {
+    padding: 18px 18px 16px;
+  }
+
+  .atualizacoes-corpo {
+    padding: 16px 18px;
+  }
+
+  .atualizacoes-rodape {
+    padding: 14px 18px 16px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .atualizacoes-rodape .btn-primario-auto {
+    width: 100%;
+  }
+
+  .atualizacoes-nota-rodape {
+    text-align: center;
+  }
 }
 
 /* Animações leves de entrada baseadas apenas em transform e opacity */
@@ -2753,6 +3275,76 @@ body {
   animation: sigap-entrar-passo 0.16s var(--curva-padrao) both;
 }
 
+@keyframes sigap-entrada-caixa {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sigap-entrada-anel {
+  from {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sigap-entrada-traco {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sigap-entrada-ponto {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sigap-entrada-bloco {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sigap-entrada-subir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sigap-entrada-progresso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Respeito integral à preferência de redução de movimento */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2768,4 +3360,19 @@ body {
   .btn-devolver:hover {
     transform: none;
   }
+
+  .entrada-svg-moldura {
+    stroke-dashoffset: 0;
+  }
+
+  .entrada-svg-ponto-vermelho,
+  .entrada-svg-bloco {
+    opacity: 1;
+    transform: none;
+  }
+
+  .entrada-barra-preenchimento {
+    transform: scaleX(1);
+  }
 }
+

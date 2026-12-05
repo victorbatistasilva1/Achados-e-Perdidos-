@@ -2,14 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   determinarPerfilInicial,
+  deveExibirAnimacaoEntrada,
   filtrarItens,
   formatarDataBR,
   formatarEncontradoPorItem,
   formatarLocalItem,
   gerarCsvItens,
   gerarProximoCodigo,
+  obterAtualizacaoAtual,
+  obterDuracaoAnimacaoEntradaMs,
   obterStatusVisualBolsista,
   podeGerenciarUsuario,
+  precisaExibirAtualizacao,
   sanitizarTexto,
   sanitizarUrlImagem,
   validarAlteracaoSenha,
@@ -402,4 +406,45 @@ test('gerarCsvItens gera UTF-8 com BOM e separador ponto e vírgula', () => {
   const csv = gerarCsvItens(itensBase);
   assert.ok(csv.startsWith('\uFEFFCódigo;Objeto;Local;Sala;Turno;Data do achado;Encontrado por;Matrícula (encontrado por);Registrado por;Situação;Nome do dono;Matrícula do dono;Data da devolução'));
   assert.ok(csv.includes('SIG-0001;Casaco cinza do IFRN;Sala de aula;D3;Noturno;28/11/2026;;;Secretaria;Devolvido;Maria Souza;20241012345;'));
+});
+
+test('obterAtualizacaoAtual e precisaExibirAtualizacao detectam novas versões do site', () => {
+  const historico = [
+    {
+      versao: '2.0.0',
+      data: '2026-12-05',
+      titulo: 'Atualização 2.0.0',
+      resumo: 'Resumo',
+      itens: [],
+    },
+    {
+      versao: '1.1.0',
+      data: '2026-12-03',
+      titulo: 'Atualização 1.1.0',
+      resumo: 'Resumo anterior',
+      itens: [],
+    },
+  ];
+
+  assert.equal(obterAtualizacaoAtual([]) , null);
+  assert.equal(obterAtualizacaoAtual(historico)?.versao, '2.0.0');
+
+  assert.equal(precisaExibirAtualizacao('2.0.0', null), true);
+  assert.equal(precisaExibirAtualizacao('2.0.0', undefined), true);
+  assert.equal(precisaExibirAtualizacao('2.0.0', ''), true);
+  assert.equal(precisaExibirAtualizacao('2.0.0', '1.1.0'), true);
+  assert.equal(precisaExibirAtualizacao('2.0.0', '2.0.0'), false);
+  assert.equal(precisaExibirAtualizacao('2.0.0', ' 2.0.0 '), false);
+  assert.equal(precisaExibirAtualizacao('', '2.0.0'), false);
+});
+
+test('deveExibirAnimacaoEntrada e obterDuracaoAnimacaoEntradaMs controlam a abertura', () => {
+  assert.equal(deveExibirAnimacaoEntrada({}), true);
+  assert.equal(deveExibirAnimacaoEntrada({ autostart: null, resetToken: null }), true);
+  assert.equal(deveExibirAnimacaoEntrada({ autostart: '1' }), false);
+  assert.equal(deveExibirAnimacaoEntrada({ autostart: true }), false);
+  assert.equal(deveExibirAnimacaoEntrada({ resetToken: 'abc123' }), false);
+
+  assert.equal(obterDuracaoAnimacaoEntradaMs(false), 2500);
+  assert.equal(obterDuracaoAnimacaoEntradaMs(true), 700);
 });

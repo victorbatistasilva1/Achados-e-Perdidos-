@@ -1,4 +1,5 @@
-import { ArrowLeft, BookOpen, Code2, Compass, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, BellRing, BookOpen, Code2, Compass, ShieldCheck } from 'lucide-react';
+import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
 import {
   CAMPUS_NOME,
   SALA_ENTREGA,
@@ -8,13 +9,18 @@ import {
 interface SobreSigapProps {
   aoVoltarLogin?: () => void;
   aoAbrirTutorial?: () => void;
+  aoAbrirAtualizacoes?: () => void;
 }
 
 /**
  * Aba institucional explicando o propósito do projeto SIGAP,
  * seu fluxo de funcionamento e os responsáveis pelo desenvolvimento.
  */
-export function SobreSigap({ aoVoltarLogin, aoAbrirTutorial }: SobreSigapProps) {
+export function SobreSigap({
+  aoVoltarLogin,
+  aoAbrirTutorial,
+  aoAbrirAtualizacoes,
+}: SobreSigapProps) {
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-sobre-sigap">
       <div className="secao-cabecalho">
@@ -27,28 +33,41 @@ export function SobreSigap({ aoVoltarLogin, aoAbrirTutorial }: SobreSigapProps) 
           </p>
         </div>
 
-        {aoVoltarLogin ? (
-          <button
-            type="button"
-            className="btn-secundario"
-            onClick={aoVoltarLogin}
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Voltar para o login</span>
-          </button>
-        ) : (
-          aoAbrirTutorial && (
+        <div className="admin-acoes-topo">
+          {aoAbrirAtualizacoes && (
             <button
               type="button"
               className="btn-secundario"
-              onClick={aoAbrirTutorial}
-              data-testid="btn-rever-tutorial"
+              onClick={aoAbrirAtualizacoes}
+              data-testid="btn-sobre-atualizacoes"
             >
-              <Compass size={16} aria-hidden="true" />
-              <span>Rever tutorial</span>
+              <BellRing size={16} aria-hidden="true" />
+              <span>Novidades (v{VERSAO_ATUAL_SIGAP})</span>
             </button>
-          )
-        )}
+          )}
+          {aoVoltarLogin ? (
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={aoVoltarLogin}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Voltar para o login</span>
+            </button>
+          ) : (
+            aoAbrirTutorial && (
+              <button
+                type="button"
+                className="btn-secundario"
+                onClick={aoAbrirTutorial}
+                data-testid="btn-rever-tutorial"
+              >
+                <Compass size={16} aria-hidden="true" />
+                <span>Rever tutorial</span>
+              </button>
+            )
+          )}
+        </div>
       </div>
 
       <div className="sobre-grade">
@@ -148,6 +167,10 @@ export function SobreSigap({ aoVoltarLogin, aoAbrirTutorial }: SobreSigapProps) 
 
           <h4 className="sobre-subsecao-titulo">Arquitetura e tecnologias</h4>
           <dl className="conta-detalhes">
+            <div className="conta-linha">
+              <dt>Versão atual</dt>
+              <dd className="celula-mono">v{VERSAO_ATUAL_SIGAP}</dd>
+            </div>
             <div className="conta-linha">
               <dt>Interface</dt>
               <dd className="celula-mono">React 19 · TypeScript</dd>

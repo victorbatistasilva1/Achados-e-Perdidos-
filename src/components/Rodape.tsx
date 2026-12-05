@@ -11,19 +11,26 @@ import {
   SALA_ENTREGA,
   SETOR_RESPONSAVEL,
 } from '../config/instituicao';
+import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
 import type { TemaSigap } from './Cabecalho';
 
 interface RodapeProps {
   tema: TemaSigap;
   aoAbrirSobre: () => void;
   aoAbrirTutorial?: () => void;
+  aoAbrirAtualizacoes?: () => void;
 }
 
 /**
  * Rodapé institucional detalhado com identidade do campus, endereço,
  * informações de contato da Secretaria Acadêmica, links oficiais e créditos.
  */
-export function Rodape({ tema, aoAbrirSobre, aoAbrirTutorial }: RodapeProps) {
+export function Rodape({
+  tema,
+  aoAbrirSobre,
+  aoAbrirTutorial,
+  aoAbrirAtualizacoes,
+}: RodapeProps) {
   return (
     <footer className="rodape">
       <div className="rodape-interno">
@@ -115,6 +122,18 @@ export function Rodape({ tema, aoAbrirSobre, aoAbrirTutorial }: RodapeProps) {
                   Sobre o projeto SIGAP
                 </button>
               </li>
+              {aoAbrirAtualizacoes && (
+                <li>
+                  <button
+                    type="button"
+                    className="rodape-link-btn"
+                    onClick={aoAbrirAtualizacoes}
+                    data-testid="rodape-btn-atualizacoes"
+                  >
+                    Novidades da versão (v{VERSAO_ATUAL_SIGAP})
+                  </button>
+                </li>
+              )}
               {aoAbrirTutorial && (
                 <li>
                   <button
@@ -132,7 +151,7 @@ export function Rodape({ tema, aoAbrirSobre, aoAbrirTutorial }: RodapeProps) {
 
         <div className="rodape-base">
           <p className="rodape-copyright">
-            © 2026 SIGAP · {CAMPUS_NOME} · Licença Apache-2.0
+            © 2026 SIGAP v{VERSAO_ATUAL_SIGAP} · {CAMPUS_NOME} · Licença Apache-2.0
           </p>
           <p className="rodape-creditos">
             Criado e desenvolvido por <strong>Victor Batista e Erick Santana</strong>

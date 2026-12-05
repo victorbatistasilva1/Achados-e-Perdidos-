@@ -5,6 +5,7 @@
 
 import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
 import { Cabecalho, type AbaSigap, type TemaSigap } from './components/Cabecalho';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
@@ -16,8 +17,10 @@ import { PainelAdmin } from './components/PainelAdmin';
 import { Rodape } from './components/Rodape';
 import { SobreSigap } from './components/SobreSigap';
 import { TelaLogin } from './components/TelaLogin';
+import { TelaAtualizacoes } from './components/TelaAtualizacoes';
 import { TelaRedefinirSenha } from './components/TelaRedefinirSenha';
 import { TutorialSigap } from './components/TutorialSigap';
+import { VERSAO_ATUAL_SIGAP } from './config/atualizacoes';
 import {
   encerrarSessao,
   observarSessao,
@@ -25,10 +28,13 @@ import {
   type ResultadoAuth,
 } from './services/authService';
 import {
+  atualizacaoJaVistaLocal,
   comprimirImagemParaDataUrl,
   devolverItemLocal,
   listarItensLocal,
+  marcarAtualizacaoVistaLocal,
   marcarTutorialVistoLocal,
+  obterVersaoVistaLocal,
   registrarItemLocal,
   tutorialJaVistoLocal,
 } from './services/localStorageRepo';
@@ -43,11 +49,15 @@ import {
 } from './types/sigap';
 import { gerarPlanilhaExcelItens } from './utils/exportExcel';
 import {
+  deveExibirAnimacaoEntrada,
   filtrarItens,
   gerarCsvItens,
   obterDataHojeISO,
+  precisaExibirAtualizacao,
   verificarExpiracaoUsuario,
 } from './utils/sigapLogic';
+
+const CHAVE_VERSAO_SESSAO = 'sigap_versao_dispensada_sessao';
 
 function lerParametroRedefinicao(): string | null {
   if (typeof window === 'undefined') {
@@ -55,6 +65,30 @@ function lerParametroRedefinicao(): string | null {
   }
   const params = new URLSearchParams(window.location.search);
   return params.get('resetToken');
+}
+
+function lerPularModalInicial(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const params = new URLSearchParams(window.location.search);
+  return params.get('autostart') === '1';
+}
+
+function obterVersaoDispensadaSessao(): string | null {
+  try {
+    return window.sessionStorage.getItem(CHAVE_VERSAO_SESSAO);
+  } catch {
+    return null;
+  }
+}
+
+function marcarVersaoDispensadaSessao(versao: string): void {
+  try {
+    window.sessionStorage.setItem(CHAVE_VERSAO_SESSAO, versao);
+  } catch {
+    // ignora erro de armazenamento
+  }
 }
 
 function lerTemaInicial(): TemaSigap {
@@ -82,7 +116,14 @@ function ConteudoSigap() {
   const [mensagemBloqueio, setMensagemBloqueio] = useState<string | null>(null);
   const [abaAtiva, setAbaAtiva] = useState<AbaSigap>('objetos');
   const [resetToken, setResetToken] = useState(() => lerParametroRedefinicao());
+  const [entradaVisivel, setEntradaVisivel] = useState(() =>
+    deveExibirAnimacaoEntrada({
+      autostart: lerPularModalInicial(),
+      resetToken: lerParametroRedefinicao(),
+    })
+  );
   const [tutorialAberto, setTutorialAberto] = useState(false);
+  const [atualizacoesAberto, setAtualizacoesAberto] = useState(false);
 
   const [itens, setItens] = useState<ItemAchado[]>([]);
 
@@ -176,11 +217,31 @@ function ConteudoSigap() {
     [usuario, exibirMensagemStatus]
   );
 
-  // Carrega dados locais quando autenticado e ativo e exibe tutorial no 1º acesso
+  // Carrega dados locais quando autenticado e exibe tutorial ou aviso de atualização sem colisão
   useEffect(() => {
+    if (authCarregando) {
+      return;
+    }
+
+    if (resetToken) {
+      setAtualizacoesAberto(false);
+      setTutorialAberto(false);
+      return;
+    }
+
+    const dispensadaNaSessao =
+      obterVersaoDispensadaSessao() === VERSAO_ATUAL_SIGAP ||
+      lerPularModalInicial();
+
     if (!usuario) {
       setItens([]);
       setTutorialAberto(false);
+      if (
+        !dispensadaNaSessao &&
+        precisaExibirAtualizacao(VERSAO_ATUAL_SIGAP, obterVersaoVistaLocal(null))
+      ) {
+        setAtualizacoesAberto(true);
+      }
       return;
     }
 
@@ -195,6 +256,7 @@ function ConteudoSigap() {
         setUsuario(null);
         setItens([]);
         setTutorialAberto(false);
+        setAtualizacoesAberto(false);
         setMensagemBloqueio(
           expCheck.mensagem || 'Seu acesso expirou. Procure um administrador.'
         );
@@ -203,16 +265,54 @@ function ConteudoSigap() {
     }
 
     setItens(listarItensLocal());
-    if (!tutorialJaVistoLocal(usuario.email)) {
+
+    const precisaTutorial = !tutorialJaVistoLocal(usuario.email);
+    if (precisaTutorial) {
       setTutorialAberto(true);
+      setAtualizacoesAberto(false);
+      return;
     }
-  }, [usuario]);
+
+    if (dispensadaNaSessao) {
+      if (!atualizacaoJaVistaLocal(VERSAO_ATUAL_SIGAP, usuario.email)) {
+        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.email);
+      }
+      setAtualizacoesAberto(false);
+      return;
+    }
+
+    if (
+      precisaExibirAtualizacao(
+        VERSAO_ATUAL_SIGAP,
+        obterVersaoVistaLocal(usuario.email)
+      )
+    ) {
+      setAtualizacoesAberto(true);
+    }
+  }, [usuario, authCarregando, resetToken]);
 
   const concluirTutorial = useCallback(() => {
     if (usuario) {
       marcarTutorialVistoLocal(usuario.email);
+      if (obterVersaoDispensadaSessao() === VERSAO_ATUAL_SIGAP) {
+        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.email);
+      } else if (
+        !lerPularModalInicial() &&
+        precisaExibirAtualizacao(
+          VERSAO_ATUAL_SIGAP,
+          obterVersaoVistaLocal(usuario.email)
+        )
+      ) {
+        setAtualizacoesAberto(true);
+      }
     }
     setTutorialAberto(false);
+  }, [usuario]);
+
+  const concluirAtualizacoes = useCallback(() => {
+    marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario?.email);
+    marcarVersaoDispensadaSessao(VERSAO_ATUAL_SIGAP);
+    setAtualizacoesAberto(false);
   }, [usuario]);
 
   const totais = useMemo(() => {
@@ -381,7 +481,10 @@ function ConteudoSigap() {
           </main>
       ) : !usuario ? (
         abaAtiva === 'sobre' ? (
-          <SobreSigap aoVoltarLogin={() => setAbaAtiva('objetos')} />
+          <SobreSigap
+            aoVoltarLogin={() => setAbaAtiva('objetos')}
+            aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+          />
         ) : (
           <TelaLogin
             aoAutenticar={aoAutenticar}
@@ -391,7 +494,10 @@ function ConteudoSigap() {
           />
         )
       ) : abaAtiva === 'sobre' ? (
-        <SobreSigap aoAbrirTutorial={() => setTutorialAberto(true)} />
+        <SobreSigap
+          aoAbrirTutorial={() => setTutorialAberto(true)}
+          aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+        />
       ) : abaAtiva === 'admin' &&
         (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
         <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
@@ -550,6 +656,7 @@ function ConteudoSigap() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         aoAbrirTutorial={usuario ? () => setTutorialAberto(true) : undefined}
+        aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
       />
 
       {itemParaDevolver && (
@@ -560,8 +667,20 @@ function ConteudoSigap() {
         />
       )}
 
-      {usuario && !temLinkRedefinicao && tutorialAberto && (
+      {usuario && !temLinkRedefinicao && !entradaVisivel && tutorialAberto && (
         <TutorialSigap usuario={usuario} aoConcluir={concluirTutorial} />
+      )}
+
+      {!temLinkRedefinicao &&
+        !authCarregando &&
+        !entradaVisivel &&
+        !tutorialAberto &&
+        atualizacoesAberto && (
+          <TelaAtualizacoes aoConcluir={concluirAtualizacoes} />
+        )}
+
+      {entradaVisivel && (
+        <AnimacaoEntradaSigap aoConcluir={() => setEntradaVisivel(false)} />
       )}
 
       {mensagemStatus && (

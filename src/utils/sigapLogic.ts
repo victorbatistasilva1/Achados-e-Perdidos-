@@ -9,6 +9,7 @@ import type {
   LocalAchado,
   NovoItemInput,
   PerfilUsuario,
+  RegistroAtualizacao,
   TipoEncontradoPor,
   Turno,
   UsuarioSistema,
@@ -740,4 +741,57 @@ export function gerarCsvItens(itens: ItemAchado[]): string {
   });
 
   return `\uFEFF${[cabecalho.join(';'), ...linhas].join('\r\n')}`;
+}
+
+/**
+ * Retorna a atualização mais recente cadastrada no histórico de versões.
+ */
+export function obterAtualizacaoAtual(
+  historico: RegistroAtualizacao[]
+): RegistroAtualizacao | null {
+  if (!Array.isArray(historico) || historico.length === 0) {
+    return null;
+  }
+  return historico[0];
+}
+
+/**
+ * Determina se a tela de novidades deve ser exibida comparando a versão atual
+ * com a última versão confirmada pelo usuário.
+ */
+export function precisaExibirAtualizacao(
+  versaoAtual: string,
+  versaoVista?: string | null
+): boolean {
+  const atual = typeof versaoAtual === 'string' ? versaoAtual.trim() : '';
+  if (!atual) return false;
+  const vista = typeof versaoVista === 'string' ? versaoVista.trim() : '';
+  return vista !== atual;
+}
+
+/**
+ * Define se a animação de entrada com o logo do SIGAP deve iniciar na abertura da página.
+ * Por padrão executa em toda visita, sendo ignorada apenas com ?autostart=1 ou link de redefinição.
+ */
+export function deveExibirAnimacaoEntrada(params: {
+  autostart?: string | boolean | null;
+  resetToken?: string | null;
+}): boolean {
+  if (params.autostart === true || params.autostart === '1' || params.autostart === 'true') {
+    return false;
+  }
+  if (typeof params.resetToken === 'string' && params.resetToken.trim() !== '') {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Calcula a duração (ms) antes da transição de saída da animação de entrada,
+ * respeitando a preferência do sistema por movimento reduzido.
+ */
+export function obterDuracaoAnimacaoEntradaMs(
+  prefereMovimentoReduzido: boolean
+): number {
+  return prefereMovimentoReduzido ? 700 : 2500;
 }

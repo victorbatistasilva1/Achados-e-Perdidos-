@@ -115,3 +115,20 @@ export const VINCULOS_ENCONTRADO_POR: TipoEncontradoPor[] = [
 ];
 
 export const TURNOS_OPCOES: Turno[] = ['Matutino', 'Vespertino', 'Noturno'];
+
+export type TipoAtualizacao = 'novo' | 'melhoria' | 'correcao';
+
+export interface ItemAtualizacao {
+  tipo: TipoAtualizacao;
+  titulo: string;
+  descricao: string;
+}
+
+export interface RegistroAtualizacao {
+  versao: string;
+  data: string; // Formato AAAA-MM-DD
+  titulo: string;
+  resumo: string;
+  itens: ItemAtualizacao[];
+}
+

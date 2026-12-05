@@ -35,6 +35,7 @@ const CHAVE_SESSAO = 'sigap_sessao_local_v1';
 const CHAVE_USUARIOS = 'sigap_usuarios_local_v1';
 const CHAVE_RESET_TOKENS = 'sigap_reset_tokens_v1';
 const CHAVE_TUTORIAL_VISTO = 'sigap_tutorial_visto_v1';
+const CHAVE_VERSAO_VISTA = 'sigap_versao_vista_v1';
 
 const DURACAO_TOKEN_RESET_MS = 60 * 60 * 1000; // 1 hora
 
@@ -771,3 +772,74 @@ export function marcarTutorialVistoLocal(email: string): void {
     );
   }
 }
+
+interface RegistroVersaoVista {
+  visitante?: string;
+  porUsuario: Record<string, string>;
+}
+
+function lerRegistroVersaoVista(): RegistroVersaoVista {
+  try {
+    const bruto = localStorage.getItem(CHAVE_VERSAO_VISTA);
+    if (!bruto) return { porUsuario: {} };
+    const parsed = JSON.parse(bruto) as Partial<RegistroVersaoVista>;
+    const porUsuario: Record<string, string> = {};
+    if (parsed.porUsuario && typeof parsed.porUsuario === 'object') {
+      for (const [chave, valor] of Object.entries(parsed.porUsuario)) {
+        if (typeof valor === 'string' && valor.trim()) {
+          porUsuario[normalizarEmail(chave)] = valor.trim();
+        }
+      }
+    }
+    return {
+      visitante:
+        typeof parsed.visitante === 'string' && parsed.visitante.trim()
+          ? parsed.visitante.trim()
+          : undefined,
+      porUsuario,
+    };
+  } catch {
+    return { porUsuario: {} };
+  }
+}
+
+export function obterVersaoVistaLocal(email?: string | null): string | null {
+  const registro = lerRegistroVersaoVista();
+  if (email) {
+    const normalizado = normalizarEmail(email);
+    if (normalizado && registro.porUsuario[normalizado]) {
+      return registro.porUsuario[normalizado];
+    }
+    return null;
+  }
+  return registro.visitante || null;
+}
+
+export function atualizacaoJaVistaLocal(
+  versaoAtual: string,
+  email?: string | null
+): boolean {
+  const vista = obterVersaoVistaLocal(email);
+  return Boolean(vista && vista.trim() === versaoAtual.trim());
+}
+
+export function marcarAtualizacaoVistaLocal(
+  versao: string,
+  email?: string | null
+): void {
+  const limpa = versao.trim();
+  if (!limpa) return;
+  const registro = lerRegistroVersaoVista();
+  const proximo: RegistroVersaoVista = {
+    visitante: limpa,
+    porUsuario: { ...registro.porUsuario },
+  };
+  if (email) {
+    const normalizado = normalizarEmail(email);
+    if (normalizado) {
+      proximo.porUsuario[normalizado] = limpa;
+    }
+  }
+  localStorage.setItem(CHAVE_VERSAO_VISTA, JSON.stringify(proximo));
+}
+
