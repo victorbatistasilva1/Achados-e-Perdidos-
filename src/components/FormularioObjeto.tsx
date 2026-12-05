@@ -1,4 +1,4 @@
-import { PackagePlus } from 'lucide-react';
+import { AlertCircle, ImagePlus, PackagePlus } from 'lucide-react';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   LOCAIS_OPCOES,
@@ -123,9 +123,14 @@ export function FormularioObjeto({
 
   return (
     <aside className="painel-formulario" aria-labelledby="titulo-registrar">
-      <h2 id="titulo-registrar" className="painel-titulo">
-        Registrar objeto encontrado
-      </h2>
+      <div className="painel-titulo-linha">
+        <span className="painel-titulo-icone" aria-hidden="true">
+          <PackagePlus size={18} />
+        </span>
+        <h2 id="titulo-registrar" className="painel-titulo">
+          Registrar objeto encontrado
+        </h2>
+      </div>
 
       <form onSubmit={aoEnviar} noValidate>
         <div className="form-grupo">
@@ -149,7 +154,8 @@ export function FormularioObjeto({
           <span className="form-contador-chars">{nome.length}/60</span>
           {erros.nome && (
             <p className="form-erro" role="alert">
-              {erros.nome}
+              <AlertCircle size={14} aria-hidden="true" />
+              <span>{erros.nome}</span>
             </p>
           )}
         </div>
@@ -201,7 +207,8 @@ export function FormularioObjeto({
           </select>
           {erros.local && (
             <p className="form-erro" role="alert">
-              {erros.local}
+              <AlertCircle size={14} aria-hidden="true" />
+              <span>{erros.local}</span>
             </p>
           )}
           {local === 'Outro' && (
@@ -227,7 +234,8 @@ export function FormularioObjeto({
               />
               {erros.localOutro && (
                 <p className="form-erro" role="alert">
-                  {erros.localOutro}
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{erros.localOutro}</span>
                 </p>
               )}
             </div>
@@ -253,7 +261,8 @@ export function FormularioObjeto({
             />
             {erros.dataAchado && (
               <p className="form-erro" role="alert">
-                {erros.dataAchado}
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.dataAchado}</span>
               </p>
             )}
           </div>
@@ -304,7 +313,8 @@ export function FormularioObjeto({
           </div>
           {erros.turno && (
             <p className="form-erro" role="alert">
-              {erros.turno}
+              <AlertCircle size={14} aria-hidden="true" />
+              <span>{erros.turno}</span>
             </p>
           )}
         </div>
@@ -325,7 +335,7 @@ export function FormularioObjeto({
 
           <div className="vinculo-grupo-wrap">
             <span id="rotulo-vinculo" className="form-label form-label-sub">
-              Vínculo de quem encontrou
+              Vínculo de quem encontrou<span className="form-obrigatorio" aria-hidden="true">*</span>
             </span>
             <div
               className="turnos-grupo"
@@ -368,7 +378,8 @@ export function FormularioObjeto({
             </div>
             {erros.encontradoPorTipo && (
               <p className="form-erro" role="alert">
-                {erros.encontradoPorTipo}
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.encontradoPorTipo}</span>
               </p>
             )}
           </div>
@@ -402,7 +413,8 @@ export function FormularioObjeto({
               />
               {erros.encontradoPorMatricula && (
                 <p className="form-erro" role="alert">
-                  {erros.encontradoPorMatricula}
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{erros.encontradoPorMatricula}</span>
                 </p>
               )}
             </div>
@@ -443,7 +455,8 @@ export function FormularioObjeto({
                 className="btn-secundario btn-arquivo"
                 onClick={() => inputFileRef.current?.click()}
               >
-                Selecionar foto
+                <ImagePlus size={15} aria-hidden="true" />
+                <span>Selecionar foto</span>
               </button>
               <span className="foto-nome-arquivo">
                 {arquivoFoto ? arquivoFoto.name : 'Nenhuma foto selecionada'}
@@ -469,7 +482,8 @@ export function FormularioObjeto({
           </div>
           {erros.fotoUrl && (
             <p className="form-erro" role="alert">
-              {erros.fotoUrl}
+              <AlertCircle size={14} aria-hidden="true" />
+              <span>{erros.fotoUrl}</span>
             </p>
           )}
         </div>

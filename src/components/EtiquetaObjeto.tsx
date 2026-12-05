@@ -1,4 +1,13 @@
-import { CheckCircle2, Clock, ImageOff, ArrowUpRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ImageOff,
+  MapPin,
+  User,
+  UserCheck,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
 import {
@@ -37,10 +46,6 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
           {item.codigo}
         </span>
 
-        <span aria-hidden="true" className="etiqueta-separador">
-          ·
-        </span>
-
         <span
           className={`etiqueta-status ${
             devolvido ? 'etiqueta-status-devolvido' : 'etiqueta-status-aguardando'
@@ -70,7 +75,11 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
               onError={() => setFalhaFoto(true)}
             />
           ) : (
-            <div className="etiqueta-foto-fallback" role="img" aria-label={`Foto indisponível para ${item.nome}`}>
+            <div
+              className="etiqueta-foto-fallback"
+              role="img"
+              aria-label={`Foto indisponível para ${item.nome}`}
+            >
               <ImageOff size={20} aria-hidden="true" />
               <span>Imagem indisponível</span>
             </div>
@@ -84,20 +93,32 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
 
       <ul className="etiqueta-detalhes">
         <li>
-          <span className="etiqueta-detalhe-rotulo">Local</span>
+          <span className="etiqueta-detalhe-rotulo">
+            <MapPin size={13} aria-hidden="true" />
+            <span>Local</span>
+          </span>
           <span className="etiqueta-detalhe-valor">{localExibido}</span>
         </li>
         <li>
-          <span className="etiqueta-detalhe-rotulo">Turno</span>
+          <span className="etiqueta-detalhe-rotulo">
+            <Clock size={13} aria-hidden="true" />
+            <span>Turno</span>
+          </span>
           <span className="etiqueta-detalhe-valor">{item.turno}</span>
         </li>
         <li>
-          <span className="etiqueta-detalhe-rotulo">Encontrado em</span>
+          <span className="etiqueta-detalhe-rotulo">
+            <Calendar size={13} aria-hidden="true" />
+            <span>Encontrado em</span>
+          </span>
           <span className="etiqueta-detalhe-valor">{formatarDataBR(item.dataAchado)}</span>
         </li>
         {(encontradoPorExibido || item.encontradoPorMatricula) && (
           <li>
-            <span className="etiqueta-detalhe-rotulo">Encontrado por</span>
+            <span className="etiqueta-detalhe-rotulo">
+              <User size={13} aria-hidden="true" />
+              <span>Encontrado por</span>
+            </span>
             <span className="etiqueta-detalhe-valor">
               {encontradoPorExibido && item.encontradoPorMatricula
                 ? `${encontradoPorExibido} · matrícula ${item.encontradoPorMatricula}`
@@ -107,7 +128,10 @@ export function EtiquetaObjeto({ item, aoSolicitarDevolucao }: EtiquetaObjetoPro
         )}
         {item.registradoPor && (
           <li>
-            <span className="etiqueta-detalhe-rotulo">Registrado por</span>
+            <span className="etiqueta-detalhe-rotulo">
+              <UserCheck size={13} aria-hidden="true" />
+              <span>Registrado por</span>
+            </span>
             <span className="etiqueta-detalhe-valor">{item.registradoPor}</span>
           </li>
         )}

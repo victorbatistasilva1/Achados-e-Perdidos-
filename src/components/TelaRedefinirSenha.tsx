@@ -1,8 +1,10 @@
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   concluirRedefinicaoSenha,
   verificarCodigoRedefinicao,
 } from '../services/authService';
+import { IndicadorCarregamento } from './Ilustracoes3D';
 
 interface TelaRedefinirSenhaProps {
   resetToken?: string | null;
@@ -81,7 +83,10 @@ export function TelaRedefinirSenha({
 
   return (
     <main className="login-conteudo">
-      <section className="login-cartao" aria-labelledby="titulo-redefinir-senha">
+      <section
+        className="login-cartao login-cartao-centralizado"
+        aria-labelledby="titulo-redefinir-senha"
+      >
         <div className="login-marca-ifrn">
           <img
             src={
@@ -100,11 +105,12 @@ export function TelaRedefinirSenha({
         </h2>
 
         {validandoLink ? (
-          <p className="login-descricao">Validando link de redefinição...</p>
+          <IndicadorCarregamento mensagem="Validando link de redefinição..." />
         ) : erroLink ? (
           <>
             <div className="alerta-erro" role="alert">
-              {erroLink}
+              <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+              <span>{erroLink}</span>
             </div>
             <button type="button" className="btn-primario" onClick={aoConcluir}>
               Voltar para o login
@@ -113,7 +119,10 @@ export function TelaRedefinirSenha({
         ) : concluido ? (
           <>
             <div className="alerta-aviso" role="status">
-              Senha redefinida com sucesso para <strong>{emailAlvo}</strong>. Você já pode entrar com a nova senha.
+              <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+              <span>
+                Senha redefinida com sucesso para <strong>{emailAlvo}</strong>. Você já pode entrar com a nova senha.
+              </span>
             </div>
             <button type="button" className="btn-primario" onClick={aoConcluir}>
               Ir para o login
@@ -127,7 +136,8 @@ export function TelaRedefinirSenha({
 
             {erroForm && (
               <div className="alerta-erro" role="alert">
-                {erroForm}
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erroForm}</span>
               </div>
             )}
 

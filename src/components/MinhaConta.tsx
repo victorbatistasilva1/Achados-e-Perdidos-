@@ -1,4 +1,4 @@
-import { KeyRound } from 'lucide-react';
+import { AlertCircle, CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { alterarSenhaUsuarioAtual } from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
@@ -7,6 +7,13 @@ import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
 interface MinhaContaProps {
   usuario: UsuarioSessao;
   aoNotificar: (msg: string) => void;
+}
+
+function obterIniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'SG';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 }
 
 /**
@@ -62,7 +69,23 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
 
       <div className="minha-conta-grade">
         <section className="painel-cartao" aria-label="Informações da conta">
-          <h3 className="painel-titulo">Perfil de acesso</h3>
+          <div className="painel-titulo-linha">
+            <span className="painel-titulo-icone" aria-hidden="true">
+              <ShieldCheck size={18} />
+            </span>
+            <h3 className="painel-titulo">Perfil de acesso</h3>
+          </div>
+
+          <div className="conta-resumo-identidade">
+            <div className="conta-avatar-monograma" aria-hidden="true">
+              {obterIniciais(usuario.nome)}
+            </div>
+            <div>
+              <p className="conta-resumo-nome">{usuario.nome}</p>
+              <p className="conta-resumo-email">{usuario.email}</p>
+            </div>
+          </div>
+
           <dl className="conta-detalhes">
             <div className="conta-linha">
               <dt>Nome</dt>
@@ -102,19 +125,26 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
         </section>
 
         <section className="painel-cartao" aria-labelledby="titulo-alterar-senha">
-          <h3 id="titulo-alterar-senha" className="painel-titulo">
-            Alterar senha
-          </h3>
+          <div className="painel-titulo-linha">
+            <span className="painel-titulo-icone" aria-hidden="true">
+              <KeyRound size={18} />
+            </span>
+            <h3 id="titulo-alterar-senha" className="painel-titulo">
+              Alterar senha
+            </h3>
+          </div>
 
           {erro && (
             <div className="alerta-erro" role="alert">
-              {erro}
+              <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+              <span>{erro}</span>
             </div>
           )}
 
           {sucesso && (
             <div className="alerta-aviso" role="status">
-              {sucesso}
+              <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+              <span>{sucesso}</span>
             </div>
           )}
 

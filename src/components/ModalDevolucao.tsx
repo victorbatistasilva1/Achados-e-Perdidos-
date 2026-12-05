@@ -1,3 +1,4 @@
+import { AlertCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { DevolucaoInput, ItemAchado } from '../types/sigap';
 import { validarDevolucao } from '../utils/sigapLogic';
@@ -121,7 +122,8 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
             />
             {erros.donoNome && (
               <p className="form-erro" role="alert">
-                {erros.donoNome}
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.donoNome}</span>
               </p>
             )}
           </div>
@@ -149,7 +151,8 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
             />
             {erros.donoMatricula && (
               <p className="form-erro" role="alert">
-                {erros.donoMatricula}
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.donoMatricula}</span>
               </p>
             )}
           </div>

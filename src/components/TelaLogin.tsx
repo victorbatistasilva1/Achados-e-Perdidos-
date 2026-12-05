@@ -1,10 +1,24 @@
+import {
+  AlertCircle,
+  CheckCircle2,
+  MapPin,
+  PackageCheck,
+  Search,
+  Tag,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import {
+  CAMPUS_NOME,
+  SALA_ENTREGA,
+  SETOR_RESPONSAVEL,
+} from '../config/instituicao';
 import {
   entrarComEmailSenha,
   solicitarRecuperacaoSenha,
   type ResultadoAuth,
 } from '../services/authService';
 import { sanitizarTexto, validarEmail } from '../utils/sigapLogic';
+import { IlustracaoLogin3D, ParticulasDecorativas } from './Ilustracoes3D';
 
 interface TelaLoginProps {
   aoAutenticar: (resultado: ResultadoAuth) => void;
@@ -114,169 +128,225 @@ export function TelaLogin({
 
   return (
     <main className="login-conteudo">
-      <section className="login-cartao" aria-labelledby="titulo-login">
-        <div className="login-marca-ifrn">
-          <img
-            src={
-              tema === 'escuro'
-                ? '/assets/logos/logo-campus-negativa.png'
-                : '/assets/logos/logo-campus-color.png'
-            }
-            alt="IFRN Campus Natal - Centro Histórico"
-            className="login-logo-ifrn"
-            referrerPolicy="no-referrer"
-          />
-        </div>
+      <div className="login-palco">
+        <aside className="login-vitrine" aria-label="Apresentação do SIGAP">
+          <ParticulasDecorativas variante="clara" />
 
-        <h2 id="titulo-login" className="login-titulo">
-          {modo === 'recuperar'
-            ? 'Recuperar senha'
-            : modo === 'cadastro'
-              ? 'Criar conta no SIGAP'
-              : 'Acesso ao SIGAP'}
-        </h2>
-        <p className="login-descricao">
-          {modo === 'recuperar'
-            ? 'Informe seu e-mail cadastrado para receber instruções de redefinição de senha.'
-            : 'Entre com qualquer e-mail válido e sua senha para gerenciar achados e perdidos na sala D3.'}
-        </p>
-
-        {modo !== 'recuperar' && (
-          <div className="login-abas" role="tablist" aria-label="Tipo de acesso">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={modo === 'entrar'}
-              className={`login-aba ${modo === 'entrar' ? 'login-aba-ativa' : ''}`}
-              onClick={() => trocarModo('entrar')}
-            >
-              Entrar
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={modo === 'cadastro'}
-              className={`login-aba ${modo === 'cadastro' ? 'login-aba-ativa' : ''}`}
-              onClick={() => trocarModo('cadastro')}
-            >
-              Primeiro acesso
-            </button>
+          <div className="login-vitrine-conteudo">
+            <p className="login-vitrine-kicker">
+              <MapPin size={14} aria-hidden="true" />
+              <span>
+                {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+              </span>
+            </p>
+            <h2 className="login-vitrine-titulo">
+              Gestão organizada de objetos encontrados no campus
+            </h2>
+            <p className="login-vitrine-texto">
+              Controle completo dos pertences entregues no {CAMPUS_NOME}, com
+              etiquetagem sequencial, busca instantânea e recibo de devolução.
+            </p>
           </div>
-        )}
 
-        {erroExibido && (
-          <div className="alerta-erro" role="alert" data-testid="alerta-erro-login">
-            {erroExibido}
+          <div className="login-vitrine-ilustracao">
+            <IlustracaoLogin3D />
           </div>
-        )}
 
-        {avisoSucesso && (
-          <div className="alerta-aviso" role="status" data-testid="alerta-sucesso-recuperacao">
-            {avisoSucesso}
-          </div>
-        )}
+          <ul className="login-vitrine-pilares">
+            <li>
+              <strong>
+                <Tag size={14} aria-hidden="true" />
+                <span>Código único</span>
+              </strong>
+              <span>Etiqueta automática SIG-XXXX para cada item.</span>
+            </li>
+            <li>
+              <strong>
+                <Search size={14} aria-hidden="true" />
+                <span>Busca imediata</span>
+              </strong>
+              <span>Filtros por turno, situação, local e descrição.</span>
+            </li>
+            <li>
+              <strong>
+                <PackageCheck size={14} aria-hidden="true" />
+                <span>Devolução segura</span>
+              </strong>
+              <span>Registro de matrícula e exportação em Excel/CSV.</span>
+            </li>
+          </ul>
+        </aside>
 
-        <form onSubmit={aoEnviarFormulario} noValidate>
-          {modo === 'cadastro' && (
-            <div className="form-grupo">
-              <label htmlFor="login-nome" className="form-label">
-                Nome completo
-              </label>
-              <input
-                id="login-nome"
-                type="text"
-                className="form-input"
-                maxLength={80}
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                placeholder="Ex.: Ana Paula Oliveira"
-                autoComplete="name"
-                required
-              />
-            </div>
-          )}
-
-          <div className="form-grupo">
-            <label htmlFor="login-email" className="form-label">
-              E-mail
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              className="form-input"
-              maxLength={160}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="seuemail@exemplo.com"
-              autoComplete="email"
-              required
+        <section className="login-cartao" aria-labelledby="titulo-login">
+          <div className="login-marca-ifrn">
+            <img
+              src={
+                tema === 'escuro'
+                  ? '/assets/logos/logo-campus-negativa.png'
+                  : '/assets/logos/logo-campus-color.png'
+              }
+              alt="IFRN Campus Natal - Centro Histórico"
+              className="login-logo-ifrn"
+              referrerPolicy="no-referrer"
             />
           </div>
 
+          <h2 id="titulo-login" className="login-titulo">
+            {modo === 'recuperar'
+              ? 'Recuperar senha'
+              : modo === 'cadastro'
+                ? 'Criar conta no SIGAP'
+                : 'Acesso ao SIGAP'}
+          </h2>
+          <p className="login-descricao">
+            {modo === 'recuperar'
+              ? 'Informe seu e-mail cadastrado para receber instruções de redefinição de senha.'
+              : 'Entre com qualquer e-mail válido e sua senha para gerenciar achados e perdidos na sala D3.'}
+          </p>
+
           {modo !== 'recuperar' && (
-            <div className="form-grupo">
-              <div className="login-senha-topo">
-                <label htmlFor="login-senha" className="form-label">
-                  Senha
-                </label>
-                {modo === 'entrar' && (
-                  <button
-                    type="button"
-                    className="btn-link-inline"
-                    onClick={() => trocarModo('recuperar')}
-                  >
-                    Esqueci minha senha
-                  </button>
-                )}
-              </div>
-              <input
-                id="login-senha"
-                type="password"
-                className="form-input"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                placeholder="Mínimo de 6 caracteres"
-                autoComplete={modo === 'cadastro' ? 'new-password' : 'current-password'}
-                required
-              />
+            <div className="login-abas" role="tablist" aria-label="Tipo de acesso">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === 'entrar'}
+                className={`login-aba ${modo === 'entrar' ? 'login-aba-ativa' : ''}`}
+                onClick={() => trocarModo('entrar')}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={modo === 'cadastro'}
+                className={`login-aba ${modo === 'cadastro' ? 'login-aba-ativa' : ''}`}
+                onClick={() => trocarModo('cadastro')}
+              >
+                Primeiro acesso
+              </button>
             </div>
           )}
 
-          <button type="submit" className="btn-primario" disabled={carregando}>
-            {carregando
-              ? 'Processando...'
-              : modo === 'recuperar'
-                ? 'Enviar solicitação'
-                : modo === 'cadastro'
-                  ? 'Criar conta'
-                  : 'Entrar no SIGAP'}
-          </button>
-        </form>
+          {erroExibido && (
+            <div className="alerta-erro" role="alert" data-testid="alerta-erro-login">
+              <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+              <span>{erroExibido}</span>
+            </div>
+          )}
 
-        {modo === 'recuperar' && (
-          <div className="login-acoes-extras login-acoes-topo">
-            <button
-              type="button"
-              className="btn-secundario"
-              onClick={() => trocarModo('entrar')}
+          {avisoSucesso && (
+            <div
+              className="alerta-aviso"
+              role="status"
+              data-testid="alerta-sucesso-recuperacao"
             >
-              Voltar para o login
-            </button>
-          </div>
-        )}
+              <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+              <span>{avisoSucesso}</span>
+            </div>
+          )}
 
-        {aoAbrirSobre && (
-          <div className="login-rodape-link">
-            <button
-              type="button"
-              className="btn-link-inline"
-              onClick={aoAbrirSobre}
-            >
-              Saiba mais sobre o projeto SIGAP
+          <form onSubmit={aoEnviarFormulario} noValidate>
+            {modo === 'cadastro' && (
+              <div className="form-grupo">
+                <label htmlFor="login-nome" className="form-label">
+                  Nome completo
+                </label>
+                <input
+                  id="login-nome"
+                  type="text"
+                  className="form-input"
+                  maxLength={80}
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
+                  placeholder="Ex.: Ana Paula Oliveira"
+                  autoComplete="name"
+                  required
+                />
+              </div>
+            )}
+
+            <div className="form-grupo">
+              <label htmlFor="login-email" className="form-label">
+                E-mail
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                className="form-input"
+                maxLength={160}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="seuemail@exemplo.com"
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            {modo !== 'recuperar' && (
+              <div className="form-grupo">
+                <div className="login-senha-topo">
+                  <label htmlFor="login-senha" className="form-label">
+                    Senha
+                  </label>
+                  {modo === 'entrar' && (
+                    <button
+                      type="button"
+                      className="btn-link-inline"
+                      onClick={() => trocarModo('recuperar')}
+                    >
+                      Esqueci minha senha
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="login-senha"
+                  type="password"
+                  className="form-input"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  placeholder="Mínimo de 6 caracteres"
+                  autoComplete={modo === 'cadastro' ? 'new-password' : 'current-password'}
+                  required
+                />
+              </div>
+            )}
+
+            <button type="submit" className="btn-primario" disabled={carregando}>
+              {carregando
+                ? 'Processando...'
+                : modo === 'recuperar'
+                  ? 'Enviar solicitação'
+                  : modo === 'cadastro'
+                    ? 'Criar conta'
+                    : 'Entrar no SIGAP'}
             </button>
-          </div>
-        )}
-      </section>
+          </form>
+
+          {modo === 'recuperar' && (
+            <div className="login-acoes-extras login-acoes-topo">
+              <button
+                type="button"
+                className="btn-secundario"
+                onClick={() => trocarModo('entrar')}
+              >
+                Voltar para o login
+              </button>
+            </div>
+          )}
+
+          {aoAbrirSobre && (
+            <div className="login-rodape-link">
+              <button
+                type="button"
+                className="btn-link-inline"
+                onClick={aoAbrirSobre}
+              >
+                Saiba mais sobre o projeto SIGAP
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

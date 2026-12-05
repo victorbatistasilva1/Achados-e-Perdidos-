@@ -1,6 +1,17 @@
-import { Info, LogOut, Moon, Package, Shield, Sun, User } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  Info,
+  LogOut,
+  Moon,
+  Package,
+  Shield,
+  Sun,
+  User,
+} from 'lucide-react';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
+import { ParticulasDecorativas } from './Ilustracoes3D';
 
 export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
 export type TemaSigap = 'claro' | 'escuro';
@@ -40,6 +51,7 @@ export function Cabecalho({
   return (
     <>
       <header className="cabecalho">
+        <ParticulasDecorativas variante="clara" />
         <div className="cabecalho-interno">
           <div className="cabecalho-marca">
             <div className="cabecalho-identidade">
@@ -67,13 +79,19 @@ export function Cabecalho({
                     <span className="contador-numero" data-testid="contador-aguardando">
                       {aguardando}
                     </span>
-                    <span className="contador-rotulo">Aguardando dono</span>
+                    <span className="contador-rotulo">
+                      <Clock size={12} aria-hidden="true" />
+                      <span>Aguardando dono</span>
+                    </span>
                   </div>
                   <div className="contador contador-devolvidos">
                     <span className="contador-numero" data-testid="contador-devolvidos">
                       {devolvidos}
                     </span>
-                    <span className="contador-rotulo">Devolvidos</span>
+                    <span className="contador-rotulo">
+                      <CheckCircle2 size={12} aria-hidden="true" />
+                      <span>Devolvidos</span>
+                    </span>
                   </div>
                 </div>
 

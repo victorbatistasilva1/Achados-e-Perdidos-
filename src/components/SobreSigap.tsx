@@ -158,7 +158,7 @@ export function SobreSigap({ aoVoltarLogin, aoAbrirTutorial }: SobreSigapProps) 
             </div>
             <div className="conta-linha">
               <dt>Tipografia</dt>
-              <dd>Bricolage Grotesque · Public Sans · JetBrains Mono</dd>
+              <dd>Plus Jakarta Sans · Manrope · JetBrains Mono</dd>
             </div>
             <div className="conta-linha">
               <dt>Temas e acessibilidade</dt>

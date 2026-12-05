@@ -217,27 +217,29 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
           />
         </div>
 
-        <div className="tutorial-cabecalho-passo">
-          <div className="tutorial-icone-caixa" aria-hidden="true">
-            {renderizarIcone(passo.icone)}
+        <div key={passo.id} className="tutorial-passo-conteudo">
+          <div className="tutorial-cabecalho-passo">
+            <div className="tutorial-icone-caixa" aria-hidden="true">
+              {renderizarIcone(passo.icone)}
+            </div>
+            <div>
+              <h2 id="tutorial-titulo" className="tutorial-titulo">
+                {passo.titulo}
+              </h2>
+              <p className="tutorial-resumo">{passo.resumo}</p>
+            </div>
           </div>
-          <div>
-            <h2 id="tutorial-titulo" className="tutorial-titulo">
-              {passo.titulo}
-            </h2>
-            <p className="tutorial-resumo">{passo.resumo}</p>
-          </div>
+
+          <ul className="tutorial-lista-detalhes">
+            {passo.detalhes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+
+          <p className="tutorial-dica">
+            <strong>Dica:</strong> {passo.dica}
+          </p>
         </div>
-
-        <ul className="tutorial-lista-detalhes">
-          {passo.detalhes.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-
-        <p className="tutorial-dica">
-          <strong>Dica:</strong> {passo.dica}
-        </p>
 
         <div className="tutorial-etapas-atalho" role="tablist" aria-label="Etapas do tutorial">
           {passos.map((p, idx) => (

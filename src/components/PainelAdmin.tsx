@@ -1,4 +1,14 @@
-import { ShieldCheck, UserCheck, UserPlus, Users } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
+  UserCheck,
+  UserPlus,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   alternarAtivoUsuarioLocal,
@@ -16,6 +26,7 @@ import {
   podeGerenciarUsuario,
   rotuloPerfil,
 } from '../utils/sigapLogic';
+import { IlustracaoVazia3D, IndicadorCarregamento } from './Ilustracoes3D';
 
 interface PainelAdminProps {
   usuarioAtual: UsuarioSessao;
@@ -208,36 +219,41 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       </div>
 
       {(contagemBolsistasAlerta.expirados > 0 || contagemBolsistasAlerta.perto > 0) && (
-        <div className="alerta-aviso" role="status">
-          {contagemBolsistasAlerta.expirados > 0 && (
-            <span>
-              <strong>{contagemBolsistasAlerta.expirados}</strong>{' '}
-              {contagemBolsistasAlerta.expirados === 1
-                ? 'bolsista com acesso expirado'
-                : 'bolsistas com acesso expirado'}
-              .{' '}
-            </span>
-          )}
-          {contagemBolsistasAlerta.perto > 0 && (
-            <span>
-              <strong>{contagemBolsistasAlerta.perto}</strong>{' '}
-              {contagemBolsistasAlerta.perto === 1
-                ? 'bolsista perto de expirar'
-                : 'bolsistas perto de expirar'}
-              .
-            </span>
-          )}
+        <div className="alerta-atencao" role="status">
+          <AlertTriangle className="alerta-icone" size={17} aria-hidden="true" />
+          <div>
+            {contagemBolsistasAlerta.expirados > 0 && (
+              <span>
+                <strong>{contagemBolsistasAlerta.expirados}</strong>{' '}
+                {contagemBolsistasAlerta.expirados === 1
+                  ? 'bolsista com acesso expirado'
+                  : 'bolsistas com acesso expirado'}
+                .{' '}
+              </span>
+            )}
+            {contagemBolsistasAlerta.perto > 0 && (
+              <span>
+                <strong>{contagemBolsistasAlerta.perto}</strong>{' '}
+                {contagemBolsistasAlerta.perto === 1
+                  ? 'bolsista perto de expirar'
+                  : 'bolsistas perto de expirar'}
+                .
+              </span>
+            )}
+          </div>
         </div>
       )}
 
       <section className="cartao-tabela" aria-label="Lista de usuários">
         {carregando ? (
           <div className="lista-vazia">
-            <p>Carregando usuários...</p>
+            <IndicadorCarregamento mensagem="Carregando usuários..." />
           </div>
         ) : usuarios.length === 0 ? (
           <div className="lista-vazia">
-            <p>Nenhum usuário cadastrado ainda.</p>
+            <IlustracaoVazia3D />
+            <h3 className="lista-vazia-titulo">Nenhum usuário cadastrado</h3>
+            <p>Cadastre administradores ou bolsistas pelos botões acima.</p>
           </div>
         ) : (
           <div className="tabela-scroll">
@@ -300,12 +316,25 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                           <span
                             className={`tag-status tag-status-${statusBolsista.status}`}
                           >
-                            {statusBolsista.rotulo}
+                            {statusBolsista.status === 'ativo' ? (
+                              <CheckCircle2 size={14} aria-hidden="true" />
+                            ) : statusBolsista.status === 'perto_expirar' ? (
+                              <Clock size={14} aria-hidden="true" />
+                            ) : (
+                              <XCircle size={14} aria-hidden="true" />
+                            )}
+                            <span>{statusBolsista.rotulo}</span>
                           </span>
                         ) : u.ativo ? (
-                          <span className="tag-status tag-status-ativo">Ativo</span>
+                          <span className="tag-status tag-status-ativo">
+                            <CheckCircle2 size={14} aria-hidden="true" />
+                            <span>Ativo</span>
+                          </span>
                         ) : (
-                          <span className="tag-status tag-status-inativo">Inativo</span>
+                          <span className="tag-status tag-status-inativo">
+                            <XCircle size={14} aria-hidden="true" />
+                            <span>Inativo</span>
+                          </span>
                         )}
                       </td>
                       <td className="celula-mono">
@@ -387,7 +416,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
             {erroForm && (
               <div className="alerta-erro" role="alert">
-                {erroForm}
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erroForm}</span>
               </div>
             )}
 
@@ -489,7 +519,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
             {erroEdicao && (
               <div className="alerta-erro" role="alert">
-                {erroEdicao}
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erroEdicao}</span>
               </div>
             )}
 

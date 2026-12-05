@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Download, FileSpreadsheet, PackageSearch, Search } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cabecalho, type AbaSigap, type TemaSigap } from './components/Cabecalho';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
 import { FormularioObjeto } from './components/FormularioObjeto';
+import { IlustracaoVazia3D, IndicadorCarregamento } from './components/Ilustracoes3D';
 import { MinhaConta } from './components/MinhaConta';
 import { ModalDevolucao } from './components/ModalDevolucao';
 import { PainelAdmin } from './components/PainelAdmin';
@@ -350,31 +351,34 @@ function ConteudoSigap() {
 
   const temLinkRedefinicao = Boolean(resetToken);
 
+  const temFiltrosAtivos =
+    busca.trim() !== '' || filtroStatus !== 'todos' || filtroTurno !== 'todos';
+
   return (
     <div className="sigap-app">
       <Cabecalho
-        aguardando={totais.aguardando}
-        devolvidos={totais.devolvidos}
-        usuario={temLinkRedefinicao ? null : usuario}
-        abaAtiva={abaAtiva}
-        aoMudarAba={(aba) => void aoMudarAba(aba)}
-        aoSair={aoSair}
-        tema={tema}
-        aoAlternarTema={alternarTema}
-      />
-
-      {temLinkRedefinicao ? (
-        <TelaRedefinirSenha
-          resetToken={resetToken}
-          aoConcluir={concluirRedefinicao}
+          aguardando={totais.aguardando}
+          devolvidos={totais.devolvidos}
+          usuario={temLinkRedefinicao ? null : usuario}
+          abaAtiva={abaAtiva}
+          aoMudarAba={(aba) => void aoMudarAba(aba)}
+          aoSair={aoSair}
           tema={tema}
+          aoAlternarTema={alternarTema}
         />
-      ) : authCarregando ? (
-        <main className="login-conteudo">
-          <div className="login-cartao">
-            <p className="login-descricao">Carregando sessão...</p>
-          </div>
-        </main>
+
+        {temLinkRedefinicao ? (
+          <TelaRedefinirSenha
+            resetToken={resetToken}
+            aoConcluir={concluirRedefinicao}
+            tema={tema}
+          />
+        ) : authCarregando ? (
+          <main className="login-conteudo">
+            <div className="login-cartao login-cartao-centralizado">
+              <IndicadorCarregamento mensagem="Carregando sessão..." />
+            </div>
+          </main>
       ) : !usuario ? (
         abaAtiva === 'sobre' ? (
           <SobreSigap aoVoltarLogin={() => setAbaAtiva('objetos')} />
@@ -502,10 +506,27 @@ function ConteudoSigap() {
 
             {itensFiltrados.length === 0 ? (
               <div className="lista-vazia">
-                <PackageSearch className="lista-vazia-icone" size={28} aria-hidden="true" />
+                <IlustracaoVazia3D />
+                <h3 className="lista-vazia-titulo">Nenhum objeto encontrado</h3>
                 <p>
-                  Nenhum objeto encontrado com esses filtros. Registre um novo objeto no formulário ao lado.
+                  {temFiltrosAtivos
+                    ? 'Não há objetos compatíveis com os filtros informados. Limpe os filtros ou registre um novo item ao lado.'
+                    : 'Nenhum objeto foi cadastrado ainda. Use o formulário ao lado para registrar o primeiro item encontrado.'}
                 </p>
+                {temFiltrosAtivos && (
+                  <button
+                    type="button"
+                    className="btn-secundario"
+                    onClick={() => {
+                      setBusca('');
+                      setFiltroStatus('todos');
+                      setFiltroTurno('todos');
+                    }}
+                  >
+                    <RotateCcw size={15} aria-hidden="true" />
+                    <span>Limpar filtros</span>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="grade-etiquetas" data-testid="grade-etiquetas">
@@ -544,8 +565,14 @@ function ConteudoSigap() {
       )}
 
       {mensagemStatus && (
-        <div className="toast-status" role="status" aria-live="polite">
-          {mensagemStatus}
+        <div
+          key={mensagemStatus}
+          className="toast-status"
+          role="status"
+          aria-live="polite"
+        >
+          <CheckCircle2 size={16} aria-hidden="true" />
+          <span>{mensagemStatus}</span>
         </div>
       )}
     </div>
