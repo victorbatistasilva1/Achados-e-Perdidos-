@@ -12,6 +12,7 @@ import { FormularioObjeto } from './components/FormularioObjeto';
 import { MinhaConta } from './components/MinhaConta';
 import { ModalDevolucao } from './components/ModalDevolucao';
 import { PainelAdmin } from './components/PainelAdmin';
+import { Rodape } from './components/Rodape';
 import { SobreSigap } from './components/SobreSigap';
 import { TelaLogin } from './components/TelaLogin';
 import { TelaRedefinirSenha } from './components/TelaRedefinirSenha';
@@ -521,28 +522,14 @@ function ConteudoSigap() {
         </main>
       )}
 
-      <footer className="rodape">
-        <div className="rodape-interno">
-          <img
-            src={
-              tema === 'escuro'
-                ? '/assets/aistudio/Campus_Natal-Centro_Hist_rico_-_Logo_Negat_Hor_Compl_947e43b9.png'
-                : '/assets/logos/logo-campus-completa.png'
-            }
-            alt="IFRN Campus Natal - Centro Histórico"
-            className="rodape-logo-ifrn"
-            referrerPolicy="no-referrer"
-          />
-          <div className="rodape-info">
-            <p className="rodape-texto">
-              Entrega de objetos na Secretaria Acadêmica, sala D3. Confira o documento do aluno antes de devolver.
-            </p>
-            <p className="rodape-creditos">
-              Criado e desenvolvido por <strong>Victor Batista e Erick Santana</strong>
-            </p>
-          </div>
-        </div>
-      </footer>
+      <Rodape
+        tema={tema}
+        aoAbrirSobre={() => {
+          setAbaAtiva('sobre');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        aoAbrirTutorial={usuario ? () => setTutorialAberto(true) : undefined}
+      />
 
       {itemParaDevolver && (
         <ModalDevolucao

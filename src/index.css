@@ -1869,46 +1869,158 @@ body {
 .rodape {
   border-top: 1px solid var(--borda);
   background-color: var(--cartao-branco);
-  padding: 18px 24px;
+  padding: 32px 24px 22px;
 }
 
 .rodape-interno {
   max-width: 1360px;
   margin: 0 auto;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.rodape-grade {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.35fr) minmax(260px, 1.3fr) minmax(200px, 0.9fr);
+  gap: 28px 36px;
+  align-items: start;
+}
+
+.rodape-coluna {
+  min-width: 0;
+}
+
+.rodape-coluna-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .rodape-logo-ifrn {
   display: block;
-  height: 30px;
+  height: 34px;
   width: auto;
   max-width: 100%;
   object-fit: contain;
   flex-shrink: 0;
 }
 
-.rodape-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  text-align: right;
+.rodape-resumo {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--texto);
 }
 
 .rodape-texto {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
   color: var(--texto-secundario);
+  max-width: 44ch;
 }
 
+.rodape-titulo-coluna {
+  margin: 0 0 12px;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 0.975rem;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+}
+
+.rodape-lista-dados {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rodape-dado-linha {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+
+.rodape-dado-linha dt {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.rodape-dado-linha dd {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+  word-break: break-word;
+}
+
+.rodape-dado-numerico {
+  font-variant-numeric: tabular-nums;
+}
+
+.rodape-links-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rodape-link,
+.rodape-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--fonte-corpo);
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--verde-texto);
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.16s var(--curva-padrao);
+}
+
+.rodape-link:hover,
+.rodape-link-btn:hover {
+  color: var(--verde-texto-forte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rodape-link-externo {
+  white-space: nowrap;
+}
+
+.rodape-email {
+  font-family: var(--fonte-mono);
+  font-size: 0.8rem;
+}
+
+.rodape-base {
+  padding-top: 18px;
+  border-top: 1px solid var(--borda);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+
+.rodape-copyright,
 .rodape-creditos {
   margin: 0;
   font-size: 0.8125rem;
   color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
 }
 
 .rodape-creditos strong {
@@ -1962,14 +2074,19 @@ body {
     position: static;
   }
 
-  .rodape-interno {
-    justify-content: center;
-    text-align: center;
+  .rodape {
+    padding: 24px 16px 20px;
   }
 
-  .rodape-info {
-    align-items: center;
-    text-align: center;
+  .rodape-grade {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .rodape-base {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 }
 
