@@ -259,22 +259,77 @@ function ehIpProxyLocalOuPrivado(remoteAddress?: string | null): boolean {
     const octeto = Number.parseInt(match172[1], 10);
     if (octeto >= 16 && octeto <= 31) return true;
   }
+  const match100 = /^100\.(\d{1,3})\./.exec(ip);
+  if (match100) {
+    const octeto = Number.parseInt(match100[1], 10);
+    if (octeto >= 64 && octeto <= 127) return true;
+  }
   return ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:');
+}
+
+function normalizarHostSemPortaPadrao(
+  hostBruto: string,
+  protocolo: string
+): string {
+  const host = hostBruto.trim().toLowerCase();
+  if (!host) return '';
+  if (protocolo === 'https:' && host.endsWith(':443')) {
+    return host.slice(0, -4);
+  }
+  if (protocolo === 'http:' && host.endsWith(':80')) {
+    return host.slice(0, -3);
+  }
+  return host;
+}
+
+function obterOrigensAppPermitidasAmbiente(): Set<string> {
+  const origens = new Set<string>();
+
+  const configuradas = (process.env.APP_ALLOWED_ORIGIN || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  for (const item of configuradas) {
+    try {
+      const u = new URL(item);
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        origens.add(u.origin.toLowerCase());
+      }
+    } catch {
+      // ignora entrada inválida
+    }
+  }
+
+  const appUrl = (process.env.APP_URL || '').trim();
+  if (appUrl) {
+    try {
+      const u = new URL(appUrl);
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        origens.add(u.origin.toLowerCase());
+        const matchAis =
+          /^https:\/\/ais-(dev|pre)-([a-z0-9-]+)\.([a-z0-9-]+)\.run\.app$/i.exec(
+            u.origin
+          );
+        if (matchAis) {
+          const outroPref = matchAis[1].toLowerCase() === 'dev' ? 'pre' : 'dev';
+          origens.add(
+            `https://ais-${outroPref}-${matchAis[2]}.${matchAis[3]}.run.app`.toLowerCase()
+          );
+        }
+      }
+    } catch {
+      // ignora APP_URL inválida
+    }
+  }
+
+  return origens;
 }
 
 function origemPermitida(req: Request): boolean {
   const origin = req.headers.origin;
   if (!origin) return true;
 
-  const configuradas = (process.env.APP_ALLOWED_ORIGIN || '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-
-  if (configuradas.includes(origin)) {
-    return true;
-  }
-
+  let originNormalized = '';
   let originHost = '';
   let originProtocol = '';
   try {
@@ -285,6 +340,7 @@ function origemPermitida(req: Request): boolean {
     if (url.username || url.password || !url.hostname) {
       return false;
     }
+    originNormalized = url.origin.toLowerCase();
     originHost = url.host.toLowerCase();
     originProtocol = url.protocol;
   } catch {
@@ -295,16 +351,23 @@ function origemPermitida(req: Request): boolean {
     return false;
   }
 
-  const hostHeader = String(req.headers.host || '').trim().toLowerCase();
+  if (obterOrigensAppPermitidasAmbiente().has(originNormalized)) {
+    return true;
+  }
+
+  const hostHeader = normalizarHostSemPortaPadrao(
+    String(req.headers.host || ''),
+    originProtocol
+  );
   if (hostHeader && originHost === hostHeader) {
     return true;
   }
 
   if (ehIpProxyLocalOuPrivado(req.socket?.remoteAddress)) {
-    const forwardedHost = String(req.headers['x-forwarded-host'] || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
+    const forwardedHost = normalizarHostSemPortaPadrao(
+      String(req.headers['x-forwarded-host'] || '').split(',')[0],
+      originProtocol
+    );
     if (
       forwardedHost &&
       !/[\s/\\@]/.test(forwardedHost) &&

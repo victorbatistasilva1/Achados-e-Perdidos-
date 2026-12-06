@@ -154,6 +154,35 @@ test('Segurança API: autenticação obrigatória, CSRF, CORS e validação de o
   assert.equal(ok.headers.get('access-control-allow-origin'), originValida);
   assert.equal(ok.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(ok.headers.get('x-powered-by'), null);
+
+  // 5. Origem derivada de APP_URL (e preview pareado) é aceita atrás de proxy local, mas outro app .run.app é bloqueado
+  const prevAppUrl = process.env.APP_URL;
+  process.env.APP_URL = 'https://ais-dev-teste123-456.us-east5.run.app';
+  try {
+    const devOrigin = 'https://ais-dev-teste123-456.us-east5.run.app';
+    const preOrigin = 'https://ais-pre-teste123-456.us-east5.run.app';
+    const outroOrigin = 'https://ais-dev-outro999-000.us-east5.run.app';
+
+    const okDev = await reqJson(srv.baseUrl, '/api/auth/bootstrap-status', {
+      headers: { Origin: devOrigin },
+    });
+    assert.equal(okDev.status, 200);
+    assert.equal(okDev.headers.get('access-control-allow-origin'), devOrigin);
+
+    const okPre = await reqJson(srv.baseUrl, '/api/auth/bootstrap-status', {
+      headers: { Origin: preOrigin },
+    });
+    assert.equal(okPre.status, 200);
+    assert.equal(okPre.headers.get('access-control-allow-origin'), preOrigin);
+
+    const negOutro = await reqJson(srv.baseUrl, '/api/auth/bootstrap-status', {
+      headers: { Origin: outroOrigin },
+    });
+    assert.equal(negOutro.status, 403);
+  } finally {
+    if (prevAppUrl === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = prevAppUrl;
+  }
 });
 
 test('Segurança API: bootstrap único, privilégio mínimo, RBAC, mascaramento de PII e proteção contra auto-bloqueio', async (t) => {
