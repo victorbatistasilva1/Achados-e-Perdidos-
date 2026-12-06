@@ -3,7 +3,7 @@ import path from 'node:path';
 import { gerarHashSenhaServidor, hashSha256Hex } from './crypto.ts';
 import {
   CAMPUS_ID,
-  normalizarEmail,
+  validarEmail,
   type ItemAchadoServidor,
   type PerfilUsuario,
 } from './validation.ts';
@@ -13,6 +13,9 @@ export interface UsuarioArmazenado {
   uid: string;
   nome: string;
   email: string;
+  matricula?: string;
+  cpf?: string;
+  identificadorLogin?: string;
   perfil: PerfilUsuario;
   ativo: boolean;
   arquivado: boolean;
@@ -226,11 +229,25 @@ export class StoreSigap {
   }
 
   async sincronizarSuperAdminDeEnv(): Promise<void> {
-    const emailEnv = normalizarEmail(process.env.SIGAP_SUPERADMIN_EMAIL || '');
+    const emailBruto = (process.env.SIGAP_SUPERADMIN_EMAIL || '').trim();
     const senhaEnv = process.env.SIGAP_SUPERADMIN_PASSWORD || '';
-    if (!emailEnv || !senhaEnv || senhaEnv.length < 8) {
+    if (!emailBruto && !senhaEnv) {
       return;
     }
+    const emailCheck = validarEmail(emailBruto);
+    if (
+      !emailCheck.valido ||
+      senhaEnv.length < 8 ||
+      !/[A-Za-z]/.test(senhaEnv) ||
+      !/[0-9]/.test(senhaEnv)
+    ) {
+      console.warn(
+        '[SIGAP] Configuração SIGAP_SUPERADMIN_EMAIL / SIGAP_SUPERADMIN_PASSWORD inválida (exige e-mail válido e senha com mínimo 8 caracteres contendo letras e números). Sincronização ignorada.'
+      );
+      return;
+    }
+
+    const emailEnv = emailCheck.emailNormalizado;
 
     await this.executarExclusivo(async (estado) => {
       const agora = new Date().toISOString();
@@ -238,9 +255,22 @@ export class StoreSigap {
       const existente = estado.usuarios.find(
         (u) => u.perfil === 'superadmin' && !u.arquivado
       );
+      const superUid = existente?.uid || `usr-${hashSha256Hex(emailEnv).slice(0, 16)}`;
+
+      for (const u of estado.usuarios) {
+        if (!u.arquivado && u.uid !== superUid && u.email === emailEnv) {
+          u.arquivado = true;
+          u.ativo = false;
+          u.arquivadoEm = agora;
+          u.arquivadoPor = 'env';
+          u.atualizadoEm = agora;
+        }
+      }
+
       if (existente) {
         existente.email = emailEnv;
         existente.id = emailEnv;
+        existente.identificadorLogin = emailEnv;
         existente.ativo = true;
         existente.arquivado = false;
         existente.pendenteAprovacao = false;
@@ -249,9 +279,10 @@ export class StoreSigap {
       } else {
         estado.usuarios.push({
           id: emailEnv,
-          uid: `usr-${hashSha256Hex(emailEnv).slice(0, 16)}`,
+          uid: superUid,
           nome: 'Administrador Geral',
           email: emailEnv,
+          identificadorLogin: emailEnv,
           perfil: 'superadmin',
           ativo: true,
           arquivado: false,

@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CheckCircle2, Clock, MapPin, RotateCcw, Search, UserCheck, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Clock, MapPin, RotateCcw, Search, UserCheck, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
 import { Cabecalho } from './components/Cabecalho';
@@ -14,15 +14,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
 import { FormularioObjeto } from './components/FormularioObjeto';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './components/Ilustracoes3D';
-import { MinhaConta } from './components/MinhaConta';
-import { ModalDevolucao } from './components/ModalDevolucao';
-import { PainelAdmin } from './components/PainelAdmin';
 import { Rodape } from './components/Rodape';
-import { SobreSigap } from './components/SobreSigap';
 import { TelaLogin } from './components/TelaLogin';
-import { TelaAtualizacoes } from './components/TelaAtualizacoes';
-import { TelaRedefinirSenha } from './components/TelaRedefinirSenha';
-import { TutorialSigap } from './components/TutorialSigap';
 import { VERSAO_ATUAL_SIGAP } from './config/atualizacoes';
 import {
   encerrarSessao,
@@ -33,14 +26,15 @@ import {
 import {
   atualizacaoJaVistaLocal,
   comprimirImagemParaDataUrl,
-  devolverItemLocal,
-  listarItensLocal,
+  devolverItemApi,
+  listarItensApi,
   marcarAtualizacaoVistaLocal,
   marcarTutorialVistoLocal,
   obterVersaoVistaLocal,
-  registrarItemLocal,
+  registrarAuditoriaExportacaoApi,
+  registrarItemApi,
   tutorialJaVistoLocal,
-} from './services/localStorageRepo';
+} from './services/sigapRepo';
 import {
   TURNOS_OPCOES,
   type DevolucaoInput,
@@ -50,14 +44,31 @@ import {
   type Turno,
   type UsuarioSessao,
 } from './types/sigap';
-import { gerarPlanilhaExcelItens } from './utils/exportExcel';
-import {
-  gerarHtmlRelatorioItens,
-  gerarImagemItens,
-  gerarJsonItens,
-  gerarPdfItens,
-  type FormatoExportacao,
-} from './utils/exportRelatorios';
+import type { FormatoExportacao } from './utils/exportRelatorios';
+
+const MinhaConta = lazy(() =>
+  import('./components/MinhaConta').then((m) => ({ default: m.MinhaConta }))
+);
+const ModalDevolucao = lazy(() =>
+  import('./components/ModalDevolucao').then((m) => ({ default: m.ModalDevolucao }))
+);
+const PainelAdmin = lazy(() =>
+  import('./components/PainelAdmin').then((m) => ({ default: m.PainelAdmin }))
+);
+const SobreSigap = lazy(() =>
+  import('./components/SobreSigap').then((m) => ({ default: m.SobreSigap }))
+);
+const TelaAtualizacoes = lazy(() =>
+  import('./components/TelaAtualizacoes').then((m) => ({ default: m.TelaAtualizacoes }))
+);
+const TelaRedefinirSenha = lazy(() =>
+  import('./components/TelaRedefinirSenha').then((m) => ({
+    default: m.TelaRedefinirSenha,
+  }))
+);
+const TutorialSigap = lazy(() =>
+  import('./components/TutorialSigap').then((m) => ({ default: m.TutorialSigap }))
+);
 import {
   deveExibirAnimacaoEntrada,
   filtrarItens,
@@ -158,6 +169,8 @@ function ConteudoSigap() {
   const [atualizacoesAberto, setAtualizacoesAberto] = useState(false);
 
   const [itens, setItens] = useState<ItemAchado[]>([]);
+  const [carregandoItens, setCarregandoItens] = useState(false);
+  const [erroCarregamentoItens, setErroCarregamentoItens] = useState<string | null>(null);
 
   useEffect(() => {
     if (entradaVisivel) {
@@ -181,10 +194,12 @@ function ConteudoSigap() {
     setTema((prev) => (prev === 'escuro' ? 'claro' : 'escuro'));
   }, []);
 
-  // Filtros da lista de objetos
+  // Filtros e paginação incremental da lista de objetos
+  const PASSO_EXIBICAO = 24;
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'todos' | StatusItem>('todos');
   const [filtroTurno, setFiltroTurno] = useState<'todos' | Turno>('todos');
+  const [limiteExibicao, setLimiteExibicao] = useState(PASSO_EXIBICAO);
 
   // Estado do modal de devolução e botão de origem para restauração de foco
   const [itemParaDevolver, setItemParaDevolver] = useState<ItemAchado | null>(null);
@@ -283,7 +298,15 @@ function ConteudoSigap() {
       }
 
       const usuarioAtualizado = check.sessaoAtualizada || usuario;
-      if (check.sessaoAtualizada) {
+      if (
+        check.sessaoAtualizada &&
+        (check.sessaoAtualizada.uid !== usuario.uid ||
+          check.sessaoAtualizada.nome !== usuario.nome ||
+          check.sessaoAtualizada.perfil !== usuario.perfil ||
+          check.sessaoAtualizada.ativo !== usuario.ativo ||
+          check.sessaoAtualizada.acessoValidoAte !== usuario.acessoValidoAte ||
+          check.sessaoAtualizada.identificadorLogin !== usuario.identificadorLogin)
+      ) {
         setUsuario(check.sessaoAtualizada);
       }
 
@@ -301,7 +324,11 @@ function ConteudoSigap() {
     [usuario, exibirMensagemStatus]
   );
 
-  // Carrega dados locais quando autenticado e exibe tutorial ou aviso de atualização sem colisão
+  const usuarioUid = usuario?.uid ?? null;
+  const usuarioRef = useRef<UsuarioSessao | null>(usuario);
+  usuarioRef.current = usuario;
+
+  // Carrega catálogo apenas na autenticação ou troca de usuário (evita refetch ao alternar abas)
   useEffect(() => {
     if (authCarregando) {
       return;
@@ -317,8 +344,11 @@ function ConteudoSigap() {
       obterVersaoDispensadaSessao() === VERSAO_ATUAL_SIGAP ||
       lerPularModalInicial();
 
-    if (!usuario) {
+    const sessao = usuarioRef.current;
+    if (!usuarioUid || !sessao) {
       setItens([]);
+      setErroCarregamentoItens(null);
+      setCarregandoItens(false);
       setTutorialAberto(false);
       if (
         !dispensadaNaSessao &&
@@ -330,15 +360,16 @@ function ConteudoSigap() {
     }
 
     const expCheck = verificarExpiracaoUsuario({
-      email: usuario.email,
-      perfil: usuario.perfil,
-      ativo: usuario.ativo,
-      acessoValidoAte: usuario.acessoValidoAte,
+      email: sessao.email,
+      perfil: sessao.perfil,
+      ativo: sessao.ativo,
+      acessoValidoAte: sessao.acessoValidoAte,
     });
     if (expCheck.bloqueado) {
       void encerrarSessao().then(() => {
         setUsuario(null);
         setItens([]);
+        setErroCarregamentoItens(null);
         setTutorialAberto(false);
         setAtualizacoesAberto(false);
         setMensagemBloqueio(
@@ -348,43 +379,72 @@ function ConteudoSigap() {
       return;
     }
 
-    setItens(listarItensLocal());
+    let cancelado = false;
+    setCarregandoItens(true);
+    setErroCarregamentoItens(null);
+    void listarItensApi()
+      .then((lista) => {
+        if (!cancelado) {
+          setItens(lista);
+          setErroCarregamentoItens(null);
+          setCarregandoItens(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelado) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível carregar os objetos registrados.';
+          setErroCarregamentoItens(msg);
+          setCarregandoItens(false);
+          exibirMensagemStatus(msg);
+        }
+      });
 
-    const precisaTutorial = !tutorialJaVistoLocal(usuario.email);
+    const precisaTutorial = !tutorialJaVistoLocal(usuarioUid);
     if (precisaTutorial) {
       setTutorialAberto(true);
       setAtualizacoesAberto(false);
-      return;
+      return () => {
+        cancelado = true;
+      };
     }
 
     if (dispensadaNaSessao) {
-      if (!atualizacaoJaVistaLocal(VERSAO_ATUAL_SIGAP, usuario.email)) {
-        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.email);
+      if (!atualizacaoJaVistaLocal(VERSAO_ATUAL_SIGAP, usuarioUid)) {
+        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuarioUid);
       }
       setAtualizacoesAberto(false);
-      return;
+      return () => {
+        cancelado = true;
+      };
     }
 
     if (
       precisaExibirAtualizacao(
         VERSAO_ATUAL_SIGAP,
-        obterVersaoVistaLocal(usuario.email)
+        obterVersaoVistaLocal(usuarioUid)
       )
     ) {
       setAtualizacoesAberto(true);
     }
-  }, [usuario, authCarregando, resetToken]);
+
+    return () => {
+      cancelado = true;
+    };
+  }, [usuarioUid, authCarregando, resetToken, exibirMensagemStatus]);
 
   const concluirTutorial = useCallback(() => {
     if (usuario) {
-      marcarTutorialVistoLocal(usuario.email);
+      marcarTutorialVistoLocal(usuario.uid);
       if (obterVersaoDispensadaSessao() === VERSAO_ATUAL_SIGAP) {
-        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.email);
+        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.uid);
       } else if (
         !lerPularModalInicial() &&
         precisaExibirAtualizacao(
           VERSAO_ATUAL_SIGAP,
-          obterVersaoVistaLocal(usuario.email)
+          obterVersaoVistaLocal(usuario.uid)
         )
       ) {
         setAtualizacoesAberto(true);
@@ -394,7 +454,7 @@ function ConteudoSigap() {
   }, [usuario]);
 
   const concluirAtualizacoes = useCallback(() => {
-    marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario?.email);
+    marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario?.uid);
     marcarVersaoDispensadaSessao(VERSAO_ATUAL_SIGAP);
     setAtualizacoesAberto(false);
   }, [usuario]);
@@ -412,14 +472,30 @@ function ConteudoSigap() {
     return { aguardando, devolvidos };
   }, [itens]);
 
+  const podeVerDadosSensiveis =
+    usuario?.perfil === 'superadmin' || usuario?.perfil === 'admin';
+
   const itensFiltrados = useMemo(
     () =>
-      filtrarItens(itens, {
-        busca,
-        status: filtroStatus,
-        turno: filtroTurno,
-      }),
-    [itens, busca, filtroStatus, filtroTurno]
+      filtrarItens(
+        itens,
+        {
+          busca,
+          status: filtroStatus,
+          turno: filtroTurno,
+        },
+        { exibirDadosSensiveis: podeVerDadosSensiveis }
+      ),
+    [itens, busca, filtroStatus, filtroTurno, podeVerDadosSensiveis]
+  );
+
+  useEffect(() => {
+    setLimiteExibicao(PASSO_EXIBICAO);
+  }, [busca, filtroStatus, filtroTurno, usuarioUid]);
+
+  const itensVisiveis = useMemo(
+    () => itensFiltrados.slice(0, limiteExibicao),
+    [itensFiltrados, limiteExibicao]
   );
 
   function aoAutenticar(resultado: ResultadoAuth) {
@@ -439,72 +515,125 @@ function ConteudoSigap() {
     setMensagemBloqueio(null);
   }
 
+  const recarregarCatalogo = useCallback(async () => {
+    setCarregandoItens(true);
+    setErroCarregamentoItens(null);
+    try {
+      const lista = await listarItensApi();
+      setItens(lista);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível carregar os objetos registrados.';
+      setErroCarregamentoItens(msg);
+      exibirMensagemStatus(msg);
+    } finally {
+      setCarregandoItens(false);
+    }
+  }, [exibirMensagemStatus]);
+
   async function aoRegistrarObjeto(
     dados: NovoItemInput,
     arquivoFoto?: File | null
   ): Promise<string | void> {
-    if (!usuario) return;
+    if (!usuario) {
+      throw new Error('Faça login novamente para registrar um objeto.');
+    }
 
     const acesso = await validarAcessoUsuarioAtual(usuario);
     if (!acesso.permitido) {
+      const msg = acesso.mensagem || 'Seu acesso expirou.';
       setUsuario(null);
       setItens([]);
-      setMensagemBloqueio(acesso.mensagem || 'Seu acesso expirou.');
-      return;
+      setMensagemBloqueio(msg);
+      throw new Error(msg);
     }
 
     let fotoUrl: string | undefined;
     if (arquivoFoto) {
       try {
         fotoUrl = await comprimirImagemParaDataUrl(arquivoFoto);
-      } catch {
-        fotoUrl = undefined;
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível processar a imagem selecionada. Tente outro arquivo ou remova a foto.';
+        exibirMensagemStatus(msg);
+        throw new Error(msg);
       }
     }
-    const novo = registrarItemLocal({ ...dados, fotoUrl }, usuario);
-    setItens(listarItensLocal());
-    exibirMensagemStatus(`Objeto registrado como ${novo.codigo}`);
-    return novo.codigo;
+    try {
+      const novo = await registrarItemApi({ ...dados, fotoUrl });
+      setItens((prev) => [novo, ...prev.filter((i) => i.id !== novo.id)]);
+      setErroCarregamentoItens(null);
+      exibirMensagemStatus(`Objeto registrado como ${novo.codigo}`);
+      return novo.codigo;
+    } catch (err) {
+      exibirMensagemStatus(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível registrar o objeto.'
+      );
+      throw err;
+    }
   }
 
-  function aoSolicitarDevolucao(item: ItemAchado, origem: HTMLButtonElement) {
-    if (item.status === 'devolvido') return;
-    botaoOrigemModalRef.current = origem;
-    setItemParaDevolver(item);
-  }
+  const aoSolicitarDevolucao = useCallback(
+    (item: ItemAchado, origem: HTMLButtonElement) => {
+      if (item.status === 'devolvido') return;
+      botaoOrigemModalRef.current = origem;
+      setItemParaDevolver(item);
+    },
+    []
+  );
 
-  function aoAmpliarFoto(
-    item: ItemAchado,
-    url: string,
-    origem: HTMLButtonElement
-  ) {
-    botaoOrigemFotoRef.current = origem;
-    setFotoAmpliada({ item, url });
-  }
+  const aoAmpliarFoto = useCallback(
+    (item: ItemAchado, url: string, origem: HTMLButtonElement) => {
+      botaoOrigemFotoRef.current = origem;
+      setFotoAmpliada({ item, url });
+    },
+    []
+  );
 
-  function fecharModalDevolucao() {
+  const fecharModalDevolucao = useCallback(() => {
     setItemParaDevolver(null);
     window.setTimeout(() => {
       botaoOrigemModalRef.current?.focus();
     }, 0);
-  }
+  }, []);
 
   async function aoConfirmarDevolucao(dados: DevolucaoInput) {
-    if (!usuario || !itemParaDevolver) return;
+    if (!usuario || !itemParaDevolver) {
+      throw new Error('Sessão inválida para confirmar a devolução.');
+    }
 
     const acesso = await validarAcessoUsuarioAtual(usuario);
     if (!acesso.permitido) {
+      const msg = acesso.mensagem || 'Seu acesso expirou.';
       setItemParaDevolver(null);
       setUsuario(null);
       setItens([]);
-      setMensagemBloqueio(acesso.mensagem || 'Seu acesso expirou.');
-      return;
+      setMensagemBloqueio(msg);
+      throw new Error(msg);
     }
 
-    devolverItemLocal(itemParaDevolver.id, dados, usuario);
-    setItens(listarItensLocal());
-    fecharModalDevolucao();
-    exibirMensagemStatus('Objeto devolvido');
+    try {
+      const atualizado = await devolverItemApi(itemParaDevolver.id, dados);
+      setItens((prev) =>
+        prev.map((item) => (item.id === atualizado.id ? atualizado : item))
+      );
+      setErroCarregamentoItens(null);
+      fecharModalDevolucao();
+      exibirMensagemStatus('Objeto devolvido');
+    } catch (err) {
+      exibirMensagemStatus(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível registrar a devolução.'
+      );
+      throw err;
+    }
   }
 
   function baixarArquivoBlob(blob: Blob, nomeArquivo: string) {
@@ -524,37 +653,46 @@ function ConteudoSigap() {
       busca,
       status: filtroStatus,
       turno: filtroTurno,
+      exibirDadosSensiveis: podeVerDadosSensiveis,
     };
 
     setExportandoFormato(formato);
     try {
       switch (formato) {
         case 'pdf': {
+          const { gerarPdfItens } = await import('./utils/exportRelatorios');
           const blob = gerarPdfItens(itensFiltrados, contexto);
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.pdf`);
           exibirMensagemStatus('Relatório PDF exportado');
           break;
         }
         case 'png': {
+          const { gerarImagemItens } = await import('./utils/exportRelatorios');
           const blob = await gerarImagemItens(itensFiltrados, 'png', contexto);
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.png`);
           exibirMensagemStatus('Imagem PNG exportada');
           break;
         }
         case 'jpg': {
+          const { gerarImagemItens } = await import('./utils/exportRelatorios');
           const blob = await gerarImagemItens(itensFiltrados, 'jpg', contexto);
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.jpg`);
           exibirMensagemStatus('Imagem JPG exportada');
           break;
         }
         case 'xlsx': {
-          const blob = await gerarPlanilhaExcelItens(itensFiltrados);
+          const { gerarPlanilhaExcelItens } = await import('./utils/exportExcel');
+          const blob = await gerarPlanilhaExcelItens(itensFiltrados, {
+            exibirDadosSensiveis: podeVerDadosSensiveis,
+          });
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.xlsx`);
           exibirMensagemStatus('Planilha Excel exportada');
           break;
         }
         case 'csv': {
-          const conteudoCsv = gerarCsvItens(itensFiltrados);
+          const conteudoCsv = gerarCsvItens(itensFiltrados, {
+            exibirDadosSensiveis: podeVerDadosSensiveis,
+          });
           const blob = new Blob([conteudoCsv], {
             type: 'text/csv;charset=utf-8;',
           });
@@ -563,18 +701,21 @@ function ConteudoSigap() {
           break;
         }
         case 'json': {
+          const { gerarJsonItens } = await import('./utils/exportRelatorios');
           const blob = gerarJsonItens(itensFiltrados, contexto);
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.json`);
           exibirMensagemStatus('Backup JSON exportado');
           break;
         }
         case 'html': {
+          const { gerarHtmlRelatorioItens } = await import('./utils/exportRelatorios');
           const blob = gerarHtmlRelatorioItens(itensFiltrados, contexto);
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.html`);
           exibirMensagemStatus('Relatório HTML exportado');
           break;
         }
       }
+      void registrarAuditoriaExportacaoApi(formato, itensFiltrados.length);
     } catch {
       exibirMensagemStatus(`Não foi possível gerar o arquivo ${formato.toUpperCase()}`);
     } finally {
@@ -666,11 +807,21 @@ function ConteudoSigap() {
         )}
 
       {temLinkRedefinicao ? (
-        <TelaRedefinirSenha
-          resetToken={resetToken}
-          aoConcluir={concluirRedefinicao}
-          tema={tema}
-        />
+        <Suspense
+          fallback={
+            <main className="login-conteudo">
+              <div className="login-cartao login-cartao-centralizado">
+                <IndicadorCarregamento mensagem="Carregando redefinição de senha..." />
+              </div>
+            </main>
+          }
+        >
+          <TelaRedefinirSenha
+            resetToken={resetToken}
+            aoConcluir={concluirRedefinicao}
+            tema={tema}
+          />
+        </Suspense>
       ) : authCarregando ? (
         <main className="login-conteudo">
           <div className="login-cartao login-cartao-centralizado">
@@ -679,10 +830,18 @@ function ConteudoSigap() {
         </main>
       ) : !usuario ? (
         abaAtiva === 'sobre' ? (
-          <SobreSigap
-            aoVoltarLogin={() => setAbaAtiva('objetos')}
-            aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
-          />
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando informações do SIGAP..." />
+              </main>
+            }
+          >
+            <SobreSigap
+              aoVoltarLogin={() => setAbaAtiva('objetos')}
+              aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+            />
+          </Suspense>
         ) : (
           <TelaLogin
             aoAutenticar={aoAutenticar}
@@ -693,19 +852,43 @@ function ConteudoSigap() {
         )
       ) : abaAtiva === 'sobre' ? (
         <div key="visao-sobre" className="sigap-visao-transicao">
-          <SobreSigap
-            aoAbrirTutorial={() => setTutorialAberto(true)}
-            aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
-          />
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando informações do SIGAP..." />
+              </main>
+            }
+          >
+            <SobreSigap
+              aoAbrirTutorial={() => setTutorialAberto(true)}
+              aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+            />
+          </Suspense>
         </div>
       ) : abaAtiva === 'admin' &&
         (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
         <div key="visao-admin" className="sigap-visao-transicao">
-          <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando painel administrativo..." />
+              </main>
+            }
+          >
+            <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
+          </Suspense>
         </div>
       ) : abaAtiva === 'conta' ? (
         <div key="visao-conta" className="sigap-visao-transicao">
-          <MinhaConta usuario={usuario} aoNotificar={exibirMensagemStatus} />
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando Minha conta..." />
+              </main>
+            }
+          >
+            <MinhaConta usuario={usuario} aoNotificar={exibirMensagemStatus} />
+          </Suspense>
         </div>
       ) : (
         <div key="visao-objetos" className="sigap-visao-transicao">
@@ -762,7 +945,9 @@ function ConteudoSigap() {
           <main className="conteudo-principal">
             <FormularioObjeto
               key={usuario.uid}
-              servidorPadrao={usuario.nome || usuario.email}
+              servidorPadrao={
+                usuario.nome || usuario.identificadorLogin || usuario.email
+              }
               aoRegistrar={aoRegistrarObjeto}
             />
 
@@ -854,7 +1039,41 @@ function ConteudoSigap() {
               </div>
             </div>
 
-            {itensFiltrados.length === 0 ? (
+            {erroCarregamentoItens && itens.length > 0 && (
+              <div className="alerta-erro" role="alert">
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erroCarregamentoItens}</span>
+                <button
+                  type="button"
+                  className="btn-secundario"
+                  onClick={() => void recarregarCatalogo()}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Atualizar</span>
+                </button>
+              </div>
+            )}
+
+            {carregandoItens && itens.length === 0 ? (
+              <div className="lista-vazia">
+                <IndicadorCarregamento mensagem="Carregando objetos registrados..." />
+              </div>
+            ) : erroCarregamentoItens && itens.length === 0 ? (
+              <div className="lista-vazia">
+                <div className="alerta-erro" role="alert">
+                  <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                  <span>{erroCarregamentoItens}</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secundario"
+                  onClick={() => void recarregarCatalogo()}
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                  <span>Tentar novamente</span>
+                </button>
+              </div>
+            ) : itensFiltrados.length === 0 ? (
               <div className="lista-vazia">
                 <IlustracaoVazia3D />
                 <h3 className="lista-vazia-titulo">Nenhum objeto encontrado</h3>
@@ -879,19 +1098,33 @@ function ConteudoSigap() {
                 )}
               </div>
             ) : (
-              <div className="grade-etiquetas" data-testid="grade-etiquetas">
-                {itensFiltrados.map((item) => (
-                  <EtiquetaObjeto
-                    key={item.id}
-                    item={item}
-                    podeVerDadosSensiveis={
-                      usuario.perfil === 'superadmin' || usuario.perfil === 'admin'
-                    }
-                    aoSolicitarDevolucao={aoSolicitarDevolucao}
-                    aoAmpliarFoto={aoAmpliarFoto}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="grade-etiquetas" data-testid="grade-etiquetas">
+                  {itensVisiveis.map((item) => (
+                    <EtiquetaObjeto
+                      key={item.id}
+                      item={item}
+                      podeVerDadosSensiveis={podeVerDadosSensiveis}
+                      aoSolicitarDevolucao={aoSolicitarDevolucao}
+                      aoAmpliarFoto={aoAmpliarFoto}
+                    />
+                  ))}
+                </div>
+                {itensFiltrados.length > itensVisiveis.length && (
+                  <div className="lista-acoes-rodape">
+                    <button
+                      type="button"
+                      className="btn-secundario"
+                      onClick={() =>
+                        setLimiteExibicao((prev) => prev + PASSO_EXIBICAO)
+                      }
+                    >
+                      Mostrar mais objetos (
+                      {itensFiltrados.length - itensVisiveis.length} restantes)
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </section>
           </main>
@@ -910,11 +1143,13 @@ function ConteudoSigap() {
       </div>
 
       {itemParaDevolver && (
-        <ModalDevolucao
-          item={itemParaDevolver}
-          aoFechar={fecharModalDevolucao}
-          aoConfirmar={aoConfirmarDevolucao}
-        />
+        <Suspense fallback={null}>
+          <ModalDevolucao
+            item={itemParaDevolver}
+            aoFechar={fecharModalDevolucao}
+            aoConfirmar={aoConfirmarDevolucao}
+          />
+        </Suspense>
       )}
 
       {fotoAmpliada &&
@@ -955,6 +1190,7 @@ function ConteudoSigap() {
                 <img
                   src={fotoAmpliada.url}
                   alt={`Foto ampliada de ${fotoAmpliada.item.nome}`}
+                  decoding="async"
                   className="lightbox-imagem"
                   referrerPolicy="no-referrer"
                 />
@@ -965,7 +1201,9 @@ function ConteudoSigap() {
         )}
 
       {usuario && !temLinkRedefinicao && !entradaVisivel && tutorialAberto && (
-        <TutorialSigap usuario={usuario} aoConcluir={concluirTutorial} />
+        <Suspense fallback={null}>
+          <TutorialSigap usuario={usuario} aoConcluir={concluirTutorial} />
+        </Suspense>
       )}
 
       {!temLinkRedefinicao &&
@@ -973,7 +1211,9 @@ function ConteudoSigap() {
         !entradaVisivel &&
         !tutorialAberto &&
         atualizacoesAberto && (
-          <TelaAtualizacoes aoConcluir={concluirAtualizacoes} />
+          <Suspense fallback={null}>
+            <TelaAtualizacoes aoConcluir={concluirAtualizacoes} />
+          </Suspense>
         )}
 
       {entradaVisivel && (

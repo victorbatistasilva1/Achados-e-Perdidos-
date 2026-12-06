@@ -99,7 +99,8 @@ export async function listarUsuariosApi(): Promise<UsuarioSistema[]> {
 
 export async function cadastrarUsuarioAdminApi(input: {
   nome: string;
-  email: string;
+  matricula?: string;
+  cpf?: string;
   perfil: 'admin' | 'bolsista';
   acessoValidoAte?: string | null;
   senha?: string;

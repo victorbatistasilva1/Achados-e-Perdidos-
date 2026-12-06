@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   SALA_ENTREGA,
   SETORES_SIGLA,
@@ -16,7 +16,12 @@ import {
 } from '../config/instituicao';
 import { alterarSenhaUsuarioAtual } from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
-import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
+import {
+  formatarDataBR,
+  obterIdentificadorUsuario,
+  obterRotuloIdentificador,
+  rotuloPerfil,
+} from '../utils/sigapLogic';
 
 interface MinhaContaProps {
   usuario: UsuarioSessao;
@@ -43,6 +48,7 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
+  const salvandoRef = useRef(false);
 
   const senhaTemMinimo = novaSenha.length >= TAMANHO_MINIMO_SENHA;
   const senhaTemLetraENumero =
@@ -52,8 +58,10 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
 
   async function aoAlterarSenha(evento: FormEvent) {
     evento.preventDefault();
+    if (salvandoRef.current) return;
     setErro(null);
     setSucesso(null);
+    salvandoRef.current = true;
     setSalvando(true);
 
     try {
@@ -73,6 +81,7 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
         err instanceof Error ? err.message : 'Não foi possível alterar a senha.'
       );
     } finally {
+      salvandoRef.current = false;
       setSalvando(false);
     }
   }
@@ -105,7 +114,9 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             </div>
             <div className="conta-resumo-textos">
               <p className="conta-resumo-nome">{usuario.nome}</p>
-              <p className="conta-resumo-email">{usuario.email}</p>
+              <p className="conta-resumo-email">
+                {obterIdentificadorUsuario(usuario)}
+              </p>
               <span
                 className={`tag-perfil ${
                   usuario.perfil === 'superadmin'
@@ -133,8 +144,10 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
               <dd>{usuario.nome}</dd>
             </div>
             <div className="conta-linha">
-              <dt>E-mail</dt>
-              <dd className="celula-mono">{usuario.email}</dd>
+              <dt>{obterRotuloIdentificador(usuario.perfil)}</dt>
+              <dd className="celula-mono">
+                {obterIdentificadorUsuario(usuario)}
+              </dd>
             </div>
             <div className="conta-linha">
               <dt>Perfil</dt>

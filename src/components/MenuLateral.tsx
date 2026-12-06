@@ -189,10 +189,13 @@ export function MenuLateral({
             {usuario && (
               <div className="painel-lateral-usuario">
                 <span className="painel-lateral-avatar" aria-hidden="true">
-                  {obterIniciais(usuario.nome || usuario.email)}
+                  {obterIniciais(usuario.nome || usuario.identificadorLogin || usuario.email)}
                 </span>
                 <div className="painel-lateral-usuario-info">
-                  <p className="painel-lateral-usuario-nome" title={usuario.email}>
+                  <p
+                    className="painel-lateral-usuario-nome"
+                    title={usuario.identificadorLogin || usuario.email}
+                  >
                     {usuario.nome}
                   </p>
                   <p className="painel-lateral-usuario-perfil">
@@ -411,7 +414,7 @@ export function MenuLateral({
                 title={`${usuario.nome} (${rotuloPerfil(usuario.perfil)})`}
                 aria-hidden="true"
               >
-                {obterIniciais(usuario.nome || usuario.email)}
+                {obterIniciais(usuario.nome || usuario.identificadorLogin || usuario.email)}
               </span>
             )}
 

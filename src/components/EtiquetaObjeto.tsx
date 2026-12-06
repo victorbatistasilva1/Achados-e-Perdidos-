@@ -9,7 +9,7 @@ import {
   UserCheck,
   ZoomIn,
 } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
 import {
   formatarDataBR,
@@ -35,7 +35,7 @@ interface EtiquetaObjetoProps {
  * Cartão catalográfico institucional para exibição de objeto encontrado ou devolvido,
  * com hierarquia clara, categoria de localização, fotografia ampliável e estado semântico.
  */
-export function EtiquetaObjeto({
+export const EtiquetaObjeto = memo(function EtiquetaObjeto({
   item,
   podeVerDadosSensiveis = true,
   aoSolicitarDevolucao,
@@ -105,6 +105,8 @@ export function EtiquetaObjeto({
                   src={fotoSegura}
                   alt={`Foto do objeto ${item.nome}`}
                   className="etiqueta-foto"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setFalhaFoto(true)}
                 />
@@ -118,6 +120,8 @@ export function EtiquetaObjeto({
                 src={fotoSegura}
                 alt={`Foto do objeto ${item.nome}`}
                 className="etiqueta-foto"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setFalhaFoto(true)}
               />
@@ -207,4 +211,4 @@ export function EtiquetaObjeto({
       )}
     </article>
   );
-}
+});

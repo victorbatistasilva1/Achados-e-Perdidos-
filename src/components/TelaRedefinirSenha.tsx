@@ -1,5 +1,5 @@
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   concluirRedefinicaoSenha,
   verificarCodigoRedefinicao,
@@ -36,6 +36,7 @@ export function TelaRedefinirSenha({
   const [salvando, setSalvando] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [concluido, setConcluido] = useState(false);
+  const salvandoRef = useRef(false);
 
   const senhaTemMinimo = novaSenha.length >= TAMANHO_MINIMO_SENHA;
   const senhaTemLetraENumero =
@@ -51,7 +52,7 @@ export function TelaRedefinirSenha({
     void verificarCodigoRedefinicao({ resetToken })
       .then((res) => {
         if (ativo) {
-          setEmailMascarado(res.emailMascarado);
+          setEmailMascarado(res.identificadorMascarado || res.emailMascarado);
           setValidandoLink(false);
         }
       })
@@ -73,7 +74,9 @@ export function TelaRedefinirSenha({
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
+    if (salvandoRef.current) return;
     setErroForm(null);
+    salvandoRef.current = true;
     setSalvando(true);
 
     try {
@@ -90,6 +93,7 @@ export function TelaRedefinirSenha({
           : 'Não foi possível salvar a nova senha.'
       );
     } finally {
+      salvandoRef.current = false;
       setSalvando(false);
     }
   }
@@ -116,6 +120,9 @@ export function TelaRedefinirSenha({
                   : '/assets/logos/logo-campus-color.png'
               }
               alt={CAMPUS_NOME}
+              width={970}
+              height={255}
+              decoding="async"
               className="login-logo-ifrn"
               referrerPolicy="no-referrer"
             />

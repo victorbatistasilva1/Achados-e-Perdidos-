@@ -53,17 +53,32 @@ export function FormularioObjeto({
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
   const [previewFoto, setPreviewFoto] = useState<string>('');
   const [erros, setErros] = useState<Partial<Record<keyof NovoItemInput, string>>>({});
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
   const [expandidoMobile, setExpandidoMobile] = useState(false);
   const inputFileRef = useRef<HTMLInputElement | null>(null);
   const timerSucessoRef = useRef<number | null>(null);
+  const enviandoRef = useRef(false);
+
+  const previewUrlRef = useRef<string>('');
+
+  const revogarPreviewUrl = (url?: string) => {
+    const alvo = url || previewUrlRef.current;
+    if (alvo && alvo.startsWith('blob:')) {
+      URL.revokeObjectURL(alvo);
+    }
+    if (!url || url === previewUrlRef.current) {
+      previewUrlRef.current = '';
+    }
+  };
 
   useEffect(() => {
     return () => {
       if (timerSucessoRef.current) {
         window.clearTimeout(timerSucessoRef.current);
       }
+      revogarPreviewUrl();
     };
   }, []);
 
@@ -119,22 +134,14 @@ export function FormularioObjeto({
     setErros((prev) => ({ ...prev, fotoUrl: undefined }));
     setArquivoFoto(arquivo);
 
-    const leitor = new FileReader();
-    leitor.onerror = () => {
-      setArquivoFoto(null);
-      setPreviewFoto('');
-      setErros((prev) => ({
-        ...prev,
-        fotoUrl: 'Não foi possível ler o arquivo de imagem.',
-      }));
-    };
-    leitor.onload = () => {
-      setPreviewFoto(String(leitor.result || ''));
-    };
-    leitor.readAsDataURL(arquivo);
+    revogarPreviewUrl();
+    const urlObjeto = URL.createObjectURL(arquivo);
+    previewUrlRef.current = urlObjeto;
+    setPreviewFoto(urlObjeto);
   }
 
   function limparFoto() {
+    revogarPreviewUrl();
     setArquivoFoto(null);
     setPreviewFoto('');
     if (inputFileRef.current) {
@@ -144,7 +151,9 @@ export function FormularioObjeto({
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
+    if (enviandoRef.current) return;
     setMensagemSucesso(null);
+    setErroEnvio(null);
 
     const payload: NovoItemInput = {
       nome,
@@ -168,6 +177,7 @@ export function FormularioObjeto({
     }
 
     setErros({});
+    enviandoRef.current = true;
     setEnviando(true);
     try {
       const codigoGerado = await aoRegistrar(payload, arquivoFoto);
@@ -193,7 +203,14 @@ export function FormularioObjeto({
       timerSucessoRef.current = window.setTimeout(() => {
         setMensagemSucesso(null);
       }, 5000);
+    } catch (err) {
+      setErroEnvio(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível registrar o objeto. Tente novamente.'
+      );
     } finally {
+      enviandoRef.current = false;
       setEnviando(false);
     }
   }
@@ -657,6 +674,13 @@ export function FormularioObjeto({
             Situação inicial após salvar: <strong>Aguardando dono na sala D3</strong>.
           </p>
         </div>
+
+        {erroEnvio && (
+          <div className="alerta-erro" role="alert">
+            <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+            <span>{erroEnvio}</span>
+          </div>
+        )}
 
         <div className="form-submit-area">
           <button type="submit" className="btn-primario btn-com-icone" disabled={enviando}>

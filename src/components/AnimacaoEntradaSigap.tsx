@@ -112,6 +112,9 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
           <img
             src="/assets/logos/logo-campus-negativa.png"
             alt={CAMPUS_NOME}
+            width={970}
+            height={255}
+            decoding="async"
             className="entrada-logo-ifrn"
             referrerPolicy="no-referrer"
           />

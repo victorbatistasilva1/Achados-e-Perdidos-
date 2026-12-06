@@ -69,6 +69,10 @@ export function Cabecalho({
                   : '/assets/logos/logo-campus-color.png'
               }
               alt={CAMPUS_NOME}
+              width={970}
+              height={255}
+              decoding="async"
+              fetchPriority="high"
               className="cabecalho-visual-logo-ifrn"
               referrerPolicy="no-referrer"
             />

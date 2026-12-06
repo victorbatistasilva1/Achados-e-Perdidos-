@@ -27,10 +27,12 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
   const [donoCpf, setDonoCpf] = useState('');
   const [donoContato, setDonoContato] = useState('');
   const [erros, setErros] = useState<Partial<Record<keyof DevolucaoInput, string>>>({});
+  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const primeiroVinculoRef = useRef<HTMLButtonElement | null>(null);
+  const enviandoRef = useRef(false);
 
   useEffect(() => {
     primeiroVinculoRef.current?.focus();
@@ -89,6 +91,9 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
+    if (enviandoRef.current) return;
+    setErroEnvio(null);
+
     const validacao = validarDevolucao({
       donoTipo,
       donoNome,
@@ -103,10 +108,18 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     }
 
     setErros({});
+    enviandoRef.current = true;
     setEnviando(true);
     try {
       await aoConfirmar(validacao.dadosLimpos);
+    } catch (err) {
+      setErroEnvio(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível confirmar a devolução. Tente novamente.'
+      );
     } finally {
+      enviandoRef.current = false;
       setEnviando(false);
     }
   }
@@ -152,6 +165,13 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
           <span className="modal-item-codigo">{item.codigo}</span>
           <span className="modal-item-nome">{item.nome}</span>
         </div>
+
+        {erroEnvio && (
+          <div className="alerta-erro" role="alert">
+            <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+            <span>{erroEnvio}</span>
+          </div>
+        )}
 
         <form onSubmit={aoEnviar} noValidate>
           <div className="form-grupo">

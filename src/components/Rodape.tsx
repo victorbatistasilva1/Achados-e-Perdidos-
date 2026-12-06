@@ -47,6 +47,10 @@ export function Rodape({
               <img
                 src="/assets/aistudio/Campus_Natal-Centro_Hist_rico_-_Logo_Negat_Hor_Compl_947e43b9.png"
                 alt={CAMPUS_NOME}
+                width={1538}
+                height={242}
+                loading="lazy"
+                decoding="async"
                 className="rodape-logo-ifrn"
                 referrerPolicy="no-referrer"
               />

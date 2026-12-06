@@ -10,6 +10,87 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.10.0',
+    data: '2026-12-06',
+    titulo: 'Otimização de Desempenho, Carregamento e Economia de Memória',
+    resumo:
+      'Redução expressiva do carregamento inicial com divisão sob demanda dos módulos e exportadores, eliminação de consultas repetidas ao servidor, compressão de respostas da API e otimizações para conexões lentas.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Carregamento inicial muito mais leve e módulos sob demanda',
+        descricao:
+          'Telas secundárias (Sobre o SIGAP, Painel Administrativo, Minha Conta, Tutorial e Atualizações) e bibliotecas de exportação (PDF, Excel e imagens) agora são baixadas apenas quando utilizadas.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Fim das recargas repetidas e compressão automática da API',
+        descricao:
+          'Alternar entre páginas, cadastrar objetos, registrar devoluções ou gerenciar usuários não dispara mais consultas duplicadas, enquanto respostas maiores da API passam a trafegar compactadas em gzip.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Renderização otimizada, pré-visualização leve de fotos e Web Vitals',
+        descricao:
+          'Cartões memoizados com renderização incremental para catálogos longos, carregamento preguiçoso de fotos fora da tela, dimensões explícitas nas marcas oficiais para evitar saltos visuais e limpeza automática da memória de pré-visualização.',
+      },
+    ],
+  },
+  {
+    versao: '3.9.0',
+    data: '2026-12-06',
+    titulo: 'Auditoria Funcional (QA): Confiabilidade, Rede e Proteção contra Duplo Envio',
+    resumo:
+      'Aprimoramentos em todo o sistema para impedir envios duplicados, apresentar mensagens claras em falhas de conexão ou imagem, encerrar sessões expiradas automaticamente e alinhar ações administrativas às permissões de cada perfil.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Bloqueio contra cliques repetidos e tempo limite de conexão',
+        descricao:
+          'Todos os formulários e janelas de confirmação passaram a bloquear cliques simultâneos, enquanto as requisições ao servidor contam com limite de tempo e mensagens claras em português quando a rede é interrompida.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Recuperação automática de sessão expirada, erro de foto e recarga de listas',
+        descricao:
+          'Sessões expiradas redirecionam automaticamente para a tela de acesso, falhas no processamento de imagem exibem alerta explícito em vez de descartar a foto, e falhas de rede ao carregar objetos ou usuários exibem opção para tentar novamente.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Validação de datas reais de calendário e visibilidade correta no Painel Admin',
+        descricao:
+          'Validação rigorosa de datas em objetos e validade de bolsistas, limpeza de avisos ao alternar abas na tela de login e exibição do botão de cadastro de administradores restrita exclusivamente ao Administrador Geral.',
+      },
+    ],
+  },
+  {
+    versao: '3.8.0',
+    data: '2026-12-06',
+    titulo: 'Acesso por Perfil (E-mail, Matrícula e CPF) e Reforço de Segurança',
+    resumo:
+      'O login do SIGAP agora utiliza identificadores específicos para cada perfil de equipe, acompanhado de melhorias gerais de proteção de sessão, validação de arquivos e preservação do acesso administrativo.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Login exclusivo por perfil: e-mail, matrícula de servidor e CPF',
+        descricao:
+          'Apenas o Administrador Geral acessa com e-mail; Administradores (servidores) utilizam o número de matrícula funcional; e Bolsistas acessam e solicitam primeiro acesso com o próprio CPF.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Painel Administrativo e Minha Conta adaptados ao novo identificador',
+        descricao:
+          'O cadastro da equipe, a busca de usuários, os links temporários de redefinição de senha e os dados exibidos em Minha conta passam a identificar cada perfil pelo seu usuário específico (e-mail, matrícula ou CPF).',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Proteção reforçada de sessões, exportações e recuperação de acesso',
+        descricao:
+          'Aprimoramentos de validação de entrada, controle de tentativas de login, neutralização de fórmulas em planilhas exportadas, cabeçalhos de segurança e validação estrita da conta do Administrador Geral.',
+      },
+    ],
+  },
+  {
     versao: '3.7.0',
     data: '2026-12-06',
     titulo: 'Refinamento Visual, Mobile-First Real e Sobre o SIGAP Editorial',

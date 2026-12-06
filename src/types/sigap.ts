@@ -28,6 +28,9 @@ export interface UsuarioSistema {
   uid?: string;
   nome: string;
   email: string;
+  matricula?: string;
+  cpf?: string;
+  identificadorLogin?: string;
   perfil: PerfilUsuario;
   ativo: boolean;
   arquivado?: boolean;
@@ -113,6 +116,9 @@ export interface UsuarioSessao {
   uid: string;
   nome: string;
   email: string;
+  matricula?: string;
+  cpf?: string;
+  identificadorLogin?: string;
   perfil: PerfilUsuario;
   ativo: boolean;
   acessoValidoAte: string | null;

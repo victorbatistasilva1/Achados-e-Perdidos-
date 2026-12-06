@@ -110,6 +110,68 @@ export function validarEmail(emailBruto: unknown): {
   return { valido: true, emailNormalizado: email };
 }
 
+export type ResultadoAnaliseIdentificadorLogin =
+  | { valido: true; modo: 'email'; emailNormalizado: string }
+  | {
+      valido: true;
+      modo: 'numerico';
+      digitos: string;
+      ehCpfValido: boolean;
+      cpfFormatado?: string;
+    }
+  | { valido: false; erro: string };
+
+export function analisarIdentificadorLoginServidor(
+  bruto: unknown
+): ResultadoAnaliseIdentificadorLogin {
+  const limpo = sanitizarTexto(bruto, 160);
+  if (!limpo) {
+    return {
+      valido: false,
+      erro: 'Informe seu usuário (e-mail do Administrador Geral, matrícula ou CPF).',
+    };
+  }
+
+  if (limpo.includes('@')) {
+    const emailRes = validarEmail(limpo);
+    if (!emailRes.valido) {
+      return {
+        valido: false,
+        erro: emailRes.erro || 'Digite um endereço de e-mail válido.',
+      };
+    }
+    return {
+      valido: true,
+      modo: 'email',
+      emailNormalizado: emailRes.emailNormalizado,
+    };
+  }
+
+  if (!/^[0-9.\-\s]+$/.test(limpo)) {
+    return {
+      valido: false,
+      erro: 'Informe um e-mail (Admin Geral), matrícula numérica (Admin) ou CPF válido (Bolsista).',
+    };
+  }
+
+  const digitos = limpo.replace(/\D/g, '');
+  if (digitos.length < 5 || digitos.length > 15) {
+    return {
+      valido: false,
+      erro: 'Matrícula (5 a 15 dígitos) ou CPF (11 dígitos) inválido.',
+    };
+  }
+
+  const cpfCheck = digitos.length === 11 ? validarCpf(digitos) : null;
+  return {
+    valido: true,
+    modo: 'numerico',
+    digitos,
+    ehCpfValido: Boolean(cpfCheck?.valido),
+    ...(cpfCheck?.valido ? { cpfFormatado: cpfCheck.cpfFormatado } : {}),
+  };
+}
+
 export function validarForcaSenha(senha: unknown): {
   valido: boolean;
   erro?: string;
@@ -256,8 +318,30 @@ export function sanitizarFotoUrlServidor(url: unknown): {
   const aparada = url.trim();
   if (!aparada) return { valido: true, url: undefined };
 
-  if (aparada.startsWith('https://')) {
-    return { valido: true, url: aparada.slice(0, 500) };
+  if (/^https:\/\//i.test(aparada)) {
+    if (aparada.length > 500 || /[\s\u0000-\u001F\u007F]/.test(aparada)) {
+      return {
+        valido: false,
+        erro: 'A URL HTTPS da imagem é inválida ou excede 500 caracteres.',
+      };
+    }
+    try {
+      const parsed = new URL(aparada);
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.username ||
+        parsed.password ||
+        !parsed.hostname
+      ) {
+        return {
+          valido: false,
+          erro: 'Informe uma URL HTTPS válida sem credenciais embutidas.',
+        };
+      }
+      return { valido: true, url: parsed.toString() };
+    } catch {
+      return { valido: false, erro: 'URL HTTPS da imagem inválida.' };
+    }
   }
 
   const matchData = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(
@@ -443,6 +527,22 @@ export function mascararContato(contato?: string): string {
     return `••••-${digitos.slice(-4)}`;
   }
   return 'contato restrito';
+}
+
+export function mascararIdentificadorUsuario(usuario: {
+  perfil: PerfilUsuario;
+  email?: string;
+  matricula?: string;
+  cpf?: string;
+  identificadorLogin?: string;
+}): string {
+  if (usuario.perfil === 'superadmin') {
+    return mascararContato(usuario.email || usuario.identificadorLogin);
+  }
+  if (usuario.perfil === 'admin') {
+    return mascararMatricula(usuario.matricula || usuario.identificadorLogin);
+  }
+  return mascararCpf(usuario.cpf || usuario.identificadorLogin);
 }
 
 /**

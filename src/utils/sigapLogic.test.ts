@@ -18,6 +18,7 @@ import {
   obterAtualizacaoAtual,
   obterDuracaoAnimacaoEntradaMs,
   obterStatusVisualBolsista,
+  podeCriarPerfil,
   podeGerenciarUsuario,
   precisaExibirAtualizacao,
   resolverResponsavelSessao,
@@ -29,6 +30,7 @@ import {
   validarCpf,
   validarDevolucao,
   validarEmail,
+  validarIdentificadorLogin,
   validarMatricula,
   validarNovoItem,
   verificarExpiracaoUsuario,
@@ -76,9 +78,15 @@ test('sanitizarTexto neutraliza injeção de HTML e respeita limite', () => {
   assert.equal(sanitizarTexto('Texto muito longo', 5), 'Texto');
 });
 
-test('sanitizarUrlImagem bloqueia esquemas perigosos e aceita https/imagem', () => {
+test('sanitizarUrlImagem bloqueia esquemas perigosos, credenciais e URLs inválidas', () => {
   assert.equal(sanitizarUrlImagem('javascript:alert(1)'), undefined);
   assert.equal(sanitizarUrlImagem('data:text/html,<script>'), undefined);
+  assert.equal(sanitizarUrlImagem('https://user:pass@cdn.exemplo.edu.br/foto.jpg'), undefined);
+  assert.equal(sanitizarUrlImagem('https://cdn.exemplo.edu.br/foto com espaco.jpg'), undefined);
+  assert.equal(
+    sanitizarUrlImagem(`https://cdn.exemplo.edu.br/${'a'.repeat(500)}.jpg`),
+    undefined
+  );
   assert.equal(
     sanitizarUrlImagem('https://cdn.exemplo.edu.br/imagens/foto.jpg'),
     'https://cdn.exemplo.edu.br/imagens/foto.jpg'
@@ -95,14 +103,14 @@ test('validarEmail aceita qualquer domínio válido (Gmail, Outlook, corporativo
   assert.equal(validarEmail('sem-arroba.com').valido, false);
 });
 
-test('determinarPerfilInicial atribui superadmin apenas ao e-mail mestre', () => {
+test('determinarPerfilInicial aplica menor privilégio e nunca eleva para superadmin por e-mail', () => {
   assert.equal(
     determinarPerfilInicial('ericksantana.profissional@gmail.com'),
-    'superadmin'
+    'bolsista'
   );
   assert.equal(
     determinarPerfilInicial('ERICKSANTANA.PROFISSIONAL@GMAIL.COM'),
-    'superadmin'
+    'bolsista'
   );
   assert.equal(determinarPerfilInicial('bolsista@gmail.com'), 'bolsista');
   assert.equal(determinarPerfilInicial('gestor@outlook.com', 'admin'), 'admin');
@@ -193,32 +201,56 @@ test('podeGerenciarUsuario protege superadmin e restringe permissões de admin',
   assert.equal(podeGerenciarUsuario(bolsista, bolsista, 'editar'), false);
 });
 
-test('validarCadastroUsuarioAdmin exige data de validade apenas para bolsistas', () => {
+test('validarCadastroUsuarioAdmin exige CPF/validade para bolsistas e matrícula para administradores', () => {
   const bolsistaSemData = validarCadastroUsuarioAdmin({
     nome: 'Lucas',
-    email: 'lucas@gmail.com',
+    cpf: '52998224725',
     perfil: 'bolsista',
     acessoValidoAte: '',
   });
   assert.equal(bolsistaSemData.valido, false);
 
+  const bolsistaCpfInvalido = validarCadastroUsuarioAdmin({
+    nome: 'Lucas',
+    cpf: '11111111111',
+    perfil: 'bolsista',
+    acessoValidoAte: '2026-12-31',
+  });
+  assert.equal(bolsistaCpfInvalido.valido, false);
+
   const bolsistaValido = validarCadastroUsuarioAdmin({
     nome: 'Lucas',
-    email: 'lucas@gmail.com',
+    cpf: '52998224725',
     perfil: 'bolsista',
     acessoValidoAte: '2026-12-31',
   });
   assert.equal(bolsistaValido.valido, true);
+  assert.equal(bolsistaValido.dadosLimpos?.cpf, '529.982.247-25');
   assert.equal(bolsistaValido.dadosLimpos?.acessoValidoAte, '2026-12-31');
+
+  const adminSemMatricula = validarCadastroUsuarioAdmin({
+    nome: 'Carla',
+    matricula: '',
+    perfil: 'admin',
+  });
+  assert.equal(adminSemMatricula.valido, false);
 
   const adminValido = validarCadastroUsuarioAdmin({
     nome: 'Carla',
-    email: 'carla@outlook.com',
+    matricula: '1234567',
     perfil: 'admin',
     acessoValidoAte: '2026-12-31',
   });
   assert.equal(adminValido.valido, true);
+  assert.equal(adminValido.dadosLimpos?.matricula, '1234567');
   assert.equal(adminValido.dadosLimpos?.acessoValidoAte, null);
+});
+
+test('validarIdentificadorLogin aceita e-mail, matrícula numérica e CPF válido', () => {
+  assert.equal(validarIdentificadorLogin('admin@ifrn.edu.br').valido, true);
+  assert.equal(validarIdentificadorLogin('1234567').valido, true);
+  assert.equal(validarIdentificadorLogin('52998224725').identificadorNormalizado, '529.982.247-25');
+  assert.equal(validarIdentificadorLogin('usuario_invalido').valido, false);
 });
 
 test('validarAlteracaoSenha verifica comprimento e confirmação', () => {
@@ -579,8 +611,55 @@ test('resolverResponsavelSessao atribui automaticamente o usuário logado com sa
     'Erick Santana'
   );
   assert.equal(
-    resolverResponsavelSessao({ nome: '   ', email: 'bolsista@ifrn.edu.br' }),
-    'bolsista@ifrn.edu.br'
+    resolverResponsavelSessao({ nome: '   ', cpf: '529.982.247-25' }),
+    '529.982.247-25'
+  );
+  assert.equal(
+    resolverResponsavelSessao({ nome: '   ', matricula: '1234567' }),
+    '1234567'
   );
   assert.equal(resolverResponsavelSessao({}), '');
 });
+
+test('validarNovoItem rejeita formulário vazio e datas de calendário inexistentes (ex.: 31 de fevereiro)', () => {
+  const vazio = validarNovoItem({
+    nome: '',
+    descricao: '',
+    local: '' as never,
+    sala: '',
+    turno: '' as never,
+    dataAchado: '',
+    encontradoPor: '',
+    encontradoPorTipo: '' as never,
+  });
+  assert.equal(vazio.valido, false);
+  assert.ok(vazio.erros.nome);
+  assert.ok(vazio.erros.local);
+  assert.ok(vazio.erros.dataAchado);
+  assert.ok(vazio.erros.turno);
+  assert.ok(vazio.erros.encontradoPorTipo);
+
+  const dataImpossivel = validarNovoItem({
+    nome: 'Garrafa térmica azul',
+    descricao: 'Tampa preta',
+    local: 'Sala de aula',
+    sala: 'D3',
+    turno: 'Matutino',
+    dataAchado: '2026-02-31',
+    encontradoPor: 'Maria',
+    encontradoPorTipo: 'Aluno',
+    encontradoPorMatricula: '20241012345',
+  });
+  assert.equal(dataImpossivel.valido, false);
+  assert.equal(dataImpossivel.erros.dataAchado, 'Informe uma data válida.');
+});
+
+test('podeCriarPerfil restringe criação de administrador apenas ao Administrador Geral', () => {
+  assert.equal(podeCriarPerfil('superadmin', 'admin'), true);
+  assert.equal(podeCriarPerfil('superadmin', 'bolsista'), true);
+  assert.equal(podeCriarPerfil('admin', 'admin'), false);
+  assert.equal(podeCriarPerfil('admin', 'bolsista'), true);
+  assert.equal(podeCriarPerfil('bolsista', 'admin'), false);
+  assert.equal(podeCriarPerfil('bolsista', 'bolsista'), false);
+});
+

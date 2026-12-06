@@ -1,9 +1,11 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { gzipSync } from 'node:zlib';
 import {
   compararHashConstante,
   gerarHashSenhaServidor,
   gerarTokenAleatorioHex,
   hashSha256Hex,
+  verificarHashSenhaServidor,
 } from './crypto.ts';
 import { criarRateLimiter } from './rateLimit.ts';
 import {
@@ -16,7 +18,8 @@ import {
   TURNOS_OPCOES,
   VINCULOS_DONO,
   VINCULOS_ENCONTRADO_POR,
-  mascararContato,
+  analisarIdentificadorLoginServidor,
+  mascararIdentificadorUsuario,
   normalizarEmail,
   obterDataHojeISO,
   parseDataLocalISO,
@@ -34,6 +37,7 @@ import {
   type ItemAchadoServidor,
   type LocalAchado,
   type PerfilUsuario,
+  type ResultadoAnaliseIdentificadorLogin,
   type TipoDono,
   type TipoEncontradoPor,
   type Turno,
@@ -42,6 +46,17 @@ import {
 const DURACAO_SESSAO_MS = 12 * 60 * 60 * 1000; // 12 horas
 const DURACAO_RESET_MS = 60 * 60 * 1000; // 1 hora
 const DURACAO_ATIVACAO_MS = 24 * 60 * 60 * 1000; // 24 horas
+const MAX_SESSOES_ATIVAS_POR_USUARIO = 10;
+const FORMATOS_EXPORTACAO_PERMITIDOS = new Set([
+  'PDF',
+  'PNG',
+  'JPG',
+  'XLSX',
+  'CSV',
+  'JSON',
+  'HTML',
+]);
+const DUMMY_SCRYPT_HASH = `scrypt$00112233445566778899aabbccddeeff$${'0'.repeat(128)}`;
 
 export interface OpcoesAppSigap {
   storePath?: string;
@@ -52,6 +67,60 @@ export interface OpcoesAppSigap {
 interface RequisicaoAutenticada extends Request {
   usuario?: UsuarioArmazenado;
   tokenHashSessao?: string;
+}
+
+function asyncHandler(
+  fn: (
+    req: RequisicaoAutenticada,
+    res: Response,
+    next: NextFunction
+  ) => Promise<void> | void
+) {
+  return (req: RequisicaoAutenticada, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+function ehObjetoJson(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function limparParametroId(valor: unknown): string {
+  return sanitizarTexto(valor, 160);
+}
+
+function registrarSessaoComLimite(
+  estado: {
+    sessoes: Array<{
+      tokenHash: string;
+      uid: string;
+      criadoEm: number;
+      expiraEm: number;
+      revogada: boolean;
+    }>;
+  },
+  uid: string,
+  token: string
+): void {
+  const agora = Date.now();
+  const ativasUsuario = estado.sessoes
+    .filter((s) => s.uid === uid && !s.revogada && s.expiraEm > agora)
+    .sort((a, b) => a.criadoEm - b.criadoEm);
+
+  if (ativasUsuario.length >= MAX_SESSOES_ATIVAS_POR_USUARIO) {
+    const excedente = ativasUsuario.length - MAX_SESSOES_ATIVAS_POR_USUARIO + 1;
+    for (let i = 0; i < excedente; i += 1) {
+      ativasUsuario[i].revogada = true;
+    }
+  }
+
+  estado.sessoes.push({
+    tokenHash: hashSha256Hex(token),
+    uid,
+    criadoEm: agora,
+    expiraEm: agora + DURACAO_SESSAO_MS,
+    revogada: false,
+  });
 }
 
 function extrairNumeroCodigo(codigo: string): number {
@@ -76,11 +145,53 @@ function gerarProximoCodigoServidor(
   };
 }
 
+function obterIdentificadorConta(usuario: UsuarioArmazenado): string {
+  if (usuario.perfil === 'superadmin') {
+    return usuario.email || usuario.identificadorLogin || '';
+  }
+  if (usuario.perfil === 'admin') {
+    return usuario.matricula || usuario.identificadorLogin || usuario.email || '';
+  }
+  return usuario.cpf || usuario.identificadorLogin || usuario.email || '';
+}
+
+function buscarContaPorIdentificador(
+  usuarios: UsuarioArmazenado[],
+  analise: Exclude<ResultadoAnaliseIdentificadorLogin, { valido: false }>
+): UsuarioArmazenado | undefined {
+  if (analise.modo === 'email') {
+    return usuarios.find(
+      (u) =>
+        !u.arquivado &&
+        u.perfil === 'superadmin' &&
+        u.email === analise.emailNormalizado
+    );
+  }
+  if (analise.ehCpfValido) {
+    const bolsista = usuarios.find(
+      (u) =>
+        !u.arquivado &&
+        u.perfil === 'bolsista' &&
+        (u.cpf || '').replace(/\D/g, '') === analise.digitos
+    );
+    if (bolsista) return bolsista;
+  }
+  return usuarios.find(
+    (u) =>
+      !u.arquivado &&
+      u.perfil === 'admin' &&
+      (u.matricula || '') === analise.digitos
+  );
+}
+
 function serializarSessao(usuario: UsuarioArmazenado) {
   return {
     uid: usuario.uid,
     nome: usuario.nome,
     email: usuario.email,
+    ...(usuario.matricula ? { matricula: usuario.matricula } : {}),
+    ...(usuario.cpf ? { cpf: usuario.cpf } : {}),
+    identificadorLogin: obterIdentificadorConta(usuario),
     perfil: usuario.perfil,
     ativo: usuario.ativo,
     acessoValidoAte: usuario.acessoValidoAte,
@@ -93,6 +204,9 @@ function serializarUsuarioAdmin(usuario: UsuarioArmazenado) {
     uid: usuario.uid,
     nome: usuario.nome,
     email: usuario.email,
+    ...(usuario.matricula ? { matricula: usuario.matricula } : {}),
+    ...(usuario.cpf ? { cpf: usuario.cpf } : {}),
+    identificadorLogin: obterIdentificadorConta(usuario),
     perfil: usuario.perfil,
     ativo: usuario.ativo,
     arquivado: usuario.arquivado,
@@ -106,9 +220,29 @@ function serializarUsuarioAdmin(usuario: UsuarioArmazenado) {
 }
 
 function superAdminGerenciadoPorEnv(): boolean {
-  const email = normalizarEmail(process.env.SIGAP_SUPERADMIN_EMAIL || '');
+  const emailCheck = validarEmail(process.env.SIGAP_SUPERADMIN_EMAIL || '');
   const senha = process.env.SIGAP_SUPERADMIN_PASSWORD || '';
-  return Boolean(email && senha.length >= 8);
+  return Boolean(
+    emailCheck.valido &&
+      senha.length >= 8 &&
+      /[A-Za-z]/.test(senha) &&
+      /[0-9]/.test(senha)
+  );
+}
+
+function ehIpProxyLocalOuPrivado(remoteAddress?: string | null): boolean {
+  if (!remoteAddress) return false;
+  const ip = remoteAddress.replace(/^::ffff:/i, '').toLowerCase();
+  if (ip === '127.0.0.1' || ip === '::1') return true;
+  if (ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('169.254.')) {
+    return true;
+  }
+  const match172 = /^172\.(\d{1,3})\./.exec(ip);
+  if (match172) {
+    const octeto = Number.parseInt(match172[1], 10);
+    if (octeto >= 16 && octeto <= 31) return true;
+  }
+  return ip.startsWith('fc') || ip.startsWith('fd') || ip.startsWith('fe80:');
 }
 
 function origemPermitida(req: Request): boolean {
@@ -125,26 +259,45 @@ function origemPermitida(req: Request): boolean {
   }
 
   let originHost = '';
+  let originProtocol = '';
   try {
     const url = new URL(origin);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
       return false;
     }
+    if (url.username || url.password || !url.hostname) {
+      return false;
+    }
     originHost = url.host.toLowerCase();
+    originProtocol = url.protocol;
   } catch {
     return false;
   }
 
-  const forwardedHost = String(req.headers['x-forwarded-host'] || '')
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
-  const hostHeader = String(req.headers.host || '').trim().toLowerCase();
+  if (req.protocol === 'https' && originProtocol !== 'https:') {
+    return false;
+  }
 
-  return Boolean(
-    (forwardedHost && originHost === forwardedHost) ||
-      (hostHeader && originHost === hostHeader)
-  );
+  const hostHeader = String(req.headers.host || '').trim().toLowerCase();
+  if (hostHeader && originHost === hostHeader) {
+    return true;
+  }
+
+  if (ehIpProxyLocalOuPrivado(req.socket?.remoteAddress)) {
+    const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (
+      forwardedHost &&
+      !/[\s/\\@]/.test(forwardedHost) &&
+      originHost === forwardedHost
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function criarAppSigap(opcoes?: OpcoesAppSigap) {
@@ -184,6 +337,36 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
       ].join('; ')
     );
+    next();
+  });
+
+  app.use((req, res, next) => {
+    const acceptEncoding = req.headers['accept-encoding'];
+    const aceitaGzip =
+      typeof acceptEncoding === 'string' && /\bgzip\b/i.test(acceptEncoding);
+    if (!aceitaGzip) {
+      next();
+      return;
+    }
+
+    const jsonOriginal = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      try {
+        const jsonTexto = JSON.stringify(body);
+        if (Buffer.byteLength(jsonTexto, 'utf8') < 1024 || res.headersSent) {
+          return jsonOriginal(body);
+        }
+        const comprimido = gzipSync(Buffer.from(jsonTexto, 'utf8'));
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.removeHeader('Content-Length');
+        return res.send(comprimido);
+      } catch {
+        return jsonOriginal(body);
+      }
+    }) as typeof res.json;
+
     next();
   });
 
@@ -247,6 +430,23 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     mensagem:
       'Muitas tentativas em sequência. Aguarde alguns minutos antes de tentar novamente.',
     obterChave: (req) => req.path,
+  });
+
+  const limitadorAuthPorConta = criarRateLimiter({
+    janelaMs: 5 * 60 * 1000,
+    maxTentativas: maxAuth,
+    mensagem:
+      'Muitas tentativas em sequência para esta conta. Aguarde alguns minutos antes de tentar novamente.',
+    obterChave: (req) => {
+      if (!ehObjetoJson(req.body)) return `conta:${req.path}:anon`;
+      const bruto = String(
+        req.body.identificador ?? req.body.email ?? req.body.cpf ?? ''
+      );
+      const chave = bruto.includes('@')
+        ? normalizarEmail(bruto)
+        : bruto.replace(/\D/g, '');
+      return `conta:${req.path}:${chave || 'anon'}`;
+    },
   });
 
   const limitadorEscrita = criarRateLimiter({
@@ -333,10 +533,14 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.post(
     '/api/auth/bootstrap-superadmin',
     limitadorAuth,
-    async (req, res) => {
-      const nome = sanitizarTexto(req.body?.nome, 80);
-      const emailCheck = validarEmail(req.body?.email);
-      const senha = typeof req.body?.senha === 'string' ? req.body.senha : '';
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const nome = sanitizarTexto(req.body.nome, 80);
+      const emailCheck = validarEmail(req.body.email);
+      const senha = typeof req.body.senha === 'string' ? req.body.senha : '';
 
       if (!nome) {
         res.status(400).json({ erro: 'Informe o nome completo.' });
@@ -381,6 +585,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             uid,
             nome,
             email: emailCheck.emailNormalizado,
+            identificadorLogin: emailCheck.emailNormalizado,
             perfil: 'superadmin',
             ativo: true,
             arquivado: false,
@@ -394,13 +599,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           estado.usuarios.push(novoSuper);
 
           const token = gerarTokenAleatorioHex(32);
-          estado.sessoes.push({
-            tokenHash: hashSha256Hex(token),
-            uid: novoSuper.uid,
-            criadoEm: Date.now(),
-            expiraEm: Date.now() + DURACAO_SESSAO_MS,
-            revogada: false,
-          });
+          registrarSessaoComLimite(estado, novoSuper.uid, token);
 
           store.registrarAuditoria(estado, {
             acao: 'BOOTSTRAP_SUPERADMIN',
@@ -432,235 +631,264 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           .status(500)
           .json({ erro: 'Não foi possível concluir a configuração inicial.' });
       }
-    }
+    })
   );
 
-  app.post('/api/auth/login', limitadorAuth, async (req, res) => {
-    const emailCheck = validarEmail(req.body?.email);
-    const senha = typeof req.body?.senha === 'string' ? req.body.senha : '';
+  app.post(
+    '/api/auth/login',
+    limitadorAuth,
+    limitadorAuthPorConta,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const identificadorBruto = req.body.identificador ?? req.body.email;
+      const identCheck = analisarIdentificadorLoginServidor(identificadorBruto);
+      const senha = typeof req.body.senha === 'string' ? req.body.senha : '';
 
-    if (!emailCheck.valido) {
-      res.status(400).json({ erro: emailCheck.erro || 'E-mail inválido.' });
-      return;
-    }
-    if (!senha) {
-      res.status(400).json({ erro: 'Informe sua senha.' });
-      return;
-    }
+      if (!identCheck.valido) {
+        res.status(400).json({ erro: identCheck.erro });
+        return;
+      }
+      if (!senha || senha.length > 128) {
+        res.status(400).json({ erro: 'Informe sua senha.' });
+        return;
+      }
 
-    try {
-      const resultado = await store.executarExclusivo(async (estado) => {
-        const conta = estado.usuarios.find(
-          (u) => !u.arquivado && u.email === emailCheck.emailNormalizado
-        );
+      try {
+        const resultado = await store.executarExclusivo(async (estado) => {
+          const conta = buscarContaPorIdentificador(estado.usuarios, identCheck);
 
-        if (!conta) {
-          return {
-            status: 401 as const,
-            erro: 'E-mail ou senha incorretos.',
-          };
-        }
+          if (!conta) {
+            await verificarHashSenhaServidor(senha, DUMMY_SCRYPT_HASH);
+            return {
+              status: 401 as const,
+              erro: 'Usuário ou senha incorretos.',
+            };
+          }
 
-        if (!conta.senhaHash) {
-          return {
-            status: 403 as const,
-            erro: 'Esta conta ainda não teve a senha definida. Solicite o link de ativação a um administrador.',
-          };
-        }
+          if (!conta.senhaHash) {
+            await verificarHashSenhaServidor(senha, DUMMY_SCRYPT_HASH);
+            return {
+              status: 403 as const,
+              erro: 'Esta conta ainda não teve a senha definida. Solicite o link de ativação a um administrador.',
+            };
+          }
 
-        const senhaValida = await verificarHashSenhaServidor(
-          senha,
-          conta.senhaHash
-        );
-        if (!senhaValida) {
+          const senhaValida = await verificarHashSenhaServidor(
+            senha,
+            conta.senhaHash
+          );
+          if (!senhaValida) {
+            store.registrarAuditoria(estado, {
+              acao: 'LOGIN_FALHA',
+              atorUid: conta.uid,
+              atorEmail: obterIdentificadorConta(conta),
+              atorPerfil: conta.perfil,
+              alvoTipo: 'sessao',
+              alvoId: conta.uid,
+              detalhes: 'Tentativa de login com senha incorreta.',
+            });
+            return {
+              status: 401 as const,
+              erro: 'Usuário ou senha incorretos.',
+            };
+          }
+
+          const expCheck = verificarExpiracaoUsuarioServidor(conta);
+          if (expCheck.bloqueado) {
+            return {
+              status: 403 as const,
+              erro: expCheck.mensagem || 'Seu acesso está bloqueado.',
+            };
+          }
+
+          const token = gerarTokenAleatorioHex(32);
+          registrarSessaoComLimite(estado, conta.uid, token);
+
           store.registrarAuditoria(estado, {
-            acao: 'LOGIN_FALHA',
+            acao: 'LOGIN_SUCESSO',
             atorUid: conta.uid,
-            atorEmail: conta.email,
+            atorEmail: obterIdentificadorConta(conta),
             atorPerfil: conta.perfil,
             alvoTipo: 'sessao',
             alvoId: conta.uid,
-            detalhes: 'Tentativa de login com senha incorreta.',
+            detalhes: 'Sessão iniciada com sucesso.',
           });
-          return {
-            status: 401 as const,
-            erro: 'E-mail ou senha incorretos.',
-          };
-        }
 
-        const expCheck = verificarExpiracaoUsuarioServidor(conta);
-        if (expCheck.bloqueado) {
           return {
-            status: 403 as const,
-            erro: expCheck.mensagem || 'Seu acesso está bloqueado.',
+            status: 200 as const,
+            token,
+            sessao: serializarSessao(conta),
           };
-        }
-
-        const token = gerarTokenAleatorioHex(32);
-        estado.sessoes.push({
-          tokenHash: hashSha256Hex(token),
-          uid: conta.uid,
-          criadoEm: Date.now(),
-          expiraEm: Date.now() + DURACAO_SESSAO_MS,
-          revogada: false,
         });
 
-        store.registrarAuditoria(estado, {
-          acao: 'LOGIN_SUCESSO',
-          atorUid: conta.uid,
-          atorEmail: conta.email,
-          atorPerfil: conta.perfil,
-          alvoTipo: 'sessao',
-          alvoId: conta.uid,
-          detalhes: 'Sessão iniciada com sucesso.',
-        });
+        if (resultado.status !== 200) {
+          res.status(resultado.status).json({ erro: resultado.erro });
+          return;
+        }
 
-        return {
-          status: 200 as const,
-          token,
-          sessao: serializarSessao(conta),
-        };
-      });
+        res.json({ token: resultado.token, sessao: resultado.sessao });
+      } catch {
+        res.status(500).json({ erro: 'Erro interno ao autenticar.' });
+      }
+    })
+  );
 
-      if (resultado.status !== 200) {
-        res.status(resultado.status).json({ erro: resultado.erro });
+  app.post(
+    '/api/auth/register',
+    limitadorAuth,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const nome = sanitizarTexto(req.body.nome, 80);
+      const cpfCheck = validarCpf(req.body.cpf);
+      const senha = typeof req.body.senha === 'string' ? req.body.senha : '';
+
+      if (!nome) {
+        res
+          .status(400)
+          .json({ erro: 'Informe seu nome completo para solicitar acesso.' });
+        return;
+      }
+      if (!cpfCheck.valido) {
+        res.status(400).json({ erro: cpfCheck.erro || 'CPF inválido.' });
+        return;
+      }
+      const forca = validarForcaSenha(senha);
+      if (!forca.valido) {
+        res.status(400).json({ erro: forca.erro });
         return;
       }
 
-      res.json({ token: resultado.token, sessao: resultado.sessao });
-    } catch {
-      res.status(500).json({ erro: 'Erro interno ao autenticar.' });
-    }
-  });
+      const cpfDigitos = cpfCheck.cpfFormatado.replace(/\D/g, '');
 
-  app.post('/api/auth/register', limitadorAuth, async (req, res) => {
-    const nome = sanitizarTexto(req.body?.nome, 80);
-    const emailCheck = validarEmail(req.body?.email);
-    const senha = typeof req.body?.senha === 'string' ? req.body.senha : '';
+      try {
+        const resultado = await store.executarExclusivo(async (estado) => {
+          const existe = estado.usuarios.some(
+            (u) =>
+              !u.arquivado &&
+              ((u.cpf || '').replace(/\D/g, '') === cpfDigitos ||
+                (u.matricula || '') === cpfDigitos)
+          );
+          if (existe) {
+            return {
+              status: 409 as const,
+              erro: 'Não foi possível concluir a solicitação com este CPF. Caso já possua conta, tente entrar ou recuperar sua senha.',
+            };
+          }
 
-    if (!nome) {
-      res
-        .status(400)
-        .json({ erro: 'Informe seu nome completo para solicitar acesso.' });
-      return;
-    }
-    if (!emailCheck.valido) {
-      res.status(400).json({ erro: emailCheck.erro || 'E-mail inválido.' });
-      return;
-    }
-    const forca = validarForcaSenha(senha);
-    if (!forca.valido) {
-      res.status(400).json({ erro: forca.erro });
-      return;
-    }
+          const agoraIso = new Date().toISOString();
+          const novo: UsuarioArmazenado = {
+            id: `cpf-${cpfDigitos}`,
+            uid: `usr-${gerarTokenAleatorioHex(8)}`,
+            nome,
+            email: '',
+            cpf: cpfCheck.cpfFormatado,
+            identificadorLogin: cpfCheck.cpfFormatado,
+            perfil: 'bolsista',
+            ativo: false,
+            arquivado: false,
+            pendenteAprovacao: true,
+            acessoValidoAte: null,
+            criadoPor: 'self',
+            criadoEm: agoraIso,
+            atualizadoEm: agoraIso,
+            senhaHash: await gerarHashSenhaServidor(senha),
+          };
+          estado.usuarios.push(novo);
 
-    try {
-      const resultado = await store.executarExclusivo(async (estado) => {
-        const existe = estado.usuarios.some(
-          (u) => !u.arquivado && u.email === emailCheck.emailNormalizado
+          store.registrarAuditoria(estado, {
+            acao: 'AUTOCADASTRO_PENDENTE',
+            atorUid: novo.uid,
+            atorEmail: obterIdentificadorConta(novo),
+            atorPerfil: novo.perfil,
+            alvoTipo: 'usuario',
+            alvoId: novo.uid,
+            detalhes:
+              'Solicitação de primeiro acesso criada via CPF aguardando aprovação administrativa.',
+          });
+
+          return { status: 201 as const };
+        });
+
+        if (resultado.status !== 201) {
+          res.status(resultado.status).json({ erro: resultado.erro });
+          return;
+        }
+
+        res.status(201).json({
+          pendente: true,
+          mensagem:
+            'Solicitação enviada! Um administrador da SEAC ou COAPAC precisará aprovar seu acesso e definir a validade antes do primeiro login.',
+        });
+      } catch {
+        res
+          .status(500)
+          .json({ erro: 'Não foi possível registrar sua solicitação.' });
+      }
+    })
+  );
+
+  app.post(
+    '/api/auth/forgot-password',
+    limitadorAuth,
+    limitadorAuthPorConta,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const identCheck = analisarIdentificadorLoginServidor(
+        req.body.identificador ?? req.body.email
+      );
+      if (!identCheck.valido) {
+        res.status(400).json({ erro: identCheck.erro });
+        return;
+      }
+
+      await store.executarExclusivo(async (estado) => {
+        const conta = buscarContaPorIdentificador(estado.usuarios, identCheck);
+        if (!conta) {
+          return;
+        }
+
+        const tokenBruto = gerarTokenAleatorioHex(24);
+        const tokenHash = hashSha256Hex(tokenBruto);
+        const agoraMs = Date.now();
+        estado.resetTokens = estado.resetTokens.filter(
+          (t) => !t.usado && t.expiraEm > agoraMs && t.uid !== conta.uid
         );
-        if (existe) {
-          return {
-            status: 409 as const,
-            erro: 'Não foi possível concluir a solicitação com este e-mail. Caso já possua conta, tente entrar ou recuperar sua senha.',
-          };
-        }
-
-        const agoraIso = new Date().toISOString();
-        const novo: UsuarioArmazenado = {
-          id: emailCheck.emailNormalizado,
-          uid: `usr-${gerarTokenAleatorioHex(8)}`,
-          nome,
-          email: emailCheck.emailNormalizado,
-          perfil: 'bolsista',
-          ativo: false,
-          arquivado: false,
-          pendenteAprovacao: true,
-          acessoValidoAte: null,
-          criadoPor: 'self',
-          criadoEm: agoraIso,
-          atualizadoEm: agoraIso,
-          senhaHash: await gerarHashSenhaServidor(senha),
-        };
-        estado.usuarios.push(novo);
-
-        store.registrarAuditoria(estado, {
-          acao: 'AUTOCADASTRO_PENDENTE',
-          atorUid: novo.uid,
-          atorEmail: novo.email,
-          atorPerfil: novo.perfil,
-          alvoTipo: 'usuario',
-          alvoId: novo.uid,
-          detalhes: 'Solicitação de primeiro acesso criada aguardando aprovação administrativa.',
+        estado.resetTokens.push({
+          tokenHash,
+          uid: conta.uid,
+          email: obterIdentificadorConta(conta),
+          tipo: 'redefinicao',
+          expiraEm: agoraMs + DURACAO_RESET_MS,
+          usado: false,
         });
 
-        return { status: 201 as const };
+        store.registrarAuditoria(estado, {
+          acao: 'RECUPERACAO_SOLICITADA',
+          atorUid: conta.uid,
+          atorEmail: obterIdentificadorConta(conta),
+          atorPerfil: conta.perfil,
+          alvoTipo: 'usuario',
+          alvoId: conta.uid,
+          detalhes:
+            'Solicitação de redefinição de senha registrada sem exposição de token.',
+        });
       });
 
-      if (resultado.status !== 201) {
-        res.status(resultado.status).json({ erro: resultado.erro });
-        return;
-      }
-
-      res.status(201).json({
-        pendente: true,
+      res.json({
         mensagem:
-          'Solicitação enviada! Um administrador da SEAC ou COAPAC precisará aprovar seu acesso e definir a validade antes do primeiro login.',
+          'Se o usuário estiver cadastrado e ativo, as instruções de redefinição serão encaminhadas pela administração.',
       });
-    } catch {
-      res
-        .status(500)
-        .json({ erro: 'Não foi possível registrar sua solicitação.' });
-    }
-  });
-
-  app.post('/api/auth/forgot-password', limitadorAuth, async (req, res) => {
-    const emailCheck = validarEmail(req.body?.email);
-    if (!emailCheck.valido) {
-      res.status(400).json({ erro: emailCheck.erro || 'E-mail inválido.' });
-      return;
-    }
-
-    await store.executarExclusivo(async (estado) => {
-      const conta = estado.usuarios.find(
-        (u) => !u.arquivado && u.email === emailCheck.emailNormalizado
-      );
-      if (!conta) {
-        return;
-      }
-
-      const tokenBruto = gerarTokenAleatorioHex(24);
-      const tokenHash = hashSha256Hex(tokenBruto);
-      const agoraMs = Date.now();
-      estado.resetTokens = estado.resetTokens.filter(
-        (t) => !t.usado && t.expiraEm > agoraMs && t.uid !== conta.uid
-      );
-      estado.resetTokens.push({
-        tokenHash,
-        uid: conta.uid,
-        email: conta.email,
-        tipo: 'redefinicao',
-        expiraEm: agoraMs + DURACAO_RESET_MS,
-        usado: false,
-      });
-
-      store.registrarAuditoria(estado, {
-        acao: 'RECUPERACAO_SOLICITADA',
-        atorUid: conta.uid,
-        atorEmail: conta.email,
-        atorPerfil: conta.perfil,
-        alvoTipo: 'usuario',
-        alvoId: conta.uid,
-        detalhes:
-          'Solicitação de redefinição de senha registrada sem exposição de token.',
-      });
-    });
-
-    res.json({
-      mensagem:
-        'Se o e-mail estiver cadastrado e ativo, as instruções de redefinição serão encaminhadas pela administração ou pelo serviço de e-mail configurado.',
-    });
-  });
+    })
+  );
 
   app.get('/api/auth/reset-token/:token', limitadorAuth, (req, res) => {
     const tokenBruto = sanitizarTexto(req.params.token, 128);
@@ -690,92 +918,102 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       return;
     }
 
+    const mascarado = mascararIdentificadorUsuario(conta);
     res.json({
       valido: true,
-      emailMascarado: mascararContato(conta.email),
+      emailMascarado: mascarado,
+      identificadorMascarado: mascarado,
     });
   });
 
-  app.post('/api/auth/reset-password', limitadorAuth, async (req, res) => {
-    const tokenBruto = sanitizarTexto(req.body?.token, 128);
-    const novaSenha =
-      typeof req.body?.novaSenha === 'string' ? req.body.novaSenha : '';
-    const confirmarSenha =
-      typeof req.body?.confirmarSenha === 'string'
-        ? req.body.confirmarSenha
-        : '';
+  app.post(
+    '/api/auth/reset-password',
+    limitadorAuth,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const tokenBruto = sanitizarTexto(req.body.token, 128);
+      const novaSenha =
+        typeof req.body.novaSenha === 'string' ? req.body.novaSenha : '';
+      const confirmarSenha =
+        typeof req.body.confirmarSenha === 'string'
+          ? req.body.confirmarSenha
+          : '';
 
-    if (!tokenBruto || !/^[a-f0-9]{32,128}$/i.test(tokenBruto)) {
-      res.status(400).json({ erro: 'Token de redefinição inválido.' });
-      return;
-    }
-    const forca = validarForcaSenha(novaSenha);
-    if (!forca.valido) {
-      res.status(400).json({ erro: forca.erro });
-      return;
-    }
-    if (novaSenha !== confirmarSenha) {
-      res
-        .status(400)
-        .json({ erro: 'A confirmação da nova senha não confere.' });
-      return;
-    }
-
-    const tokenHash = hashSha256Hex(tokenBruto);
-
-    const resultado = await store.executarExclusivo(async (estado) => {
-      const registro = estado.resetTokens.find((t) =>
-        compararHashConstante(t.tokenHash, tokenHash)
-      );
-      if (!registro || registro.usado || Date.now() > registro.expiraEm) {
-        return {
-          status: 400 as const,
-          erro: 'Este link de redefinição é inválido ou expirou.',
-        };
+      if (!tokenBruto || !/^[a-f0-9]{32,128}$/i.test(tokenBruto)) {
+        res.status(400).json({ erro: 'Token de redefinição inválido.' });
+        return;
+      }
+      const forca = validarForcaSenha(novaSenha);
+      if (!forca.valido) {
+        res.status(400).json({ erro: forca.erro });
+        return;
+      }
+      if (novaSenha !== confirmarSenha) {
+        res
+          .status(400)
+          .json({ erro: 'A confirmação da nova senha não confere.' });
+        return;
       }
 
-      const usuario = estado.usuarios.find(
-        (u) => u.uid === registro.uid && !u.arquivado
-      );
-      if (!usuario) {
-        return {
-          status: 404 as const,
-          erro: 'Conta vinculada ao link não encontrada.',
-        };
-      }
+      const tokenHash = hashSha256Hex(tokenBruto);
 
-      usuario.senhaHash = await gerarHashSenhaServidor(novaSenha);
-      usuario.atualizadoEm = new Date().toISOString();
-      registro.usado = true;
-
-      // Revoga todas as sessões anteriores desse usuário
-      for (const s of estado.sessoes) {
-        if (s.uid === usuario.uid) {
-          s.revogada = true;
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const registro = estado.resetTokens.find((t) =>
+          compararHashConstante(t.tokenHash, tokenHash)
+        );
+        if (!registro || registro.usado || Date.now() > registro.expiraEm) {
+          return {
+            status: 400 as const,
+            erro: 'Este link de redefinição é inválido ou expirou.',
+          };
         }
-      }
 
-      store.registrarAuditoria(estado, {
-        acao: 'SENHA_REDEFINIDA',
-        atorUid: usuario.uid,
-        atorEmail: usuario.email,
-        atorPerfil: usuario.perfil,
-        alvoTipo: 'usuario',
-        alvoId: usuario.uid,
-        detalhes:
-          'Senha definida/redefinida via link seguro com revogação das sessões anteriores.',
+        const usuario = estado.usuarios.find(
+          (u) => u.uid === registro.uid && !u.arquivado
+        );
+        if (!usuario) {
+          return {
+            status: 404 as const,
+            erro: 'Conta vinculada ao link não encontrada.',
+          };
+        }
+
+        usuario.senhaHash = await gerarHashSenhaServidor(novaSenha);
+        usuario.atualizadoEm = new Date().toISOString();
+        registro.usado = true;
+
+        // Revoga todas as sessões anteriores desse usuário
+        for (const s of estado.sessoes) {
+          if (s.uid === usuario.uid) {
+            s.revogada = true;
+          }
+        }
+
+        store.registrarAuditoria(estado, {
+          acao: 'SENHA_REDEFINIDA',
+          atorUid: usuario.uid,
+          atorEmail: obterIdentificadorConta(usuario),
+          atorPerfil: usuario.perfil,
+          alvoTipo: 'usuario',
+          alvoId: usuario.uid,
+          detalhes:
+            'Senha definida/redefinida via link seguro com revogação das sessões anteriores.',
+        });
+
+        return { status: 200 as const };
       });
 
-      return { status: 200 as const };
-    });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
 
-    if (resultado.status !== 200) {
-      res.status(resultado.status).json({ erro: resultado.erro });
-      return;
-    }
-
-    res.json({ mensagem: 'Senha redefinida com sucesso.' });
-  });
+      res.json({ mensagem: 'Senha redefinida com sucesso.' });
+    })
+  );
 
   app.get('/api/auth/session', exigirAutenticacao, (req: RequisicaoAutenticada, res) => {
     res.json({ sessao: serializarSessao(req.usuario!) });
@@ -784,7 +1022,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.post(
     '/api/auth/logout',
     exigirAutenticacao,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
       const tokenHash = req.tokenHashSessao!;
       const usuario = req.usuario!;
 
@@ -797,7 +1035,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'LOGOUT',
           atorUid: usuario.uid,
-          atorEmail: usuario.email,
+          atorEmail: obterIdentificadorConta(usuario),
           atorPerfil: usuario.perfil,
           alvoTipo: 'sessao',
           alvoId: usuario.uid,
@@ -806,14 +1044,18 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       });
 
       res.json({ ok: true });
-    }
+    })
   );
 
   app.post(
     '/api/auth/change-password',
     exigirAutenticacao,
     limitadorAuth,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
       const usuarioAtual = req.usuario!;
       const tokenHashAtual = req.tokenHashSessao!;
       const senhaAtual =
@@ -874,7 +1116,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'SENHA_ALTERADA',
           atorUid: conta.uid,
-          atorEmail: conta.email,
+          atorEmail: obterIdentificadorConta(conta),
           atorPerfil: conta.perfil,
           alvoTipo: 'usuario',
           alvoId: conta.uid,
@@ -891,7 +1133,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       res.json({ mensagem: 'Senha atualizada com sucesso.' });
-    }
+    })
   );
 
   // ==================== ITENS (ACHADOS & PERDIDOS) ====================
@@ -909,9 +1151,13 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     '/api/itens',
     exigirAutenticacao,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
       const usuario = req.usuario!;
-      const body = req.body || {};
+      const body = req.body;
 
       const nome = sanitizarTexto(body.nome, 60);
       const descricao = sanitizarTexto(body.descricao, 200);
@@ -979,7 +1225,10 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           estado.itens,
           estado.contadorItens
         );
-        const responsavel = sanitizarTexto(usuario.nome || usuario.email, 120);
+        const responsavel = sanitizarTexto(
+          usuario.nome || obterIdentificadorConta(usuario),
+          120
+        );
         const novo: ItemAchadoServidor = {
           id: `item-${Date.now()}-${proximoNumero}`,
           codigo,
@@ -1007,7 +1256,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'ITEM_REGISTRADO',
           atorUid: usuario.uid,
-          atorEmail: usuario.email,
+          atorEmail: obterIdentificadorConta(usuario),
           atorPerfil: usuario.perfil,
           alvoTipo: 'item',
           alvoId: novo.codigo,
@@ -1020,17 +1269,21 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       res
         .status(201)
         .json({ item: projetarItemParaPerfil(novoItem, usuario.perfil) });
-    }
+    })
   );
 
   app.post(
     '/api/itens/:id/devolver',
     exigirAutenticacao,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
       const usuario = req.usuario!;
-      const itemId = sanitizarTexto(req.params.id, 120);
-      const body = req.body || {};
+      const itemId = limparParametroId(req.params.id);
+      const body = req.body;
 
       const donoTipo = body.donoTipo as TipoDono;
       const donoNome = sanitizarTexto(body.donoNome, 80);
@@ -1088,7 +1341,10 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           };
         }
 
-        const responsavel = sanitizarTexto(usuario.nome || usuario.email, 120);
+        const responsavel = sanitizarTexto(
+          usuario.nome || obterIdentificadorConta(usuario),
+          120
+        );
         const atualizado: ItemAchadoServidor = {
           ...alvo,
           status: 'devolvido',
@@ -1107,7 +1363,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'ITEM_DEVOLVIDO',
           atorUid: usuario.uid,
-          atorEmail: usuario.email,
+          atorEmail: obterIdentificadorConta(usuario),
           atorPerfil: usuario.perfil,
           alvoTipo: 'item',
           alvoId: atualizado.codigo,
@@ -1125,35 +1381,44 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       res.json({
         item: projetarItemParaPerfil(resultado.item, usuario.perfil),
       });
-    }
+    })
   );
 
   app.post(
     '/api/auditoria/exportacao',
     exigirAutenticacao,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
       const usuario = req.usuario!;
-      const formato = sanitizarTexto(req.body?.formato, 16).toUpperCase();
-      const quantidade = Math.max(
-        0,
-        Math.min(10000, Number(req.body?.quantidadeItens) || 0)
-      );
+      const formato = sanitizarTexto(req.body.formato, 16).toUpperCase();
+      if (!FORMATOS_EXPORTACAO_PERMITIDOS.has(formato)) {
+        res.status(400).json({ erro: 'Formato de exportação inválido.' });
+        return;
+      }
+      const quantidadeBruta = Number(req.body.quantidadeItens);
+      const quantidade =
+        Number.isFinite(quantidadeBruta) && quantidadeBruta >= 0
+          ? Math.min(10000, Math.floor(quantidadeBruta))
+          : 0;
 
       await store.executarExclusivo(async (estado) => {
         store.registrarAuditoria(estado, {
           acao: 'EXPORTACAO_RELATORIO',
           atorUid: usuario.uid,
-          atorEmail: usuario.email,
+          atorEmail: obterIdentificadorConta(usuario),
           atorPerfil: usuario.perfil,
           alvoTipo: 'relatorio',
-          alvoId: formato || 'DESCONHECIDO',
-          detalhes: `Exportação no formato ${formato || 'N/I'} com ${quantidade} registro(s).`,
+          alvoId: formato,
+          detalhes: `Exportação no formato ${formato} com ${quantidade} registro(s).`,
         });
       });
 
       res.json({ ok: true });
-    }
+    })
   );
 
   // ==================== ADMINISTRAÇÃO & AUDITORIA ====================
@@ -1177,21 +1442,20 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     exigirAutenticacao,
     exigirAdmin,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
       const ator = req.usuario!;
-      const body = req.body || {};
+      const body = req.body;
 
       const nome = sanitizarTexto(body.nome, 80);
-      const emailCheck = validarEmail(body.email);
       const perfil = body.perfil as PerfilUsuario;
       const senha = typeof body.senha === 'string' ? body.senha : '';
 
       if (!nome) {
         res.status(400).json({ erro: 'Informe o nome completo do usuário.' });
-        return;
-      }
-      if (!emailCheck.valido) {
-        res.status(400).json({ erro: emailCheck.erro || 'E-mail inválido.' });
         return;
       }
       if (perfil !== 'admin' && perfil !== 'bolsista') {
@@ -1205,8 +1469,31 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
 
+      let matriculaLimpa: string | undefined;
+      let cpfFormatado: string | undefined;
       let acessoValidoAte: string | null = null;
-      if (perfil === 'bolsista') {
+
+      if (perfil === 'admin') {
+        const matRes = validarMatricula(body.matricula);
+        if (!matRes.valido) {
+          res.status(400).json({
+            erro:
+              matRes.erro ||
+              'Informe a matrícula de servidor (5 a 15 dígitos numéricos).',
+          });
+          return;
+        }
+        matriculaLimpa = matRes.matriculaLimpa;
+      } else {
+        const cpfRes = validarCpf(body.cpf);
+        if (!cpfRes.valido) {
+          res.status(400).json({
+            erro: cpfRes.erro || 'Informe um CPF válido com 11 dígitos.',
+          });
+          return;
+        }
+        cpfFormatado = cpfRes.cpfFormatado;
+
         const dataLimpa = sanitizarTexto(body.acessoValidoAte || '', 10);
         if (!parseDataLocalISO(dataLimpa)) {
           res.status(400).json({
@@ -1231,32 +1518,50 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         }
       }
 
+      const digitoChave =
+        perfil === 'admin'
+          ? matriculaLimpa!
+          : cpfFormatado!.replace(/\D/g, '');
+
       const resultado = await store.executarExclusivo(async (estado) => {
-        if (
-          estado.usuarios.some(
-            (u) => !u.arquivado && u.email === emailCheck.emailNormalizado
-          )
-        ) {
+        const duplicado = estado.usuarios.some(
+          (u) =>
+            !u.arquivado &&
+            ((u.matricula || '') === digitoChave ||
+              (u.cpf || '').replace(/\D/g, '') === digitoChave)
+        );
+        if (duplicado) {
           return {
             status: 409 as const,
-            erro: 'Já existe um usuário cadastrado com este e-mail.',
+            erro:
+              perfil === 'admin'
+                ? 'Já existe um usuário cadastrado com esta matrícula.'
+                : 'Já existe um usuário cadastrado com este CPF.',
           };
         }
 
         const agoraIso = new Date().toISOString();
         const uid = `usr-${gerarTokenAleatorioHex(8)}`;
         const senhaHash = senha ? await gerarHashSenhaServidor(senha) : '';
+        const identificador =
+          perfil === 'admin' ? matriculaLimpa! : cpfFormatado!;
         const novo: UsuarioArmazenado = {
-          id: emailCheck.emailNormalizado,
+          id:
+            perfil === 'admin'
+              ? `matricula-${matriculaLimpa!}`
+              : `cpf-${digitoChave}`,
           uid,
           nome,
-          email: emailCheck.emailNormalizado,
+          email: '',
+          ...(matriculaLimpa ? { matricula: matriculaLimpa } : {}),
+          ...(cpfFormatado ? { cpf: cpfFormatado } : {}),
+          identificadorLogin: identificador,
           perfil,
           ativo: true,
           arquivado: false,
           pendenteAprovacao: false,
           acessoValidoAte,
-          criadoPor: ator.email,
+          criadoPor: obterIdentificadorConta(ator),
           criadoEm: agoraIso,
           atualizadoEm: agoraIso,
           senhaHash,
@@ -1269,7 +1574,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           estado.resetTokens.push({
             tokenHash: hashSha256Hex(activationToken),
             uid: novo.uid,
-            email: novo.email,
+            email: identificador,
             tipo: 'ativacao',
             expiraEm: Date.now() + DURACAO_ATIVACAO_MS,
             usado: false,
@@ -1279,11 +1584,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'USUARIO_CADASTRADO',
           atorUid: ator.uid,
-          atorEmail: ator.email,
+          atorEmail: obterIdentificadorConta(ator),
           atorPerfil: ator.perfil,
           alvoTipo: 'usuario',
           alvoId: novo.uid,
-          detalhes: `Conta ${novo.perfil} criada para ${novo.email}${
+          detalhes: `Conta ${novo.perfil} criada (${identificador})${
             activationToken ? ' (link de ativação gerado)' : ''
           }.`,
         });
@@ -1306,7 +1611,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           ? { activationToken: resultado.activationToken }
           : {}),
       });
-    }
+    })
   );
 
   app.post(
@@ -1314,9 +1619,9 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     exigirAutenticacao,
     exigirAdmin,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
       const ator = req.usuario!;
-      const alvoId = decodeURIComponent(req.params.id || '');
+      const alvoId = limparParametroId(req.params.id);
 
       const resultado = await store.executarExclusivo(async (estado) => {
         const alvo = estado.usuarios.find(
@@ -1337,10 +1642,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         estado.resetTokens = estado.resetTokens.filter(
           (t) => !t.usado && t.expiraEm > agoraMs && t.uid !== alvo.uid
         );
+        const identAlvo = obterIdentificadorConta(alvo);
         estado.resetTokens.push({
           tokenHash: hashSha256Hex(tokenBruto),
           uid: alvo.uid,
-          email: alvo.email,
+          email: identAlvo,
           tipo: 'redefinicao',
           expiraEm: agoraMs + DURACAO_RESET_MS * 2,
           usado: false,
@@ -1349,11 +1655,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'LINK_REDEFINICAO_GERADO',
           atorUid: ator.uid,
-          atorEmail: ator.email,
+          atorEmail: obterIdentificadorConta(ator),
           atorPerfil: ator.perfil,
           alvoTipo: 'usuario',
           alvoId: alvo.uid,
-          detalhes: `Link temporário de definição/redefinição de senha gerado para ${alvo.email}.`,
+          detalhes: `Link temporário de definição/redefinição de senha gerado para ${identAlvo}.`,
         });
 
         return { status: 200 as const, resetToken: tokenBruto };
@@ -1365,7 +1671,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       res.json({ resetToken: resultado.resetToken });
-    }
+    })
   );
 
   app.patch(
@@ -1373,11 +1679,15 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     exigirAutenticacao,
     exigirAdmin,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
       const ator = req.usuario!;
-      const alvoId = decodeURIComponent(req.params.id || '');
-      const novaDataISO = sanitizarTexto(req.body?.acessoValidoAte || '', 10);
-      const aprovar = req.body?.aprovar === true;
+      const alvoId = limparParametroId(req.params.id);
+      const novaDataISO = sanitizarTexto(req.body.acessoValidoAte || '', 10);
+      const aprovar = req.body.aprovar === true;
 
       if (!parseDataLocalISO(novaDataISO)) {
         res.status(400).json({ erro: 'Informe uma data válida.' });
@@ -1422,11 +1732,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             ? 'BOLSISTA_APROVADO_VALIDADE'
             : 'VALIDADE_BOLSISTA_ATUALIZADA',
           atorUid: ator.uid,
-          atorEmail: ator.email,
+          atorEmail: obterIdentificadorConta(ator),
           atorPerfil: ator.perfil,
           alvoTipo: 'usuario',
           alvoId: alvo.uid,
-          detalhes: `Validade de ${alvo.email} definida até ${novaDataISO}${
+          detalhes: `Validade de ${obterIdentificadorConta(alvo)} definida até ${novaDataISO}${
             aprovar ? ' (acesso aprovado e ativado)' : ''
           }.`,
         });
@@ -1443,7 +1753,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       res.json({ usuario: resultado.usuario });
-    }
+    })
   );
 
   app.patch(
@@ -1451,10 +1761,14 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     exigirAutenticacao,
     exigirAdmin,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body) || typeof req.body.ativo !== 'boolean') {
+        res.status(400).json({ erro: 'Informe o estado booleano "ativo".' });
+        return;
+      }
       const ator = req.usuario!;
-      const alvoId = decodeURIComponent(req.params.id || '');
-      const ativo = Boolean(req.body?.ativo);
+      const alvoId = limparParametroId(req.params.id);
+      const ativo = req.body.ativo;
 
       const resultado = await store.executarExclusivo(async (estado) => {
         const alvo = estado.usuarios.find(
@@ -1462,6 +1776,12 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         );
         if (!alvo) {
           return { status: 404 as const, erro: 'Usuário não encontrado.' };
+        }
+        if (alvo.uid === ator.uid) {
+          return {
+            status: 403 as const,
+            erro: 'Você não pode alterar o estado da própria conta.',
+          };
         }
         if (!podeGerenciarUsuarioServidor(ator.perfil, alvo.perfil)) {
           return {
@@ -1496,11 +1816,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: ativo ? 'USUARIO_ATIVADO' : 'USUARIO_DESATIVADO',
           atorUid: ator.uid,
-          atorEmail: ator.email,
+          atorEmail: obterIdentificadorConta(ator),
           atorPerfil: ator.perfil,
           alvoTipo: 'usuario',
           alvoId: alvo.uid,
-          detalhes: `Conta ${alvo.email} ${
+          detalhes: `Conta ${obterIdentificadorConta(alvo)} ${
             ativo ? 'ativada/aprovada' : 'desativada com revogação de sessões'
           }.`,
         });
@@ -1517,7 +1837,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       res.json({ usuario: resultado.usuario });
-    }
+    })
   );
 
   app.delete(
@@ -1525,9 +1845,9 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     exigirAutenticacao,
     exigirAdmin,
     limitadorEscrita,
-    async (req: RequisicaoAutenticada, res) => {
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
       const ator = req.usuario!;
-      const alvoId = decodeURIComponent(req.params.id || '');
+      const alvoId = limparParametroId(req.params.id);
 
       const resultado = await store.executarExclusivo(async (estado) => {
         const alvo = estado.usuarios.find(
@@ -1535,6 +1855,12 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         );
         if (!alvo) {
           return { status: 404 as const, erro: 'Usuário não encontrado.' };
+        }
+        if (alvo.uid === ator.uid) {
+          return {
+            status: 403 as const,
+            erro: 'Você não pode arquivar a própria conta.',
+          };
         }
         if (!podeGerenciarUsuarioServidor(ator.perfil, alvo.perfil)) {
           return {
@@ -1547,7 +1873,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         alvo.arquivado = true;
         alvo.ativo = false;
         alvo.arquivadoEm = agoraIso;
-        alvo.arquivadoPor = ator.email;
+        alvo.arquivadoPor = obterIdentificadorConta(ator);
         alvo.atualizadoEm = agoraIso;
 
         for (const s of estado.sessoes) {
@@ -1560,11 +1886,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         store.registrarAuditoria(estado, {
           acao: 'USUARIO_ARQUIVADO',
           atorUid: ator.uid,
-          atorEmail: ator.email,
+          atorEmail: obterIdentificadorConta(ator),
           atorPerfil: ator.perfil,
           alvoTipo: 'usuario',
           alvoId: alvo.uid,
-          detalhes: `Conta ${alvo.email} arquivada com preservação do histórico de registros.`,
+          detalhes: `Conta ${obterIdentificadorConta(alvo)} arquivada com preservação do histórico de registros.`,
         });
 
         return { status: 200 as const };
@@ -1576,7 +1902,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       res.json({ ok: true });
-    }
+    })
   );
 
   app.get(
@@ -1593,6 +1919,18 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.use('/api', (_req, res) => {
     res.status(404).json({ erro: 'Endpoint não encontrado.' });
   });
+
+  // Middleware centralizado de erro para evitar vazamento de stack traces ou rejeições não tratadas
+  app.use(
+    (err: unknown, _req: Request, res: Response, _next: NextFunction): void => {
+      if (res.headersSent) return;
+      if (err instanceof URIError) {
+        res.status(400).json({ erro: 'Parâmetro de URL inválido.' });
+        return;
+      }
+      res.status(500).json({ erro: 'Erro interno inesperado no servidor.' });
+    }
+  );
 
   return { app, store };
 }

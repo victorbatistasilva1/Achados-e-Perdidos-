@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Tag,
 } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CAMPUS_NOME,
   PORTAL_CAMPUS_URL,
@@ -27,9 +27,12 @@ import {
   type ResultadoAuth,
 } from '../services/authService';
 import {
+  formatarCpf,
   sanitizarTexto,
+  validarCpf,
   validarEmail,
   validarForcaSenha,
+  validarIdentificadorLogin,
 } from '../utils/sigapLogic';
 import { ComposicaoFachadasCampus } from './FachadasCampus';
 import { IlustracaoLogin3D, IndicadorCarregamento } from './Ilustracoes3D';
@@ -58,12 +61,19 @@ export function TelaLogin({
   const [modo, setModo] = useState<ModoTelaLogin>('entrar');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
+  const [identificador, setIdentificador] = useState('');
+  const [cpfCadastro, setCpfCadastro] = useState('');
   const [senha, setSenha] = useState('');
   const [confirmarSenhaBootstrap, setConfirmarSenhaBootstrap] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(mensagemBloqueio || null);
   const [avisoSucesso, setAvisoSucesso] = useState<string | null>(null);
+  const submetendoRef = useRef(false);
+
+  useEffect(() => {
+    setErro(mensagemBloqueio || null);
+  }, [mensagemBloqueio]);
 
   useEffect(() => {
     let ativo = true;
@@ -84,7 +94,7 @@ export function TelaLogin({
     };
   }, []);
 
-  const erroExibido = erro || mensagemBloqueio || null;
+  const erroExibido = erro;
 
   function trocarModo(novoModo: ModoTelaLogin) {
     setModo(novoModo);
@@ -94,6 +104,7 @@ export function TelaLogin({
 
   async function executarBootstrap(evento: FormEvent) {
     evento.preventDefault();
+    if (submetendoRef.current) return;
     setErro(null);
     setAvisoSucesso(null);
 
@@ -120,6 +131,7 @@ export function TelaLogin({
       return;
     }
 
+    submetendoRef.current = true;
     setCarregando(true);
     try {
       const resultado = await configurarSuperAdminInicial({
@@ -136,23 +148,24 @@ export function TelaLogin({
           : 'Não foi possível concluir a configuração inicial.'
       );
     } finally {
+      submetendoRef.current = false;
       setCarregando(false);
     }
   }
 
   async function executarLogin() {
+    if (submetendoRef.current) return;
     setErro(null);
     setAvisoSucesso(null);
-
-    const check = validarEmail(email);
-    if (!check.valido) {
-      setErro(check.erro || 'E-mail inválido.');
-      return;
-    }
 
     if (modo === 'cadastro') {
       if (!sanitizarTexto(nome, 80)) {
         setErro('Informe seu nome completo para solicitar acesso.');
+        return;
+      }
+      const cpfCheck = validarCpf(cpfCadastro);
+      if (!cpfCheck.valido) {
+        setErro(cpfCheck.erro || 'Informe um CPF válido com 11 dígitos.');
         return;
       }
       const forca = validarForcaSenha(senha);
@@ -160,50 +173,71 @@ export function TelaLogin({
         setErro(forca.erro || 'Senha inválida.');
         return;
       }
-    } else if (!senha) {
+
+      submetendoRef.current = true;
+      setCarregando(true);
+      try {
+        const res = await solicitarPrimeiroAcesso({
+          nome,
+          cpf: cpfCheck.cpfFormatado,
+          senha,
+        });
+        setSenha('');
+        setIdentificador(cpfCheck.cpfFormatado);
+        setCpfCadastro('');
+        setAvisoSucesso(res.mensagem);
+        setModo('entrar');
+      } catch (err) {
+        setErro(err instanceof Error ? err.message : 'Falha ao enviar solicitação.');
+      } finally {
+        submetendoRef.current = false;
+        setCarregando(false);
+      }
+      return;
+    }
+
+    const identCheck = validarIdentificadorLogin(identificador);
+    if (!identCheck.valido) {
+      setErro(identCheck.erro || 'Usuário inválido.');
+      return;
+    }
+    if (!senha) {
       setErro('Informe sua senha.');
       return;
     }
 
+    submetendoRef.current = true;
     setCarregando(true);
     try {
-      if (modo === 'cadastro') {
-        const res = await solicitarPrimeiroAcesso({
-          nome,
-          email: check.emailNormalizado,
-          senha,
-        });
-        setSenha('');
-        setAvisoSucesso(res.mensagem);
-        setModo('entrar');
-      } else {
-        const resultado = await entrarComEmailSenha({
-          email: check.emailNormalizado,
-          senha,
-        });
-        aoAutenticar(resultado);
-      }
+      const resultado = await entrarComEmailSenha({
+        identificador: identCheck.identificadorNormalizado,
+        senha,
+      });
+      aoAutenticar(resultado);
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Falha ao entrar no sistema.');
     } finally {
+      submetendoRef.current = false;
       setCarregando(false);
     }
   }
 
   async function executarRecuperacao(evento: FormEvent) {
     evento.preventDefault();
+    if (submetendoRef.current) return;
     setErro(null);
     setAvisoSucesso(null);
 
-    const check = validarEmail(email);
+    const check = validarIdentificadorLogin(identificador);
     if (!check.valido) {
-      setErro(check.erro || 'Digite um endereço de e-mail válido.');
+      setErro(check.erro || 'Informe seu e-mail, matrícula ou CPF válido.');
       return;
     }
 
+    submetendoRef.current = true;
     setCarregando(true);
     try {
-      const msg = await solicitarRecuperacaoSenha(check.emailNormalizado);
+      const msg = await solicitarRecuperacaoSenha(check.identificadorNormalizado);
       setAvisoSucesso(msg);
     } catch (err) {
       setErro(
@@ -212,6 +246,7 @@ export function TelaLogin({
           : 'Não foi possível processar a solicitação.'
       );
     } finally {
+      submetendoRef.current = false;
       setCarregando(false);
     }
   }
@@ -302,6 +337,10 @@ export function TelaLogin({
                     : '/assets/logos/logo-campus-color.png'
                 }
                 alt={CAMPUS_NOME}
+                width={970}
+                height={255}
+                decoding="async"
+                fetchPriority="high"
                 className="login-logo-ifrn"
                 referrerPolicy="no-referrer"
               />
@@ -438,10 +477,10 @@ export function TelaLogin({
               </h2>
               <p className="login-descricao">
                 {modo === 'recuperar'
-                  ? 'Informe seu e-mail cadastrado para solicitar instruções de redefinição de senha.'
+                  ? 'Informe seu usuário (e-mail do Administrador Geral, matrícula ou CPF) para solicitar redefinição de senha.'
                   : modo === 'cadastro'
-                    ? 'Envie sua solicitação de acesso como bolsista. A liberação e validade serão definidas por um administrador.'
-                    : 'Entre com seu e-mail e senha autorizados para gerenciar achados e perdidos na sala D3.'}
+                    ? 'Envie sua solicitação de acesso como bolsista informando seu CPF. A liberação e validade serão definidas por um administrador.'
+                    : 'Entre com e-mail (Admin Geral), matrícula de servidor (Administrador) ou CPF (Bolsista) e sua senha.'}
               </p>
 
               {modo !== 'recuperar' && (
@@ -486,43 +525,64 @@ export function TelaLogin({
               )}
 
               <form onSubmit={aoEnviarFormulario} noValidate>
-                {modo === 'cadastro' && (
+                {modo === 'cadastro' ? (
+                  <>
+                    <div className="form-grupo">
+                      <label htmlFor="login-nome" className="form-label">
+                        Nome completo
+                        <span className="form-obrigatorio" aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="login-nome"
+                        type="text"
+                        className="form-input"
+                        maxLength={80}
+                        value={nome}
+                        onChange={(e) => setNome(e.target.value)}
+                        placeholder="Ex.: Ana Paula Oliveira"
+                        autoComplete="name"
+                        required
+                      />
+                    </div>
+
+                    <div className="form-grupo">
+                      <label htmlFor="login-cpf" className="form-label">
+                        CPF (usuário de acesso)
+                        <span className="form-obrigatorio" aria-hidden="true">*</span>
+                      </label>
+                      <input
+                        id="login-cpf"
+                        type="text"
+                        inputMode="numeric"
+                        className="form-input"
+                        maxLength={14}
+                        value={cpfCadastro}
+                        onChange={(e) => setCpfCadastro(formatarCpf(e.target.value))}
+                        placeholder="000.000.000-00"
+                        autoComplete="off"
+                        required
+                      />
+                    </div>
+                  </>
+                ) : (
                   <div className="form-grupo">
-                    <label htmlFor="login-nome" className="form-label">
-                      Nome completo
+                    <label htmlFor="login-usuario" className="form-label">
+                      Usuário
                       <span className="form-obrigatorio" aria-hidden="true">*</span>
                     </label>
                     <input
-                      id="login-nome"
+                      id="login-usuario"
                       type="text"
                       className="form-input"
-                      maxLength={80}
-                      value={nome}
-                      onChange={(e) => setNome(e.target.value)}
-                      placeholder="Ex.: Ana Paula Oliveira"
-                      autoComplete="name"
+                      maxLength={160}
+                      value={identificador}
+                      onChange={(e) => setIdentificador(e.target.value)}
+                      placeholder="E-mail (Admin Geral), matrícula (Admin) ou CPF (Bolsista)"
+                      autoComplete="username"
                       required
                     />
                   </div>
                 )}
-
-                <div className="form-grupo">
-                  <label htmlFor="login-email" className="form-label">
-                    E-mail
-                    <span className="form-obrigatorio" aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    className="form-input"
-                    maxLength={160}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="seuemail@exemplo.com"
-                    autoComplete="email"
-                    required
-                  />
-                </div>
 
                 {modo !== 'recuperar' && (
                   <div className="form-grupo">

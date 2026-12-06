@@ -50,11 +50,30 @@ export function sanitizarUrlImagem(url?: string): string | undefined {
   const aparada = url.trim();
   if (!aparada) return undefined;
 
-  if (aparada.startsWith('https://')) {
-    return aparada.slice(0, 500);
+  if (/^https:\/\//i.test(aparada)) {
+    if (aparada.length > 500 || /[\s\u0000-\u001F\u007F]/.test(aparada)) {
+      return undefined;
+    }
+    try {
+      const parsed = new URL(aparada);
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.username ||
+        parsed.password ||
+        !parsed.hostname
+      ) {
+        return undefined;
+      }
+      return parsed.toString();
+    } catch {
+      return undefined;
+    }
   }
 
-  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(aparada)) {
+  if (
+    aparada.length <= 2_000_000 &&
+    /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(aparada)
+  ) {
     return aparada;
   }
 
@@ -95,6 +114,88 @@ export function validarEmail(emailBruto: string): {
   }
 
   return { valido: true, emailNormalizado: email };
+}
+
+/**
+ * Valida o campo único de usuário no login:
+ * - E-mail (Administrador Geral)
+ * - Matrícula de servidor (Administrador: 5 a 15 dígitos)
+ * - CPF (Bolsista: 11 dígitos válidos)
+ */
+export function validarIdentificadorLogin(valorBruto: string): {
+  valido: boolean;
+  identificadorNormalizado: string;
+  erro?: string;
+} {
+  const limpo = sanitizarTexto(valorBruto, 160);
+  if (!limpo) {
+    return {
+      valido: false,
+      identificadorNormalizado: '',
+      erro: 'Informe seu usuário (e-mail, matrícula de servidor ou CPF).',
+    };
+  }
+
+  if (limpo.includes('@')) {
+    const resEmail = validarEmail(limpo);
+    return {
+      valido: resEmail.valido,
+      identificadorNormalizado: resEmail.emailNormalizado,
+      ...(resEmail.erro ? { erro: resEmail.erro } : {}),
+    };
+  }
+
+  if (!/^[0-9.\-\s]+$/.test(limpo)) {
+    return {
+      valido: false,
+      identificadorNormalizado: limpo,
+      erro: 'Informe um e-mail (Admin Geral), matrícula numérica (Admin) ou CPF válido (Bolsista).',
+    };
+  }
+
+  const digitos = limpo.replace(/\D/g, '');
+  if (digitos.length < 5 || digitos.length > 15) {
+    return {
+      valido: false,
+      identificadorNormalizado: digitos,
+      erro: 'Matrícula (5 a 15 dígitos) ou CPF (11 dígitos) inválido.',
+    };
+  }
+
+  if (digitos.length === 11) {
+    const cpfRes = validarCpf(digitos);
+    if (cpfRes.valido) {
+      return {
+        valido: true,
+        identificadorNormalizado: cpfRes.cpfFormatado,
+      };
+    }
+  }
+
+  return { valido: true, identificadorNormalizado: digitos };
+}
+
+export function obterIdentificadorUsuario(
+  usuario: Pick<
+    UsuarioSistema,
+    'perfil' | 'email' | 'matricula' | 'cpf' | 'identificadorLogin'
+  >
+): string {
+  if (usuario.identificadorLogin) return usuario.identificadorLogin;
+  if (usuario.perfil === 'superadmin') return usuario.email || '';
+  if (usuario.perfil === 'admin') return usuario.matricula || usuario.email || '';
+  return usuario.cpf || usuario.email || '';
+}
+
+export function obterRotuloIdentificador(perfil: PerfilUsuario): string {
+  switch (perfil) {
+    case 'superadmin':
+      return 'E-mail';
+    case 'admin':
+      return 'Matrícula (servidor)';
+    case 'bolsista':
+      return 'CPF';
+  }
 }
 
 /**
@@ -344,11 +445,13 @@ export function validarForcaSenha(senha: string): {
 }
 
 /**
- * Valida cadastro de administrador ou bolsista pelo painel administrativo.
+ * Valida cadastro de administrador (por matrícula) ou bolsista (por CPF) pelo painel administrativo.
  */
 export function validarCadastroUsuarioAdmin(input: {
   nome: string;
-  email: string;
+  matricula?: string;
+  cpf?: string;
+  email?: string;
   perfil: 'admin' | 'bolsista';
   acessoValidoAte?: string | null;
   senha?: string;
@@ -359,7 +462,8 @@ export function validarCadastroUsuarioAdmin(input: {
   erro?: string;
   dadosLimpos?: {
     nome: string;
-    email: string;
+    matricula?: string;
+    cpf?: string;
     perfil: 'admin' | 'bolsista';
     acessoValidoAte: string | null;
     senha?: string;
@@ -370,13 +474,31 @@ export function validarCadastroUsuarioAdmin(input: {
     return { valido: false, erro: 'Informe o nome completo do usuário.' };
   }
 
-  const emailRes = validarEmail(input.email);
-  if (!emailRes.valido) {
-    return { valido: false, erro: emailRes.erro || 'E-mail inválido.' };
-  }
-
+  let matricula: string | undefined;
+  let cpf: string | undefined;
   let acessoValidoAte: string | null = null;
-  if (input.perfil === 'bolsista') {
+
+  if (input.perfil === 'admin') {
+    const matRes = validarMatricula(input.matricula || '');
+    if (!matRes.valido) {
+      return {
+        valido: false,
+        erro:
+          matRes.erro ||
+          'Informe a matrícula de servidor (5 a 15 dígitos numéricos).',
+      };
+    }
+    matricula = matRes.matriculaLimpa;
+  } else {
+    const cpfRes = validarCpf(input.cpf || '');
+    if (!cpfRes.valido) {
+      return {
+        valido: false,
+        erro: cpfRes.erro || 'Informe um CPF válido com 11 dígitos.',
+      };
+    }
+    cpf = cpfRes.cpfFormatado;
+
     const dataLimpa = sanitizarTexto(input.acessoValidoAte || '', 10);
     if (!dataLimpa || !parseDataLocalISO(dataLimpa)) {
       return {
@@ -406,7 +528,8 @@ export function validarCadastroUsuarioAdmin(input: {
     valido: true,
     dadosLimpos: {
       nome,
-      email: emailRes.emailNormalizado,
+      ...(matricula ? { matricula } : {}),
+      ...(cpf ? { cpf } : {}),
       perfil: input.perfil,
       acessoValidoAte,
       ...(senha ? { senha } : {}),
@@ -493,10 +616,20 @@ export function formatarEncontradoPorItem(
 export function resolverResponsavelSessao(usuario: {
   nome?: string;
   email?: string;
+  matricula?: string;
+  cpf?: string;
+  identificadorLogin?: string;
 }): string {
   const nome = sanitizarTexto(usuario.nome || '', 120);
   if (nome) return nome;
-  return sanitizarTexto(usuario.email || '', 120);
+  return sanitizarTexto(
+    usuario.identificadorLogin ||
+      usuario.matricula ||
+      usuario.cpf ||
+      usuario.email ||
+      '',
+    120
+  );
 }
 
 /**
@@ -548,7 +681,7 @@ export function validarNovoItem(input: NovoItemInput): {
     erros.localOutro = 'Digite onde o objeto foi encontrado.';
   }
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataAchado)) {
+  if (!dataAchado || !parseDataLocalISO(dataAchado)) {
     erros.dataAchado = 'Informe uma data válida.';
   }
 

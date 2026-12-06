@@ -8,6 +8,8 @@ const CHAVES_LEGADAS_SENSIVEIS = [
 ] as const;
 
 let tokenSessaoEmMemoria: string | null = null;
+let aoExpirarSessaoCallback: ((mensagem: string) => void) | null = null;
+const REQUEST_TIMEOUT_MS = 15000;
 
 export function definirTokenSessao(token: string | null): void {
   tokenSessaoEmMemoria = token && token.trim() ? token.trim() : null;
@@ -15,6 +17,12 @@ export function definirTokenSessao(token: string | null): void {
 
 export function obterTokenSessao(): string | null {
   return tokenSessaoEmMemoria;
+}
+
+export function registrarCallbackSessaoExpirada(
+  cb: ((mensagem: string) => void) | null
+): void {
+  aoExpirarSessaoCallback = cb;
 }
 
 /**
@@ -63,11 +71,38 @@ export async function requisitarApi<T>(
     headers.Authorization = `Bearer ${tokenSessaoEmMemoria}`;
   }
 
-  const resposta = await fetch(caminho, {
-    method: metodo,
-    headers,
-    body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
-  });
+  const controller = new AbortController();
+  const timeoutId =
+    typeof window !== 'undefined'
+      ? window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+      : setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let resposta: Response;
+  try {
+    resposta = await fetch(caminho, {
+      method: metodo,
+      headers,
+      signal: controller.signal,
+      body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new ErroApiSigap(
+        'Tempo limite de resposta do servidor excedido. Tente novamente.',
+        0
+      );
+    }
+    throw new ErroApiSigap(
+      'Falha de conexão com o servidor. Verifique sua rede e tente novamente.',
+      0
+    );
+  } finally {
+    if (typeof window !== 'undefined') {
+      window.clearTimeout(timeoutId);
+    } else {
+      clearTimeout(timeoutId);
+    }
+  }
 
   let dados: Record<string, unknown> = {};
   const contentType = resposta.headers.get('content-type') || '';
@@ -80,13 +115,14 @@ export async function requisitarApi<T>(
   }
 
   if (!resposta.ok) {
-    if (resposta.status === 401 && opcoes.autenticado !== false) {
-      definirTokenSessao(null);
-    }
     const mensagem =
       typeof dados.erro === 'string' && dados.erro.trim()
         ? dados.erro
         : 'Não foi possível concluir a solicitação no servidor.';
+    if (resposta.status === 401 && opcoes.autenticado !== false) {
+      definirTokenSessao(null);
+      aoExpirarSessaoCallback?.(mensagem);
+    }
     throw new ErroApiSigap(mensagem, resposta.status);
   }
 

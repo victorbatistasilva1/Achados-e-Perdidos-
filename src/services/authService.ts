@@ -2,13 +2,16 @@ import type { UsuarioSessao } from '../types/sigap';
 import {
   sanitizarTexto,
   validarAlteracaoSenha,
+  validarCpf,
   validarEmail,
   validarForcaSenha,
+  validarIdentificadorLogin,
 } from '../utils/sigapLogic';
 import {
   definirTokenSessao,
   obterTokenSessao,
   purgarDadosSensiveisLocalStorage,
+  registrarCallbackSessaoExpirada,
   requisitarApi,
 } from './apiClient';
 
@@ -31,6 +34,12 @@ function notificarObservadores(usuario: UsuarioSessao | null, erroBloqueio?: str
     fn(usuario, erroBloqueio);
   }
 }
+
+registrarCallbackSessaoExpirada((mensagem) => {
+  if (sessaoEmMemoria !== null) {
+    notificarObservadores(null, mensagem);
+  }
+});
 
 export function observarSessao(aoMudar: ObservadorSessao): () => void {
   purgarDadosSensiveisLocalStorage();
@@ -111,12 +120,15 @@ export async function validarAcessoUsuarioAtual(
 }
 
 export async function entrarComEmailSenha(params: {
-  email: string;
+  identificador?: string;
+  email?: string;
   senha: string;
 }): Promise<ResultadoAuth> {
-  const check = validarEmail(params.email);
-  if (!check.valido) {
-    throw new Error(check.erro || 'E-mail inválido.');
+  const identCheck = validarIdentificadorLogin(
+    params.identificador ?? params.email ?? ''
+  );
+  if (!identCheck.valido) {
+    throw new Error(identCheck.erro || 'Usuário inválido.');
   }
   if (!params.senha) {
     throw new Error('Informe sua senha.');
@@ -128,7 +140,7 @@ export async function entrarComEmailSenha(params: {
       metodo: 'POST',
       autenticado: false,
       corpo: {
-        email: check.emailNormalizado,
+        identificador: identCheck.identificadorNormalizado,
         senha: params.senha,
       },
     }
@@ -141,16 +153,16 @@ export async function entrarComEmailSenha(params: {
 
 export async function solicitarPrimeiroAcesso(params: {
   nome: string;
-  email: string;
+  cpf: string;
   senha: string;
 }): Promise<{ pendente: boolean; mensagem: string }> {
   const nome = sanitizarTexto(params.nome, 80);
   if (!nome) {
     throw new Error('Informe seu nome completo para solicitar acesso.');
   }
-  const check = validarEmail(params.email);
-  if (!check.valido) {
-    throw new Error(check.erro || 'E-mail inválido.');
+  const cpfCheck = validarCpf(params.cpf);
+  if (!cpfCheck.valido) {
+    throw new Error(cpfCheck.erro || 'CPF inválido.');
   }
   const forca = validarForcaSenha(params.senha);
   if (!forca.valido) {
@@ -164,7 +176,7 @@ export async function solicitarPrimeiroAcesso(params: {
       autenticado: false,
       corpo: {
         nome,
-        email: check.emailNormalizado,
+        cpf: cpfCheck.cpfFormatado,
         senha: params.senha,
       },
     }
@@ -174,10 +186,14 @@ export async function solicitarPrimeiroAcesso(params: {
 /**
  * Solicita redefinição de senha mantendo resposta genérica no servidor.
  */
-export async function solicitarRecuperacaoSenha(emailBruto: string): Promise<string> {
-  const emailCheck = validarEmail(emailBruto);
-  if (!emailCheck.valido) {
-    throw new Error(emailCheck.erro || 'Informe um e-mail válido.');
+export async function solicitarRecuperacaoSenha(
+  identificadorBruto: string
+): Promise<string> {
+  const identCheck = validarIdentificadorLogin(identificadorBruto);
+  if (!identCheck.valido) {
+    throw new Error(
+      identCheck.erro || 'Informe seu e-mail, matrícula ou CPF.'
+    );
   }
 
   const res = await requisitarApi<{ mensagem: string }>(
@@ -185,7 +201,7 @@ export async function solicitarRecuperacaoSenha(emailBruto: string): Promise<str
     {
       metodo: 'POST',
       autenticado: false,
-      corpo: { email: emailCheck.emailNormalizado },
+      corpo: { identificador: identCheck.identificadorNormalizado },
     }
   );
   return res.mensagem;
@@ -193,12 +209,15 @@ export async function solicitarRecuperacaoSenha(emailBruto: string): Promise<str
 
 export async function verificarCodigoRedefinicao(params: {
   resetToken?: string | null;
-}): Promise<{ emailMascarado: string }> {
+}): Promise<{ emailMascarado: string; identificadorMascarado?: string }> {
   if (!params.resetToken) {
     throw new Error('Link de redefinição inválido.');
   }
 
-  return requisitarApi<{ emailMascarado: string }>(
+  return requisitarApi<{
+    emailMascarado: string;
+    identificadorMascarado?: string;
+  }>(
     `/api/auth/reset-token/${encodeURIComponent(params.resetToken)}`,
     { autenticado: false }
   );

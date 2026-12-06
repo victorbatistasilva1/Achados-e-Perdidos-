@@ -19,20 +19,26 @@ import {
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  alternarAtivoUsuarioLocal,
-  atualizarValidadeBolsistaLocal,
-  cadastrarUsuarioAdminLocal,
-  listarUsuariosLocal,
-  removerUsuarioLocal,
-} from '../services/localStorageRepo';
+  alternarAtivoUsuarioApi,
+  arquivarUsuarioApi,
+  atualizarValidadeBolsistaApi,
+  cadastrarUsuarioAdminApi,
+  listarUsuariosApi,
+} from '../services/sigapRepo';
 import type { UsuarioSessao, UsuarioSistema } from '../types/sigap';
 import {
   adicionarDiasISO,
-  ehSuperAdminEmail,
+  formatarCpf,
   formatarDataBR,
+  obterDataHojeISO,
+  obterIdentificadorUsuario,
   obterStatusVisualBolsista,
+  parseDataLocalISO,
+  podeCriarPerfil,
   podeGerenciarUsuario,
   rotuloPerfil,
+  validarCpf,
+  validarMatricula,
 } from '../utils/sigapLogic';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './Ilustracoes3D';
 
@@ -81,12 +87,15 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   // Modal de cadastro (admin ou bolsista)
   const [tipoCadastro, setTipoCadastro] = useState<'admin' | 'bolsista' | null>(null);
   const [nomeNovo, setNomeNovo] = useState('');
-  const [emailNovo, setEmailNovo] = useState('');
+  const [matriculaNovo, setMatriculaNovo] = useState('');
+  const [cpfNovo, setCpfNovo] = useState('');
   const [validadeNovo, setValidadeNovo] = useState(() => adicionarDiasISO(90));
   const [senhaInicial, setSenhaInicial] = useState('');
   const [mostrarSenhaInicial, setMostrarSenhaInicial] = useState(false);
   const [erroForm, setErroForm] = useState<string | null>(null);
+  const [erroLista, setErroLista] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const salvandoRef = useRef(false);
 
   // Edição da validade de bolsista
   const [bolsistaEditando, setBolsistaEditando] = useState<UsuarioSistema | null>(null);
@@ -108,9 +117,33 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       return;
     }
 
-    setUsuarios(listarUsuariosLocal());
-    setCarregando(false);
-  }, [temPermissao]);
+    let ativo = true;
+    setCarregando(true);
+    setErroLista(null);
+    void listarUsuariosApi()
+      .then((lista) => {
+        if (ativo) {
+          setUsuarios(lista);
+          setErroLista(null);
+          setCarregando(false);
+        }
+      })
+      .catch((err) => {
+        if (ativo) {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível carregar os usuários.';
+          setErroLista(msg);
+          setCarregando(false);
+          aoNotificar(msg);
+        }
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [temPermissao, aoNotificar]);
 
   const algumModalAberto = Boolean(tipoCadastro || bolsistaEditando || confirmacao);
 
@@ -152,15 +185,45 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     }
   }
 
-  function recarregarUsuarios() {
-    setUsuarios(listarUsuariosLocal());
+  function aplicarUsuarioAtualizado(atualizado: UsuarioSistema) {
+    setErroLista(null);
+    setUsuarios((prev) => {
+      const existe = prev.some((u) => u.id === atualizado.id);
+      const proxima = existe
+        ? prev.map((u) => (u.id === atualizado.id ? atualizado : u))
+        : [...prev, atualizado];
+      return proxima.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    });
+  }
+
+  async function tentarRecarregarLista() {
+    setCarregando(true);
+    setErroLista(null);
+    try {
+      const lista = await listarUsuariosApi();
+      setUsuarios(lista);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível carregar os usuários.';
+      setErroLista(msg);
+      aoNotificar(msg);
+    } finally {
+      setCarregando(false);
+    }
   }
 
   function abrirCadastro(tipo: 'admin' | 'bolsista') {
+    if (!podeCriarPerfil(usuarioAtual.perfil, tipo)) {
+      aoNotificar('Apenas o administrador geral pode cadastrar novos administradores.');
+      return;
+    }
     guardarFocoAtual();
     setTipoCadastro(tipo);
     setNomeNovo('');
-    setEmailNovo('');
+    setMatriculaNovo('');
+    setCpfNovo('');
     setValidadeNovo(adicionarDiasISO(90));
     setSenhaInicial('');
     setMostrarSenhaInicial(false);
@@ -169,33 +232,83 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
   async function aoSalvarCadastro(evento: FormEvent) {
     evento.preventDefault();
-    if (!tipoCadastro) return;
+    if (!tipoCadastro || salvandoRef.current) return;
     setErroForm(null);
-    setSalvando(true);
 
-    try {
-      await cadastrarUsuarioAdminLocal(
-        {
+    if (!nomeNovo.trim()) {
+      setErroForm('Informe o nome completo do usuário.');
+      return;
+    }
+
+    if (tipoCadastro === 'admin') {
+      const matCheck = validarMatricula(matriculaNovo);
+      if (!matCheck.valido) {
+        setErroForm(
+          matCheck.erro ||
+            'Informe a matrícula de servidor (5 a 15 dígitos numéricos).'
+        );
+        return;
+      }
+      salvandoRef.current = true;
+      setSalvando(true);
+      try {
+        const res = await cadastrarUsuarioAdminApi({
           nome: nomeNovo,
-          email: emailNovo,
-          perfil: tipoCadastro,
-          acessoValidoAte: tipoCadastro === 'bolsista' ? validadeNovo : null,
+          matricula: matCheck.matriculaLimpa,
+          perfil: 'admin',
+          acessoValidoAte: null,
           senha: senhaInicial || undefined,
-        },
-        usuarioAtual.email
-      );
-      recarregarUsuarios();
-      aoNotificar(
-        tipoCadastro === 'admin'
-          ? 'Administrador cadastrado com sucesso'
-          : 'Bolsista cadastrado com sucesso'
-      );
+        });
+        aplicarUsuarioAtualizado(res.usuario);
+        aoNotificar('Administrador cadastrado com sucesso');
+        setTipoCadastro(null);
+      } catch (err) {
+        setErroForm(
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível cadastrar o administrador.'
+        );
+      } finally {
+        salvandoRef.current = false;
+        setSalvando(false);
+      }
+      return;
+    }
+
+    const cpfCheck = validarCpf(cpfNovo);
+    if (!cpfCheck.valido) {
+      setErroForm(cpfCheck.erro || 'Informe um CPF válido com 11 dígitos.');
+      return;
+    }
+
+    if (!validadeNovo || !parseDataLocalISO(validadeNovo)) {
+      setErroForm('Informe uma data válida em "Acesso válido até" para o bolsista.');
+      return;
+    }
+    if (validadeNovo < obterDataHojeISO()) {
+      setErroForm('A data de validade do bolsista não pode ser anterior a hoje.');
+      return;
+    }
+
+    salvandoRef.current = true;
+    setSalvando(true);
+    try {
+      const res = await cadastrarUsuarioAdminApi({
+        nome: nomeNovo,
+        cpf: cpfCheck.cpfFormatado,
+        perfil: 'bolsista',
+        acessoValidoAte: validadeNovo,
+        senha: senhaInicial || undefined,
+      });
+      aplicarUsuarioAtualizado(res.usuario);
+      aoNotificar('Bolsista cadastrado com sucesso');
       setTipoCadastro(null);
     } catch (err) {
       setErroForm(
-        err instanceof Error ? err.message : 'Não foi possível cadastrar o usuário.'
+        err instanceof Error ? err.message : 'Não foi possível cadastrar o bolsista.'
       );
     } finally {
+      salvandoRef.current = false;
       setSalvando(false);
     }
   }
@@ -209,13 +322,28 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
   async function aoSalvarValidade(evento: FormEvent) {
     evento.preventDefault();
-    if (!bolsistaEditando) return;
+    if (!bolsistaEditando || salvandoRef.current) return;
     setErroEdicao(null);
+
+    if (!novaValidade || !parseDataLocalISO(novaValidade)) {
+      setErroEdicao('Informe uma data de validade válida.');
+      return;
+    }
+    if (novaValidade < obterDataHojeISO()) {
+      setErroEdicao('A data de validade do bolsista não pode ser anterior a hoje.');
+      return;
+    }
+
+    salvandoRef.current = true;
     setSalvando(true);
 
     try {
-      atualizarValidadeBolsistaLocal(atorRbac, bolsistaEditando.id, novaValidade);
-      recarregarUsuarios();
+      const atualizado = await atualizarValidadeBolsistaApi(
+        bolsistaEditando.id,
+        novaValidade,
+        Boolean(bolsistaEditando.pendenteAprovacao)
+      );
+      aplicarUsuarioAtualizado(atualizado);
       setBolsistaEditando(null);
       aoNotificar('Data de validade atualizada');
     } catch (err) {
@@ -223,42 +351,53 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         err instanceof Error ? err.message : 'Falha ao atualizar validade.'
       );
     } finally {
+      salvandoRef.current = false;
       setSalvando(false);
     }
   }
 
-  function aoAlternarAtivo(u: UsuarioSistema) {
+  async function aoAlternarAtivo(u: UsuarioSistema) {
+    if (salvandoRef.current) return;
     if (u.ativo) {
       guardarFocoAtual();
       setConfirmacao({ tipo: 'desativar', usuario: u });
       return;
     }
 
+    salvandoRef.current = true;
+    setSalvando(true);
     try {
-      alternarAtivoUsuarioLocal(atorRbac, u.id, true);
-      recarregarUsuarios();
+      const atualizado = await alternarAtivoUsuarioApi(u.id, true);
+      aplicarUsuarioAtualizado(atualizado);
       aoNotificar('Acesso reativado');
     } catch (err) {
       aoNotificar(err instanceof Error ? err.message : 'Operação não permitida.');
+    } finally {
+      salvandoRef.current = false;
+      setSalvando(false);
     }
   }
 
   function solicitarRemocao(u: UsuarioSistema) {
+    if (salvandoRef.current) return;
     guardarFocoAtual();
     setConfirmacao({ tipo: 'remover', usuario: u });
   }
 
-  function aoConfirmarAcaoCritica() {
-    if (!confirmacao) return;
+  async function aoConfirmarAcaoCritica() {
+    if (!confirmacao || salvandoRef.current) return;
+    salvandoRef.current = true;
+    setSalvando(true);
 
     try {
       if (confirmacao.tipo === 'remover') {
-        removerUsuarioLocal(atorRbac, confirmacao.usuario.id);
-        recarregarUsuarios();
+        const removidoId = confirmacao.usuario.id;
+        await arquivarUsuarioApi(removidoId);
+        setUsuarios((prev) => prev.filter((u) => u.id !== removidoId));
         aoNotificar('Usuário removido');
       } else {
-        alternarAtivoUsuarioLocal(atorRbac, confirmacao.usuario.id, false);
-        recarregarUsuarios();
+        const atualizado = await alternarAtivoUsuarioApi(confirmacao.usuario.id, false);
+        aplicarUsuarioAtualizado(atualizado);
         aoNotificar('Acesso desativado');
       }
     } catch (err) {
@@ -266,6 +405,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         err instanceof Error ? err.message : 'Não foi possível concluir a operação.'
       );
     } finally {
+      salvandoRef.current = false;
+      setSalvando(false);
       setConfirmacao(null);
     }
   }
@@ -313,7 +454,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         return false;
       }
       if (!termo) return true;
-      return `${u.nome} ${u.email} ${rotuloPerfil(u.perfil)}`
+      return `${u.nome} ${obterIdentificadorUsuario(u)} ${u.email} ${u.matricula || ''} ${u.cpf || ''} ${rotuloPerfil(u.perfil)}`
         .toLowerCase()
         .includes(termo);
     });
@@ -332,14 +473,16 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         </div>
 
         <div className="admin-acoes-topo">
-          <button
-            type="button"
-            className="btn-secundario"
-            onClick={() => abrirCadastro('admin')}
-          >
-            <ShieldCheck size={16} aria-hidden="true" />
-            <span>Cadastrar administrador</span>
-          </button>
+          {podeCriarPerfil(usuarioAtual.perfil, 'admin') && (
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={() => abrirCadastro('admin')}
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>Cadastrar administrador</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn-primario btn-primario-auto"
@@ -440,8 +583,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 className="form-input campo-busca-input"
                 value={buscaUsuario}
                 onChange={(e) => setBuscaUsuario(e.target.value)}
-                placeholder="Buscar por nome ou e-mail..."
-                aria-label="Buscar usuário por nome ou e-mail"
+                placeholder="Buscar por nome, matrícula, CPF ou e-mail..."
+                aria-label="Buscar usuário por nome, matrícula, CPF ou e-mail"
               />
             </div>
 
@@ -472,6 +615,20 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           <div className="lista-vazia">
             <IndicadorCarregamento mensagem="Carregando usuários..." />
           </div>
+        ) : erroLista && usuarios.length === 0 ? (
+          <div className="lista-vazia">
+            <div className="alerta-erro" role="alert">
+              <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+              <span>{erroLista}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={() => void tentarRecarregarLista()}
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : usuarios.length === 0 ? (
           <div className="lista-vazia">
             <IlustracaoVazia3D />
@@ -490,7 +647,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               <thead>
                 <tr>
                   <th>Nome</th>
-                  <th>E-mail</th>
+                  <th>Usuário de acesso</th>
                   <th>Perfil</th>
                   <th>Status</th>
                   <th>Acesso válido até</th>
@@ -499,13 +656,22 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               </thead>
               <tbody>
                 {usuariosFiltrados.map((u) => {
-                  const ehSuper = u.perfil === 'superadmin' || ehSuperAdminEmail(u.email);
+                  const ehSuper = u.perfil === 'superadmin';
                   const statusBolsista =
                     u.perfil === 'bolsista'
                       ? obterStatusVisualBolsista(u.acessoValidoAte, u.ativo)
                       : null;
                   const podeEditar = podeGerenciarUsuario(atorRbac, u, 'editar');
                   const podeRemover = podeGerenciarUsuario(atorRbac, u, 'remover');
+                  const ehProprioUsuario = u.uid
+                    ? u.uid === usuarioAtual.uid
+                    : u.id === usuarioAtual.uid;
+                  const identificadorExibicao =
+                    u.perfil === 'admin'
+                      ? `Matrícula ${obterIdentificadorUsuario(u)}`
+                      : u.perfil === 'bolsista'
+                        ? `CPF ${obterIdentificadorUsuario(u)}`
+                        : obterIdentificadorUsuario(u);
 
                   return (
                     <tr
@@ -525,14 +691,14 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                           </span>
                           <div className="usuario-celula-nome">
                             <span>{u.nome}</span>
-                            {u.email === usuarioAtual.email && (
+                            {ehProprioUsuario && (
                               <span className="tag-voce">· Você</span>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td data-label="E-mail" className="celula-mono">
-                        {u.email}
+                      <td data-label="Usuário de acesso" className="celula-mono">
+                        {identificadorExibicao}
                       </td>
                       <td data-label="Perfil">
                         <span
@@ -610,6 +776,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                                 type="button"
                                 className="btn-tabela"
                                 onClick={() => abrirEdicaoValidade(u)}
+                                disabled={salvando}
                               >
                                 Editar validade
                               </button>
@@ -619,6 +786,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                                 type="button"
                                 className="btn-tabela"
                                 onClick={() => aoAlternarAtivo(u)}
+                                disabled={salvando}
                               >
                                 {u.ativo ? 'Desativar' : 'Ativar'}
                               </button>
@@ -628,6 +796,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                                 type="button"
                                 className="btn-tabela btn-tabela-perigo"
                                 onClick={() => solicitarRemocao(u)}
+                                disabled={salvando}
                               >
                                 Remover
                               </button>
@@ -678,8 +847,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 </h3>
                 <p className="modal-subtitulo">
                   {tipoCadastro === 'admin'
-                    ? 'Qualquer e-mail válido pode ser autorizado como administrador.'
-                    : 'Defina a data limite em que o bolsista poderá acessar o sistema.'}
+                    ? 'O administrador entrará no sistema utilizando sua matrícula de servidor e senha.'
+                    : 'O bolsista entrará com seu CPF e senha até a data limite definida.'}
                 </p>
               </div>
               <button
@@ -719,22 +888,45 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 />
               </div>
 
-              <div className="form-grupo">
-                <label htmlFor="admin-cad-email" className="form-label">
-                  E-mail
-                  <span className="form-obrigatorio" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="admin-cad-email"
-                  type="email"
-                  className="form-input"
-                  maxLength={160}
-                  value={emailNovo}
-                  onChange={(e) => setEmailNovo(e.target.value)}
-                  placeholder="usuario@exemplo.com"
-                  required
-                />
-              </div>
+              {tipoCadastro === 'admin' ? (
+                <div className="form-grupo">
+                  <label htmlFor="admin-cad-matricula" className="form-label">
+                    Matrícula de servidor (usuário de acesso)
+                    <span className="form-obrigatorio" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="admin-cad-matricula"
+                    type="text"
+                    inputMode="numeric"
+                    className="form-input"
+                    maxLength={15}
+                    value={matriculaNovo}
+                    onChange={(e) =>
+                      setMatriculaNovo(e.target.value.replace(/\D/g, '').slice(0, 15))
+                    }
+                    placeholder="Ex.: 1234567"
+                    required
+                  />
+                </div>
+              ) : (
+                <div className="form-grupo">
+                  <label htmlFor="admin-cad-cpf" className="form-label">
+                    CPF (usuário de acesso)
+                    <span className="form-obrigatorio" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="admin-cad-cpf"
+                    type="text"
+                    inputMode="numeric"
+                    className="form-input"
+                    maxLength={14}
+                    value={cpfNovo}
+                    onChange={(e) => setCpfNovo(formatarCpf(e.target.value))}
+                    placeholder="000.000.000-00"
+                    required
+                  />
+                </div>
+              )}
 
               {tipoCadastro === 'bolsista' && (
                 <div className="form-grupo">
@@ -764,7 +956,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                     className="form-input campo-senha-input"
                     value={senhaInicial}
                     onChange={(e) => setSenhaInicial(e.target.value)}
-                    placeholder="Mínimo 6 caracteres (ou definida no primeiro acesso)"
+                    placeholder="Mínimo 8 caracteres com letras e números (ou definida no primeiro acesso)"
                   />
                   <button
                     type="button"
@@ -821,7 +1013,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                   Editar validade do bolsista
                 </h3>
                 <p className="modal-subtitulo">
-                  {bolsistaEditando.nome} ({bolsistaEditando.email})
+                  {bolsistaEditando.nome} ({obterIdentificadorUsuario(bolsistaEditando)})
                 </p>
               </div>
               <button
@@ -882,7 +1074,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           className="modal-fundo"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
+            if (e.target === e.currentTarget && !salvando) {
               setConfirmacao(null);
             }
           }}
@@ -911,6 +1103,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 type="button"
                 className="tutorial-btn-fechar"
                 onClick={() => setConfirmacao(null)}
+                disabled={salvando}
                 aria-label="Cancelar e fechar confirmação"
               >
                 <X size={17} aria-hidden="true" />
@@ -922,7 +1115,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 {rotuloPerfil(confirmacao.usuario.perfil)}
               </span>
               <span className="modal-item-nome">
-                {confirmacao.usuario.nome} · {confirmacao.usuario.email}
+                {confirmacao.usuario.nome} · {obterIdentificadorUsuario(confirmacao.usuario)}
               </span>
             </div>
 
@@ -931,6 +1124,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 type="button"
                 className="btn-secundario"
                 onClick={() => setConfirmacao(null)}
+                disabled={salvando}
                 autoFocus
               >
                 Cancelar
@@ -939,8 +1133,11 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                 type="button"
                 className="btn-perigo"
                 onClick={aoConfirmarAcaoCritica}
+                disabled={salvando}
               >
-                {confirmacao.tipo === 'remover' ? (
+                {salvando ? (
+                  <span>Processando...</span>
+                ) : confirmacao.tipo === 'remover' ? (
                   <>
                     <Trash2 size={15} aria-hidden="true" />
                     <span>Confirmar remoção</span>
