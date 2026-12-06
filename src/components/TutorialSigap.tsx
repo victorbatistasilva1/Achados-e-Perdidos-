@@ -87,8 +87,8 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
         resumo:
           'Antes de entregar qualquer objeto, confira um documento oficial ou identificação estudantil do solicitante.',
         detalhes: [
-          'Clique em "Devolver objeto" no cartão do item desejado.',
-          'Preencha o nome completo e a matrícula de quem está retirando o pertence.',
+          'Clique em "Devolver objeto" no cartão do item desejado e informe o vínculo do dono: Aluno, Servidor, Terceirizado ou Público externo.',
+          'Para Aluno, preencha o nome completo e a matrícula; para Servidor ou Terceirizado, informe o nome completo; para Público externo, preencha nome completo, CPF e e-mail ou telefone de contato.',
           'Após confirmar, o cartão passa para o estado Devolvido com recibo visível e data registrada.',
         ],
         dica: 'Itens já devolvidos permanecem no histórico para auditoria e prestação de contas.',

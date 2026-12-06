@@ -105,9 +105,9 @@ export function TelaRedefinirSenha({
           />
         </div>
 
-        <h2 id="titulo-redefinir-senha" className="login-titulo">
+        <h1 id="titulo-redefinir-senha" className="login-titulo">
           Definir nova senha
-        </h2>
+        </h1>
 
         {validandoLink ? (
           <IndicadorCarregamento mensagem="Validando link de redefinição..." />

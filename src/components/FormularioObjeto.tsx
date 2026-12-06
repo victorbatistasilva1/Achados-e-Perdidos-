@@ -5,6 +5,7 @@ import {
   Loader2,
   MapPin,
   PackagePlus,
+  SlidersHorizontal,
   Tag,
   UserCheck,
 } from 'lucide-react';
@@ -212,22 +213,6 @@ export function FormularioObjeto({
           </div>
 
           <div className="form-grupo">
-            <label htmlFor="campo-descricao" className="form-label">
-              Descrição <span className="form-opcional">(opcional)</span>
-            </label>
-            <textarea
-              id="campo-descricao"
-              className="form-textarea"
-              rows={2}
-              maxLength={200}
-              value={descricao}
-              onChange={(e) => setDescricao(e.target.value)}
-              placeholder="Cor, marca, adesivos ou detalhes"
-            />
-            <span className="form-contador-chars">{descricao.length}/200</span>
-          </div>
-
-          <div className="form-grupo">
             <label htmlFor="campo-foto" className="form-label">
               Foto do objeto <span className="form-opcional">(opcional · até 4 MB)</span>
             </label>
@@ -283,11 +268,35 @@ export function FormularioObjeto({
           </div>
         </div>
 
-        {/* Seção 2 — Localização e data */}
+        {/* Seção 2 — Características */}
+        <div className="form-secao">
+          <h3 className="form-secao-titulo">
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>02. Características</span>
+          </h3>
+
+          <div className="form-grupo">
+            <label htmlFor="campo-descricao" className="form-label">
+              Descrição detalhada <span className="form-opcional">(opcional)</span>
+            </label>
+            <textarea
+              id="campo-descricao"
+              className="form-textarea"
+              rows={2}
+              maxLength={200}
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Cor, marca, adesivos ou detalhes que ajudem a identificar o pertence"
+            />
+            <span className="form-contador-chars">{descricao.length}/200</span>
+          </div>
+        </div>
+
+        {/* Seção 3 — Localização */}
         <div className="form-secao">
           <h3 className="form-secao-titulo">
             <MapPin size={14} aria-hidden="true" />
-            <span>02. Local e data do achado</span>
+            <span>03. Localização e data</span>
           </h3>
 
           <div className="form-grupo">
@@ -435,11 +444,11 @@ export function FormularioObjeto({
           </div>
         </div>
 
-        {/* Seção 3 — Origem e responsabilidade */}
+        {/* Seção 4 — Registro e situação */}
         <div className="form-secao">
           <h3 className="form-secao-titulo">
             <UserCheck size={14} aria-hidden="true" />
-            <span>03. Origem e registro</span>
+            <span>04. Registro e situação</span>
           </h3>
 
           <div className="form-grupo">
@@ -558,6 +567,10 @@ export function FormularioObjeto({
               placeholder={servidorPadrao}
             />
           </div>
+
+          <p className="form-situacao-inicial">
+            Situação inicial após salvar: <strong>Aguardando dono na sala D3</strong>.
+          </p>
         </div>
 
         <div className="form-submit-area">

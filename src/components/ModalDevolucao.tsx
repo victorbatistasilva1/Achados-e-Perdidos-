@@ -1,7 +1,12 @@
 import { AlertCircle, PackageCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { DevolucaoInput, ItemAchado } from '../types/sigap';
-import { validarDevolucao } from '../utils/sigapLogic';
+import {
+  VINCULOS_DONO,
+  type DevolucaoInput,
+  type ItemAchado,
+  type TipoDono,
+} from '../types/sigap';
+import { formatarCpf, validarDevolucao } from '../utils/sigapLogic';
 
 interface ModalDevolucaoProps {
   item: ItemAchado;
@@ -10,20 +15,24 @@ interface ModalDevolucaoProps {
 }
 
 /**
- * Janela modal acessível para registrar a devolução de um objeto ao dono.
- * Implementa foco preso (focus trap) e fechamento com a tecla Esc.
+ * Janela modal acessível para registrar a devolução de um objeto ao dono,
+ * adaptando os campos obrigatórios conforme o vínculo (Aluno, Servidor,
+ * Terceirizado ou Público externo).
  */
 export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoProps) {
+  const [donoTipo, setDonoTipo] = useState<TipoDono | ''>('');
   const [donoNome, setDonoNome] = useState('');
   const [donoMatricula, setDonoMatricula] = useState('');
+  const [donoCpf, setDonoCpf] = useState('');
+  const [donoContato, setDonoContato] = useState('');
   const [erros, setErros] = useState<Partial<Record<keyof DevolucaoInput, string>>>({});
   const [enviando, setEnviando] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  const inputNomeRef = useRef<HTMLInputElement | null>(null);
+  const primeiroVinculoRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    inputNomeRef.current?.focus();
+    primeiroVinculoRef.current?.focus();
 
     function aoPressionarTecla(evento: KeyboardEvent) {
       if (evento.key === 'Escape' && !enviando) {
@@ -57,10 +66,37 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     return () => document.removeEventListener('keydown', aoPressionarTecla);
   }, [aoFechar, enviando]);
 
+  function aoSelecionarTipo(opcao: TipoDono) {
+    setDonoTipo(opcao);
+    setErros((prev) => ({
+      ...prev,
+      donoTipo: undefined,
+      ...(opcao !== 'Aluno' ? { donoMatricula: undefined } : {}),
+      ...(opcao !== 'Público externo'
+        ? { donoCpf: undefined, donoContato: undefined }
+        : {}),
+    }));
+
+    if (opcao !== 'Aluno') {
+      setDonoMatricula('');
+    }
+    if (opcao !== 'Público externo') {
+      setDonoCpf('');
+      setDonoContato('');
+    }
+  }
+
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
-    const validacao = validarDevolucao({ donoNome, donoMatricula });
-    if (!validacao.valido) {
+    const validacao = validarDevolucao({
+      donoTipo,
+      donoNome,
+      donoMatricula: donoTipo === 'Aluno' ? donoMatricula : '',
+      donoCpf: donoTipo === 'Público externo' ? donoCpf : '',
+      donoContato: donoTipo === 'Público externo' ? donoContato : '',
+    });
+
+    if (!validacao.valido || !validacao.dadosLimpos) {
       setErros(validacao.erros);
       return;
     }
@@ -68,10 +104,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     setErros({});
     setEnviando(true);
     try {
-      await aoConfirmar({
-        donoNome: validacao.dadosLimpos!.donoNome,
-        donoMatricula: validacao.dadosLimpos!.donoMatricula,
-      });
+      await aoConfirmar(validacao.dadosLimpos);
     } finally {
       setEnviando(false);
     }
@@ -100,7 +133,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
               Devolver objeto
             </h2>
             <p className="modal-subtitulo">
-              Confirme os dados de quem está retirando o pertence na Sala D3.
+              Selecione o vínculo e confirme os dados de quem está retirando o pertence na Sala D3.
             </p>
           </div>
           <button
@@ -121,12 +154,45 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
 
         <form onSubmit={aoEnviar} noValidate>
           <div className="form-grupo">
+            <span id="rotulo-dono-vinculo" className="form-label">
+              Vínculo do dono<span className="form-obrigatorio" aria-hidden="true">*</span>
+            </span>
+            <div
+              className="turnos-grupo turnos-grupo-quatro"
+              role="radiogroup"
+              aria-labelledby="rotulo-dono-vinculo"
+              aria-required="true"
+            >
+              {VINCULOS_DONO.map((opcao, indice) => {
+                const selecionado = donoTipo === opcao;
+                return (
+                  <button
+                    key={opcao}
+                    ref={indice === 0 ? primeiroVinculoRef : undefined}
+                    type="button"
+                    role="radio"
+                    aria-checked={selecionado}
+                    className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
+                    onClick={() => aoSelecionarTipo(opcao)}
+                  >
+                    {opcao}
+                  </button>
+                );
+              })}
+            </div>
+            {erros.donoTipo && (
+              <p className="form-erro" role="alert">
+                <AlertCircle size={14} aria-hidden="true" />
+                <span>{erros.donoTipo}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="form-grupo">
             <label htmlFor="campo-dono-nome" className="form-label">
-              Nome de quem disse ser o dono
-              <span className="form-obrigatorio" aria-hidden="true">*</span>
+              Nome completo<span className="form-obrigatorio" aria-hidden="true">*</span>
             </label>
             <input
-              ref={inputNomeRef}
               id="campo-dono-nome"
               type="text"
               className="form-input"
@@ -136,6 +202,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
                 setDonoNome(e.target.value);
                 if (erros.donoNome) setErros((prev) => ({ ...prev, donoNome: undefined }));
               }}
+              placeholder="Ex.: Maria Oliveira da Silva"
               aria-invalid={Boolean(erros.donoNome)}
               required
             />
@@ -147,35 +214,104 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
             )}
           </div>
 
-          <div className="form-grupo">
-            <label htmlFor="campo-dono-matricula" className="form-label">
-              Matrícula
-              <span className="form-obrigatorio" aria-hidden="true">*</span>
-            </label>
-            <input
-              id="campo-dono-matricula"
-              type="text"
-              inputMode="numeric"
-              className="form-input"
-              maxLength={15}
-              value={donoMatricula}
-              onChange={(e) => {
-                setDonoMatricula(e.target.value);
-                if (erros.donoMatricula) {
-                  setErros((prev) => ({ ...prev, donoMatricula: undefined }));
-                }
-              }}
-              placeholder="Ex.: 20241012345"
-              aria-invalid={Boolean(erros.donoMatricula)}
-              required
-            />
-            {erros.donoMatricula && (
-              <p className="form-erro" role="alert">
-                <AlertCircle size={14} aria-hidden="true" />
-                <span>{erros.donoMatricula}</span>
-              </p>
-            )}
-          </div>
+          {donoTipo === 'Aluno' && (
+            <div className="form-grupo">
+              <label htmlFor="campo-dono-matricula" className="form-label">
+                Matrícula<span className="form-obrigatorio" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="campo-dono-matricula"
+                type="text"
+                inputMode="numeric"
+                className="form-input"
+                maxLength={15}
+                value={donoMatricula}
+                onChange={(e) => {
+                  setDonoMatricula(e.target.value);
+                  if (erros.donoMatricula) {
+                    setErros((prev) => ({ ...prev, donoMatricula: undefined }));
+                  }
+                }}
+                placeholder="Ex.: 20241012345"
+                aria-invalid={Boolean(erros.donoMatricula)}
+                required
+              />
+              {erros.donoMatricula && (
+                <p className="form-erro" role="alert">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{erros.donoMatricula}</span>
+                </p>
+              )}
+            </div>
+          )}
+
+          {donoTipo === 'Público externo' && (
+            <>
+              <div className="form-grupo">
+                <label htmlFor="campo-dono-cpf" className="form-label">
+                  CPF<span className="form-obrigatorio" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="campo-dono-cpf"
+                  type="text"
+                  inputMode="numeric"
+                  className="form-input"
+                  maxLength={14}
+                  value={donoCpf}
+                  onChange={(e) => {
+                    setDonoCpf(formatarCpf(e.target.value));
+                    if (erros.donoCpf) {
+                      setErros((prev) => ({ ...prev, donoCpf: undefined }));
+                    }
+                  }}
+                  placeholder="000.000.000-00"
+                  aria-invalid={Boolean(erros.donoCpf)}
+                  required
+                />
+                {erros.donoCpf && (
+                  <p className="form-erro" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    <span>{erros.donoCpf}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="form-grupo">
+                <label htmlFor="campo-dono-contato" className="form-label">
+                  Contato (e-mail ou telefone)
+                  <span className="form-obrigatorio" aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="campo-dono-contato"
+                  type="text"
+                  className="form-input"
+                  maxLength={160}
+                  value={donoContato}
+                  onChange={(e) => {
+                    setDonoContato(e.target.value);
+                    if (erros.donoContato) {
+                      setErros((prev) => ({ ...prev, donoContato: undefined }));
+                    }
+                  }}
+                  placeholder="Ex.: nome@exemplo.com ou (84) 99999-9999"
+                  aria-invalid={Boolean(erros.donoContato)}
+                  required
+                />
+                {erros.donoContato && (
+                  <p className="form-erro" role="alert">
+                    <AlertCircle size={14} aria-hidden="true" />
+                    <span>{erros.donoContato}</span>
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+
+          {(donoTipo === 'Servidor' || donoTipo === 'Terceirizado') && (
+            <p className="form-situacao-inicial">
+              Confira um documento oficial com foto ou crachá funcional antes de confirmar a entrega na Sala D3.
+            </p>
+          )}
 
           <div className="modal-acoes">
             <button

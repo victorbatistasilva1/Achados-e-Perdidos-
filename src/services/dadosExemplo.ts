@@ -23,6 +23,7 @@ export function criarDadosExemplo(): ItemAchado[] {
       registradoPor: 'Secretaria Acadêmica',
       criadoEm: '2026-12-02T21:15:00.000Z',
       donoNome: 'Maria Souza',
+      donoTipo: 'Aluno',
       donoMatricula: '20241012345',
       devolvidoEm: '2026-12-03T14:20:00.000Z',
       devolvidoPor: 'Secretaria Acadêmica',

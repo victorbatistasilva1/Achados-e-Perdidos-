@@ -36,6 +36,7 @@ export function Rodape({
       <div className="rodape-interno">
         <div className="rodape-grade">
           <div className="rodape-coluna rodape-coluna-marca">
+            <h2 className="rodape-titulo-coluna">Identificação institucional</h2>
             <img
               src={
                 tema === 'escuro'

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
 import {
   formatarDataBR,
+  formatarDonoItem,
   formatarEncontradoPorItem,
   formatarLocalItem,
   sanitizarUrlImagem,
@@ -181,9 +182,7 @@ export function EtiquetaObjeto({
       {devolvido ? (
         <div className="etiqueta-recibo">
           <span className="etiqueta-recibo-rotulo">Entregue para</span>
-          <span className="etiqueta-recibo-valor">
-            {item.donoNome} · matrícula {item.donoMatricula}
-          </span>
+          <span className="etiqueta-recibo-valor">{formatarDonoItem(item)}</span>
         </div>
       ) : (
         <div className="etiqueta-rodape">

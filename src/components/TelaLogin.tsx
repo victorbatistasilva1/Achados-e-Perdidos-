@@ -1,11 +1,12 @@
 import {
   AlertCircle,
   CheckCircle2,
+  Compass,
   Eye,
   EyeOff,
+  FolderKanban,
   MapPin,
   PackageCheck,
-  Search,
   Tag,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -148,9 +149,9 @@ export function TelaLogin({
                 {SETORES_SIGLA} · {SALA_ENTREGA}
               </span>
             </p>
-            <h2 className="login-vitrine-titulo">
+            <h1 className="login-vitrine-titulo">
               Gestão organizada de objetos encontrados no campus
-            </h2>
+            </h1>
             <p className="login-vitrine-texto">
               Controle completo dos pertences entregues na {SETORES_COMPLETOS} do{' '}
               {CAMPUS_NOME}, com etiquetagem sequencial, busca instantânea e recibo de devolução.
@@ -165,23 +166,30 @@ export function TelaLogin({
             <li>
               <strong>
                 <Tag size={14} aria-hidden="true" />
-                <span>Código único</span>
+                <span>Identificação</span>
               </strong>
               <span>Etiqueta automática SIG-XXXX para cada item.</span>
             </li>
             <li>
               <strong>
-                <Search size={14} aria-hidden="true" />
-                <span>Busca imediata</span>
+                <Compass size={14} aria-hidden="true" />
+                <span>Localização</span>
               </strong>
-              <span>Filtros por turno, situação, local e descrição.</span>
+              <span>Registro do local, sala e turno do achado.</span>
+            </li>
+            <li>
+              <strong>
+                <FolderKanban size={14} aria-hidden="true" />
+                <span>Organização</span>
+              </strong>
+              <span>Filtros, fotografias e relatórios multiformato.</span>
             </li>
             <li>
               <strong>
                 <PackageCheck size={14} aria-hidden="true" />
-                <span>Devolução segura</span>
+                <span>Recuperação</span>
               </strong>
-              <span>Registro de matrícula e exportação em Excel/CSV.</span>
+              <span>Conferência de matrícula na Sala D3.</span>
             </li>
           </ul>
         </aside>

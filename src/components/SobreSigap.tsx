@@ -46,9 +46,9 @@ export function SobreSigap({
     <main className="conteudo-secao" aria-labelledby="titulo-sobre-sigap">
       <div className="secao-cabecalho">
         <div>
-          <h2 id="titulo-sobre-sigap" className="lista-titulo">
+          <h1 id="titulo-sobre-sigap" className="lista-titulo">
             Sobre o projeto SIGAP
-          </h2>
+          </h1>
           <p className="secao-subtitulo">
             Sistema de Gestão de Achados &amp; Perdidos da {SETORES_COMPLETOS} — {CAMPUS_NOME}.
           </p>
@@ -102,9 +102,9 @@ export function SobreSigap({
                 {SETORES_SIGLA} · {SALA_ENTREGA}
               </span>
             </p>
-            <h3 id="sobre-hero-titulo" className="sobre-hero-titulo">
+            <h2 id="sobre-hero-titulo" className="sobre-hero-titulo">
               Transparência e agilidade na devolução de pertences no campus
-            </h3>
+            </h2>
             <p className="sobre-hero-texto">
               O <strong>SIGAP</strong> nasceu para atender a{' '}
               <strong>{SETORES_COMPLETOS}</strong>, modernizando e dando transparência ao
@@ -123,9 +123,9 @@ export function SobreSigap({
         <section className="sobre-secao-bloco" aria-labelledby="sobre-fluxo-titulo">
           <div className="sobre-cabecalho-cartao">
             <PackageCheck size={18} className="sobre-icone" aria-hidden="true" />
-            <h3 id="sobre-fluxo-titulo" className="sobre-subtitulo-cartao">
+            <h2 id="sobre-fluxo-titulo" className="sobre-subtitulo-cartao">
               Como funciona no dia a dia
-            </h3>
+            </h2>
           </div>
 
           <div className="sobre-fluxo-grade">
@@ -181,7 +181,7 @@ export function SobreSigap({
               <span className="sobre-func-icone" aria-hidden="true">
                 <Tag size={17} />
               </span>
-              <h4>Etiquetagem SIG-XXXX</h4>
+              <h3>Etiquetagem SIG-XXXX</h3>
               <p>
                 Geração automática e sequencial de códigos únicos sem repetições para
                 cada item catalogado.
@@ -192,7 +192,7 @@ export function SobreSigap({
               <span className="sobre-func-icone" aria-hidden="true">
                 <Camera size={17} />
               </span>
-              <h4>Fotografia otimizada</h4>
+              <h3>Fotografia otimizada</h3>
               <p>
                 Anexo opcional com compressão automática no navegador e visualização
                 ampliada na listagem.
@@ -203,7 +203,7 @@ export function SobreSigap({
               <span className="sobre-func-icone" aria-hidden="true">
                 <SlidersHorizontal size={17} />
               </span>
-              <h4>Busca e filtros rápidos</h4>
+              <h3>Busca e filtros rápidos</h3>
               <p>
                 Localização imediata por texto, turno (Matutino, Vespertino, Noturno)
                 e situação de entrega.
@@ -214,7 +214,7 @@ export function SobreSigap({
               <span className="sobre-func-icone" aria-hidden="true">
                 <FileSpreadsheet size={17} />
               </span>
-              <h4>Exportação multiformato</h4>
+              <h3>Exportação multiformato</h3>
               <p>
                 Geração direta em PDF, PNG, JPG, Excel (.xlsx), CSV UTF-8, JSON e HTML
                 para impressão, mural e prestação de contas.
@@ -227,9 +227,9 @@ export function SobreSigap({
           <section className="painel-cartao" aria-labelledby="sobre-governanca-titulo">
             <div className="sobre-cabecalho-cartao">
               <ShieldCheck size={18} className="sobre-icone" aria-hidden="true" />
-              <h3 id="sobre-governanca-titulo" className="sobre-subtitulo-cartao">
+              <h2 id="sobre-governanca-titulo" className="sobre-subtitulo-cartao">
                 Perfis de acesso e governança
-              </h3>
+              </h2>
             </div>
 
             <p className="sobre-texto">
@@ -256,7 +256,7 @@ export function SobreSigap({
             </div>
 
             <div className="sobre-contatos-bloco">
-              <h4 className="sobre-subsecao-titulo">Contatos oficiais dos setores</h4>
+              <h3 className="sobre-subsecao-titulo">Contatos oficiais dos setores</h3>
               <div className="sobre-contatos-lista">
                 {CONTATOS_SETORES.map((setor) => (
                   <div key={setor.id} className="sobre-contato-card">
@@ -288,9 +288,9 @@ export function SobreSigap({
           <section className="painel-cartao" aria-labelledby="sobre-dev-titulo">
             <div className="sobre-cabecalho-cartao">
               <Code2 size={18} className="sobre-icone" aria-hidden="true" />
-              <h3 id="sobre-dev-titulo" className="sobre-subtitulo-cartao">
+              <h2 id="sobre-dev-titulo" className="sobre-subtitulo-cartao">
                 Desenvolvimento e tecnologias
-              </h3>
+              </h2>
             </div>
 
             <div className="sobre-logo-vitrine">
@@ -312,7 +312,7 @@ export function SobreSigap({
               </p>
             </div>
 
-            <h4 className="sobre-subsecao-titulo">Arquitetura e tecnologias</h4>
+            <h3 className="sobre-subsecao-titulo">Arquitetura e tecnologias</h3>
             <dl className="conta-detalhes">
               <div className="conta-linha">
                 <dt>Versão atual</dt>
@@ -336,7 +336,7 @@ export function SobreSigap({
               </div>
               <div className="conta-linha">
                 <dt>Exportação de dados</dt>
-                <dd className="celula-mono">Excel (.xlsx) · CSV UTF-8</dd>
+                <dd className="celula-mono">PDF · PNG · JPG · Excel · CSV · JSON · HTML</dd>
               </div>
               <div className="conta-linha">
                 <dt>Armazenamento</dt>

@@ -41,6 +41,9 @@ const LARGURAS_COLUNAS = [
   { width: 26 }, // Nome do dono
   { width: 18 }, // Matrícula do dono
   { width: 18 }, // Data da devolução
+  { width: 18 }, // Vínculo do dono
+  { width: 18 }, // CPF do dono
+  { width: 28 }, // Contato do dono
 ];
 
 const CABECALHOS = [
@@ -58,6 +61,9 @@ const CABECALHOS = [
   'Nome do dono',
   'Matrícula do dono',
   'Data da devolução',
+  'Vínculo do dono',
+  'CPF do dono',
+  'Contato do dono',
 ];
 
 /**
@@ -97,6 +103,9 @@ export function montarDadosPlanilhaExcel(itens: ItemAchado[]): SheetData {
         ),
         type: String,
       },
+      { value: sanitizarCelulaPlanilha(item.donoTipo || ''), type: String },
+      { value: sanitizarCelulaPlanilha(item.donoCpf || ''), type: String },
+      { value: sanitizarCelulaPlanilha(item.donoContato || ''), type: String },
     ];
   });
 

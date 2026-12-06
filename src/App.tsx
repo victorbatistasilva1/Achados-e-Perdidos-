@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CheckCircle2, Clock, RotateCcw, Search, X } from 'lucide-react';
+import { CheckCircle2, Clock, MapPin, RotateCcw, Search, UserCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
 import { Cabecalho } from './components/Cabecalho';
@@ -63,8 +63,10 @@ import {
   gerarCsvItens,
   obterDataHojeISO,
   precisaExibirAtualizacao,
+  rotuloPerfil,
   verificarExpiracaoUsuario,
 } from './utils/sigapLogic';
+import { SALA_ENTREGA, SETORES_SIGLA } from './config/instituicao';
 
 const CHAVE_VERSAO_SESSAO = 'sigap_versao_dispensada_sessao';
 
@@ -601,59 +603,88 @@ function ConteudoSigap() {
           />
         )
       ) : abaAtiva === 'sobre' ? (
-        <SobreSigap
-          aoAbrirTutorial={() => setTutorialAberto(true)}
-          aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
-        />
+        <div key="visao-sobre" className="sigap-visao-transicao">
+          <SobreSigap
+            aoAbrirTutorial={() => setTutorialAberto(true)}
+            aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+          />
+        </div>
       ) : abaAtiva === 'admin' &&
         (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') ? (
-        <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
+        <div key="visao-admin" className="sigap-visao-transicao">
+          <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
+        </div>
       ) : abaAtiva === 'conta' ? (
-        <MinhaConta usuario={usuario} aoNotificar={exibirMensagemStatus} />
+        <div key="visao-conta" className="sigap-visao-transicao">
+          <MinhaConta usuario={usuario} aoNotificar={exibirMensagemStatus} />
+        </div>
       ) : (
-        <main className="conteudo-principal">
-          <FormularioObjeto
-            key={usuario.uid}
-            servidorPadrao={usuario.nome || usuario.email}
-            aoRegistrar={aoRegistrarObjeto}
-          />
-
-          <section className="painel-lista" aria-labelledby="titulo-objetos">
-            <div className="lista-cabecalho">
-              <h2 id="titulo-objetos" className="lista-titulo">
-                Objetos registrados
-              </h2>
-              <span className="lista-contagem">
-                {itensFiltrados.length}{' '}
-                {itensFiltrados.length === 1 ? 'objeto exibido' : 'objetos exibidos'}
-              </span>
-            </div>
-
-            <div className="objetos-indicadores" aria-label="Resumo dos objetos registrados">
-              <div className="objetos-ind-cartao objetos-ind-aguardando">
-                <span className="objetos-ind-icone" aria-hidden="true">
-                  <Clock size={16} />
-                </span>
-                <div>
-                  <span className="objetos-ind-rotulo">Aguardando dono</span>
-                  <strong className="objetos-ind-valor" data-testid="contador-aguardando">
-                    {totais.aguardando}
-                  </strong>
-                </div>
+        <div key="visao-objetos" className="sigap-visao-transicao">
+          <section className="objetos-hero-faixa" aria-labelledby="titulo-workspace-objetos">
+            <div className="objetos-hero-interno">
+              <div className="objetos-hero-identidade">
+                <p className="objetos-hero-kicker">
+                  <MapPin size={13} aria-hidden="true" />
+                  <span>
+                    {SETORES_SIGLA} · {SALA_ENTREGA}
+                  </span>
+                </p>
+                <h1 id="titulo-workspace-objetos" className="objetos-hero-titulo">
+                  Gestão de Achados &amp; Perdidos
+                </h1>
+                <p className="objetos-hero-subtitulo">
+                  <UserCheck size={14} aria-hidden="true" />
+                  <span>
+                    Sessão ativa: <strong>{usuario.nome}</strong> · {rotuloPerfil(usuario.perfil)}
+                  </span>
+                </p>
               </div>
 
-              <div className="objetos-ind-cartao objetos-ind-devolvidos">
-                <span className="objetos-ind-icone" aria-hidden="true">
-                  <CheckCircle2 size={16} />
-                </span>
-                <div>
-                  <span className="objetos-ind-rotulo">Devolvidos</span>
-                  <strong className="objetos-ind-valor" data-testid="contador-devolvidos">
-                    {totais.devolvidos}
-                  </strong>
+              <div className="objetos-indicadores" aria-label="Resumo dos objetos registrados">
+                <div className="objetos-ind-cartao objetos-ind-aguardando">
+                  <span className="objetos-ind-icone" aria-hidden="true">
+                    <Clock size={17} />
+                  </span>
+                  <div>
+                    <span className="objetos-ind-rotulo">Aguardando dono</span>
+                    <strong className="objetos-ind-valor" data-testid="contador-aguardando">
+                      {totais.aguardando}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="objetos-ind-cartao objetos-ind-devolvidos">
+                  <span className="objetos-ind-icone" aria-hidden="true">
+                    <CheckCircle2 size={17} />
+                  </span>
+                  <div>
+                    <span className="objetos-ind-rotulo">Devolvidos</span>
+                    <strong className="objetos-ind-valor" data-testid="contador-devolvidos">
+                      {totais.devolvidos}
+                    </strong>
+                  </div>
                 </div>
               </div>
             </div>
+          </section>
+
+          <main className="conteudo-principal">
+            <FormularioObjeto
+              key={usuario.uid}
+              servidorPadrao={usuario.nome || usuario.email}
+              aoRegistrar={aoRegistrarObjeto}
+            />
+
+            <section className="painel-lista" aria-labelledby="titulo-objetos">
+              <div className="lista-cabecalho">
+                <h2 id="titulo-objetos" className="lista-titulo">
+                  Objetos registrados
+                </h2>
+                <span className="lista-contagem">
+                  {itensFiltrados.length}{' '}
+                  {itensFiltrados.length === 1 ? 'objeto exibido' : 'objetos exibidos'}
+                </span>
+              </div>
 
             <div className="barra-ferramentas">
               <div className="campo-busca-wrap">
@@ -769,7 +800,8 @@ function ConteudoSigap() {
               </div>
             )}
           </section>
-        </main>
+          </main>
+        </div>
       )}
 
       <Rodape

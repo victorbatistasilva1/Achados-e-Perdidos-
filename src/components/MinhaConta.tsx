@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
 import { alterarSenhaUsuarioAtual } from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
@@ -73,9 +74,9 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
     <main className="conteudo-secao" aria-labelledby="titulo-minha-conta">
       <div className="secao-cabecalho">
         <div>
-          <h2 id="titulo-minha-conta" className="lista-titulo">
+          <h1 id="titulo-minha-conta" className="lista-titulo">
             Minha conta
-          </h2>
+          </h1>
           <p className="secao-subtitulo">
             Dados do seu acesso ao SIGAP e gerenciamento de senha.
           </p>
@@ -88,7 +89,7 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             <span className="painel-titulo-icone" aria-hidden="true">
               <ShieldCheck size={18} />
             </span>
-            <h3 className="painel-titulo">Perfil de acesso</h3>
+            <h2 className="painel-titulo">Perfil de acesso</h2>
           </div>
 
           <div className="conta-resumo-identidade">
@@ -132,6 +133,16 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
               <dt>Perfil</dt>
               <dd>{rotuloPerfil(usuario.perfil)}</dd>
             </div>
+            <div className="conta-linha">
+              <dt>Situação do acesso</dt>
+              <dd className="tag-status tag-status-ativo">Ativa · acesso regular</dd>
+            </div>
+            <div className="conta-linha">
+              <dt>Unidade</dt>
+              <dd>
+                {SETORES_SIGLA} · {SALA_ENTREGA}
+              </dd>
+            </div>
             {usuario.perfil === 'bolsista' && (
               <div className="conta-linha">
                 <dt>Acesso válido até</dt>
@@ -150,9 +161,9 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             <span className="painel-titulo-icone" aria-hidden="true">
               <KeyRound size={18} />
             </span>
-            <h3 id="titulo-alterar-senha" className="painel-titulo">
+            <h2 id="titulo-alterar-senha" className="painel-titulo">
               Alterar senha
-            </h3>
+            </h2>
           </div>
 
           {erro && (

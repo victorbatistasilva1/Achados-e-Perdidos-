@@ -249,7 +249,7 @@ export function devolverItemLocal(
 ): ItemAchado {
   const validacao = validarDevolucao(input);
   if (!validacao.valido || !validacao.dadosLimpos) {
-    throw new Error('Verifique o nome e a matrícula informados.');
+    throw new Error('Verifique os dados informados para a devolução.');
   }
 
   const itens = lerItensBrutos();
@@ -266,8 +266,15 @@ export function devolverItemLocal(
   const atualizado: ItemAchado = {
     ...alvo,
     status: 'devolvido',
+    donoTipo: validacao.dadosLimpos.donoTipo,
     donoNome: validacao.dadosLimpos.donoNome,
-    donoMatricula: validacao.dadosLimpos.donoMatricula,
+    ...(validacao.dadosLimpos.donoMatricula
+      ? { donoMatricula: validacao.dadosLimpos.donoMatricula }
+      : {}),
+    ...(validacao.dadosLimpos.donoCpf ? { donoCpf: validacao.dadosLimpos.donoCpf } : {}),
+    ...(validacao.dadosLimpos.donoContato
+      ? { donoContato: validacao.dadosLimpos.donoContato }
+      : {}),
     devolvidoEm: new Date().toISOString(),
     devolvidoPor: sanitizarTexto(usuario.nome || usuario.email, 120),
     devolvidoPorUid: usuario.uid,

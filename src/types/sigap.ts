@@ -17,6 +17,8 @@ export type LocalAchado =
 
 export type TipoEncontradoPor = 'Aluno' | 'Servidor' | 'Terceirizado';
 
+export type TipoDono = 'Aluno' | 'Servidor' | 'Terceirizado' | 'Público externo';
+
 export type StatusItem = 'aguardando' | 'devolvido';
 
 export type PerfilUsuario = 'superadmin' | 'admin' | 'bolsista';
@@ -55,7 +57,10 @@ export interface ItemAchado {
   criadoEm: string; // ISO 8601
   // Preenchidos somente após a devolução
   donoNome?: string;
+  donoTipo?: TipoDono;
   donoMatricula?: string;
+  donoCpf?: string;
+  donoContato?: string;
   devolvidoEm?: string; // ISO 8601
   devolvidoPor?: string;
   devolvidoPorUid?: string;
@@ -77,8 +82,11 @@ export interface NovoItemInput {
 }
 
 export interface DevolucaoInput {
+  donoTipo: TipoDono | '';
   donoNome: string;
-  donoMatricula: string;
+  donoMatricula?: string;
+  donoCpf?: string;
+  donoContato?: string;
 }
 
 export interface FiltrosItens {
@@ -112,6 +120,13 @@ export const VINCULOS_ENCONTRADO_POR: TipoEncontradoPor[] = [
   'Aluno',
   'Servidor',
   'Terceirizado',
+];
+
+export const VINCULOS_DONO: TipoDono[] = [
+  'Aluno',
+  'Servidor',
+  'Terceirizado',
+  'Público externo',
 ];
 
 export const TURNOS_OPCOES: Turno[] = ['Matutino', 'Vespertino', 'Noturno'];

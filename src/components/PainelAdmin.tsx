@@ -322,9 +322,9 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     <main className="conteudo-secao" aria-labelledby="titulo-painel-admin">
       <div className="secao-cabecalho">
         <div>
-          <h2 id="titulo-painel-admin" className="lista-titulo">
+          <h1 id="titulo-painel-admin" className="lista-titulo">
             Painel administrativo
-          </h2>
+          </h1>
           <p className="secao-subtitulo">
             Gerencie administradores e o período de validade dos bolsistas da SEAC e da COAPAC.
           </p>
@@ -474,13 +474,13 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         ) : usuarios.length === 0 ? (
           <div className="lista-vazia">
             <IlustracaoVazia3D />
-            <h3 className="lista-vazia-titulo">Nenhum usuário cadastrado</h3>
+            <h2 className="lista-vazia-titulo">Nenhum usuário cadastrado</h2>
             <p>Cadastre administradores ou bolsistas pelos botões acima.</p>
           </div>
         ) : usuariosFiltrados.length === 0 ? (
           <div className="lista-vazia">
             <IlustracaoVazia3D />
-            <h3 className="lista-vazia-titulo">Nenhum usuário encontrado</h3>
+            <h2 className="lista-vazia-titulo">Nenhum usuário encontrado</h2>
             <p>Limpe a busca ou troque o filtro de perfil para ver todas as contas.</p>
           </div>
         ) : (

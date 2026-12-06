@@ -10,6 +10,54 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '2.6.0',
+    data: '2026-12-05',
+    titulo: 'Identificação por vínculo na devolução de objetos',
+    resumo:
+      'A janela "Devolver objeto" agora adapta os campos solicitados conforme quem está retirando o pertence: Aluno, Servidor, Terceirizado ou Público externo.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Opções de vínculo na devolução (Aluno, Servidor, Terceirizado e Público externo)',
+        descricao:
+          'Ao confirmar uma devolução, selecione o vínculo do dono: para Aluno é solicitada a matrícula; para Servidor ou Terceirizado basta o nome completo; e para Público externo são solicitados nome completo, CPF e contato por e-mail ou telefone.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Recibo nos cartões e relatórios atualizados',
+        descricao:
+          'Os cartões devolvidos e as exportações em PDF, Excel, CSV, JSON e HTML agora registram e exibem o vínculo, CPF e contato quando aplicáveis.',
+      },
+    ],
+  },
+  {
+    versao: '2.5.0',
+    data: '2026-12-05',
+    titulo: 'Reestruturação visual baseada na anatomia de uma Web Page',
+    resumo:
+      'Refinamento completo de composição, hierarquia semântica, apresentação da área autenticada, formulário por seções lógicas e responsividade para telas pequenas.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Faixa de apresentação na área de Objetos',
+        descricao:
+          'Nova faixa superior destacando a identidade SEAC · COAPAC (sala D3), a sessão ativa do usuário e os indicadores de objetos aguardando dono e devolvidos.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Formulário em 4 blocos lógicos e vitrine de acesso ampliada',
+        descricao:
+          'Reorganização do cadastro em Identificação, Características, Localização e data e Registro e situação, além de 4 pilares visuais na tela de acesso.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Hierarquia semântica, transições suaves e ajustes no celular',
+        descricao:
+          'Padronização de títulos principais em todas as rotas, transições discretas entre seções respeitando redução de movimento e quebra segura de e-mails extensos no mobile.',
+      },
+    ],
+  },
+  {
     versao: '2.4.0',
     data: '2026-12-05',
     titulo: 'Exportação em PDF, PNG, JPG, JSON e HTML + ajuste no e-mail da SEAC',

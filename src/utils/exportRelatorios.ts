@@ -9,6 +9,7 @@ import {
 import type { ItemAchado, StatusItem, Turno } from '../types/sigap';
 import {
   formatarDataBR,
+  formatarDonoItem,
   formatarEncontradoPorItem,
   formatarLocalItem,
   obterDataHojeISO,
@@ -190,8 +191,9 @@ export function gerarPdfItens(
           const encontradoTexto = item.encontradoPorMatricula
             ? `${formatarEncontradoPorItem(item)} (${item.encontradoPorMatricula})`
             : formatarEncontradoPorItem(item);
+          const donoResumo = formatarDonoItem(item);
           const situacaoTexto = devolvido
-            ? `Devolvido${item.donoNome ? `\n${item.donoNome}${item.donoMatricula ? ` (${item.donoMatricula})` : ''}` : ''}${item.devolvidoEm ? `\nEm ${formatarDataBR(item.devolvidoEm)}` : ''}`
+            ? `Devolvido${donoResumo ? `\n${donoResumo}` : ''}${item.devolvidoEm ? `\nEm ${formatarDataBR(item.devolvidoEm)}` : ''}`
             : 'Aguardando dono';
 
           return [
@@ -682,8 +684,11 @@ export function gerarJsonItens(
       encontradoPorMatricula: item.encontradoPorMatricula || '',
       registradoPor: item.registradoPor,
       situacao: item.status,
+      donoTipo: item.donoTipo || '',
       donoNome: item.donoNome || '',
       donoMatricula: item.donoMatricula || '',
+      donoCpf: item.donoCpf || '',
+      donoContato: item.donoContato || '',
       devolvidoEm: item.devolvidoEm || '',
       devolvidoPor: item.devolvidoPor || '',
     })),
@@ -712,8 +717,9 @@ export function gerarHtmlRelatorioItens(
             const devolvido = item.status === 'devolvido';
             const situacaoClasse = devolvido ? 'status-devolvido' : 'status-aguardando';
             const situacaoTexto = devolvido ? 'Devolvido' : 'Aguardando dono';
-            const detalhesDevolucao = devolvido && item.donoNome
-              ? `<div class="sub">${escaparHtml(item.donoNome)}${item.donoMatricula ? ` · ${escaparHtml(item.donoMatricula)}` : ''}</div>`
+            const donoResumo = formatarDonoItem(item);
+            const detalhesDevolucao = devolvido && donoResumo
+              ? `<div class="sub">${escaparHtml(donoResumo)}</div>`
               : '';
 
             return `<tr>

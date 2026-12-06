@@ -53,7 +53,7 @@ test('sanitizarCelulaPlanilha neutraliza fórmulas e remove quebras de linha', (
 test('montarDadosPlanilhaExcel inclui cabeçalho e todas as colunas esperadas', () => {
   const linhas = montarDadosPlanilhaExcel(itensTeste);
   assert.equal(linhas.length, 3);
-  assert.equal(linhas[0].length, 14);
+  assert.equal(linhas[0].length, 17);
   assert.equal((linhas[1][0] as { value: string }).value, 'SIG-0001');
   assert.equal((linhas[1][7] as { value: string }).value, 'Lucas Ferreira (Aluno)');
   assert.equal((linhas[1][8] as { value: string }).value, '20251038410');

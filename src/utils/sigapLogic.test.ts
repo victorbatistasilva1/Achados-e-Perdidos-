@@ -4,7 +4,9 @@ import {
   determinarPerfilInicial,
   deveExibirAnimacaoEntrada,
   filtrarItens,
+  formatarCpf,
   formatarDataBR,
+  formatarDonoItem,
   formatarEncontradoPorItem,
   formatarLocalItem,
   gerarCsvItens,
@@ -18,6 +20,8 @@ import {
   sanitizarUrlImagem,
   validarAlteracaoSenha,
   validarCadastroUsuarioAdmin,
+  validarContatoExterno,
+  validarCpf,
   validarDevolucao,
   validarEmail,
   validarMatricula,
@@ -348,13 +352,88 @@ test('formatarLocalItem e formatarEncontradoPorItem exibem local específico e v
   );
 });
 
-test('validarDevolucao valida nome e matrícula', () => {
-  const res = validarDevolucao({
+test('validarCpf e validarContatoExterno validam documentos e contatos externos', () => {
+  assert.equal(formatarCpf('52998224725'), '529.982.247-25');
+  assert.equal(validarCpf('52998224725').valido, true);
+  assert.equal(validarCpf('529.982.247-25').cpfFormatado, '529.982.247-25');
+  assert.equal(validarCpf('111.111.111-11').valido, false);
+  assert.equal(validarCpf('123.456.789-00').valido, false);
+
+  assert.equal(validarContatoExterno('visitante@gmail.com').valido, true);
+  assert.equal(validarContatoExterno('(84) 99999-8888').valido, true);
+  assert.equal(validarContatoExterno('invalido@semtld').valido, false);
+  assert.equal(validarContatoExterno('123').valido, false);
+});
+
+test('validarDevolucao adapta exigências para Aluno, Servidor, Terceirizado e Público externo', () => {
+  const semVinculo = validarDevolucao({
+    donoTipo: '',
+    donoNome: 'João da Silva',
+  });
+  assert.equal(semVinculo.valido, false);
+  assert.ok(semVinculo.erros.donoTipo);
+
+  const alunoSemMatricula = validarDevolucao({
+    donoTipo: 'Aluno',
+    donoNome: 'João da Silva',
+    donoMatricula: '',
+  });
+  assert.equal(alunoSemMatricula.valido, false);
+  assert.ok(alunoSemMatricula.erros.donoMatricula);
+
+  const alunoValido = validarDevolucao({
+    donoTipo: 'Aluno',
     donoNome: 'João da Silva',
     donoMatricula: '20241012345',
   });
-  assert.equal(res.valido, true);
-  assert.equal(res.dadosLimpos?.donoNome, 'João da Silva');
+  assert.equal(alunoValido.valido, true);
+  assert.equal(alunoValido.dadosLimpos?.donoTipo, 'Aluno');
+  assert.equal(alunoValido.dadosLimpos?.donoMatricula, '20241012345');
+
+  const servidorValido = validarDevolucao({
+    donoTipo: 'Servidor',
+    donoNome: 'Ana Paula Mendes',
+  });
+  assert.equal(servidorValido.valido, true);
+  assert.equal(servidorValido.dadosLimpos?.donoTipo, 'Servidor');
+  assert.equal(servidorValido.dadosLimpos?.donoMatricula, undefined);
+
+  const terceirizadoValido = validarDevolucao({
+    donoTipo: 'Terceirizado',
+    donoNome: 'José Carlos',
+  });
+  assert.equal(terceirizadoValido.valido, true);
+  assert.equal(terceirizadoValido.dadosLimpos?.donoTipo, 'Terceirizado');
+
+  const externoIncompleto = validarDevolucao({
+    donoTipo: 'Público externo',
+    donoNome: 'Mariana Costa',
+    donoCpf: '123',
+    donoContato: '',
+  });
+  assert.equal(externoIncompleto.valido, false);
+  assert.ok(externoIncompleto.erros.donoCpf);
+  assert.ok(externoIncompleto.erros.donoContato);
+
+  const externoValido = validarDevolucao({
+    donoTipo: 'Público externo',
+    donoNome: 'Mariana Costa',
+    donoCpf: '52998224725',
+    donoContato: '(84) 99988-7766',
+  });
+  assert.equal(externoValido.valido, true);
+  assert.equal(externoValido.dadosLimpos?.donoCpf, '529.982.247-25');
+  assert.equal(externoValido.dadosLimpos?.donoContato, '(84) 99988-7766');
+
+  assert.equal(
+    formatarDonoItem({
+      donoNome: 'Mariana Costa',
+      donoTipo: 'Público externo',
+      donoCpf: '529.982.247-25',
+      donoContato: '(84) 99988-7766',
+    }),
+    'Mariana Costa (Público externo) · CPF 529.982.247-25 · (84) 99988-7766'
+  );
 });
 
 test('gerarProximoCodigo é sequencial e nunca repete', () => {

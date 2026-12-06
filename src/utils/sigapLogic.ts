@@ -10,6 +10,7 @@ import type {
   NovoItemInput,
   PerfilUsuario,
   RegistroAtualizacao,
+  TipoDono,
   TipoEncontradoPor,
   Turno,
   UsuarioSistema,
@@ -17,6 +18,7 @@ import type {
 import {
   LOCAIS_OPCOES,
   TURNOS_OPCOES,
+  VINCULOS_DONO,
   VINCULOS_ENCONTRADO_POR,
 } from '../types/sigap';
 
@@ -579,25 +581,187 @@ export function validarMatricula(matriculaBruta: string): {
 }
 
 /**
- * Valida os dados do modal "Devolver objeto".
+ * Formata dígitos de CPF no padrão 000.000.000-00 durante a digitação.
+ */
+export function formatarCpf(cpfBruto: string): string {
+  const digitos = String(cpfBruto || '').replace(/\D/g, '').slice(0, 11);
+  if (digitos.length <= 3) return digitos;
+  if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+  if (digitos.length <= 9) {
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+  }
+  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+}
+
+/**
+ * Valida CPF brasileiro (11 dígitos e dígitos verificadores).
+ */
+export function validarCpf(cpfBruto: string): {
+  valido: boolean;
+  cpfFormatado: string;
+  erro?: string;
+} {
+  const digitos = String(cpfBruto || '').replace(/\D/g, '');
+  if (digitos.length !== 11 || /^(\d)\1{10}$/.test(digitos)) {
+    return {
+      valido: false,
+      cpfFormatado: formatarCpf(digitos),
+      erro: 'Informe um CPF válido com 11 dígitos.',
+    };
+  }
+
+  let soma = 0;
+  for (let i = 0; i < 9; i += 1) {
+    soma += Number(digitos[i]) * (10 - i);
+  }
+  let resto = (soma * 10) % 11;
+  if (resto === 10) resto = 0;
+  if (resto !== Number(digitos[9])) {
+    return {
+      valido: false,
+      cpfFormatado: formatarCpf(digitos),
+      erro: 'O CPF informado não é válido.',
+    };
+  }
+
+  soma = 0;
+  for (let i = 0; i < 10; i += 1) {
+    soma += Number(digitos[i]) * (11 - i);
+  }
+  resto = (soma * 10) % 11;
+  if (resto === 10) resto = 0;
+  if (resto !== Number(digitos[10])) {
+    return {
+      valido: false,
+      cpfFormatado: formatarCpf(digitos),
+      erro: 'O CPF informado não é válido.',
+    };
+  }
+
+  return { valido: true, cpfFormatado: formatarCpf(digitos) };
+}
+
+/**
+ * Valida contato (e-mail ou telefone) para devolução a público externo.
+ */
+export function validarContatoExterno(contatoBruto: string): {
+  valido: boolean;
+  contatoLimpo: string;
+  erro?: string;
+} {
+  const contato = sanitizarTexto(contatoBruto, 160);
+  if (!contato) {
+    return {
+      valido: false,
+      contatoLimpo: '',
+      erro: 'Informe um e-mail ou telefone para contato.',
+    };
+  }
+
+  if (contato.includes('@')) {
+    const emailRes = validarEmail(contato);
+    if (!emailRes.valido) {
+      return {
+        valido: false,
+        contatoLimpo: contato,
+        erro: 'Informe um e-mail válido ou telefone com DDD.',
+      };
+    }
+    return { valido: true, contatoLimpo: emailRes.emailNormalizado };
+  }
+
+  const digitos = contato.replace(/\D/g, '');
+  if (!/^[0-9()\s+\-.]+$/.test(contato) || digitos.length < 8 || digitos.length > 13) {
+    return {
+      valido: false,
+      contatoLimpo: contato,
+      erro: 'Informe um e-mail válido ou telefone com DDD.',
+    };
+  }
+
+  return { valido: true, contatoLimpo: contato };
+}
+
+/**
+ * Formata os dados completos de quem recebeu o objeto devolvido.
+ */
+export function formatarDonoItem(
+  item: Pick<
+    ItemAchado,
+    'donoNome' | 'donoTipo' | 'donoMatricula' | 'donoCpf' | 'donoContato'
+  >
+): string {
+  const nome = (item.donoNome || '').trim();
+  const tipo = item.donoTipo;
+  const principal =
+    nome && tipo ? `${nome} (${tipo})` : nome || tipo || '';
+
+  const detalhes: string[] = [];
+  if (principal) detalhes.push(principal);
+  if (item.donoMatricula) detalhes.push(`matrícula ${item.donoMatricula}`);
+  if (item.donoCpf) detalhes.push(`CPF ${item.donoCpf}`);
+  if (item.donoContato) detalhes.push(item.donoContato);
+
+  return detalhes.join(' · ');
+}
+
+/**
+ * Valida os dados do modal "Devolver objeto" de acordo com o vínculo do dono.
  */
 export function validarDevolucao(input: DevolucaoInput): {
   valido: boolean;
   erros: Partial<Record<keyof DevolucaoInput, string>>;
-  dadosLimpos: { donoNome: string; donoMatricula: string } | null;
+  dadosLimpos: {
+    donoTipo: TipoDono;
+    donoNome: string;
+    donoMatricula?: string;
+    donoCpf?: string;
+    donoContato?: string;
+  } | null;
 } {
   const erros: Partial<Record<keyof DevolucaoInput, string>> = {};
+  const donoTipo = VINCULOS_DONO.includes(input.donoTipo as TipoDono)
+    ? (input.donoTipo as TipoDono)
+    : undefined;
   const donoNome = sanitizarTexto(input.donoNome, 80);
-  const matriculaRes = validarMatricula(input.donoMatricula);
+
+  if (!donoTipo) {
+    erros.donoTipo =
+      'Selecione se o dono é Aluno, Servidor, Terceirizado ou Público externo.';
+  }
 
   if (!donoNome) {
-    erros.donoNome = 'Informe o nome de quem está retirando o objeto.';
-  }
-  if (!matriculaRes.valido) {
-    erros.donoMatricula = matriculaRes.erro;
+    erros.donoNome = 'Informe o nome completo de quem está retirando o objeto.';
   }
 
-  if (Object.keys(erros).length > 0) {
+  let donoMatricula: string | undefined;
+  let donoCpf: string | undefined;
+  let donoContato: string | undefined;
+
+  if (donoTipo === 'Aluno') {
+    const matriculaRes = validarMatricula(input.donoMatricula || '');
+    if (!matriculaRes.valido) {
+      erros.donoMatricula = matriculaRes.erro;
+    } else {
+      donoMatricula = matriculaRes.matriculaLimpa;
+    }
+  } else if (donoTipo === 'Público externo') {
+    const cpfRes = validarCpf(input.donoCpf || '');
+    if (!cpfRes.valido) {
+      erros.donoCpf = cpfRes.erro;
+    } else {
+      donoCpf = cpfRes.cpfFormatado;
+    }
+
+    const contatoRes = validarContatoExterno(input.donoContato || '');
+    if (!contatoRes.valido) {
+      erros.donoContato = contatoRes.erro;
+    } else {
+      donoContato = contatoRes.contatoLimpo;
+    }
+  }
+
+  if (Object.keys(erros).length > 0 || !donoTipo) {
     return { valido: false, erros, dadosLimpos: null };
   }
 
@@ -605,8 +769,11 @@ export function validarDevolucao(input: DevolucaoInput): {
     valido: true,
     erros: {},
     dadosLimpos: {
+      donoTipo,
       donoNome,
-      donoMatricula: matriculaRes.matriculaLimpa,
+      ...(donoMatricula ? { donoMatricula } : {}),
+      ...(donoCpf ? { donoCpf } : {}),
+      ...(donoContato ? { donoContato } : {}),
     },
   };
 }
@@ -670,6 +837,8 @@ export function filtrarItens(
       item.encontradoPorTipo || '',
       item.encontradoPorMatricula || '',
       item.registradoPor || '',
+      item.donoNome || '',
+      item.donoTipo || '',
     ]
       .join(' ')
       .toLowerCase();
@@ -718,6 +887,9 @@ export function gerarCsvItens(itens: ItemAchado[]): string {
     'Nome do dono',
     'Matrícula do dono',
     'Data da devolução',
+    'Vínculo do dono',
+    'CPF do dono',
+    'Contato do dono',
   ];
 
   const linhas = itens.map((item) => {
@@ -737,6 +909,9 @@ export function gerarCsvItens(itens: ItemAchado[]): string {
       escaparCelulaCsv(item.donoNome || ''),
       escaparCelulaCsv(item.donoMatricula || ''),
       escaparCelulaCsv(item.devolvidoEm ? formatarDataBR(item.devolvidoEm) : ''),
+      escaparCelulaCsv(item.donoTipo || ''),
+      escaparCelulaCsv(item.donoCpf || ''),
+      escaparCelulaCsv(item.donoContato || ''),
     ].join(';');
   });
 

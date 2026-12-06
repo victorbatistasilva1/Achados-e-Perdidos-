@@ -212,6 +212,7 @@ export function MenuLateral({
                     className={`painel-lateral-item ${
                       abaAtiva === 'objetos' ? 'painel-lateral-item-ativo' : ''
                     }`}
+                    aria-current={abaAtiva === 'objetos' ? 'page' : undefined}
                     onClick={() => navegarPara('objetos')}
                   >
                     <span className="painel-lateral-item-esq">
@@ -227,6 +228,7 @@ export function MenuLateral({
                       className={`painel-lateral-item ${
                         abaAtiva === 'admin' ? 'painel-lateral-item-ativo' : ''
                       }`}
+                      aria-current={abaAtiva === 'admin' ? 'page' : undefined}
                       onClick={() => navegarPara('admin')}
                       data-testid="nav-painel-admin"
                     >
@@ -243,6 +245,7 @@ export function MenuLateral({
                     className={`painel-lateral-item ${
                       abaAtiva === 'conta' ? 'painel-lateral-item-ativo' : ''
                     }`}
+                    aria-current={abaAtiva === 'conta' ? 'page' : undefined}
                     onClick={() => navegarPara('conta')}
                     data-testid="nav-minha-conta"
                   >
@@ -258,6 +261,7 @@ export function MenuLateral({
                     className={`painel-lateral-item ${
                       abaAtiva === 'sobre' ? 'painel-lateral-item-ativo' : ''
                     }`}
+                    aria-current={abaAtiva === 'sobre' ? 'page' : undefined}
                     onClick={() => navegarPara('sobre')}
                     data-testid="nav-sobre"
                   >
@@ -275,6 +279,7 @@ export function MenuLateral({
                     className={`painel-lateral-item ${
                       abaAtiva !== 'sobre' ? 'painel-lateral-item-ativo' : ''
                     }`}
+                    aria-current={abaAtiva !== 'sobre' ? 'page' : undefined}
                     onClick={() => navegarPara('objetos')}
                     data-testid="nav-acesso-login"
                   >
@@ -290,6 +295,7 @@ export function MenuLateral({
                     className={`painel-lateral-item ${
                       abaAtiva === 'sobre' ? 'painel-lateral-item-ativo' : ''
                     }`}
+                    aria-current={abaAtiva === 'sobre' ? 'page' : undefined}
                     onClick={() => navegarPara('sobre')}
                     data-testid="nav-sobre"
                   >
