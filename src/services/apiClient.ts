@@ -125,11 +125,13 @@ export async function requisitarApi<T>(
 
   if (!resposta.ok) {
     const mensagemPadrao =
-      resposta.status === 403
-        ? 'Acesso recusado na verificação de segurança (403). Recarregue a página e tente novamente.'
-        : resposta.status >= 500
-          ? 'O servidor está temporariamente indisponível. Tente novamente em instantes.'
-          : 'Não foi possível concluir a solicitação no servidor.';
+      !ehJson && (resposta.status === 404 || resposta.status === 405)
+        ? `Servidor da API (/api) indisponível neste endereço (HTTP ${resposta.status}). O SIGAP precisa rodar com servidor Node.js (npm start), não apenas como site estático.`
+        : resposta.status === 403
+          ? 'Acesso recusado na verificação de segurança (403). Recarregue a página e tente novamente.'
+          : resposta.status >= 500
+            ? `O servidor está temporariamente indisponível (HTTP ${resposta.status}). Tente novamente em instantes.`
+            : 'Não foi possível concluir a solicitação no servidor.';
     const mensagem =
       typeof dados.erro === 'string' && dados.erro.trim()
         ? dados.erro
