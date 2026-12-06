@@ -240,10 +240,51 @@ body {
    ========================================================================== */
 .cabecalho-visual {
   position: relative;
+  overflow: hidden;
   background-color: var(--cabecalho-fundo);
+  background-image:
+    radial-gradient(circle at 86% 50%, rgba(46, 125, 50, 0.07) 0%, transparent 46%),
+    linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px;
   color: var(--texto);
-  border-top: 3px solid var(--verde-principal);
   border-bottom: 1px solid var(--borda);
+}
+
+:root.dark .cabecalho-visual {
+  background-image:
+    radial-gradient(circle at 86% 50%, rgba(74, 222, 128, 0.08) 0%, transparent 46%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+}
+
+.cabecalho-borda-institucional {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--verde-principal) 0%,
+    var(--verde-principal) 82%,
+    var(--vermelho) 82%,
+    var(--vermelho) 100%
+  );
+}
+
+.cabecalho-traco-arquitetonico {
+  position: absolute;
+  right: 12%;
+  bottom: -2px;
+  width: 240px;
+  height: 104px;
+  color: var(--verde-principal);
+  opacity: 0.1;
+  pointer-events: none;
+  z-index: 1;
+}
+
+:root.dark .cabecalho-traco-arquitetonico {
+  color: #86efac;
+  opacity: 0.08;
 }
 
 .cabecalho-visual-interno {
@@ -251,7 +292,7 @@ body {
   z-index: 2;
   max-width: 1360px;
   margin: 0 auto;
-  padding: 11px 24px;
+  padding: 13px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -261,37 +302,57 @@ body {
 .cabecalho-visual-ifrn {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
+}
+
+.link-logo-campus {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  flex-shrink: 0;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: opacity 0.16s var(--curva-padrao), transform 0.16s var(--curva-padrao);
+}
+
+.link-logo-campus:hover {
+  opacity: 0.85;
+}
+
+.link-logo-campus:focus-visible {
+  outline: 2px solid var(--verde-principal);
+  outline-offset: 4px;
 }
 
 .cabecalho-visual-logo-ifrn {
   display: block;
-  height: 36px;
+  height: 38px;
   width: auto;
-  max-width: 184px;
+  max-width: 192px;
   object-fit: contain;
   flex-shrink: 0;
 }
 
 .cabecalho-visual-divisor {
   width: 1px;
-  height: 28px;
-  background-color: var(--borda);
+  height: 30px;
+  background-color: var(--borda-forte);
   flex-shrink: 0;
 }
 
 .cabecalho-visual-inst-texto {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
 .cabecalho-visual-campus {
   font-family: var(--fonte-titulo);
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--texto);
   line-height: 1.2;
   white-space: nowrap;
@@ -304,6 +365,7 @@ body {
   font-weight: 500;
   color: var(--texto-suave);
   line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -313,10 +375,17 @@ body {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  padding: 5px 12px 5px 7px;
+  padding: 6px 14px 6px 8px;
   border-radius: 10px;
-  background-color: var(--fundo-pagina);
-  border: 1px solid var(--borda);
+  background: linear-gradient(135deg, #16271e 0%, #1d3629 100%);
+  border: 1px solid rgba(46, 125, 50, 0.36);
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.16);
+}
+
+:root.dark .cabecalho-visual-sigap {
+  background: linear-gradient(135deg, #13221a 0%, #192e22 100%);
+  border-color: rgba(74, 222, 128, 0.28);
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.45);
 }
 
 /* ==========================================================================
@@ -4049,9 +4118,31 @@ body {
 .rodape {
   position: relative;
   z-index: 2;
-  border-top: 1px solid var(--borda);
-  background-color: var(--cartao-branco);
-  padding: 36px 24px 24px;
+  overflow: hidden;
+  background-color: #161f1b;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+  color: #e2e8f0;
+  padding: 0 24px 26px;
+}
+
+:root.dark .rodape {
+  background-color: #0c120f;
+  border-top: 1px solid #1d2a23;
+}
+
+.rodape-borda-institucional {
+  height: 3px;
+  margin: 0 -24px 30px;
+  background: linear-gradient(
+    90deg,
+    var(--verde-principal) 0%,
+    var(--verde-principal) 82%,
+    var(--vermelho) 82%,
+    var(--vermelho) 100%
+  );
 }
 
 .rodape-interno {
@@ -4059,13 +4150,80 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 26px;
+}
+
+.rodape-destaque-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  flex-wrap: wrap;
+}
+
+.rodape-marca-bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.rodape-logo-ifrn {
+  display: block;
+  height: 38px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.rodape-subtitulo-sistema {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #94a3b8;
+}
+
+.rodape-atendimento-destaque {
+  padding: 13px 18px;
+  border-radius: var(--raio-lg);
+  background-color: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(134, 239, 172, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 500px;
+}
+
+.rodape-atendimento-cabeca {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #86efac;
+  font-family: var(--fonte-titulo);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.rodape-atendimento-icone {
+  flex-shrink: 0;
+}
+
+.rodape-atendimento-detalhe {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #cbd5e1;
 }
 
 .rodape-grade {
   display: grid;
-  grid-template-columns: minmax(260px, 1.35fr) minmax(260px, 1.3fr) minmax(200px, 0.9fr);
-  gap: 28px 36px;
+  grid-template-columns: minmax(280px, 1.55fr) minmax(190px, 0.85fr) minmax(210px, 0.95fr);
+  gap: 28px 40px;
   align-items: start;
 }
 
@@ -4073,112 +4231,59 @@ body {
   min-width: 0;
 }
 
-.rodape-coluna-marca {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.rodape-logo-ifrn {
-  display: block;
-  height: 36px;
-  width: auto;
-  max-width: 100%;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.rodape-resumo {
-  margin: 4px 0 0;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--texto);
-}
-
-.rodape-texto {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.55;
-  color: var(--texto-secundario);
-  max-width: 44ch;
-}
-
 .rodape-titulo-coluna {
   margin: 0 0 12px;
   font-family: var(--fonte-titulo);
   font-weight: 700;
-  font-size: 0.975rem;
+  font-size: 0.92rem;
   letter-spacing: -0.01em;
-  color: var(--texto);
+  color: #f8fafc;
 }
 
-.rodape-lista-dados {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.rodape-dado-linha {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
-}
-
-.rodape-dado-linha dt {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--texto-suave);
-}
-
-.rodape-dado-linha dd {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: var(--texto-secundario);
-  word-break: break-word;
+.rodape-endereco {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #cbd5e1;
 }
 
 .rodape-dado-numerico {
   font-variant-numeric: tabular-nums;
 }
 
-.rodape-contatos-setores {
-  margin-top: 12px;
+.rodape-setores-lista {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.rodape-setor-card {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background-color: var(--fundo-input);
-  border: 1px solid var(--borda);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.rodape-setor-linha {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.rodape-setor-nome {
-  margin: 0;
+.rodape-setor-sigla {
+  font-family: var(--fonte-titulo);
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--texto);
+  letter-spacing: 0.02em;
+  color: #f1f5f9;
 }
 
 .rodape-setor-canais {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 4px 14px;
 }
 
 .rodape-setor-fones {
-  font-size: 0.83rem;
-  color: var(--texto-secundario);
+  font-size: 0.82rem;
+  color: #cbd5e1;
   white-space: nowrap;
 }
 
@@ -4188,7 +4293,7 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 
 .rodape-link,
@@ -4202,7 +4307,7 @@ body {
   font-family: var(--fonte-corpo);
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--verde-texto);
+  color: #86efac;
   text-decoration: none;
   cursor: pointer;
   transition: color 0.16s var(--curva-padrao);
@@ -4210,9 +4315,17 @@ body {
 
 .rodape-link:hover,
 .rodape-link-btn:hover {
-  color: var(--vermelho-texto);
+  color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.rodape-link:focus-visible,
+.rodape-link-btn:focus-visible,
+.rodape .link-logo-campus:focus-visible {
+  outline: 2px solid #86efac;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .rodape-link-externo {
@@ -4228,24 +4341,24 @@ body {
 
 .rodape-base {
   padding-top: 18px;
-  border-top: 1px solid var(--borda);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: 10px 24px;
   flex-wrap: wrap;
 }
 
 .rodape-copyright,
 .rodape-creditos {
   margin: 0;
-  font-size: 0.8125rem;
-  color: var(--texto-suave);
+  font-size: 0.8rem;
+  color: #94a3b8;
   font-variant-numeric: tabular-nums;
 }
 
 .rodape-creditos strong {
-  color: var(--texto);
+  color: #f8fafc;
   font-weight: 600;
 }
 
@@ -4394,7 +4507,22 @@ body {
   }
 
   .rodape {
-    padding: 26px 16px 20px;
+    padding: 0 16px 20px;
+  }
+
+  .rodape-borda-institucional {
+    margin: 0 -16px 22px;
+  }
+
+  .rodape-destaque-topo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding-bottom: 20px;
+  }
+
+  .rodape-atendimento-destaque {
+    max-width: none;
   }
 
   .rodape-grade {
@@ -4473,7 +4601,8 @@ body {
 
 @media (max-width: 580px) {
   .cabecalho-visual-divisor,
-  .cabecalho-visual-inst-texto {
+  .cabecalho-visual-inst-texto,
+  .cabecalho-traco-arquitetonico {
     display: none;
   }
 
@@ -4503,6 +4632,11 @@ body {
 
   .objetos-indicadores {
     grid-template-columns: 1fr;
+  }
+
+  .rodape-setor-linha {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 
   .rodape-setor-fones {

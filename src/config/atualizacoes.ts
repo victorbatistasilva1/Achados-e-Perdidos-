@@ -10,6 +10,54 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '2.8.0',
+    data: '2026-12-05',
+    titulo: 'Cabeçalho institucional modernizado',
+    resumo:
+      'O cabeçalho superior do SIGAP ganhou acabamento arquitetônico mais moderno e equilibrado, integrando os elementos do IFRN e do sistema sem perder a leveza visual.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Filete cromático do IFRN e traço arquitetônico do campus',
+        descricao:
+          'Nova faixa superior verde e carmim, textura sutil em grade e linhas inspiradas nos arcos históricos do Campus Natal – Centro Histórico.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Assinatura SIGAP em placa esmeralda de alto contraste',
+        descricao:
+          'A marca SIGAP passa a ser exibida em uma placa verde-esmeralda dedicada à direita, com informações diretas de atendimento na sala D3 à esquerda.',
+      },
+    ],
+  },
+  {
+    versao: '2.7.0',
+    data: '2026-12-05',
+    titulo: 'Visual inspirado no SUAP, logo interativa e novo rodapé institucional',
+    resumo:
+      'O SIGAP adotou a linguagem visual do Design System do SUAP (IFRN), ganhou acesso direto ao site oficial do campus pela logo e recebeu um rodapé institucional mais limpo e destacado.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Interface alinhada ao Design System do SUAP (IFRN)',
+        descricao:
+          'Novo canvas neutro com bordas finas, barra lateral em grafite escuro, cabeçalho limpo com filete verde, trilha de navegação contextual (breadcrumb), botões sólidos e tabelas tabulares nos modos claro e escuro.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Acesso direto ao site do campus pela logo oficial',
+        descricao:
+          'Clicar na marca oficial do IFRN Campus Natal – Centro Histórico no cabeçalho, no rodapé ou nas telas de acesso agora abre o portal oficial do campus.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Rodapé institucional redesenhado e sem excesso de blocos',
+        descricao:
+          'Novo visual em grafite escuro com faixa verde e carmim do IFRN, destaque operacional para retirada presencial na sala D3 e lista enxuta de contatos da SEAC e COAPAC.',
+      },
+    ],
+  },
+  {
     versao: '2.6.0',
     data: '2026-12-05',
     titulo: 'Identificação por vínculo na devolução de objetos',

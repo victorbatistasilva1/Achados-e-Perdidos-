@@ -4,6 +4,7 @@ import {
   concluirRedefinicaoSenha,
   verificarCodigoRedefinicao,
 } from '../services/authService';
+import { CAMPUS_NOME, PORTAL_CAMPUS_URL } from '../config/instituicao';
 import { IndicadorCarregamento } from './Ilustracoes3D';
 
 interface TelaRedefinirSenhaProps {
@@ -93,16 +94,25 @@ export function TelaRedefinirSenha({
         aria-labelledby="titulo-redefinir-senha"
       >
         <div className="login-marca-ifrn">
-          <img
-            src={
-              tema === 'escuro'
-                ? '/assets/logos/logo-campus-negativa.png'
-                : '/assets/logos/logo-campus-color.png'
-            }
-            alt="IFRN Campus Natal - Centro Histórico"
-            className="login-logo-ifrn"
-            referrerPolicy="no-referrer"
-          />
+          <a
+            href={PORTAL_CAMPUS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-logo-campus"
+            aria-label={`Abrir site oficial do ${CAMPUS_NOME}`}
+            title={`Abrir site oficial do ${CAMPUS_NOME}`}
+          >
+            <img
+              src={
+                tema === 'escuro'
+                  ? '/assets/logos/logo-campus-negativa.png'
+                  : '/assets/logos/logo-campus-color.png'
+              }
+              alt={CAMPUS_NOME}
+              className="login-logo-ifrn"
+              referrerPolicy="no-referrer"
+            />
+          </a>
         </div>
 
         <h1 id="titulo-redefinir-senha" className="login-titulo">

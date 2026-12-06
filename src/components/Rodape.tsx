@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, MapPin } from 'lucide-react';
 import { Fragment } from 'react';
 import {
   CAMPUS_ENDERECO,
@@ -8,7 +8,6 @@ import {
   PORTAL_CAMPUS_URL,
   PORTAL_IFRN_URL,
   SALA_ENTREGA,
-  SETORES_COMPLETOS,
   SETORES_SIGLA,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
@@ -22,8 +21,8 @@ interface RodapeProps {
 }
 
 /**
- * Rodapé institucional detalhado com identidade do campus, endereço,
- * contatos oficiais da SEAC e da COAPAC, links institucionais e créditos.
+ * Rodapé institucional em grafite SUAP com faixa de destaque operacional,
+ * diretório enxuto de setores e navegação direta para o portal do campus.
  */
 export function Rodape({
   tema,
@@ -32,50 +31,53 @@ export function Rodape({
   aoAbrirAtualizacoes,
 }: RodapeProps) {
   return (
-    <footer className="rodape">
+    <footer className="rodape" data-tema={tema}>
+      <div className="rodape-borda-institucional" aria-hidden="true" />
       <div className="rodape-interno">
-        <div className="rodape-grade">
-          <div className="rodape-coluna rodape-coluna-marca">
-            <h2 className="rodape-titulo-coluna">Identificação institucional</h2>
-            <img
-              src={
-                tema === 'escuro'
-                  ? '/assets/aistudio/Campus_Natal-Centro_Hist_rico_-_Logo_Negat_Hor_Compl_947e43b9.png'
-                  : '/assets/logos/logo-campus-completa.png'
-              }
-              alt={CAMPUS_NOME}
-              className="rodape-logo-ifrn"
-              referrerPolicy="no-referrer"
-            />
-            <p className="rodape-resumo">
-              <strong>SIGAP</strong> — Sistema de Gestão de Achados &amp; Perdidos da{' '}
-              {SETORES_COMPLETOS} ({SALA_ENTREGA}).
-            </p>
-            <p className="rodape-texto">
-              A entrega de objetos é realizada presencialmente na {SALA_ENTREGA} mediante
-              conferência de documento oficial com foto ou identificação estudantil.
+        <div className="rodape-destaque-topo">
+          <div className="rodape-marca-bloco">
+            <a
+              href={PORTAL_CAMPUS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-logo-campus"
+              aria-label={`Abrir site oficial do ${CAMPUS_NOME}`}
+              title={`Abrir site oficial do ${CAMPUS_NOME}`}
+            >
+              <img
+                src="/assets/aistudio/Campus_Natal-Centro_Hist_rico_-_Logo_Negat_Hor_Compl_947e43b9.png"
+                alt={CAMPUS_NOME}
+                className="rodape-logo-ifrn"
+                referrerPolicy="no-referrer"
+              />
+            </a>
+            <p className="rodape-subtitulo-sistema">
+              SIGAP · Gestão de Achados &amp; Perdidos · {SETORES_SIGLA}
             </p>
           </div>
 
-          <div className="rodape-coluna">
-            <h2 className="rodape-titulo-coluna">Endereço e contatos oficiais</h2>
-            <dl className="rodape-lista-dados">
-              <div className="rodape-dado-linha">
-                <dt>Endereço</dt>
-                <dd className="rodape-dado-numerico">{CAMPUS_ENDERECO}</dd>
-              </div>
-              <div className="rodape-dado-linha">
-                <dt>Atendimento</dt>
-                <dd className="rodape-dado-numerico">
-                  {SETORES_SIGLA} ({SALA_ENTREGA}) · {HORARIO_ATENDIMENTO}
-                </dd>
-              </div>
-            </dl>
+          <div className="rodape-atendimento-destaque">
+            <div className="rodape-atendimento-cabeca">
+              <MapPin size={15} className="rodape-atendimento-icone" aria-hidden="true" />
+              <span className="rodape-atendimento-titulo">
+                Retirada presencial na {SALA_ENTREGA}
+              </span>
+            </div>
+            <p className="rodape-atendimento-detalhe rodape-dado-numerico">
+              {HORARIO_ATENDIMENTO} · Documento com foto ou matrícula
+            </p>
+          </div>
+        </div>
 
-            <div className="rodape-contatos-setores">
+        <div className="rodape-grade">
+          <div className="rodape-coluna">
+            <h2 className="rodape-titulo-coluna">Localização e contatos</h2>
+            <p className="rodape-endereco rodape-dado-numerico">{CAMPUS_ENDERECO}</p>
+
+            <div className="rodape-setores-lista">
               {CONTATOS_SETORES.map((setor) => (
-                <div key={setor.id} className="rodape-setor-card">
-                  <p className="rodape-setor-nome">{setor.nome}</p>
+                <div key={setor.id} className="rodape-setor-linha">
+                  <span className="rodape-setor-sigla">{setor.sigla}</span>
                   <div className="rodape-setor-canais">
                     <a
                       className="rodape-link rodape-email"
@@ -100,30 +102,8 @@ export function Rodape({
           </div>
 
           <div className="rodape-coluna">
-            <h2 className="rodape-titulo-coluna">Links institucionais</h2>
+            <h2 className="rodape-titulo-coluna">Sistema SIGAP</h2>
             <ul className="rodape-links-lista">
-              <li>
-                <a
-                  className="rodape-link rodape-link-externo"
-                  href={PORTAL_IFRN_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>Portal oficial do IFRN</span>
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
-              </li>
-              <li>
-                <a
-                  className="rodape-link rodape-link-externo"
-                  href={PORTAL_CAMPUS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span>Campus Natal – Centro Histórico</span>
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
-              </li>
               <li>
                 <button
                   type="button"
@@ -158,6 +138,34 @@ export function Rodape({
               )}
             </ul>
           </div>
+
+          <div className="rodape-coluna">
+            <h2 className="rodape-titulo-coluna">Portal institucional</h2>
+            <ul className="rodape-links-lista">
+              <li>
+                <a
+                  className="rodape-link rodape-link-externo"
+                  href={PORTAL_CAMPUS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>Campus Natal – Centro Histórico</span>
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </li>
+              <li>
+                <a
+                  className="rodape-link rodape-link-externo"
+                  href={PORTAL_IFRN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>Portal oficial do IFRN</span>
+                  <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div className="rodape-base">
@@ -165,7 +173,7 @@ export function Rodape({
             © 2026 SIGAP v{VERSAO_ATUAL_SIGAP} · {CAMPUS_NOME} · Licença Apache-2.0
           </p>
           <p className="rodape-creditos">
-            Criado e desenvolvido por <strong>Victor Batista e Erick Santana</strong>
+            Desenvolvido por <strong>Victor Batista e Erick Santana</strong>
           </p>
         </div>
       </div>

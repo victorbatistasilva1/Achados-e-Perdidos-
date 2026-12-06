@@ -12,6 +12,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import {
   CAMPUS_NOME,
+  PORTAL_CAMPUS_URL,
   SALA_ENTREGA,
   SETORES_COMPLETOS,
   SETORES_SIGLA,
@@ -194,16 +195,25 @@ export function TelaLogin({
 
         <section className="login-cartao" aria-labelledby="titulo-login">
           <div className="login-marca-ifrn">
-            <img
-              src={
-                tema === 'escuro'
-                  ? '/assets/logos/logo-campus-negativa.png'
-                  : '/assets/logos/logo-campus-color.png'
-              }
-              alt="IFRN Campus Natal - Centro Histórico"
-              className="login-logo-ifrn"
-              referrerPolicy="no-referrer"
-            />
+            <a
+              href={PORTAL_CAMPUS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-logo-campus"
+              aria-label={`Abrir site oficial do ${CAMPUS_NOME}`}
+              title={`Abrir site oficial do ${CAMPUS_NOME}`}
+            >
+              <img
+                src={
+                  tema === 'escuro'
+                    ? '/assets/logos/logo-campus-negativa.png'
+                    : '/assets/logos/logo-campus-color.png'
+                }
+                alt={CAMPUS_NOME}
+                className="login-logo-ifrn"
+                referrerPolicy="no-referrer"
+              />
+            </a>
           </div>
 
           <h2 id="titulo-login" className="login-titulo">
