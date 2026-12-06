@@ -136,8 +136,8 @@ export function SobreSigap({
               <strong>Registro padronizado</strong>
               <p>
                 Cada objeto recebe um código sequencial (ex.: SIG-0001), local e sala
-                onde foi encontrado, turno, data, descrição, foto comprimida e registro
-                de quem encontrou e de quem cadastrou.
+                onde foi encontrado, turno, data, descrição, foto comprimida, registro
+                de quem encontrou e vínculo automático com o usuário autenticado.
               </p>
             </article>
 

@@ -63,7 +63,7 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
         detalhes: [
           'Informe o nome do objeto, descrição (cor, marca, detalhes), local (com campo para descrever quando for "Outro local"), sala, data e turno.',
           'Selecione obrigatoriamente o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado) e, se desejar, informe o nome, a matrícula (no caso de aluno) e anexe uma foto de até 4 MB.',
-          'Ao salvar, o sistema gera automaticamente um código único sequencial (ex.: SIG-0001).',
+          'Ao salvar, o sistema gera automaticamente um código único sequencial (ex.: SIG-0001) e vincula o registro à sua conta conectada.',
         ],
         dica: 'Anote o código gerado em uma etiqueta física no objeto para localizá-lo facilmente na sala D3.',
         icone: 'registrar',

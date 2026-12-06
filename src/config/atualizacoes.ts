@@ -10,6 +10,27 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.6.0',
+    data: '2026-12-06',
+    titulo: 'Registro Automático Vinculado ao Usuário Autenticado',
+    resumo:
+      'O cadastro de objetos encontrados agora vincula automaticamente o registro à conta conectada no SIGAP, eliminando o campo editável e evitando registros em nome de terceiros.',
+    itens: [
+      {
+        tipo: 'correcao',
+        titulo: 'Vínculo automático e imutável com o usuário logado',
+        descricao:
+          'Removido o campo "Servidor que registrou no SIGAP" do formulário de cadastro. Todo novo objeto passa a registrar exclusivamente o nome e o identificador da sessão autenticada no momento do envio.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Transparência no formulário de registro',
+        descricao:
+          'O formulário exibe de forma clara e automática qual conta conectada ficará vinculada ao item antes mesmo da confirmação.',
+      },
+    ],
+  },
+  {
     versao: '3.5.0',
     data: '2026-12-06',
     titulo: 'Manual Completo da Marca SIGAP e Interface Desktop Mais Limpa',

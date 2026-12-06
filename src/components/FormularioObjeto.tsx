@@ -44,7 +44,6 @@ export function FormularioObjeto({
   const [encontradoPor, setEncontradoPor] = useState('');
   const [encontradoPorTipo, setEncontradoPorTipo] = useState<TipoEncontradoPor | ''>('');
   const [encontradoPorMatricula, setEncontradoPorMatricula] = useState('');
-  const [registradoPor, setRegistradoPor] = useState(servidorPadrao);
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
   const [previewFoto, setPreviewFoto] = useState<string>('');
   const [erros, setErros] = useState<Partial<Record<keyof NovoItemInput, string>>>({});
@@ -113,7 +112,6 @@ export function FormularioObjeto({
       encontradoPorTipo,
       encontradoPorMatricula:
         encontradoPorTipo === 'Aluno' ? encontradoPorMatricula : '',
-      registradoPor: registradoPor.trim() || servidorPadrao,
     };
 
     const validacao = validarNovoItem(payload);
@@ -135,7 +133,6 @@ export function FormularioObjeto({
       setEncontradoPor('');
       setEncontradoPorTipo('');
       setEncontradoPorMatricula('');
-      setRegistradoPor(servidorPadrao);
       setDataAchado(obterDataHojeISO());
       limparFoto();
 
@@ -581,20 +578,9 @@ export function FormularioObjeto({
             )}
           </div>
 
-          <div className="form-grupo">
-            <label htmlFor="campo-registrado-por" className="form-label">
-              Servidor que registrou no SIGAP
-            </label>
-            <input
-              id="campo-registrado-por"
-              type="text"
-              className="form-input"
-              maxLength={120}
-              value={registradoPor}
-              onChange={(e) => setRegistradoPor(e.target.value)}
-              placeholder={servidorPadrao}
-            />
-          </div>
+          <p className="form-registro-automatico" data-testid="registro-automatico-info">
+            Registro vinculado automaticamente a <strong>{servidorPadrao}</strong>.
+          </p>
 
           <p className="form-situacao-inicial">
             Situação inicial após salvar: <strong>Aguardando dono na sala D3</strong>.

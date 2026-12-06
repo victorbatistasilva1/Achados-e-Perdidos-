@@ -16,6 +16,7 @@ import {
   obterStatusVisualBolsista,
   podeGerenciarUsuario,
   precisaExibirAtualizacao,
+  resolverResponsavelSessao,
   sanitizarTexto,
   sanitizarUrlImagem,
   validarAlteracaoSenha,
@@ -279,14 +280,26 @@ test('validarNovoItem valida campos obrigatórios e sanitiza entrada', () => {
     encontradoPor: '<i>Pedro Henrique</i>',
     encontradoPorTipo: 'Aluno',
     encontradoPorMatricula: '20241098765',
-    registradoPor: 'Ana Servidor',
   });
   assert.equal(valido.valido, true);
   assert.equal(valido.dadosLimpos?.nome, 'Chaveiro');
   assert.equal(valido.dadosLimpos?.encontradoPor, 'Pedro Henrique');
   assert.equal(valido.dadosLimpos?.encontradoPorTipo, 'Aluno');
   assert.equal(valido.dadosLimpos?.encontradoPorMatricula, '20241098765');
-  assert.equal(valido.dadosLimpos?.registradoPor, 'Ana Servidor');
+  assert.equal('registradoPor' in (valido.dadosLimpos || {}), false);
+
+  const tentativaOutroServidor = validarNovoItem({
+    nome: 'Estojo verde',
+    descricao: 'Com zíper',
+    local: 'Biblioteca',
+    sala: '',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-06',
+    encontradoPorTipo: 'Servidor',
+    ...({ registradoPor: 'Outro Servidor' } as object),
+  });
+  assert.equal(tentativaOutroServidor.valido, true);
+  assert.equal('registradoPor' in (tentativaOutroServidor.dadosLimpos || {}), false);
 
   const outroSemTexto = validarNovoItem({
     nome: 'Sombrinha',
@@ -526,4 +539,16 @@ test('deveExibirAnimacaoEntrada e obterDuracaoAnimacaoEntradaMs controlam a aber
 
   assert.equal(obterDuracaoAnimacaoEntradaMs(false), 2500);
   assert.equal(obterDuracaoAnimacaoEntradaMs(true), 700);
+});
+
+test('resolverResponsavelSessao atribui automaticamente o usuário logado com sanitização', () => {
+  assert.equal(
+    resolverResponsavelSessao({ nome: '  <b>Erick Santana</b> ', email: 'erick@ifrn.edu.br' }),
+    'Erick Santana'
+  );
+  assert.equal(
+    resolverResponsavelSessao({ nome: '   ', email: 'bolsista@ifrn.edu.br' }),
+    'bolsista@ifrn.edu.br'
+  );
+  assert.equal(resolverResponsavelSessao({}), '');
 });

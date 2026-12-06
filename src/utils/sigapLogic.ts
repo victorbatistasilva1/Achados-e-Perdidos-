@@ -463,6 +463,19 @@ export function formatarEncontradoPorItem(
 }
 
 /**
+ * Resolve automaticamente o nome do usuário responsável pelo registro ou devolução
+ * exclusivamente a partir da sessão autenticada.
+ */
+export function resolverResponsavelSessao(usuario: {
+  nome?: string;
+  email?: string;
+}): string {
+  const nome = sanitizarTexto(usuario.nome || '', 120);
+  if (nome) return nome;
+  return sanitizarTexto(usuario.email || '', 120);
+}
+
+/**
  * Valida os campos do formulário de cadastro de objeto encontrado.
  */
 export function validarNovoItem(input: NovoItemInput): {
@@ -479,7 +492,6 @@ export function validarNovoItem(input: NovoItemInput): {
     encontradoPor: string;
     encontradoPorTipo: TipoEncontradoPor;
     encontradoPorMatricula?: string;
-    registradoPor?: string;
     fotoUrl?: string;
   } | null;
 } {
@@ -500,7 +512,6 @@ export function validarNovoItem(input: NovoItemInput): {
     input.encontradoPorMatricula || '',
     30
   );
-  const registradoPor = sanitizarTexto(input.registradoPor || '', 120);
   const fotoUrl = sanitizarUrlImagem(input.fotoUrl);
 
   if (!nome) {
@@ -555,7 +566,6 @@ export function validarNovoItem(input: NovoItemInput): {
       encontradoPor,
       encontradoPorTipo,
       ...(encontradoPorMatricula ? { encontradoPorMatricula } : {}),
-      ...(registradoPor ? { registradoPor } : {}),
       ...(fotoUrl ? { fotoUrl } : {}),
     },
   };

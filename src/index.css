@@ -1400,8 +1400,24 @@ body {
   border-color: var(--vermelho-borda);
 }
 
-.form-situacao-inicial {
+.form-registro-automatico {
   margin: 12px 0 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: var(--texto-secundario);
+}
+
+.form-registro-automatico strong {
+  color: var(--verde-texto-forte);
+  font-weight: 700;
+}
+
+.form-situacao-inicial {
+  margin: 8px 0 0;
   padding: 9px 11px;
   border-radius: 9px;
   background-color: var(--fundo-pagina);

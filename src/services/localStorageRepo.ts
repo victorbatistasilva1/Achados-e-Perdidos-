@@ -18,6 +18,7 @@ import {
   gerarProximoCodigo,
   normalizarEmail,
   podeGerenciarUsuario,
+  resolverResponsavelSessao,
   sanitizarTexto,
   validarAlteracaoSenha,
   validarCadastroUsuarioAdmin,
@@ -230,9 +231,7 @@ export function registrarItemLocal(
     ...(validacao.dadosLimpos.encontradoPorMatricula
       ? { encontradoPorMatricula: validacao.dadosLimpos.encontradoPorMatricula }
       : {}),
-    registradoPor:
-      validacao.dadosLimpos.registradoPor ||
-      sanitizarTexto(usuario.nome || usuario.email, 120),
+    registradoPor: resolverResponsavelSessao(usuario),
     registradoPorUid: usuario.uid,
     criadoEm: new Date().toISOString(),
   };
@@ -276,7 +275,7 @@ export function devolverItemLocal(
       ? { donoContato: validacao.dadosLimpos.donoContato }
       : {}),
     devolvidoEm: new Date().toISOString(),
-    devolvidoPor: sanitizarTexto(usuario.nome || usuario.email, 120),
+    devolvidoPor: resolverResponsavelSessao(usuario),
     devolvidoPorUid: usuario.uid,
   };
 

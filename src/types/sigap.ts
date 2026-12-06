@@ -77,7 +77,6 @@ export interface NovoItemInput {
   encontradoPor?: string;
   encontradoPorTipo?: TipoEncontradoPor | '';
   encontradoPorMatricula?: string;
-  registradoPor?: string;
   fotoUrl?: string;
 }
 
