@@ -30,10 +30,25 @@ export interface UsuarioSistema {
   email: string;
   perfil: PerfilUsuario;
   ativo: boolean;
+  arquivado?: boolean;
+  pendenteAprovacao?: boolean;
+  senhaDefinida?: boolean;
   acessoValidoAte: string | null; // Formato AAAA-MM-DD para bolsistas; null para administradores
   criadoPor: string;
   criadoEm: string; // ISO 8601
   atualizadoEm: string; // ISO 8601
+}
+
+export interface EventoAuditoria {
+  id: string;
+  criadoEm: string;
+  acao: string;
+  atorUid: string;
+  atorEmail: string;
+  atorPerfil: string;
+  alvoTipo: string;
+  alvoId: string;
+  detalhes: string;
 }
 
 export interface ItemAchado {

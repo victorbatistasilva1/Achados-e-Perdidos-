@@ -1,96 +1,178 @@
-import { SUPERADMIN_EMAIL } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
 import {
-  ehSuperAdminEmail,
+  sanitizarTexto,
   validarAlteracaoSenha,
   validarEmail,
-  verificarExpiracaoUsuario,
+  validarForcaSenha,
 } from '../utils/sigapLogic';
 import {
-  alterarSenhaLocal,
-  concluirRedefinicaoSenhaLocal,
-  entrarOuCadastrarLocal,
-  obterSessaoLocal,
-  sairLocal,
-  solicitarRecuperacaoSenhaLocal,
-  validarTokenResetLocal,
-  verificarSessaoLocalAtual,
-} from './localStorageRepo';
+  definirTokenSessao,
+  obterTokenSessao,
+  purgarDadosSensiveisLocalStorage,
+  requisitarApi,
+} from './apiClient';
 
 export interface ResultadoAuth {
   sessao: UsuarioSessao;
 }
 
-const MENSAGEM_RECUPERACAO_PADRAO =
-  'Se o e-mail estiver cadastrado, você receberá um link';
+export interface StatusBootstrap {
+  precisaBootstrap: boolean;
+  gerenciadoPorEnv: boolean;
+}
 
-export function observarSessao(
-  aoMudar: (usuario: UsuarioSessao | null, erroBloqueio?: string) => void
-): () => void {
-  const statusLocal = verificarSessaoLocalAtual();
-  aoMudar(statusLocal.sessao, statusLocal.mensagemBloqueio);
-  return () => undefined;
+type ObservadorSessao = (usuario: UsuarioSessao | null, erroBloqueio?: string) => void;
+const observadores = new Set<ObservadorSessao>();
+let sessaoEmMemoria: UsuarioSessao | null = null;
+
+function notificarObservadores(usuario: UsuarioSessao | null, erroBloqueio?: string) {
+  sessaoEmMemoria = usuario;
+  for (const fn of observadores) {
+    fn(usuario, erroBloqueio);
+  }
+}
+
+export function observarSessao(aoMudar: ObservadorSessao): () => void {
+  purgarDadosSensiveisLocalStorage();
+  observadores.add(aoMudar);
+  aoMudar(sessaoEmMemoria);
+  return () => {
+    observadores.delete(aoMudar);
+  };
+}
+
+export async function consultarStatusBootstrap(): Promise<StatusBootstrap> {
+  return requisitarApi<StatusBootstrap>('/api/auth/bootstrap-status', {
+    autenticado: false,
+  });
+}
+
+export async function configurarSuperAdminInicial(params: {
+  nome: string;
+  email: string;
+  senha: string;
+}): Promise<ResultadoAuth> {
+  const nome = sanitizarTexto(params.nome, 80);
+  if (!nome) {
+    throw new Error('Informe seu nome completo.');
+  }
+  const emailCheck = validarEmail(params.email);
+  if (!emailCheck.valido) {
+    throw new Error(emailCheck.erro || 'E-mail inválido.');
+  }
+  const forca = validarForcaSenha(params.senha);
+  if (!forca.valido) {
+    throw new Error(forca.erro);
+  }
+
+  const res = await requisitarApi<{ token: string; sessao: UsuarioSessao }>(
+    '/api/auth/bootstrap-superadmin',
+    {
+      metodo: 'POST',
+      autenticado: false,
+      corpo: {
+        nome,
+        email: emailCheck.emailNormalizado,
+        senha: params.senha,
+      },
+    }
+  );
+  definirTokenSessao(res.token);
+  notificarObservadores(res.sessao);
+  return { sessao: res.sessao };
 }
 
 /**
- * Revalida se o usuário logado continua ativo e dentro da validade ao acessar views protegidas.
+ * Revalida a sessão ativa diretamente no servidor ao navegar entre abas protegidas.
  */
 export async function validarAcessoUsuarioAtual(
-  usuario: UsuarioSessao
-): Promise<{ permitido: boolean; mensagem?: string; sessaoAtualizada?: UsuarioSessao }> {
-  if (ehSuperAdminEmail(usuario.email) || usuario.perfil === 'superadmin') {
-    return { permitido: true, sessaoAtualizada: usuario };
+  _usuario: UsuarioSessao
+): Promise<{
+  permitido: boolean;
+  mensagem?: string;
+  sessaoAtualizada?: UsuarioSessao;
+}> {
+  if (!obterTokenSessao()) {
+    notificarObservadores(null);
+    return { permitido: false, mensagem: 'Sua sessão expirou. Entre novamente.' };
   }
 
-  const check = verificarSessaoLocalAtual();
-  if (!check.sessao) {
-    return {
-      permitido: false,
-      mensagem: check.mensagemBloqueio || 'Sua sessão expirou.',
-    };
+  try {
+    const res = await requisitarApi<{ sessao: UsuarioSessao }>('/api/auth/session');
+    sessaoEmMemoria = res.sessao;
+    return { permitido: true, sessaoAtualizada: res.sessao };
+  } catch (err) {
+    definirTokenSessao(null);
+    const msg =
+      err instanceof Error ? err.message : 'Sua sessão expirou. Entre novamente.';
+    notificarObservadores(null, msg);
+    return { permitido: false, mensagem: msg };
   }
-
-  const checkDados = verificarExpiracaoUsuario({
-    email: check.sessao.email,
-    perfil: check.sessao.perfil,
-    ativo: check.sessao.ativo,
-    acessoValidoAte: check.sessao.acessoValidoAte,
-  });
-
-  if (checkDados.bloqueado) {
-    sairLocal();
-    return { permitido: false, mensagem: checkDados.mensagem };
-  }
-
-  return { permitido: true, sessaoAtualizada: check.sessao };
 }
 
 export async function entrarComEmailSenha(params: {
   email: string;
   senha: string;
-  nome?: string;
-  modoCadastro: boolean;
 }): Promise<ResultadoAuth> {
   const check = validarEmail(params.email);
   if (!check.valido) {
     throw new Error(check.erro || 'E-mail inválido.');
   }
-
-  if (!params.senha || params.senha.length < 6) {
-    throw new Error('A senha deve ter pelo menos 6 caracteres.');
+  if (!params.senha) {
+    throw new Error('Informe sua senha.');
   }
 
-  const sessao = await entrarOuCadastrarLocal({
-    email: check.emailNormalizado,
-    senha: params.senha,
-    nome: params.nome,
-    modoCadastro: params.modoCadastro,
-  });
-  return { sessao };
+  const res = await requisitarApi<{ token: string; sessao: UsuarioSessao }>(
+    '/api/auth/login',
+    {
+      metodo: 'POST',
+      autenticado: false,
+      corpo: {
+        email: check.emailNormalizado,
+        senha: params.senha,
+      },
+    }
+  );
+
+  definirTokenSessao(res.token);
+  notificarObservadores(res.sessao);
+  return { sessao: res.sessao };
+}
+
+export async function solicitarPrimeiroAcesso(params: {
+  nome: string;
+  email: string;
+  senha: string;
+}): Promise<{ pendente: boolean; mensagem: string }> {
+  const nome = sanitizarTexto(params.nome, 80);
+  if (!nome) {
+    throw new Error('Informe seu nome completo para solicitar acesso.');
+  }
+  const check = validarEmail(params.email);
+  if (!check.valido) {
+    throw new Error(check.erro || 'E-mail inválido.');
+  }
+  const forca = validarForcaSenha(params.senha);
+  if (!forca.valido) {
+    throw new Error(forca.erro);
+  }
+
+  return requisitarApi<{ pendente: boolean; mensagem: string }>(
+    '/api/auth/register',
+    {
+      metodo: 'POST',
+      autenticado: false,
+      corpo: {
+        nome,
+        email: check.emailNormalizado,
+        senha: params.senha,
+      },
+    }
+  );
 }
 
 /**
- * Solicita redefinição de senha local mantendo resposta genérica para impedir enumeração de e-mails.
+ * Solicita redefinição de senha mantendo resposta genérica no servidor.
  */
 export async function solicitarRecuperacaoSenha(emailBruto: string): Promise<string> {
   const emailCheck = validarEmail(emailBruto);
@@ -98,19 +180,28 @@ export async function solicitarRecuperacaoSenha(emailBruto: string): Promise<str
     throw new Error(emailCheck.erro || 'Informe um e-mail válido.');
   }
 
-  await solicitarRecuperacaoSenhaLocal(emailCheck.emailNormalizado);
-  return MENSAGEM_RECUPERACAO_PADRAO;
+  const res = await requisitarApi<{ mensagem: string }>(
+    '/api/auth/forgot-password',
+    {
+      metodo: 'POST',
+      autenticado: false,
+      corpo: { email: emailCheck.emailNormalizado },
+    }
+  );
+  return res.mensagem;
 }
 
 export async function verificarCodigoRedefinicao(params: {
   resetToken?: string | null;
-}): Promise<{ email: string }> {
-  if (params.resetToken) {
-    const email = await validarTokenResetLocal(params.resetToken);
-    return { email };
+}): Promise<{ emailMascarado: string }> {
+  if (!params.resetToken) {
+    throw new Error('Link de redefinição inválido.');
   }
 
-  throw new Error('Link de redefinição inválido.');
+  return requisitarApi<{ emailMascarado: string }>(
+    `/api/auth/reset-token/${encodeURIComponent(params.resetToken)}`,
+    { autenticado: false }
+  );
 }
 
 export async function concluirRedefinicaoSenha(params: {
@@ -126,21 +217,23 @@ export async function concluirRedefinicaoSenha(params: {
   if (!validacao.valido) {
     throw new Error(validacao.erro);
   }
+  if (!params.resetToken) {
+    throw new Error('Token de redefinição ausente.');
+  }
 
-  if (params.resetToken) {
-    await concluirRedefinicaoSenhaLocal({
+  await requisitarApi<{ mensagem: string }>('/api/auth/reset-password', {
+    metodo: 'POST',
+    autenticado: false,
+    corpo: {
       token: params.resetToken,
       novaSenha: params.novaSenha,
       confirmarSenha: params.confirmarSenha,
-    });
-    return;
-  }
-
-  throw new Error('Token de redefinição ausente.');
+    },
+  });
 }
 
 /**
- * Permite ao usuário logado alterar a própria senha em "Minha conta".
+ * Permite ao usuário autenticado alterar a própria senha em "Minha conta".
  */
 export async function alterarSenhaUsuarioAtual(params: {
   usuario: UsuarioSessao;
@@ -158,16 +251,32 @@ export async function alterarSenhaUsuarioAtual(params: {
     throw new Error(validacao.erro);
   }
 
-  await alterarSenhaLocal({
-    email: params.usuario.email,
-    senhaAtual: params.senhaAtual,
-    novaSenha: params.novaSenha,
-    confirmarSenha: params.confirmarSenha,
+  await requisitarApi<{ mensagem: string }>('/api/auth/change-password', {
+    metodo: 'POST',
+    corpo: {
+      senhaAtual: params.senhaAtual,
+      novaSenha: params.novaSenha,
+      confirmarSenha: params.confirmarSenha,
+    },
   });
 }
 
 export async function encerrarSessao(): Promise<void> {
-  sairLocal();
+  try {
+    if (obterTokenSessao()) {
+      await requisitarApi<{ ok: boolean }>('/api/auth/logout', {
+        metodo: 'POST',
+      });
+    }
+  } catch {
+    // Ignora erro caso a sessão já tenha expirado no servidor
+  } finally {
+    definirTokenSessao(null);
+    purgarDadosSensiveisLocalStorage();
+    notificarObservadores(null);
+  }
 }
 
-export { obterSessaoLocal, SUPERADMIN_EMAIL };
+export function obterSessaoAtualMemoria(): UsuarioSessao | null {
+  return sessaoEmMemoria;
+}

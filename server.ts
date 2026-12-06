@@ -1,0 +1,39 @@
+import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import { criarAppSigap } from './server/app.ts';
+
+async function iniciarServidor() {
+  const { app, store } = criarAppSigap();
+  await store.sincronizarSuperAdminDeEnv();
+
+  const ehProducao = process.env.NODE_ENV === 'production';
+
+  if (ehProducao) {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
+  } else {
+    const { createServer } = await import('vite');
+    const vite = await createServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  }
+
+  const porta = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
+  app.listen(porta, '0.0.0.0', () => {
+    console.log(`SIGAP servidor em execução na porta ${porta}`);
+  });
+}
+
+iniciarServidor().catch((err) => {
+  console.error('Falha ao iniciar o servidor SIGAP:', err);
+  process.exit(1);
+});

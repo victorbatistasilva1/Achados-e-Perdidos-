@@ -10,7 +10,7 @@ interface State {
 }
 
 /**
- * Captura falhas inesperadas de renderização ou permissões e oferece recuperação segura.
+ * Captura falhas inesperadas de renderização e oferece recuperação segura sem expor detalhes internos em produção.
  */
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
@@ -19,14 +19,19 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
+    const mensagemSegura = import.meta.env.DEV
+      ? error.message || 'Ocorreu um erro inesperado no sistema.'
+      : 'Ocorreu um erro inesperado no sistema. Tente recarregar a página.';
     return {
       temErro: true,
-      mensagem: error.message || 'Ocorreu um erro inesperado no sistema.',
+      mensagem: mensagemSegura,
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('Erro capturado pelo ErrorBoundary:', error, info);
+    if (import.meta.env.DEV) {
+      console.error('Erro capturado pelo ErrorBoundary:', error, info);
+    }
   }
 
   render(): ReactNode {

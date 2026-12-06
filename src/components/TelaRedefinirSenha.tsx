@@ -4,7 +4,11 @@ import {
   concluirRedefinicaoSenha,
   verificarCodigoRedefinicao,
 } from '../services/authService';
-import { CAMPUS_NOME, PORTAL_CAMPUS_URL } from '../config/instituicao';
+import {
+  CAMPUS_NOME,
+  PORTAL_CAMPUS_URL,
+  TAMANHO_MINIMO_SENHA,
+} from '../config/instituicao';
 import { IndicadorCarregamento } from './Ilustracoes3D';
 
 interface TelaRedefinirSenhaProps {
@@ -14,7 +18,7 @@ interface TelaRedefinirSenhaProps {
 }
 
 /**
- * Página dedicada para criar nova senha a partir de link de recuperação.
+ * Página dedicada para criar nova senha a partir de link seguro de ativação/recuperação.
  */
 export function TelaRedefinirSenha({
   resetToken,
@@ -22,7 +26,7 @@ export function TelaRedefinirSenha({
   tema = 'claro',
 }: TelaRedefinirSenhaProps) {
   const [validandoLink, setValidandoLink] = useState(true);
-  const [emailAlvo, setEmailAlvo] = useState<string>('');
+  const [emailMascarado, setEmailMascarado] = useState<string>('');
   const [erroLink, setErroLink] = useState<string | null>(null);
 
   const [novaSenha, setNovaSenha] = useState('');
@@ -33,8 +37,11 @@ export function TelaRedefinirSenha({
   const [erroForm, setErroForm] = useState<string | null>(null);
   const [concluido, setConcluido] = useState(false);
 
-  const senhaTemMinimo = novaSenha.length >= 6;
-  const confirmacaoConfere = novaSenha.length > 0 && novaSenha === confirmarSenha;
+  const senhaTemMinimo = novaSenha.length >= TAMANHO_MINIMO_SENHA;
+  const senhaTemLetraENumero =
+    /[A-Za-z]/.test(novaSenha) && /[0-9]/.test(novaSenha);
+  const confirmacaoConfere =
+    novaSenha.length > 0 && novaSenha === confirmarSenha;
 
   useEffect(() => {
     let ativo = true;
@@ -44,7 +51,7 @@ export function TelaRedefinirSenha({
     void verificarCodigoRedefinicao({ resetToken })
       .then((res) => {
         if (ativo) {
-          setEmailAlvo(res.email);
+          setEmailMascarado(res.emailMascarado);
           setValidandoLink(false);
         }
       })
@@ -136,7 +143,8 @@ export function TelaRedefinirSenha({
             <div className="alerta-aviso" role="status">
               <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
               <span>
-                Senha redefinida com sucesso para <strong>{emailAlvo}</strong>. Você já pode entrar com a nova senha.
+                Senha redefinida com sucesso para <strong>{emailMascarado}</strong>.
+                Você já pode entrar com a nova senha.
               </span>
             </div>
             <button type="button" className="btn-primario" onClick={aoConcluir}>
@@ -146,7 +154,7 @@ export function TelaRedefinirSenha({
         ) : (
           <>
             <p className="login-descricao">
-              Crie uma nova senha para a conta <strong>{emailAlvo}</strong>.
+              Crie uma nova senha para a conta <strong>{emailMascarado}</strong>.
             </p>
 
             {erroForm && (
@@ -169,7 +177,7 @@ export function TelaRedefinirSenha({
                     className="form-input campo-senha-input"
                     value={novaSenha}
                     onChange={(e) => setNovaSenha(e.target.value)}
-                    placeholder="Mínimo de 6 caracteres"
+                    placeholder={`Mínimo de ${TAMANHO_MINIMO_SENHA} caracteres (letras e números)`}
                     autoComplete="new-password"
                     required
                   />
@@ -225,7 +233,10 @@ export function TelaRedefinirSenha({
 
               <ul className="senha-requisitos-lista" aria-label="Requisitos da nova senha">
                 <li className={senhaTemMinimo ? 'senha-req-ok' : ''}>
-                  {senhaTemMinimo ? '✓ ' : '· '}Mínimo de 6 caracteres
+                  {senhaTemMinimo ? '✓ ' : '· '}Mínimo de {TAMANHO_MINIMO_SENHA} caracteres
+                </li>
+                <li className={senhaTemLetraENumero ? 'senha-req-ok' : ''}>
+                  {senhaTemLetraENumero ? '✓ ' : '· '}Combinação de letras e números
                 </li>
                 <li className={confirmacaoConfere ? 'senha-req-ok' : ''}>
                   {confirmacaoConfere ? '✓ ' : '· '}Confirmação igual à nova senha

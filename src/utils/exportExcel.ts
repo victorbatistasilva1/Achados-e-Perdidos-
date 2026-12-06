@@ -4,6 +4,9 @@ import {
   formatarDataBR,
   formatarEncontradoPorItem,
   formatarLocalItem,
+  mascararContato,
+  mascararCpf,
+  mascararMatricula,
 } from './sigapLogic';
 
 /**
@@ -67,9 +70,14 @@ const CABECALHOS = [
 ];
 
 /**
- * Monta os dados tabulares tipados para exportação em planilha Excel (.xlsx).
+ * Monta os dados tabulares tipados para exportação em planilha Excel (.xlsx),
+ * mascarando documentos e contatos quando o usuário não tem acesso completo.
  */
-export function montarDadosPlanilhaExcel(itens: ItemAchado[]): SheetData {
+export function montarDadosPlanilhaExcel(
+  itens: ItemAchado[],
+  opcoes?: { exibirDadosSensiveis?: boolean }
+): SheetData {
+  const exibirSensiveis = opcoes?.exibirDadosSensiveis !== false;
   const linhaCabecalho: Row = CABECALHOS.map((titulo) => ({
     value: titulo,
     type: String,
@@ -92,11 +100,21 @@ export function montarDadosPlanilhaExcel(itens: ItemAchado[]): SheetData {
       { value: sanitizarCelulaPlanilha(item.turno), type: String },
       { value: sanitizarCelulaPlanilha(formatarDataBR(item.dataAchado)), type: String },
       { value: sanitizarCelulaPlanilha(formatarEncontradoPorItem(item)), type: String },
-      { value: sanitizarCelulaPlanilha(item.encontradoPorMatricula || ''), type: String },
+      {
+        value: sanitizarCelulaPlanilha(
+          mascararMatricula(item.encontradoPorMatricula, exibirSensiveis)
+        ),
+        type: String,
+      },
       { value: sanitizarCelulaPlanilha(item.registradoPor || ''), type: String },
       { value: situacao, type: String, ...estiloSituacao },
       { value: sanitizarCelulaPlanilha(item.donoNome || ''), type: String },
-      { value: sanitizarCelulaPlanilha(item.donoMatricula || ''), type: String },
+      {
+        value: sanitizarCelulaPlanilha(
+          mascararMatricula(item.donoMatricula, exibirSensiveis)
+        ),
+        type: String,
+      },
       {
         value: sanitizarCelulaPlanilha(
           item.devolvidoEm ? formatarDataBR(item.devolvidoEm) : ''
@@ -104,8 +122,16 @@ export function montarDadosPlanilhaExcel(itens: ItemAchado[]): SheetData {
         type: String,
       },
       { value: sanitizarCelulaPlanilha(item.donoTipo || ''), type: String },
-      { value: sanitizarCelulaPlanilha(item.donoCpf || ''), type: String },
-      { value: sanitizarCelulaPlanilha(item.donoContato || ''), type: String },
+      {
+        value: sanitizarCelulaPlanilha(mascararCpf(item.donoCpf, exibirSensiveis)),
+        type: String,
+      },
+      {
+        value: sanitizarCelulaPlanilha(
+          mascararContato(item.donoContato, exibirSensiveis)
+        ),
+        type: String,
+      },
     ];
   });
 
@@ -115,8 +141,11 @@ export function montarDadosPlanilhaExcel(itens: ItemAchado[]): SheetData {
 /**
  * Gera um Blob .xlsx real compatível com Microsoft Excel, LibreOffice e Google Sheets.
  */
-export async function gerarPlanilhaExcelItens(itens: ItemAchado[]): Promise<Blob> {
-  const dados = montarDadosPlanilhaExcel(itens);
+export async function gerarPlanilhaExcelItens(
+  itens: ItemAchado[],
+  opcoes?: { exibirDadosSensiveis?: boolean }
+): Promise<Blob> {
+  const dados = montarDadosPlanilhaExcel(itens, opcoes);
   const bruto = await writeXlsxFile(
     dados,
     {

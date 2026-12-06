@@ -21,7 +21,11 @@ import {
   type TipoEncontradoPor,
   type Turno,
 } from '../types/sigap';
-import { obterDataHojeISO, validarNovoItem } from '../utils/sigapLogic';
+import {
+  detectarTipoImagemPorBytes,
+  obterDataHojeISO,
+  validarNovoItem,
+} from '../utils/sigapLogic';
 
 interface FormularioObjetoProps {
   servidorPadrao: string;
@@ -63,7 +67,7 @@ export function FormularioObjeto({
     };
   }, []);
 
-  function aoSelecionarFoto(evento: ChangeEvent<HTMLInputElement>) {
+  async function aoSelecionarFoto(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0];
     if (!arquivo) {
       setArquivoFoto(null);
@@ -71,13 +75,44 @@ export function FormularioObjeto({
       return;
     }
 
-    if (!arquivo.type.startsWith('image/')) {
-      setErros((prev) => ({ ...prev, fotoUrl: 'Selecione um arquivo de imagem válido.' }));
+    if (
+      arquivo.type &&
+      !['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(
+        arquivo.type.toLowerCase()
+      )
+    ) {
+      setErros((prev) => ({
+        ...prev,
+        fotoUrl: 'Selecione apenas imagens nos formatos PNG, JPEG ou WebP.',
+      }));
+      if (inputFileRef.current) inputFileRef.current.value = '';
       return;
     }
 
     if (arquivo.size > 4 * 1024 * 1024) {
       setErros((prev) => ({ ...prev, fotoUrl: 'A foto deve ter no máximo 4 MB.' }));
+      if (inputFileRef.current) inputFileRef.current.value = '';
+      return;
+    }
+
+    try {
+      const buf = await arquivo.slice(0, 16).arrayBuffer();
+      const tipoReal = detectarTipoImagemPorBytes(new Uint8Array(buf));
+      if (!tipoReal) {
+        setArquivoFoto(null);
+        setPreviewFoto('');
+        setErros((prev) => ({
+          ...prev,
+          fotoUrl: 'Arquivo inválido. Selecione uma foto PNG, JPEG ou WebP autêntica.',
+        }));
+        if (inputFileRef.current) inputFileRef.current.value = '';
+        return;
+      }
+    } catch {
+      setErros((prev) => ({
+        ...prev,
+        fotoUrl: 'Não foi possível validar o arquivo selecionado.',
+      }));
       return;
     }
 
@@ -85,6 +120,14 @@ export function FormularioObjeto({
     setArquivoFoto(arquivo);
 
     const leitor = new FileReader();
+    leitor.onerror = () => {
+      setArquivoFoto(null);
+      setPreviewFoto('');
+      setErros((prev) => ({
+        ...prev,
+        fotoUrl: 'Não foi possível ler o arquivo de imagem.',
+      }));
+    };
     leitor.onload = () => {
       setPreviewFoto(String(leitor.result || ''));
     };

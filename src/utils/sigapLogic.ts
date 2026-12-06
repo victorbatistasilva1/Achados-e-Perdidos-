@@ -1,6 +1,6 @@
 import {
   DIAS_ALERTA_EXPIRACAO,
-  SUPERADMIN_EMAIL,
+  TAMANHO_MINIMO_SENHA,
 } from '../config/instituicao';
 import type {
   DevolucaoInput,
@@ -43,14 +43,14 @@ export function sanitizarTexto(valor: string, maxLength?: number): string {
 }
 
 /**
- * Garante que URLs de imagens anexadas usem apenas esquemas seguros.
+ * Garante que URLs de imagens anexadas usem apenas esquemas seguros (HTTPS ou base64 raster).
  */
 export function sanitizarUrlImagem(url?: string): string | undefined {
   if (!url || typeof url !== 'string') return undefined;
   const aparada = url.trim();
   if (!aparada) return undefined;
 
-  if (aparada.startsWith('https://') || aparada.startsWith('http://')) {
+  if (aparada.startsWith('https://')) {
     return aparada.slice(0, 500);
   }
 
@@ -98,22 +98,12 @@ export function validarEmail(emailBruto: string): {
 }
 
 /**
- * Verifica se o e-mail corresponde ao administrador geral único do sistema.
- */
-export function ehSuperAdminEmail(emailBruto: string): boolean {
-  return normalizarEmail(emailBruto) === SUPERADMIN_EMAIL.toLowerCase();
-}
-
-/**
- * Determina o perfil inicial de um usuário no primeiro acesso ou pré-cadastro.
+ * Determina o perfil inicial com menor privilégio; nunca eleva contas a administrador geral pelo e-mail.
  */
 export function determinarPerfilInicial(
-  emailBruto: string,
+  _emailBruto: string,
   perfilSolicitado?: 'admin' | 'bolsista'
-): PerfilUsuario {
-  if (ehSuperAdminEmail(emailBruto)) {
-    return 'superadmin';
-  }
+): 'admin' | 'bolsista' {
   if (perfilSolicitado === 'admin') {
     return 'admin';
   }
@@ -204,7 +194,7 @@ export function verificarExpiracaoUsuario(
   dataFormatada?: string;
   mensagem?: string;
 } {
-  if (ehSuperAdminEmail(usuario.email) || usuario.perfil === 'superadmin') {
+  if (usuario.perfil === 'superadmin') {
     return { bloqueado: false };
   }
 
@@ -294,7 +284,7 @@ export function podeGerenciarUsuario(
   }
 
   // O administrador geral é protegido contra remoção, desativação ou rebaixamento
-  if (alvo.perfil === 'superadmin' || ehSuperAdminEmail(alvo.email)) {
+  if (alvo.perfil === 'superadmin') {
     return false;
   }
 
@@ -302,7 +292,7 @@ export function podeGerenciarUsuario(
     return true;
   }
 
-  // Administrador comum pode gerenciar bolsistas (validade/ativação/remoção)
+  // Administrador comum pode gerenciar bolsistas (validade/ativação/arquivamento)
   if (alvo.perfil === 'bolsista') {
     return true;
   }
@@ -310,6 +300,47 @@ export function podeGerenciarUsuario(
   // Administrador comum não remove nem altera outro administrador
   void acao;
   return false;
+}
+
+/**
+ * Define quem tem permissão para criar novos perfis administrativos ou operacionais.
+ */
+export function podeCriarPerfil(
+  atorPerfil: PerfilUsuario,
+  perfilAlvo: 'admin' | 'bolsista'
+): boolean {
+  if (atorPerfil === 'superadmin') {
+    return perfilAlvo === 'admin' || perfilAlvo === 'bolsista';
+  }
+  if (atorPerfil === 'admin') {
+    return perfilAlvo === 'bolsista';
+  }
+  return false;
+}
+
+/**
+ * Valida requisitos mínimos de complexidade para senhas do SIGAP.
+ */
+export function validarForcaSenha(senha: string): {
+  valido: boolean;
+  erro?: string;
+} {
+  if (!senha || senha.length < TAMANHO_MINIMO_SENHA) {
+    return {
+      valido: false,
+      erro: `A senha deve ter pelo menos ${TAMANHO_MINIMO_SENHA} caracteres.`,
+    };
+  }
+  if (senha.length > 128) {
+    return { valido: false, erro: 'A senha deve ter no máximo 128 caracteres.' };
+  }
+  if (!/[A-Za-z]/.test(senha) || !/[0-9]/.test(senha)) {
+    return {
+      valido: false,
+      erro: 'A senha deve combinar letras e números.',
+    };
+  }
+  return { valido: true };
 }
 
 /**
@@ -322,6 +353,7 @@ export function validarCadastroUsuarioAdmin(input: {
   acessoValidoAte?: string | null;
   senha?: string;
   exigirSenha?: boolean;
+  hojeISO?: string;
 }): {
   valido: boolean;
   erro?: string;
@@ -343,13 +375,6 @@ export function validarCadastroUsuarioAdmin(input: {
     return { valido: false, erro: emailRes.erro || 'E-mail inválido.' };
   }
 
-  if (ehSuperAdminEmail(emailRes.emailNormalizado)) {
-    return {
-      valido: false,
-      erro: 'O e-mail do administrador geral é reservado e não pode ser alterado.',
-    };
-  }
-
   let acessoValidoAte: string | null = null;
   if (input.perfil === 'bolsista') {
     const dataLimpa = sanitizarTexto(input.acessoValidoAte || '', 10);
@@ -359,21 +384,22 @@ export function validarCadastroUsuarioAdmin(input: {
         erro: 'Informe uma data válida em "Acesso válido até" para o bolsista.',
       };
     }
+    const hoje = input.hojeISO || obterDataHojeISO();
+    if (dataLimpa < hoje) {
+      return {
+        valido: false,
+        erro: 'A data de validade do bolsista não pode ser anterior a hoje.',
+      };
+    }
     acessoValidoAte = dataLimpa;
   }
 
   const senha = input.senha || '';
-  if (input.exigirSenha && senha.length < 6) {
-    return {
-      valido: false,
-      erro: 'Informe uma senha inicial com pelo menos 6 caracteres.',
-    };
-  }
-  if (!input.exigirSenha && senha.length > 0 && senha.length < 6) {
-    return {
-      valido: false,
-      erro: 'A senha inicial, quando informada, deve ter pelo menos 6 caracteres.',
-    };
+  if (input.exigirSenha || senha.length > 0) {
+    const forca = validarForcaSenha(senha);
+    if (!forca.valido) {
+      return { valido: false, erro: forca.erro };
+    }
   }
 
   return {
@@ -400,11 +426,9 @@ export function validarAlteracaoSenha(params: {
   if (params.exigirAtual && !params.senhaAtual) {
     return { valido: false, erro: 'Informe sua senha atual.' };
   }
-  if (!params.novaSenha || params.novaSenha.length < 6) {
-    return { valido: false, erro: 'A nova senha deve ter pelo menos 6 caracteres.' };
-  }
-  if (params.novaSenha.length > 128) {
-    return { valido: false, erro: 'A senha deve ter no máximo 128 caracteres.' };
+  const forca = validarForcaSenha(params.novaSenha);
+  if (!forca.valido) {
+    return { valido: false, erro: forca.erro };
   }
   if (params.novaSenha !== params.confirmarSenha) {
     return { valido: false, erro: 'A confirmação da nova senha não confere.' };
@@ -822,9 +846,11 @@ export function gerarProximoCodigo(
  */
 export function filtrarItens(
   itens: ItemAchado[],
-  filtros: FiltrosItens
+  filtros: FiltrosItens,
+  opcoes?: { exibirDadosSensiveis?: boolean }
 ): ItemAchado[] {
   const termo = filtros.busca.trim().toLowerCase();
+  const exibirSensiveis = opcoes?.exibirDadosSensiveis !== false;
 
   const filtrados = itens.filter((item) => {
     if (filtros.status !== 'todos' && item.status !== filtros.status) {
@@ -845,7 +871,7 @@ export function filtrarItens(
       item.descricao,
       item.encontradoPor || '',
       item.encontradoPorTipo || '',
-      item.encontradoPorMatricula || '',
+      exibirSensiveis ? item.encontradoPorMatricula || '' : '',
       item.registradoPor || '',
       item.donoNome || '',
       item.donoTipo || '',
@@ -880,9 +906,14 @@ function escaparCelulaCsv(valor: string): string {
 }
 
 /**
- * Gera conteúdo CSV separado por ponto e vírgula em UTF-8 com BOM para Excel.
+ * Gera conteúdo CSV separado por ponto e vírgula em UTF-8 com BOM para Excel,
+ * mascarando documentos e contatos quando o perfil não possui permissão completa.
  */
-export function gerarCsvItens(itens: ItemAchado[]): string {
+export function gerarCsvItens(
+  itens: ItemAchado[],
+  opcoes?: { exibirDadosSensiveis?: boolean }
+): string {
+  const exibirSensiveis = opcoes?.exibirDadosSensiveis !== false;
   const cabecalho = [
     'Código',
     'Objeto',
@@ -913,15 +944,15 @@ export function gerarCsvItens(itens: ItemAchado[]): string {
       escaparCelulaCsv(item.turno),
       escaparCelulaCsv(formatarDataBR(item.dataAchado)),
       escaparCelulaCsv(formatarEncontradoPorItem(item)),
-      escaparCelulaCsv(item.encontradoPorMatricula || ''),
+      escaparCelulaCsv(mascararMatricula(item.encontradoPorMatricula, exibirSensiveis)),
       escaparCelulaCsv(item.registradoPor || ''),
       escaparCelulaCsv(situacao),
       escaparCelulaCsv(item.donoNome || ''),
-      escaparCelulaCsv(item.donoMatricula || ''),
+      escaparCelulaCsv(mascararMatricula(item.donoMatricula, exibirSensiveis)),
       escaparCelulaCsv(item.devolvidoEm ? formatarDataBR(item.devolvidoEm) : ''),
       escaparCelulaCsv(item.donoTipo || ''),
-      escaparCelulaCsv(item.donoCpf || ''),
-      escaparCelulaCsv(item.donoContato || ''),
+      escaparCelulaCsv(mascararCpf(item.donoCpf, exibirSensiveis)),
+      escaparCelulaCsv(mascararContato(item.donoContato, exibirSensiveis)),
     ].join(';');
   });
 
@@ -1005,6 +1036,47 @@ export function mascararContato(
     return `••••-${digitos.slice(-4)}`;
   }
   return 'contato restrito';
+}
+
+/**
+ * Verifica os magic bytes de arquivos raster permitidos (PNG, JPEG, WebP),
+ * rejeitando arquivos renomeados ou formatos vetoriais (como SVG).
+ */
+export function detectarTipoImagemPorBytes(
+  bytes: Uint8Array
+): 'image/png' | 'image/jpeg' | 'image/webp' | null {
+  if (!bytes || bytes.length < 12) return null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // WebP: "RIFF" .... "WEBP"
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  return null;
 }
 
 /**

@@ -15,9 +15,12 @@ import {
 import type { ItemAchado, StatusItem, Turno } from '../types/sigap';
 import {
   formatarDataBR,
-  formatarDonoItem,
+  formatarDonoItemSeguro,
   formatarEncontradoPorItem,
   formatarLocalItem,
+  mascararContato,
+  mascararCpf,
+  mascararMatricula,
   obterDataHojeISO,
 } from './sigapLogic';
 
@@ -34,6 +37,7 @@ export interface ContextoExportacao {
   busca?: string;
   status?: 'todos' | StatusItem;
   turno?: 'todos' | Turno;
+  exibirDadosSensiveis?: boolean;
 }
 
 interface ResumoContagem {
@@ -187,6 +191,7 @@ export function gerarPdfItens(
     doc.text(String(card.valor), x + 4, yResumo + 10.6);
   });
 
+  const exibirSensiveis = contexto?.exibirDadosSensiveis !== false;
   const corpoTabela =
     itens.length > 0
       ? itens.map((item) => {
@@ -194,10 +199,14 @@ export function gerarPdfItens(
           const localTexto = item.sala
             ? `${formatarLocalItem(item, false)} · Sala ${item.sala}`
             : formatarLocalItem(item, false);
-          const encontradoTexto = item.encontradoPorMatricula
-            ? `${formatarEncontradoPorItem(item)} (${item.encontradoPorMatricula})`
+          const matriculaEnc = mascararMatricula(
+            item.encontradoPorMatricula,
+            exibirSensiveis
+          );
+          const encontradoTexto = matriculaEnc
+            ? `${formatarEncontradoPorItem(item)} (${matriculaEnc})`
             : formatarEncontradoPorItem(item);
-          const donoResumo = formatarDonoItem(item);
+          const donoResumo = formatarDonoItemSeguro(item, exibirSensiveis);
           const situacaoTexto = devolvido
             ? `Devolvido${donoResumo ? `\n${donoResumo}` : ''}${item.devolvidoEm ? `\nEm ${formatarDataBR(item.devolvidoEm)}` : ''}`
             : 'Aguardando dono';
@@ -661,6 +670,7 @@ export function gerarJsonItens(
   itens: ItemAchado[],
   contexto?: ContextoExportacao
 ): Blob {
+  const exibirSensiveis = contexto?.exibirDadosSensiveis !== false;
   const payload = {
     sistema: 'SIGAP — Sistema de Gestão de Achados & Perdidos',
     instituicao: CAMPUS_NOME,
@@ -687,14 +697,17 @@ export function gerarJsonItens(
       turno: item.turno,
       dataAchado: item.dataAchado,
       encontradoPor: formatarEncontradoPorItem(item),
-      encontradoPorMatricula: item.encontradoPorMatricula || '',
+      encontradoPorMatricula: mascararMatricula(
+        item.encontradoPorMatricula,
+        exibirSensiveis
+      ),
       registradoPor: item.registradoPor,
       situacao: item.status,
       donoTipo: item.donoTipo || '',
       donoNome: item.donoNome || '',
-      donoMatricula: item.donoMatricula || '',
-      donoCpf: item.donoCpf || '',
-      donoContato: item.donoContato || '',
+      donoMatricula: mascararMatricula(item.donoMatricula, exibirSensiveis),
+      donoCpf: mascararCpf(item.donoCpf, exibirSensiveis),
+      donoContato: mascararContato(item.donoContato, exibirSensiveis),
       devolvidoEm: item.devolvidoEm || '',
       devolvidoPor: item.devolvidoPor || '',
     })),
@@ -712,6 +725,7 @@ export function gerarHtmlRelatorioItens(
   itens: ItemAchado[],
   contexto?: ContextoExportacao
 ): Blob {
+  const exibirSensiveis = contexto?.exibirDadosSensiveis !== false;
   const resumo = calcularResumo(itens);
   const emitidoEm = formatarDataHoraAtualBR();
   const filtrosTexto = descreverFiltros(contexto);
@@ -723,7 +737,7 @@ export function gerarHtmlRelatorioItens(
             const devolvido = item.status === 'devolvido';
             const situacaoClasse = devolvido ? 'status-devolvido' : 'status-aguardando';
             const situacaoTexto = devolvido ? 'Devolvido' : 'Aguardando dono';
-            const donoResumo = formatarDonoItem(item);
+            const donoResumo = formatarDonoItemSeguro(item, exibirSensiveis);
             const detalhesDevolucao = devolvido && donoResumo
               ? `<div class="sub">${escaparHtml(donoResumo)}</div>`
               : '';

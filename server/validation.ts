@@ -1,0 +1,469 @@
+export type PerfilUsuario = 'superadmin' | 'admin' | 'bolsista';
+export type Turno = 'Matutino' | 'Vespertino' | 'Noturno';
+export type LocalAchado =
+  | 'Biblioteca'
+  | 'Pátio'
+  | 'Cantina'
+  | 'Quadra'
+  | 'Corredor'
+  | 'Banheiro'
+  | 'Sala de aula'
+  | 'Auditório'
+  | 'Outro';
+export type TipoEncontradoPor = 'Aluno' | 'Servidor' | 'Terceirizado';
+export type TipoDono = 'Aluno' | 'Servidor' | 'Terceirizado' | 'Público externo';
+export type StatusItem = 'aguardando' | 'devolvido';
+
+export const CAMPUS_ID = 'natal-centro-historico';
+export const TAMANHO_MINIMO_SENHA = 8;
+
+export const LOCAIS_OPCOES: readonly LocalAchado[] = [
+  'Biblioteca',
+  'Pátio',
+  'Cantina',
+  'Quadra',
+  'Corredor',
+  'Banheiro',
+  'Sala de aula',
+  'Auditório',
+  'Outro',
+];
+
+export const TURNOS_OPCOES: readonly Turno[] = ['Matutino', 'Vespertino', 'Noturno'];
+export const VINCULOS_ENCONTRADO_POR: readonly TipoEncontradoPor[] = [
+  'Aluno',
+  'Servidor',
+  'Terceirizado',
+];
+export const VINCULOS_DONO: readonly TipoDono[] = [
+  'Aluno',
+  'Servidor',
+  'Terceirizado',
+  'Público externo',
+];
+
+export interface ItemAchadoServidor {
+  id: string;
+  codigo: string;
+  nome: string;
+  descricao: string;
+  local: LocalAchado;
+  localOutro?: string;
+  sala: string;
+  turno: Turno;
+  dataAchado: string;
+  status: StatusItem;
+  fotoUrl?: string;
+  campus: string;
+  encontradoPor?: string;
+  encontradoPorTipo?: TipoEncontradoPor;
+  encontradoPorMatricula?: string;
+  registradoPor: string;
+  registradoPorUid?: string;
+  criadoEm: string;
+  donoNome?: string;
+  donoTipo?: TipoDono;
+  donoMatricula?: string;
+  donoCpf?: string;
+  donoContato?: string;
+  devolvidoEm?: string;
+  devolvidoPor?: string;
+  devolvidoPorUid?: string;
+}
+
+export function sanitizarTexto(valor: unknown, maxLength?: number): string {
+  if (typeof valor !== 'string') return '';
+  let limpo = valor
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim();
+  if (typeof maxLength === 'number' && maxLength >= 0) {
+    limpo = limpo.slice(0, maxLength);
+  }
+  return limpo;
+}
+
+export function normalizarEmail(emailBruto: unknown): string {
+  return sanitizarTexto(emailBruto, 160).toLowerCase();
+}
+
+export function validarEmail(emailBruto: unknown): {
+  valido: boolean;
+  emailNormalizado: string;
+  erro?: string;
+} {
+  const email = normalizarEmail(emailBruto);
+  if (!email) {
+    return { valido: false, emailNormalizado: '', erro: 'Informe seu e-mail.' };
+  }
+  const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!regexEmail.test(email)) {
+    return {
+      valido: false,
+      emailNormalizado: email,
+      erro: 'Digite um endereço de e-mail válido.',
+    };
+  }
+  return { valido: true, emailNormalizado: email };
+}
+
+export function validarForcaSenha(senha: unknown): {
+  valido: boolean;
+  erro?: string;
+} {
+  if (typeof senha !== 'string' || senha.length < TAMANHO_MINIMO_SENHA) {
+    return {
+      valido: false,
+      erro: `A senha deve ter pelo menos ${TAMANHO_MINIMO_SENHA} caracteres.`,
+    };
+  }
+  if (senha.length > 128) {
+    return { valido: false, erro: 'A senha deve ter no máximo 128 caracteres.' };
+  }
+  if (!/[A-Za-z]/.test(senha) || !/[0-9]/.test(senha)) {
+    return {
+      valido: false,
+      erro: 'A senha deve combinar letras e números.',
+    };
+  }
+  return { valido: true };
+}
+
+export function obterDataHojeISO(agora: Date = new Date()): string {
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+export function parseDataLocalISO(dataISO: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dataISO.trim());
+  if (!match) return null;
+  const ano = Number(match[1]);
+  const mes = Number(match[2]);
+  const dia = Number(match[3]);
+  const dt = new Date(ano, mes - 1, dia);
+  if (
+    dt.getFullYear() !== ano ||
+    dt.getMonth() !== mes - 1 ||
+    dt.getDate() !== dia
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+export function formatarDataBR(valor?: string | null): string {
+  if (!valor) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  const dt = new Date(valor);
+  if (Number.isNaN(dt.getTime())) return '';
+  return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+}
+
+export function verificarExpiracaoUsuarioServidor(
+  usuario: {
+    perfil: PerfilUsuario;
+    ativo: boolean;
+    arquivado?: boolean;
+    pendenteAprovacao?: boolean;
+    acessoValidoAte: string | null;
+  },
+  agora: Date = new Date()
+): { bloqueado: boolean; mensagem?: string } {
+  if (usuario.arquivado) {
+    return {
+      bloqueado: true,
+      mensagem: 'Esta conta foi desativada ou arquivada. Procure um administrador.',
+    };
+  }
+  if (usuario.pendenteAprovacao) {
+    return {
+      bloqueado: true,
+      mensagem:
+        'Sua solicitação aguarda aprovação e ativação de um administrador da SEAC ou COAPAC.',
+    };
+  }
+  if (usuario.perfil === 'superadmin') {
+    return { bloqueado: false };
+  }
+  if (!usuario.ativo) {
+    return {
+      bloqueado: true,
+      mensagem: 'Sua conta foi desativada. Procure um administrador.',
+    };
+  }
+  if (usuario.perfil === 'admin') {
+    return { bloqueado: false };
+  }
+  if (!usuario.acessoValidoAte || !parseDataLocalISO(usuario.acessoValidoAte)) {
+    return {
+      bloqueado: true,
+      mensagem:
+        'Seu acesso de bolsista não possui data de validade definida. Procure um administrador.',
+    };
+  }
+  const hoje = obterDataHojeISO(agora);
+  if (hoje > usuario.acessoValidoAte) {
+    return {
+      bloqueado: true,
+      mensagem: `Seu acesso expirou em ${formatarDataBR(usuario.acessoValidoAte)}. Procure um administrador.`,
+    };
+  }
+  return { bloqueado: false };
+}
+
+export function podeCriarPerfilServidor(
+  atorPerfil: PerfilUsuario,
+  alvoPerfil: 'admin' | 'bolsista'
+): boolean {
+  if (atorPerfil === 'superadmin') {
+    return alvoPerfil === 'admin' || alvoPerfil === 'bolsista';
+  }
+  if (atorPerfil === 'admin') {
+    return alvoPerfil === 'bolsista';
+  }
+  return false;
+}
+
+export function podeGerenciarUsuarioServidor(
+  atorPerfil: PerfilUsuario,
+  alvoPerfil: PerfilUsuario
+): boolean {
+  if (atorPerfil !== 'superadmin' && atorPerfil !== 'admin') return false;
+  if (alvoPerfil === 'superadmin') return false;
+  if (atorPerfil === 'superadmin') return true;
+  return alvoPerfil === 'bolsista';
+}
+
+export function sanitizarFotoUrlServidor(url: unknown): {
+  valido: boolean;
+  url?: string;
+  erro?: string;
+} {
+  if (url === undefined || url === null || url === '') {
+    return { valido: true, url: undefined };
+  }
+  if (typeof url !== 'string') {
+    return { valido: false, erro: 'Formato de imagem inválido.' };
+  }
+  const aparada = url.trim();
+  if (!aparada) return { valido: true, url: undefined };
+
+  if (aparada.startsWith('https://')) {
+    return { valido: true, url: aparada.slice(0, 500) };
+  }
+
+  const matchData = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(
+    aparada
+  );
+  if (!matchData) {
+    return {
+      valido: false,
+      erro: 'Somente imagens PNG, JPEG ou WebP válidas (ou URL HTTPS) são permitidas.',
+    };
+  }
+  if (aparada.length > 2_000_000) {
+    return {
+      valido: false,
+      erro: 'A imagem comprimida excede o limite máximo permitido.',
+    };
+  }
+
+  const bytes = Buffer.from(matchData[2].slice(0, 32), 'base64');
+  const tipo = matchData[1].toLowerCase();
+  const ehPng =
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47;
+  const ehJpg =
+    bytes.length >= 3 &&
+    bytes[0] === 0xff &&
+    bytes[1] === 0xd8 &&
+    bytes[2] === 0xff;
+  const ehWebp =
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50;
+
+  if (
+    (tipo === 'png' && !ehPng) ||
+    ((tipo === 'jpeg' || tipo === 'jpg') && !ehJpg) ||
+    (tipo === 'webp' && !ehWebp)
+  ) {
+    return {
+      valido: false,
+      erro: 'O conteúdo binário da imagem não corresponde a PNG, JPEG ou WebP válido.',
+    };
+  }
+
+  return { valido: true, url: aparada };
+}
+
+export function validarMatricula(matriculaBruta: unknown): {
+  valido: boolean;
+  matriculaLimpa: string;
+  erro?: string;
+} {
+  const matricula = sanitizarTexto(matriculaBruta, 30);
+  if (!/^[0-9]{5,15}$/.test(matricula)) {
+    return {
+      valido: false,
+      matriculaLimpa: matricula,
+      erro: 'Use apenas números, de 5 a 15 dígitos.',
+    };
+  }
+  return { valido: true, matriculaLimpa: matricula };
+}
+
+export function formatarCpf(cpfBruto: string): string {
+  const digitos = String(cpfBruto || '').replace(/\D/g, '').slice(0, 11);
+  if (digitos.length <= 3) return digitos;
+  if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`;
+  if (digitos.length <= 9) {
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`;
+  }
+  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+}
+
+export function validarCpf(cpfBruto: unknown): {
+  valido: boolean;
+  cpfFormatado: string;
+  erro?: string;
+} {
+  const digitos = String(cpfBruto || '').replace(/\D/g, '');
+  if (digitos.length !== 11 || /^(\d)\1{10}$/.test(digitos)) {
+    return {
+      valido: false,
+      cpfFormatado: formatarCpf(digitos),
+      erro: 'Informe um CPF válido com 11 dígitos.',
+    };
+  }
+  let soma = 0;
+  for (let i = 0; i < 9; i += 1) soma += Number(digitos[i]) * (10 - i);
+  let resto = (soma * 10) % 11;
+  if (resto === 10) resto = 0;
+  if (resto !== Number(digitos[9])) {
+    return {
+      valido: false,
+      cpfFormatado: formatarCpf(digitos),
+      erro: 'O CPF informado não é válido.',
+    };
+  }
+  soma = 0;
+  for (let i = 0; i < 10; i += 1) soma += Number(digitos[i]) * (11 - i);
+  resto = (soma * 10) % 11;
+  if (resto === 10) resto = 0;
+  if (resto !== Number(digitos[10])) {
+    return {
+      valido: false,
+      cpfFormatado: formatarCpf(digitos),
+      erro: 'O CPF informado não é válido.',
+    };
+  }
+  return { valido: true, cpfFormatado: formatarCpf(digitos) };
+}
+
+export function validarContatoExterno(contatoBruto: unknown): {
+  valido: boolean;
+  contatoLimpo: string;
+  erro?: string;
+} {
+  const contato = sanitizarTexto(contatoBruto, 160);
+  if (!contato) {
+    return {
+      valido: false,
+      contatoLimpo: '',
+      erro: 'Informe um e-mail ou telefone para contato.',
+    };
+  }
+  if (contato.includes('@')) {
+    const res = validarEmail(contato);
+    if (!res.valido) {
+      return {
+        valido: false,
+        contatoLimpo: contato,
+        erro: 'Informe um e-mail válido ou telefone com DDD.',
+      };
+    }
+    return { valido: true, contatoLimpo: res.emailNormalizado };
+  }
+  const digitos = contato.replace(/\D/g, '');
+  if (!/^[0-9()\s+\-.]+$/.test(contato) || digitos.length < 8 || digitos.length > 13) {
+    return {
+      valido: false,
+      contatoLimpo: contato,
+      erro: 'Informe um e-mail válido ou telefone com DDD.',
+    };
+  }
+  return { valido: true, contatoLimpo: contato };
+}
+
+export function mascararMatricula(matricula?: string): string {
+  const limpa = String(matricula || '').trim();
+  if (!limpa) return '';
+  if (limpa.length <= 4) return '••••';
+  return `${'•'.repeat(limpa.length - 4)}${limpa.slice(-4)}`;
+}
+
+export function mascararCpf(cpf?: string): string {
+  const limpo = String(cpf || '').trim();
+  if (!limpo) return '';
+  const digitos = limpo.replace(/\D/g, '');
+  if (digitos.length === 11) {
+    return `•••.•••.••${digitos.slice(8, 9)}-${digitos.slice(9, 11)}`;
+  }
+  return '•••.•••.•••-••';
+}
+
+export function mascararContato(contato?: string): string {
+  const limpo = String(contato || '').trim();
+  if (!limpo) return '';
+  if (limpo.includes('@')) {
+    const [usuario, dominio] = limpo.split('@');
+    const prefixo = usuario.slice(0, Math.min(2, usuario.length));
+    return `${prefixo}•••@${dominio || '•••'}`;
+  }
+  const digitos = limpo.replace(/\D/g, '');
+  if (digitos.length >= 4) {
+    return `••••-${digitos.slice(-4)}`;
+  }
+  return 'contato restrito';
+}
+
+/**
+ * Mascara campos sensíveis de um item antes de enviá-lo a usuários com perfil restrito (bolsista).
+ */
+export function projetarItemParaPerfil(
+  item: ItemAchadoServidor,
+  perfil: PerfilUsuario
+): ItemAchadoServidor {
+  if (perfil === 'superadmin' || perfil === 'admin') {
+    return item;
+  }
+  return {
+    ...item,
+    ...(item.encontradoPorMatricula
+      ? { encontradoPorMatricula: mascararMatricula(item.encontradoPorMatricula) }
+      : {}),
+    ...(item.donoMatricula
+      ? { donoMatricula: mascararMatricula(item.donoMatricula) }
+      : {}),
+    ...(item.donoCpf ? { donoCpf: mascararCpf(item.donoCpf) } : {}),
+    ...(item.donoContato ? { donoContato: mascararContato(item.donoContato) } : {}),
+  };
+}

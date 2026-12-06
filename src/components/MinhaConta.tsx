@@ -9,7 +9,11 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
+import {
+  SALA_ENTREGA,
+  SETORES_SIGLA,
+  TAMANHO_MINIMO_SENHA,
+} from '../config/instituicao';
 import { alterarSenhaUsuarioAtual } from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
@@ -40,8 +44,11 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
 
-  const senhaTemMinimo = novaSenha.length >= 6;
-  const confirmacaoConfere = novaSenha.length > 0 && novaSenha === confirmarSenha;
+  const senhaTemMinimo = novaSenha.length >= TAMANHO_MINIMO_SENHA;
+  const senhaTemLetraENumero =
+    /[A-Za-z]/.test(novaSenha) && /[0-9]/.test(novaSenha);
+  const confirmacaoConfere =
+    novaSenha.length > 0 && novaSenha === confirmarSenha;
 
   async function aoAlterarSenha(evento: FormEvent) {
     evento.preventDefault();
@@ -224,7 +231,7 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
                   className="form-input campo-senha-input"
                   value={novaSenha}
                   onChange={(e) => setNovaSenha(e.target.value)}
-                  placeholder="Mínimo de 6 caracteres"
+                  placeholder={`Mínimo de ${TAMANHO_MINIMO_SENHA} caracteres (letras e números)`}
                   autoComplete="new-password"
                   required
                 />
@@ -280,7 +287,10 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
 
             <ul className="senha-requisitos-lista" aria-label="Requisitos da nova senha">
               <li className={senhaTemMinimo ? 'senha-req-ok' : ''}>
-                {senhaTemMinimo ? '✓ ' : '· '}Mínimo de 6 caracteres
+                {senhaTemMinimo ? '✓ ' : '· '}Mínimo de {TAMANHO_MINIMO_SENHA} caracteres
+              </li>
+              <li className={senhaTemLetraENumero ? 'senha-req-ok' : ''}>
+                {senhaTemLetraENumero ? '✓ ' : '· '}Combinação de letras e números
               </li>
               <li className={confirmacaoConfere ? 'senha-req-ok' : ''}>
                 {confirmacaoConfere ? '✓ ' : '· '}Confirmação igual à nova senha
