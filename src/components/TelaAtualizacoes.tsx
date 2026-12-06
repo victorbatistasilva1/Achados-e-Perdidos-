@@ -212,7 +212,7 @@ export function TelaAtualizacoes({
 
         <div className="atualizacoes-rodape">
           <p className="atualizacoes-nota-rodape">
-            Consulte novamente quando quiser pelo rodapé ou em Sobre o SIGAP.
+            Consulte novamente quando quiser pelo menu lateral, pelo rodapé ou em Sobre o SIGAP.
           </p>
           <button
             ref={btnConcluirRef}

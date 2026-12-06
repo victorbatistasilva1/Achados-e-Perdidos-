@@ -1,0 +1,440 @@
+import {
+  BellRing,
+  ChevronRight,
+  Compass,
+  ExternalLink,
+  Info,
+  LogIn,
+  LogOut,
+  Menu,
+  Moon,
+  Package,
+  Shield,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
+import {
+  HORARIO_ATENDIMENTO,
+  PORTAL_CAMPUS_URL,
+  SALA_ENTREGA,
+  SETOR_RESPONSAVEL,
+} from '../config/instituicao';
+import type { UsuarioSessao } from '../types/sigap';
+import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
+import { MarcaGeometricaIFRN, ParticulasDecorativas } from './Ilustracoes3D';
+import { LogoSigap } from './LogoSigap';
+
+export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
+export type TemaSigap = 'claro' | 'escuro';
+
+interface MenuLateralProps {
+  usuario?: UsuarioSessao | null;
+  abaAtiva?: AbaSigap;
+  aoMudarAba: (aba: AbaSigap) => void;
+  aoAbrirTutorial?: () => void;
+  aoAbrirAtualizacoes?: () => void;
+  aoSair?: () => void;
+  tema: TemaSigap;
+  aoAlternarTema: () => void;
+}
+
+function obterIniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'SG';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+/**
+ * Painel lateral de navegação sem cabeçalho superior.
+ * Permanece recolhido na lateral esquerda e, quando clicado,
+ * abre verticalmente todas as opções de navegação e preferências.
+ */
+export function MenuLateral({
+  usuario,
+  abaAtiva = 'objetos',
+  aoMudarAba,
+  aoAbrirTutorial,
+  aoAbrirAtualizacoes,
+  aoSair,
+  tema,
+  aoAlternarTema,
+}: MenuLateralProps) {
+  const [menuAberto, setMenuAberto] = useState(false);
+  const btnMenuRef = useRef<HTMLButtonElement | null>(null);
+  const btnMobileRef = useRef<HTMLButtonElement | null>(null);
+
+  const podeVerPainelAdmin =
+    Boolean(usuario) &&
+    (usuario!.perfil === 'superadmin' || usuario!.perfil === 'admin');
+  const temaEscuro = tema === 'escuro';
+
+  useEffect(() => {
+    if (!menuAberto) return;
+
+    function aoPressionarEsc(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        evento.preventDefault();
+        setMenuAberto(false);
+        window.setTimeout(() => {
+          if (window.innerWidth <= 860) {
+            btnMobileRef.current?.focus();
+          } else {
+            btnMenuRef.current?.focus();
+          }
+        }, 0);
+      }
+    }
+
+    document.addEventListener('keydown', aoPressionarEsc);
+    return () => document.removeEventListener('keydown', aoPressionarEsc);
+  }, [menuAberto]);
+
+  function alternarMenu() {
+    setMenuAberto((aberto) => !aberto);
+  }
+
+  function fecharMenu() {
+    setMenuAberto(false);
+  }
+
+  function navegarPara(aba: AbaSigap) {
+    aoMudarAba(aba);
+    if (window.innerWidth <= 860) {
+      setMenuAberto(false);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  return (
+    <>
+      {!menuAberto && (
+        <button
+          ref={btnMobileRef}
+          type="button"
+          className="painel-lateral-gatilho-mobile"
+          onClick={() => setMenuAberto(true)}
+          aria-expanded={false}
+          aria-controls="painel-lateral-sigap"
+          aria-label="Abrir menu lateral"
+        >
+          <Menu size={18} aria-hidden="true" />
+          <span>Menu</span>
+        </button>
+      )}
+
+      {menuAberto && (
+        <div
+          className="painel-lateral-fundo"
+          role="presentation"
+          onClick={fecharMenu}
+        />
+      )}
+
+      <aside
+        id="painel-lateral-sigap"
+        className={`painel-lateral ${
+          menuAberto ? 'painel-lateral-aberto' : 'painel-lateral-recolhido'
+        }`}
+        aria-label="Menu lateral de navegação"
+      >
+        <ParticulasDecorativas variante="clara" />
+        <MarcaGeometricaIFRN className="painel-lateral-geometria" />
+
+        <div className="painel-lateral-topo">
+          <div className="painel-lateral-marca">
+            <LogoSigap modo="emblema" variante="clara" tamanho="sm" />
+            {menuAberto && (
+              <div className="painel-lateral-marca-textos">
+                <strong className="painel-lateral-sigla">SIGAP</strong>
+                <span className="painel-lateral-setor">
+                  {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <button
+            ref={btnMenuRef}
+            type="button"
+            className="painel-lateral-btn-menu"
+            onClick={alternarMenu}
+            aria-expanded={menuAberto}
+            aria-controls="menu-lateral-opcoes"
+            aria-label={menuAberto ? 'Recolher menu lateral' : 'Abrir opções do menu'}
+            data-testid="btn-menu-principal"
+          >
+            {menuAberto ? (
+              <>
+                <X size={18} aria-hidden="true" />
+                <span>Fechar</span>
+              </>
+            ) : (
+              <>
+                <Menu size={19} aria-hidden="true" />
+                <span>Menu</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {menuAberto ? (
+          <div id="menu-lateral-opcoes" className="painel-lateral-corpo">
+            {usuario && (
+              <div className="painel-lateral-usuario">
+                <span className="painel-lateral-avatar" aria-hidden="true">
+                  {obterIniciais(usuario.nome || usuario.email)}
+                </span>
+                <div className="painel-lateral-usuario-info">
+                  <p className="painel-lateral-usuario-nome" title={usuario.email}>
+                    {usuario.nome}
+                  </p>
+                  <p className="painel-lateral-usuario-perfil">
+                    {rotuloPerfil(usuario.perfil)}
+                    {usuario.perfil === 'bolsista' && usuario.acessoValidoAte
+                      ? ` · até ${formatarDataBR(usuario.acessoValidoAte)}`
+                      : ''}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <nav className="painel-lateral-nav" aria-label="Navegação principal">
+              <p className="painel-lateral-grupo-titulo">Navegação</p>
+
+              {usuario ? (
+                <>
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
+                      abaAtiva === 'objetos' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    onClick={() => navegarPara('objetos')}
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <Package size={17} aria-hidden="true" />
+                      <span>Objetos</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+
+                  {podeVerPainelAdmin && (
+                    <button
+                      type="button"
+                      className={`painel-lateral-item ${
+                        abaAtiva === 'admin' ? 'painel-lateral-item-ativo' : ''
+                      }`}
+                      onClick={() => navegarPara('admin')}
+                      data-testid="nav-painel-admin"
+                    >
+                      <span className="painel-lateral-item-esq">
+                        <Shield size={17} aria-hidden="true" />
+                        <span>Painel administrativo</span>
+                      </span>
+                      <ChevronRight size={14} aria-hidden="true" />
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
+                      abaAtiva === 'conta' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    onClick={() => navegarPara('conta')}
+                    data-testid="nav-minha-conta"
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <User size={17} aria-hidden="true" />
+                      <span>Minha conta</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
+                      abaAtiva === 'sobre' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    onClick={() => navegarPara('sobre')}
+                    data-testid="nav-sobre"
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <Info size={17} aria-hidden="true" />
+                      <span>Sobre o SIGAP</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
+                      abaAtiva !== 'sobre' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    onClick={() => navegarPara('objetos')}
+                    data-testid="nav-acesso-login"
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <LogIn size={17} aria-hidden="true" />
+                      <span>Acesso ao SIGAP</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
+                      abaAtiva === 'sobre' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    onClick={() => navegarPara('sobre')}
+                    data-testid="nav-sobre"
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <Info size={17} aria-hidden="true" />
+                      <span>Sobre o SIGAP</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </>
+              )}
+            </nav>
+
+            <div className="painel-lateral-nav" role="group" aria-label="Recursos e ajuda">
+              <p className="painel-lateral-grupo-titulo">Recursos</p>
+
+              {aoAbrirAtualizacoes && (
+                <button
+                  type="button"
+                  className="painel-lateral-item"
+                  onClick={() => {
+                    if (window.innerWidth <= 860) setMenuAberto(false);
+                    aoAbrirAtualizacoes();
+                  }}
+                >
+                  <span className="painel-lateral-item-esq">
+                    <BellRing size={17} aria-hidden="true" />
+                    <span>Novidades (v{VERSAO_ATUAL_SIGAP})</span>
+                  </span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              )}
+
+              {usuario && aoAbrirTutorial && (
+                <button
+                  type="button"
+                  className="painel-lateral-item"
+                  onClick={() => {
+                    if (window.innerWidth <= 860) setMenuAberto(false);
+                    aoAbrirTutorial();
+                  }}
+                >
+                  <span className="painel-lateral-item-esq">
+                    <Compass size={17} aria-hidden="true" />
+                    <span>Tutorial de uso</span>
+                  </span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              )}
+
+              <a
+                className="painel-lateral-item"
+                href={PORTAL_CAMPUS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span className="painel-lateral-item-esq">
+                  <ExternalLink size={17} aria-hidden="true" />
+                  <span>Portal do Campus</span>
+                </span>
+              </a>
+            </div>
+
+            <div className="painel-lateral-rodape">
+              <button
+                type="button"
+                className="painel-lateral-item"
+                onClick={aoAlternarTema}
+                aria-label={temaEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+                aria-pressed={temaEscuro}
+                data-testid="btn-alternar-tema"
+              >
+                <span className="painel-lateral-item-esq">
+                  {temaEscuro ? (
+                    <Sun size={17} aria-hidden="true" />
+                  ) : (
+                    <Moon size={17} aria-hidden="true" />
+                  )}
+                  <span>{temaEscuro ? 'Tema claro' : 'Tema escuro'}</span>
+                </span>
+              </button>
+
+              {usuario && aoSair && (
+                <button
+                  type="button"
+                  className="painel-lateral-item painel-lateral-item-sair"
+                  onClick={() => {
+                    setMenuAberto(false);
+                    aoSair();
+                  }}
+                >
+                  <span className="painel-lateral-item-esq">
+                    <LogOut size={17} aria-hidden="true" />
+                    <span>Sair do sistema</span>
+                  </span>
+                </button>
+              )}
+
+              <p className="painel-lateral-nota">
+                {SALA_ENTREGA} · {HORARIO_ATENDIMENTO}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="painel-lateral-rodape-recolhido">
+            {usuario && (
+              <span
+                className="painel-lateral-avatar painel-lateral-avatar-compacto"
+                title={`${usuario.nome} (${rotuloPerfil(usuario.perfil)})`}
+                aria-hidden="true"
+              >
+                {obterIniciais(usuario.nome || usuario.email)}
+              </span>
+            )}
+
+            <button
+              type="button"
+              className="painel-lateral-btn-icone"
+              onClick={aoAlternarTema}
+              aria-label={temaEscuro ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+              aria-pressed={temaEscuro}
+              title={temaEscuro ? 'Tema claro' : 'Tema escuro'}
+              data-testid="btn-alternar-tema"
+            >
+              {temaEscuro ? (
+                <Sun size={17} aria-hidden="true" />
+              ) : (
+                <Moon size={17} aria-hidden="true" />
+              )}
+            </button>
+
+            {usuario && aoSair && (
+              <button
+                type="button"
+                className="painel-lateral-btn-icone"
+                onClick={aoSair}
+                aria-label="Sair do sistema"
+                title="Sair"
+              >
+                <LogOut size={17} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+      </aside>
+    </>
+  );
+}

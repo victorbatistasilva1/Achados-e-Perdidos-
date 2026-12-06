@@ -12,7 +12,7 @@ import {
   SETOR_RESPONSAVEL,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
-import type { TemaSigap } from './Cabecalho';
+import type { TemaSigap } from './MenuLateral';
 
 interface RodapeProps {
   tema: TemaSigap;

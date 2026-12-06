@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Search, X } from 'lucide-react';
+import { CheckCircle2, Clock, Download, FileSpreadsheet, RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
-import { Cabecalho, type AbaSigap, type TemaSigap } from './components/Cabecalho';
+import { MenuLateral, type AbaSigap, type TemaSigap } from './components/MenuLateral';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
 import { FormularioObjeto } from './components/FormularioObjeto';
@@ -210,10 +210,15 @@ function ConteudoSigap() {
     return () => document.removeEventListener('keydown', aoPressionarEsc);
   }, [fotoAmpliada, fecharFotoAmpliada]);
 
-  // Verifica validade e permissão ao navegar entre páginas protegidas
+  // Verifica validade e permissão ao navegar entre páginas
   const aoMudarAba = useCallback(
     async (novaAba: AbaSigap) => {
-      if (!usuario) return;
+      if (!usuario) {
+        if (novaAba === 'objetos' || novaAba === 'sobre') {
+          setAbaAtiva(novaAba);
+        }
+        return;
+      }
 
       const check = await validarAcessoUsuarioAtual(usuario);
       if (!check.permitido) {
@@ -494,17 +499,21 @@ function ConteudoSigap() {
     busca.trim() !== '' || filtroStatus !== 'todos' || filtroTurno !== 'todos';
 
   return (
-    <div className="sigap-app">
-      <Cabecalho
-        aguardando={totais.aguardando}
-        devolvidos={totais.devolvidos}
-        usuario={temLinkRedefinicao ? null : usuario}
-        abaAtiva={abaAtiva}
-        aoMudarAba={(aba) => void aoMudarAba(aba)}
-        aoSair={aoSair}
-        tema={tema}
-        aoAlternarTema={alternarTema}
-      />
+    <div className="sigap-app sigap-com-lateral">
+      {!temLinkRedefinicao && !authCarregando && (
+        <MenuLateral
+          usuario={usuario}
+          abaAtiva={abaAtiva}
+          aoMudarAba={(aba) => void aoMudarAba(aba)}
+          aoAbrirTutorial={usuario ? () => setTutorialAberto(true) : undefined}
+          aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+          aoSair={aoSair}
+          tema={tema}
+          aoAlternarTema={alternarTema}
+        />
+      )}
+
+      <div className="sigap-palco-conteudo">
 
       {temLinkRedefinicao ? (
         <TelaRedefinirSenha
@@ -559,6 +568,32 @@ function ConteudoSigap() {
                 {itensFiltrados.length}{' '}
                 {itensFiltrados.length === 1 ? 'objeto exibido' : 'objetos exibidos'}
               </span>
+            </div>
+
+            <div className="objetos-indicadores" aria-label="Resumo dos objetos registrados">
+              <div className="objetos-ind-cartao objetos-ind-aguardando">
+                <span className="objetos-ind-icone" aria-hidden="true">
+                  <Clock size={16} />
+                </span>
+                <div>
+                  <span className="objetos-ind-rotulo">Aguardando dono</span>
+                  <strong className="objetos-ind-valor" data-testid="contador-aguardando">
+                    {totais.aguardando}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="objetos-ind-cartao objetos-ind-devolvidos">
+                <span className="objetos-ind-icone" aria-hidden="true">
+                  <CheckCircle2 size={16} />
+                </span>
+                <div>
+                  <span className="objetos-ind-rotulo">Devolvidos</span>
+                  <strong className="objetos-ind-valor" data-testid="contador-devolvidos">
+                    {totais.devolvidos}
+                  </strong>
+                </div>
+              </div>
             </div>
 
             <div className="barra-ferramentas">
@@ -698,6 +733,7 @@ function ConteudoSigap() {
         aoAbrirTutorial={usuario ? () => setTutorialAberto(true) : undefined}
         aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
       />
+      </div>
 
       {itemParaDevolver && (
         <ModalDevolucao
