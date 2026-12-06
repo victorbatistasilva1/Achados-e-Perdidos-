@@ -10,6 +10,39 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.7.0',
+    data: '2026-12-06',
+    titulo: 'Refinamento Visual, Mobile-First Real e Sobre o SIGAP Editorial',
+    resumo:
+      'Aprimoramento abrangente de responsividade para smartphones, tablets e desktops, tipografia Manrope + Inter, proteção de dados pessoais por perfil e organização editorial da página Sobre o SIGAP.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Experiência mobile-first em 360px, 390px, 430px e tablets',
+        descricao:
+          'Menu móvel integrado ao cabeçalho institucional, formulário recolhível acima da listagem de objetos, tabela administrativa adaptada em cards responsivos e zero rolagem horizontal.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Tipografia Manrope + Inter, contraste e camadas corrigidas',
+        descricao:
+          'Adoção de Manrope para títulos e Inter para leitura de interface, correção do monograma em Minha conta, abertura da apresentação limitada a uma vez por sessão e modais renderizados em camada superior sem obstrução pelo rodapé.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Página Sobre o SIGAP com navegação interna e histórico de versões',
+        descricao:
+          'Organização editorial com índice rápido entre Identidade, Memória Arquitetônica e Rotunda das Rocas, Funcionamento, Manual da Marca, Governança, Tecnologias, Histórico de versões e Créditos.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Proteção de matrícula, CPF e contato nos cartões conforme o perfil',
+        descricao:
+          'Administradores visualizam os dados completos de identificação e devolução, enquanto bolsistas visualizam dígitos mascarados para resguardar informações pessoais.',
+      },
+    ],
+  },
+  {
     versao: '3.6.0',
     data: '2026-12-06',
     titulo: 'Registro Automático Vinculado ao Usuário Autenticado',

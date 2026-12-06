@@ -14,7 +14,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
 import {
   HORARIO_ATENDIMENTO,
@@ -38,6 +38,9 @@ interface MenuLateralProps {
   aoSair?: () => void;
   tema: TemaSigap;
   aoAlternarTema: () => void;
+  menuAberto?: boolean;
+  aoAlterarMenuAberto?: (aberto: boolean) => void;
+  btnMobileRef?: RefObject<HTMLButtonElement | null>;
 }
 
 function obterIniciais(nome: string): string {
@@ -49,8 +52,7 @@ function obterIniciais(nome: string): string {
 
 /**
  * Painel lateral de navegação sem cabeçalho superior.
- * Permanece recolhido na lateral esquerda e, quando clicado,
- * abre verticalmente todas as opções de navegação e preferências.
+ * Permanece recolhido na lateral esquerda em telas amplas e abre como gaveta móvel via cabeçalho no smartphone.
  */
 export function MenuLateral({
   usuario,
@@ -61,10 +63,21 @@ export function MenuLateral({
   aoSair,
   tema,
   aoAlternarTema,
+  menuAberto: menuAbertoProp,
+  aoAlterarMenuAberto,
+  btnMobileRef,
 }: MenuLateralProps) {
-  const [menuAberto, setMenuAberto] = useState(false);
+  const [menuAbertoInterno, setMenuAbertoInterno] = useState(false);
   const btnMenuRef = useRef<HTMLButtonElement | null>(null);
-  const btnMobileRef = useRef<HTMLButtonElement | null>(null);
+
+  const menuAberto = menuAbertoProp ?? menuAbertoInterno;
+  const definirMenuAberto = (proximo: boolean) => {
+    if (aoAlterarMenuAberto) {
+      aoAlterarMenuAberto(proximo);
+    } else {
+      setMenuAbertoInterno(proximo);
+    }
+  };
 
   const podeVerPainelAdmin =
     Boolean(usuario) &&
@@ -77,10 +90,14 @@ export function MenuLateral({
     function aoPressionarEsc(evento: KeyboardEvent) {
       if (evento.key === 'Escape') {
         evento.preventDefault();
-        setMenuAberto(false);
+        if (aoAlterarMenuAberto) {
+          aoAlterarMenuAberto(false);
+        } else {
+          setMenuAbertoInterno(false);
+        }
         window.setTimeout(() => {
           if (window.innerWidth <= 860) {
-            btnMobileRef.current?.focus();
+            btnMobileRef?.current?.focus();
           } else {
             btnMenuRef.current?.focus();
           }
@@ -90,41 +107,26 @@ export function MenuLateral({
 
     document.addEventListener('keydown', aoPressionarEsc);
     return () => document.removeEventListener('keydown', aoPressionarEsc);
-  }, [menuAberto]);
+  }, [menuAberto, aoAlterarMenuAberto, btnMobileRef]);
 
   function alternarMenu() {
-    setMenuAberto((aberto) => !aberto);
+    definirMenuAberto(!menuAberto);
   }
 
   function fecharMenu() {
-    setMenuAberto(false);
+    definirMenuAberto(false);
   }
 
   function navegarPara(aba: AbaSigap) {
     aoMudarAba(aba);
     if (window.innerWidth <= 860) {
-      setMenuAberto(false);
+      definirMenuAberto(false);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   return (
     <>
-      {!menuAberto && (
-        <button
-          ref={btnMobileRef}
-          type="button"
-          className="painel-lateral-gatilho-mobile"
-          onClick={() => setMenuAberto(true)}
-          aria-expanded={false}
-          aria-controls="painel-lateral-sigap"
-          aria-label="Abrir menu lateral"
-        >
-          <Menu size={18} aria-hidden="true" />
-          <span>Menu</span>
-        </button>
-      )}
-
       {menuAberto && (
         <div
           className="painel-lateral-fundo"
@@ -318,7 +320,7 @@ export function MenuLateral({
                   type="button"
                   className="painel-lateral-item"
                   onClick={() => {
-                    if (window.innerWidth <= 860) setMenuAberto(false);
+                    if (window.innerWidth <= 860) definirMenuAberto(false);
                     aoAbrirAtualizacoes();
                   }}
                 >
@@ -335,7 +337,7 @@ export function MenuLateral({
                   type="button"
                   className="painel-lateral-item"
                   onClick={() => {
-                    if (window.innerWidth <= 860) setMenuAberto(false);
+                    if (window.innerWidth <= 860) definirMenuAberto(false);
                     aoAbrirTutorial();
                   }}
                 >
@@ -384,7 +386,7 @@ export function MenuLateral({
                   type="button"
                   className="painel-lateral-item painel-lateral-item-sair"
                   onClick={() => {
-                    setMenuAberto(false);
+                    definirMenuAberto(false);
                     aoSair();
                   }}
                 >

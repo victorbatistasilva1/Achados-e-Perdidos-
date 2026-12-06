@@ -5,6 +5,7 @@
 
 import { CheckCircle2, Clock, MapPin, RotateCcw, Search, UserCheck, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
 import { Cabecalho } from './components/Cabecalho';
 import { MenuLateral, type AbaSigap, type TemaSigap } from './components/MenuLateral';
@@ -69,6 +70,23 @@ import {
 import { SALA_ENTREGA, SETORES_SIGLA } from './config/instituicao';
 
 const CHAVE_VERSAO_SESSAO = 'sigap_versao_dispensada_sessao';
+const CHAVE_ENTRADA_SESSAO = 'sigap_entrada_exibida_v1';
+
+function lerEntradaExibidaSessao(): boolean {
+  try {
+    return window.sessionStorage.getItem(CHAVE_ENTRADA_SESSAO) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function marcarEntradaExibidaSessao(): void {
+  try {
+    window.sessionStorage.setItem(CHAVE_ENTRADA_SESSAO, '1');
+  } catch {
+    // ignora erro de armazenamento
+  }
+}
 
 function lerParametroRedefinicao(): string | null {
   if (typeof window === 'undefined') {
@@ -126,17 +144,26 @@ function ConteudoSigap() {
   const [authCarregando, setAuthCarregando] = useState(true);
   const [mensagemBloqueio, setMensagemBloqueio] = useState<string | null>(null);
   const [abaAtiva, setAbaAtiva] = useState<AbaSigap>('objetos');
+  const [menuAberto, setMenuAberto] = useState(false);
+  const btnMenuMobileRef = useRef<HTMLButtonElement | null>(null);
   const [resetToken, setResetToken] = useState(() => lerParametroRedefinicao());
   const [entradaVisivel, setEntradaVisivel] = useState(() =>
     deveExibirAnimacaoEntrada({
       autostart: lerPularModalInicial(),
       resetToken: lerParametroRedefinicao(),
+      jaExibidaSessao: lerEntradaExibidaSessao(),
     })
   );
   const [tutorialAberto, setTutorialAberto] = useState(false);
   const [atualizacoesAberto, setAtualizacoesAberto] = useState(false);
 
   const [itens, setItens] = useState<ItemAchado[]>([]);
+
+  useEffect(() => {
+    if (entradaVisivel) {
+      marcarEntradaExibidaSessao();
+    }
+  }, [entradaVisivel]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -190,6 +217,14 @@ function ConteudoSigap() {
   }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia('(max-width: 860px)');
+    const aoMudarLargura = (e: MediaQueryListEvent) => {
+      if (e.matches) {
+        setMenuAberto(false);
+      }
+    };
+    mq.addEventListener('change', aoMudarLargura);
+
     const cancelar = observarSessao((sessaoAtual, erroBloqueio) => {
       if (erroBloqueio) {
         setMensagemBloqueio(erroBloqueio);
@@ -198,6 +233,7 @@ function ConteudoSigap() {
       setAuthCarregando(false);
     });
     return () => {
+      mq.removeEventListener('change', aoMudarLargura);
       cancelar();
       if (timerStatusRef.current) {
         window.clearTimeout(timerStatusRef.current);
@@ -579,11 +615,21 @@ function ConteudoSigap() {
           aoSair={aoSair}
           tema={tema}
           aoAlternarTema={alternarTema}
+          menuAberto={menuAberto}
+          aoAlterarMenuAberto={setMenuAberto}
+          btnMobileRef={btnMenuMobileRef}
         />
       )}
 
       <div className="sigap-palco-conteudo">
-        {!temLinkRedefinicao && !authCarregando && <Cabecalho tema={tema} />}
+        {!temLinkRedefinicao && !authCarregando && (
+          <Cabecalho
+            tema={tema}
+            menuAberto={menuAberto}
+            aoAlternarMenuMobile={() => setMenuAberto((prev) => !prev)}
+            btnMenuMobileRef={btnMenuMobileRef}
+          />
+        )}
 
         {!temLinkRedefinicao && !authCarregando && (usuario || abaAtiva === 'sobre') && (
           <nav className="suap-breadcrumb" aria-label="Trilha de navegação">
@@ -838,6 +884,9 @@ function ConteudoSigap() {
                   <EtiquetaObjeto
                     key={item.id}
                     item={item}
+                    podeVerDadosSensiveis={
+                      usuario.perfil === 'superadmin' || usuario.perfil === 'admin'
+                    }
                     aoSolicitarDevolucao={aoSolicitarDevolucao}
                     aoAmpliarFoto={aoAmpliarFoto}
                   />
@@ -868,50 +917,52 @@ function ConteudoSigap() {
         />
       )}
 
-      {fotoAmpliada && (
-        <div
-          className="modal-fundo"
-          role="presentation"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              fecharFotoAmpliada();
-            }
-          }}
-        >
+      {fotoAmpliada &&
+        createPortal(
           <div
-            className="lightbox-cartao"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="lightbox-titulo"
+            className="modal-fundo"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                fecharFotoAmpliada();
+              }
+            }}
           >
-            <div className="lightbox-cabecalho">
-              <div className="lightbox-titulo-wrap">
-                <span className="lightbox-codigo">{fotoAmpliada.item.codigo}</span>
-                <h2 id="lightbox-titulo" className="lightbox-titulo">
-                  {fotoAmpliada.item.nome}
-                </h2>
+            <div
+              className="lightbox-cartao"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="lightbox-titulo"
+            >
+              <div className="lightbox-cabecalho">
+                <div className="lightbox-titulo-wrap">
+                  <span className="lightbox-codigo">{fotoAmpliada.item.codigo}</span>
+                  <h2 id="lightbox-titulo" className="lightbox-titulo">
+                    {fotoAmpliada.item.nome}
+                  </h2>
+                </div>
+                <button
+                  ref={btnFecharFotoRef}
+                  type="button"
+                  className="tutorial-btn-fechar"
+                  aria-label="Fechar ampliação da foto"
+                  onClick={fecharFotoAmpliada}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button
-                ref={btnFecharFotoRef}
-                type="button"
-                className="tutorial-btn-fechar"
-                aria-label="Fechar ampliação da foto"
-                onClick={fecharFotoAmpliada}
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
+              <div className="lightbox-imagem-caixa">
+                <img
+                  src={fotoAmpliada.url}
+                  alt={`Foto ampliada de ${fotoAmpliada.item.nome}`}
+                  className="lightbox-imagem"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
             </div>
-            <div className="lightbox-imagem-caixa">
-              <img
-                src={fotoAmpliada.url}
-                alt={`Foto ampliada de ${fotoAmpliada.item.nome}`}
-                className="lightbox-imagem"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {usuario && !temLinkRedefinicao && !entradaVisivel && tutorialAberto && (
         <TutorialSigap usuario={usuario} aoConcluir={concluirTutorial} />
@@ -926,7 +977,12 @@ function ConteudoSigap() {
         )}
 
       {entradaVisivel && (
-        <AnimacaoEntradaSigap aoConcluir={() => setEntradaVisivel(false)} />
+        <AnimacaoEntradaSigap
+          aoConcluir={() => {
+            marcarEntradaExibidaSessao();
+            setEntradaVisivel(false);
+          }}
+        />
       )}
 
       {mensagemStatus && (

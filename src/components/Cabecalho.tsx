@@ -1,3 +1,5 @@
+import { Menu, X } from 'lucide-react';
+import type { RefObject } from 'react';
 import {
   CAMPUS_NOME,
   PORTAL_CAMPUS_URL,
@@ -9,13 +11,21 @@ import type { TemaSigap } from './MenuLateral';
 
 interface CabecalhoProps {
   tema: TemaSigap;
+  menuAberto?: boolean;
+  aoAlternarMenuMobile?: () => void;
+  btnMenuMobileRef?: RefObject<HTMLButtonElement | null>;
 }
 
 /**
  * Cabeçalho institucional do SIGAP: combina identidade oficial do campus,
- * filete cromático institucional e placa oficial da marca SIGAP sem ruído visual.
+ * filete cromático institucional, acionador móvel integrado e placa oficial da marca SIGAP.
  */
-export function Cabecalho({ tema }: CabecalhoProps) {
+export function Cabecalho({
+  tema,
+  menuAberto = false,
+  aoAlternarMenuMobile,
+  btnMenuMobileRef,
+}: CabecalhoProps) {
   const escuro = tema === 'escuro';
 
   return (
@@ -24,6 +34,26 @@ export function Cabecalho({ tema }: CabecalhoProps) {
 
       <div className="cabecalho-visual-interno">
         <div className="cabecalho-visual-ifrn">
+          {aoAlternarMenuMobile && (
+            <button
+              ref={btnMenuMobileRef}
+              type="button"
+              className="cabecalho-btn-menu-mobile"
+              onClick={aoAlternarMenuMobile}
+              aria-expanded={menuAberto}
+              aria-controls="painel-lateral-sigap"
+              aria-label={menuAberto ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+              data-testid="btn-menu-mobile"
+            >
+              {menuAberto ? (
+                <X size={18} aria-hidden="true" />
+              ) : (
+                <Menu size={18} aria-hidden="true" />
+              )}
+              <span className="cabecalho-btn-menu-mobile-texto">Menu</span>
+            </button>
+          )}
+
           <a
             href={PORTAL_CAMPUS_URL}
             target="_blank"

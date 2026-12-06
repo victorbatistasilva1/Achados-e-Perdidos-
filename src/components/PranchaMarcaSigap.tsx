@@ -39,14 +39,18 @@ import {
 } from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 
+interface PranchaMarcaSigapProps {
+  ocultarCapituloPatrimonio?: boolean;
+}
+
 const CAPITULOS_MANUAL = [
-  { id: 'manual-conceito', numero: '01', titulo: 'Conceito e Patrimônio' },
-  { id: 'manual-construcao', numero: '02', titulo: 'Anatomia do Símbolo' },
-  { id: 'manual-diretrizes', numero: '03', titulo: 'Diretrizes de Uso' },
-  { id: 'manual-versoes', numero: '04', titulo: 'Versões e Downloads' },
-  { id: 'manual-cores', numero: '05', titulo: 'Sistema Cromático' },
-  { id: 'manual-tipografia', numero: '06', titulo: 'Tipografia' },
-  { id: 'manual-aplicacoes', numero: '07', titulo: 'Aplicações' },
+  { id: 'manual-conceito', titulo: 'Conceito e Patrimônio' },
+  { id: 'manual-construcao', titulo: 'Anatomia do Símbolo' },
+  { id: 'manual-diretrizes', titulo: 'Diretrizes de Uso' },
+  { id: 'manual-versoes', titulo: 'Versões e Downloads' },
+  { id: 'manual-cores', titulo: 'Sistema Cromático' },
+  { id: 'manual-tipografia', titulo: 'Tipografia' },
+  { id: 'manual-aplicacoes', titulo: 'Aplicações' },
 ] as const;
 
 const CORES_NUCLEO_MARCA = [
@@ -255,7 +259,9 @@ function renderizarPalcoVersaoCard(id: string) {
  * todas as 8 versões oficiais com download em SVG, PDF, EPS, AI, PNG, JPG, WebP e ZIP,
  * o sistema cromático unificado, tipografia e aplicações digitais.
  */
-export function PranchaMarcaSigap() {
+export function PranchaMarcaSigap({
+  ocultarCapituloPatrimonio = false,
+}: PranchaMarcaSigapProps = {}) {
   const [cartaoMenuAberto, setCartaoMenuAberto] = useState<string | null>(null);
   const [popoverAcima, setPopoverAcima] = useState(false);
   const [composicaoId, setComposicaoId] = useState<string>('completo');
@@ -437,6 +443,18 @@ export function PranchaMarcaSigap() {
     return 'prancha-papel-arquitetonico';
   })();
 
+  const capitulosVisiveis = (
+    ocultarCapituloPatrimonio
+      ? CAPITULOS_MANUAL.filter((c) => c.id !== 'manual-conceito')
+      : CAPITULOS_MANUAL
+  ).map((cap, idx) => ({
+    ...cap,
+    numero: String(idx + 1).padStart(2, '0'),
+  }));
+
+  const numeroPorId = (id: string) =>
+    capitulosVisiveis.find((c) => c.id === id)?.numero ?? '01';
+
   return (
     <section
       className="sobre-secao-bloco prancha-secao"
@@ -480,12 +498,12 @@ export function PranchaMarcaSigap() {
         Este manual normatiza o uso da logomarca e da linguagem visual do SIGAP no{' '}
         <strong>{CAMPUS_NOME}</strong>. Em vez de dispersar silhuetas como marcas
         d&apos;água pelas telas operacionais, o patrimônio das Rocas e a arquitetura do
-        campus são apresentados aqui de forma curatorial e objetiva para consulta,
-        padronização gráfica e download em <strong>SVG, PDF, EPS, AI, PNG, JPG e WebP</strong>.
+        campus são preservados na seção patrimonial e padronizados aqui para aplicação e
+        download em <strong>SVG, PDF, EPS, AI, PNG, JPG e WebP</strong>.
       </p>
 
       <nav className="manual-indice" aria-label="Capítulos do Manual da Marca SIGAP">
-        {CAPITULOS_MANUAL.map((cap) => (
+        {capitulosVisiveis.map((cap) => (
           <button
             key={cap.id}
             type="button"
@@ -505,65 +523,66 @@ export function PranchaMarcaSigap() {
         </div>
       )}
 
-      {/* Capítulo 01 — Conceito & Memória Arquitetônica */}
-      <article id="manual-conceito" className="manual-capitulo">
-        <header className="manual-capitulo-cabecalho">
-          <span className="manual-capitulo-num">01</span>
-          <div>
-            <h3 className="manual-capitulo-titulo">
-              Conceito e Patrimônio Arquitetônico — &ldquo;Entre Trilhos e Memórias&rdquo;
-            </h3>
-            <p className="manual-capitulo-desc">
-              O espaço onde hoje funciona o <strong>{CAMPUS_NOME}</strong> preserva
-              vínculo histórico com a trajetória ferroviária do bairro das Rocas e de
-              Natal. A identidade visual do SIGAP traduz percurso, encontro e
-              pertencimento até a devolução dos pertences na {SALA_ENTREGA}.
-            </p>
+      {!ocultarCapituloPatrimonio && (
+        <article id="manual-conceito" className="manual-capitulo">
+          <header className="manual-capitulo-cabecalho">
+            <span className="manual-capitulo-num">{numeroPorId('manual-conceito')}</span>
+            <div>
+              <h3 className="manual-capitulo-titulo">
+                Conceito e Patrimônio Arquitetônico — &ldquo;Entre Trilhos e Memórias&rdquo;
+              </h3>
+              <p className="manual-capitulo-desc">
+                O espaço onde hoje funciona o <strong>{CAMPUS_NOME}</strong> preserva
+                vínculo histórico com a trajetória ferroviária do bairro das Rocas e de
+                Natal. A identidade visual do SIGAP traduz percurso, encontro e
+                pertencimento até a devolução dos pertences na {SALA_ENTREGA}.
+              </p>
+            </div>
+          </header>
+
+          <PainelFachadasPatrimonio />
+
+          <div className="sobre-patrimonio-galeria">
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <EmblemaRotundaRadial className="sobre-patrimonio-svg" />
+              </div>
+              <h4>Geometria Radial da Rotunda</h4>
+              <p>
+                Arcos concêntricos e eixos radiais inspirados na Rotunda Ferroviária das
+                Rocas representam a convergência de cada item catalogado até seu dono.
+              </p>
+            </article>
+
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <IlustracaoAcervoRocas className="sobre-patrimonio-svg" />
+              </div>
+              <h4>Acervo sob o Arco</h4>
+              <p>
+                Objetos pessoais com etiqueta SIG-XXXX são enquadrados pela arcada da
+                Rotunda e conduzidos por trilhos paralelos até a {SALA_ENTREGA}.
+              </p>
+            </article>
+
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <IlustracaoFachadaLinear className="sobre-patrimonio-svg" />
+              </div>
+              <h4>Simetria e Ritmo Arquitetônico</h4>
+              <p>
+                A modulação de janelas, cornijas horizontais e entrada em arco do Prédio
+                Histórico orienta as linhas, seções e bordas do sistema.
+              </p>
+            </article>
           </div>
-        </header>
+        </article>
+      )}
 
-        <PainelFachadasPatrimonio />
-
-        <div className="sobre-patrimonio-galeria">
-          <article className="sobre-patrimonio-cartao">
-            <div className="sobre-patrimonio-ilustra">
-              <EmblemaRotundaRadial className="sobre-patrimonio-svg" />
-            </div>
-            <h4>Geometria Radial da Rotunda</h4>
-            <p>
-              Arcos concêntricos e eixos radiais inspirados na Rotunda Ferroviária das
-              Rocas representam a convergência de cada item catalogado até seu dono.
-            </p>
-          </article>
-
-          <article className="sobre-patrimonio-cartao">
-            <div className="sobre-patrimonio-ilustra">
-              <IlustracaoAcervoRocas className="sobre-patrimonio-svg" />
-            </div>
-            <h4>Acervo sob o Arco</h4>
-            <p>
-              Objetos pessoais com etiqueta SIG-XXXX são enquadrados pela arcada da
-              Rotunda e conduzidos por trilhos paralelos até a {SALA_ENTREGA}.
-            </p>
-          </article>
-
-          <article className="sobre-patrimonio-cartao">
-            <div className="sobre-patrimonio-ilustra">
-              <IlustracaoFachadaLinear className="sobre-patrimonio-svg" />
-            </div>
-            <h4>Simetria e Ritmo Arquitetônico</h4>
-            <p>
-              A modulação de janelas, cornijas horizontais e entrada em arco do Prédio
-              Histórico orienta as linhas, seções e bordas do sistema.
-            </p>
-          </article>
-        </div>
-      </article>
-
-      {/* Capítulo 02 — Assinatura Principal & Construção do Símbolo */}
+      {/* Anatomia do Símbolo */}
       <article id="manual-construcao" className="manual-capitulo">
         <header className="manual-capitulo-cabecalho">
-          <span className="manual-capitulo-num">02</span>
+          <span className="manual-capitulo-num">{numeroPorId('manual-construcao')}</span>
           <div>
             <h3 className="manual-capitulo-titulo">
               Assinatura Oficial &amp; Anatomia do Símbolo
@@ -669,10 +688,9 @@ export function PranchaMarcaSigap() {
         </div>
       </article>
 
-      {/* Capítulo 03 — Diretrizes Normativas de Uso */}
       <article id="manual-diretrizes" className="manual-capitulo">
         <header className="manual-capitulo-cabecalho">
-          <span className="manual-capitulo-num">03</span>
+          <span className="manual-capitulo-num">{numeroPorId('manual-diretrizes')}</span>
           <div>
             <h3 className="manual-capitulo-titulo">
               Diretrizes Normativas — Área de Proteção, Redução Mínima e Boas Práticas
@@ -792,10 +810,9 @@ export function PranchaMarcaSigap() {
         </div>
       </article>
 
-      {/* Capítulo 04 — As 8 Versões Oficiais + Central Interativa */}
       <article id="manual-versoes" className="manual-capitulo" ref={gradeRef}>
         <header className="manual-capitulo-cabecalho">
-          <span className="manual-capitulo-num">04</span>
+          <span className="manual-capitulo-num">{numeroPorId('manual-versoes')}</span>
           <div>
             <h3 className="manual-capitulo-titulo">
               Versões Oficiais &amp; Central de Downloads (8 aplicações normativas)
@@ -1067,11 +1084,10 @@ export function PranchaMarcaSigap() {
         </div>
       </article>
 
-      {/* Capítulos 05 e 06 — Sistema Cromático Unificado & Tipografia */}
       <div className="prancha-dupla">
         <article id="manual-cores" className="prancha-painel">
           <header className="manual-capitulo-cabecalho manual-capitulo-compacto">
-            <span className="manual-capitulo-num">05</span>
+            <span className="manual-capitulo-num">{numeroPorId('manual-cores')}</span>
             <div>
               <h3 className="manual-capitulo-titulo">Sistema Cromático Unificado</h3>
               <p className="manual-capitulo-desc">
@@ -1119,28 +1135,28 @@ export function PranchaMarcaSigap() {
 
         <article id="manual-tipografia" className="prancha-painel prancha-papel-arquitetonico">
           <header className="manual-capitulo-cabecalho manual-capitulo-compacto">
-            <span className="manual-capitulo-num">06</span>
+            <span className="manual-capitulo-num">{numeroPorId('manual-tipografia')}</span>
             <div>
               <h3 className="manual-capitulo-titulo manual-titulo-escuro">
                 Tipografia e Hierarquia Nominal
               </h3>
               <p className="manual-capitulo-desc manual-desc-escuro">
-                Famílias tipográficas geométricas para marca, subtítulos institucionais e códigos.
+                Famílias tipográficas geométricas e humanistas para marca, títulos, leitura e dados.
               </p>
             </div>
           </header>
 
           <div className="prancha-tipografia-amostra">
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Principal · Plus Jakarta Sans / Manrope ExtraBold</span>
+              <span className="prancha-tipo-meta">Logomarca · Plus Jakarta Sans ExtraBold</span>
               <p className="prancha-tipo-sigap">SIGAP</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Subtítulo · Manrope SemiBold (Caixa alta espaçada)</span>
+              <span className="prancha-tipo-meta">Títulos de Interface · Manrope Bold / ExtraBold</span>
               <p className="prancha-tipo-sub">SISTEMA DE GESTÃO DE ACHADOS &amp; PERDIDOS</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Vínculo · Manrope Medium</span>
+              <span className="prancha-tipo-meta">Corpo e Leitura · Inter Regular / Medium / SemiBold</span>
               <p className="prancha-tipo-campus">IFRN • CAMPUS NATAL – CENTRO HISTÓRICO</p>
             </div>
             <div className="prancha-tipo-linha">
@@ -1151,10 +1167,10 @@ export function PranchaMarcaSigap() {
         </article>
       </div>
 
-      {/* Capítulo 07 — Aplicações em Contexto */}
+      {/* Aplicações em Contexto */}
       <article id="manual-aplicacoes" className="manual-capitulo">
         <header className="manual-capitulo-cabecalho">
-          <span className="manual-capitulo-num">07</span>
+          <span className="manual-capitulo-num">{numeroPorId('manual-aplicacoes')}</span>
           <div>
             <h3 className="manual-capitulo-titulo">
               Aplicações em Fundos e Sistema Digital

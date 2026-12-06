@@ -7,10 +7,14 @@ import {
   formatarCpf,
   formatarDataBR,
   formatarDonoItem,
+  formatarDonoItemSeguro,
   formatarEncontradoPorItem,
   formatarLocalItem,
   gerarCsvItens,
   gerarProximoCodigo,
+  mascararContato,
+  mascararCpf,
+  mascararMatricula,
   obterAtualizacaoAtual,
   obterDuracaoAnimacaoEntradaMs,
   obterStatusVisualBolsista,
@@ -533,12 +537,40 @@ test('obterAtualizacaoAtual e precisaExibirAtualizacao detectam novas versões d
 test('deveExibirAnimacaoEntrada e obterDuracaoAnimacaoEntradaMs controlam a abertura', () => {
   assert.equal(deveExibirAnimacaoEntrada({}), true);
   assert.equal(deveExibirAnimacaoEntrada({ autostart: null, resetToken: null }), true);
+  assert.equal(deveExibirAnimacaoEntrada({ jaExibidaSessao: false }), true);
+  assert.equal(deveExibirAnimacaoEntrada({ jaExibidaSessao: true }), false);
   assert.equal(deveExibirAnimacaoEntrada({ autostart: '1' }), false);
   assert.equal(deveExibirAnimacaoEntrada({ autostart: true }), false);
   assert.equal(deveExibirAnimacaoEntrada({ resetToken: 'abc123' }), false);
 
   assert.equal(obterDuracaoAnimacaoEntradaMs(false), 2500);
   assert.equal(obterDuracaoAnimacaoEntradaMs(true), 700);
+});
+
+test('mascaramento de dados sensíveis preserva exibição para administradores e protege para bolsistas', () => {
+  assert.equal(mascararMatricula('20241012345', true), '20241012345');
+  assert.equal(mascararMatricula('20241012345', false), '•••••••2345');
+
+  assert.equal(mascararCpf('529.982.247-25', true), '529.982.247-25');
+  assert.equal(mascararCpf('529.982.247-25', false), '•••.•••.••7-25');
+
+  assert.equal(mascararContato('visitante@gmail.com', false), 'vi•••@gmail.com');
+  assert.equal(mascararContato('(84) 99988-7766', false), '••••-7766');
+
+  const item = {
+    donoNome: 'Mariana Costa',
+    donoTipo: 'Público externo' as const,
+    donoCpf: '529.982.247-25',
+    donoContato: '(84) 99988-7766',
+  };
+  assert.equal(
+    formatarDonoItemSeguro(item, true),
+    'Mariana Costa (Público externo) · CPF 529.982.247-25 · (84) 99988-7766'
+  );
+  assert.equal(
+    formatarDonoItemSeguro(item, false),
+    'Mariana Costa (Público externo) · CPF •••.•••.••7-25 · ••••-7766'
+  );
 });
 
 test('resolverResponsavelSessao atribui automaticamente o usuário logado com sanitização', () => {

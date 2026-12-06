@@ -13,14 +13,16 @@ import { useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
 import {
   formatarDataBR,
-  formatarDonoItem,
+  formatarDonoItemSeguro,
   formatarEncontradoPorItem,
   formatarLocalItem,
+  mascararMatricula,
   sanitizarUrlImagem,
 } from '../utils/sigapLogic';
 
 interface EtiquetaObjetoProps {
   item: ItemAchado;
+  podeVerDadosSensiveis?: boolean;
   aoSolicitarDevolucao: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoAmpliarFoto?: (
     item: ItemAchado,
@@ -35,6 +37,7 @@ interface EtiquetaObjetoProps {
  */
 export function EtiquetaObjeto({
   item,
+  podeVerDadosSensiveis = true,
   aoSolicitarDevolucao,
   aoAmpliarFoto,
 }: EtiquetaObjetoProps) {
@@ -43,6 +46,9 @@ export function EtiquetaObjeto({
   const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
   const localExibido = formatarLocalItem(item, true);
   const encontradoPorExibido = formatarEncontradoPorItem(item);
+  const matriculaEncontradaExibida = item.encontradoPorMatricula
+    ? mascararMatricula(item.encontradoPorMatricula, podeVerDadosSensiveis)
+    : '';
   const categoriaExibida = item.local === 'Outro' ? 'Outro local' : item.local;
 
   return (
@@ -155,16 +161,16 @@ export function EtiquetaObjeto({
           </span>
           <span className="etiqueta-detalhe-valor">{formatarDataBR(item.dataAchado)}</span>
         </li>
-        {(encontradoPorExibido || item.encontradoPorMatricula) && (
+        {(encontradoPorExibido || matriculaEncontradaExibida) && (
           <li>
             <span className="etiqueta-detalhe-rotulo">
               <User size={13} aria-hidden="true" />
               <span>Encontrado por</span>
             </span>
             <span className="etiqueta-detalhe-valor">
-              {encontradoPorExibido && item.encontradoPorMatricula
-                ? `${encontradoPorExibido} · matrícula ${item.encontradoPorMatricula}`
-                : encontradoPorExibido || `Matrícula ${item.encontradoPorMatricula}`}
+              {encontradoPorExibido && matriculaEncontradaExibida
+                ? `${encontradoPorExibido} · matrícula ${matriculaEncontradaExibida}`
+                : encontradoPorExibido || `Matrícula ${matriculaEncontradaExibida}`}
             </span>
           </li>
         )}
@@ -182,7 +188,9 @@ export function EtiquetaObjeto({
       {devolvido ? (
         <div className="etiqueta-recibo">
           <span className="etiqueta-recibo-rotulo">Entregue para</span>
-          <span className="etiqueta-recibo-valor">{formatarDonoItem(item)}</span>
+          <span className="etiqueta-recibo-valor">
+            {formatarDonoItemSeguro(item, podeVerDadosSensiveis)}
+          </span>
         </div>
       ) : (
         <div className="etiqueta-rodape">

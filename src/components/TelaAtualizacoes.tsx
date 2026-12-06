@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HISTORICO_ATUALIZACOES } from '../config/atualizacoes';
 import type { RegistroAtualizacao, TipoAtualizacao } from '../types/sigap';
 import { formatarDataBR, obterAtualizacaoAtual } from '../utils/sigapLogic';
@@ -90,7 +91,7 @@ export function TelaAtualizacoes({
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       className="modal-fundo"
       role="presentation"
@@ -226,6 +227,7 @@ export function TelaAtualizacoes({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

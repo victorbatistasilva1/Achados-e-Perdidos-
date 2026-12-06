@@ -1,5 +1,6 @@
 import { AlertCircle, PackageCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   VINCULOS_DONO,
   type DevolucaoInput,
@@ -110,7 +111,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="modal-fundo"
       role="presentation"
@@ -333,6 +334,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

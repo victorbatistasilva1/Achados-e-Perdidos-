@@ -1,6 +1,8 @@
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ImagePlus,
   Loader2,
   MapPin,
@@ -49,6 +51,7 @@ export function FormularioObjeto({
   const [erros, setErros] = useState<Partial<Record<keyof NovoItemInput, string>>>({});
   const [enviando, setEnviando] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+  const [expandidoMobile, setExpandidoMobile] = useState(false);
   const inputFileRef = useRef<HTMLInputElement | null>(null);
   const timerSucessoRef = useRef<number | null>(null);
 
@@ -117,6 +120,7 @@ export function FormularioObjeto({
     const validacao = validarNovoItem(payload);
     if (!validacao.valido) {
       setErros(validacao.erros);
+      setExpandidoMobile(true);
       return;
     }
 
@@ -166,43 +170,67 @@ export function FormularioObjeto({
   ];
 
   return (
-    <aside className="painel-formulario" aria-labelledby="titulo-registrar">
+    <aside
+      className={`painel-formulario ${
+        expandidoMobile ? 'painel-formulario-expandido' : 'painel-formulario-recolhido'
+      }`}
+      aria-labelledby="titulo-registrar"
+    >
       <div className="painel-titulo-linha">
-        <span className="painel-titulo-icone" aria-hidden="true">
-          <PackagePlus size={18} />
-        </span>
-        <div>
-          <h2 id="titulo-registrar" className="painel-titulo">
-            Registrar objeto encontrado
-          </h2>
-          <p className="painel-subtitulo-form">
-            Catalogação oficial da SEAC e COAPAC
-          </p>
-        </div>
-      </div>
-
-      <div className="form-trilho-etapas" aria-hidden="true">
-        {etapasTrilho.map((etapa) => (
-          <div
-            key={etapa.num}
-            className={`form-trilho-passo ${
-              etapa.ativa ? 'form-trilho-passo-ativo' : ''
-            }`}
-          >
-            <span className="form-trilho-marco">{etapa.num}</span>
-            <span className="form-trilho-nome">{etapa.nome}</span>
+        <div className="painel-titulo-grupo">
+          <span className="painel-titulo-icone" aria-hidden="true">
+            <PackagePlus size={18} />
+          </span>
+          <div>
+            <h2 id="titulo-registrar" className="painel-titulo">
+              Registrar objeto encontrado
+            </h2>
+            <p className="painel-subtitulo-form">
+              Catalogação oficial da SEAC e COAPAC
+            </p>
           </div>
-        ))}
+        </div>
+
+        <button
+          type="button"
+          className="form-mobile-toggle"
+          onClick={() => setExpandidoMobile((v) => !v)}
+          aria-expanded={expandidoMobile}
+          aria-controls="form-objeto-corpo"
+          data-testid="btn-toggle-formulario-mobile"
+        >
+          <span>{expandidoMobile ? 'Recolher' : 'Expandir'}</span>
+          {expandidoMobile ? (
+            <ChevronUp size={15} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={15} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      {mensagemSucesso && (
-        <div className="form-sucesso-inline" role="status" aria-live="polite">
-          <CheckCircle2 size={16} aria-hidden="true" />
-          <span>{mensagemSucesso}</span>
+      <div id="form-objeto-corpo" className="form-mobile-corpo">
+        <div className="form-trilho-etapas" aria-hidden="true">
+          {etapasTrilho.map((etapa) => (
+            <div
+              key={etapa.num}
+              className={`form-trilho-passo ${
+                etapa.ativa ? 'form-trilho-passo-ativo' : ''
+              }`}
+            >
+              <span className="form-trilho-marco">{etapa.num}</span>
+              <span className="form-trilho-nome">{etapa.nome}</span>
+            </div>
+          ))}
         </div>
-      )}
 
-      <form onSubmit={aoEnviar} noValidate>
+        {mensagemSucesso && (
+          <div className="form-sucesso-inline" role="status" aria-live="polite">
+            <CheckCircle2 size={16} aria-hidden="true" />
+            <span>{mensagemSucesso}</span>
+          </div>
+        )}
+
+        <form onSubmit={aoEnviar} noValidate>
         {/* Seção 1 — Identificação do objeto */}
         <div className="form-secao">
           <h3 className="form-secao-titulo">
@@ -601,6 +629,7 @@ export function FormularioObjeto({
           </p>
         </div>
       </form>
+      </div>
     </aside>
   );
 }

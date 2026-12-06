@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   alternarAtivoUsuarioLocal,
   atualizarValidadeBolsistaLocal,
@@ -649,7 +650,10 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         )}
       </section>
 
-      {tipoCadastro && (
+      {algumModalAberto &&
+        createPortal(
+          <>
+            {tipoCadastro && (
         <div
           className="modal-fundo"
           role="presentation"
@@ -952,6 +956,9 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           </div>
         </div>
       )}
+          </>,
+          document.body
+        )}
     </main>
   );
 }

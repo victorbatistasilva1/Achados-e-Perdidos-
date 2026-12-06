@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CAMPUS_NOME,
   SALA_ENTREGA,
@@ -184,7 +185,7 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="modal-fundo"
       role="presentation"
@@ -307,6 +308,7 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

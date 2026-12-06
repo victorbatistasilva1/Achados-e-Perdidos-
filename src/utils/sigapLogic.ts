@@ -955,13 +955,105 @@ export function precisaExibirAtualizacao(
 }
 
 /**
+ * Mascara matrícula estudantil para exibição restrita em cartões de bolsistas.
+ */
+export function mascararMatricula(
+  matricula?: string,
+  exibirCompleto: boolean = true
+): string {
+  const limpa = String(matricula || '').trim();
+  if (!limpa) return '';
+  if (exibirCompleto) return limpa;
+  if (limpa.length <= 4) return '••••';
+  return `${'•'.repeat(limpa.length - 4)}${limpa.slice(-4)}`;
+}
+
+/**
+ * Mascara CPF mantendo apenas os dois últimos dígitos verificadores quando restrito.
+ */
+export function mascararCpf(
+  cpf?: string,
+  exibirCompleto: boolean = true
+): string {
+  const limpo = String(cpf || '').trim();
+  if (!limpo) return '';
+  if (exibirCompleto) return limpo;
+  const digitos = limpo.replace(/\D/g, '');
+  if (digitos.length === 11) {
+    return `•••.•••.••${digitos.slice(8, 9)}-${digitos.slice(9, 11)}`;
+  }
+  return '•••.•••.•••-••';
+}
+
+/**
+ * Oculta detalhes diretos de contato pessoal quando o perfil não possui acesso completo.
+ */
+export function mascararContato(
+  contato?: string,
+  exibirCompleto: boolean = true
+): string {
+  const limpo = String(contato || '').trim();
+  if (!limpo) return '';
+  if (exibirCompleto) return limpo;
+  if (limpo.includes('@')) {
+    const [usuario, dominio] = limpo.split('@');
+    const prefixo = usuario.slice(0, Math.min(2, usuario.length));
+    return `${prefixo}•••@${dominio || '•••'}`;
+  }
+  const digitos = limpo.replace(/\D/g, '');
+  if (digitos.length >= 4) {
+    return `••••-${digitos.slice(-4)}`;
+  }
+  return 'contato restrito';
+}
+
+/**
+ * Formata os dados de devolução com máscara automática de documentos/contato
+ * conforme o nível de permissão do usuário autenticado.
+ */
+export function formatarDonoItemSeguro(
+  item: Pick<
+    ItemAchado,
+    'donoNome' | 'donoTipo' | 'donoMatricula' | 'donoCpf' | 'donoContato'
+  >,
+  exibirDadosSensiveis: boolean
+): string {
+  if (exibirDadosSensiveis) {
+    return formatarDonoItem(item);
+  }
+  const nome = (item.donoNome || '').trim();
+  const tipo = item.donoTipo;
+  const principal =
+    nome && tipo ? `${nome} (${tipo})` : nome || tipo || '';
+
+  const detalhes: string[] = [];
+  if (principal) detalhes.push(principal);
+  if (item.donoMatricula) {
+    detalhes.push(`matrícula ${mascararMatricula(item.donoMatricula, false)}`);
+  }
+  if (item.donoCpf) {
+    detalhes.push(`CPF ${mascararCpf(item.donoCpf, false)}`);
+  }
+  if (item.donoContato) {
+    detalhes.push(mascararContato(item.donoContato, false));
+  }
+
+  return detalhes.join(' · ');
+}
+
+/**
  * Define se a animação de entrada com o logo do SIGAP deve iniciar na abertura da página.
- * Por padrão executa em toda visita, sendo ignorada apenas com ?autostart=1 ou link de redefinição.
+ * Executa uma vez por sessão de navegação, sendo ignorada se já exibida na sessão,
+ * com ?autostart=1 ou em link de redefinição de senha.
  */
 export function deveExibirAnimacaoEntrada(params: {
   autostart?: string | boolean | null;
   resetToken?: string | null;
+  jaExibidaSessao?: boolean | null;
 }): boolean {
+  if (params.jaExibidaSessao === true) {
+    return false;
+  }
   if (params.autostart === true || params.autostart === '1' || params.autostart === 'true') {
     return false;
   }

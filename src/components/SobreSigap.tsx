@@ -1,10 +1,13 @@
 import {
   ArrowLeft,
+  Award,
   BellRing,
   Camera,
   Code2,
   Compass,
   FileSpreadsheet,
+  History,
+  Landmark,
   MapPin,
   PackageCheck,
   Search,
@@ -12,15 +15,24 @@ import {
   SlidersHorizontal,
   Tag,
 } from 'lucide-react';
-import { Fragment } from 'react';
-import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
+import { Fragment, useState } from 'react';
+import { HISTORICO_ATUALIZACOES, VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
 import {
+  CAMPUS_ENDERECO,
   CAMPUS_NOME,
   CONTATOS_SETORES,
+  HORARIO_ATENDIMENTO,
   SALA_ENTREGA,
   SETORES_COMPLETOS,
   SETORES_SIGLA,
 } from '../config/instituicao';
+import { formatarDataBR } from '../utils/sigapLogic';
+import {
+  EmblemaRotundaRadial,
+  IlustracaoAcervoRocas,
+  IlustracaoFachadaLinear,
+  PainelFachadasPatrimonio,
+} from './FachadasCampus';
 import { IlustracaoConceitualSigap3D } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
 import { PranchaMarcaSigap } from './PranchaMarcaSigap';
@@ -31,16 +43,40 @@ interface SobreSigapProps {
   aoAbrirAtualizacoes?: () => void;
 }
 
+const SECOES_SOBRE = [
+  { id: 'sobre-identidade', rotulo: 'Identidade' },
+  { id: 'sobre-patrimonio', rotulo: 'Memória & Rocas' },
+  { id: 'sobre-funcionamento', rotulo: 'Funcionamento' },
+  { id: 'sobre-marca', rotulo: 'Manual da Marca' },
+  { id: 'sobre-governanca', rotulo: 'Governança' },
+  { id: 'sobre-tecnologias', rotulo: 'Tecnologias' },
+  { id: 'sobre-versoes', rotulo: 'Versões' },
+  { id: 'sobre-creditos', rotulo: 'Créditos' },
+] as const;
+
 /**
- * Aba institucional apresentando o projeto SIGAP, o fluxo operacional,
- * o Manual Completo da Marca e Identidade Visual ("Entre Trilhos e Memórias"),
- * governança e créditos de desenvolvimento.
+ * Aba institucional apresentando o projeto SIGAP, a memória ferroviária e
+ * arquitetônica das Rocas, o fluxo operacional, o Manual da Marca, governança,
+ * tecnologias, histórico de versões e créditos oficiais.
  */
 export function SobreSigap({
   aoVoltarLogin,
   aoAbrirTutorial,
   aoAbrirAtualizacoes,
 }: SobreSigapProps) {
+  const [mostrarTodasVersoes, setMostrarTodasVersoes] = useState(false);
+
+  const versoesExibidas = mostrarTodasVersoes
+    ? HISTORICO_ATUALIZACOES
+    : HISTORICO_ATUALIZACOES.slice(0, 3);
+
+  function rolarParaSecao(id: string) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-sobre-sigap">
       <div className="secao-cabecalho">
@@ -91,7 +127,26 @@ export function SobreSigap({
       </div>
 
       <div className="sobre-layout">
-        <section className="sobre-hero" aria-labelledby="sobre-hero-titulo">
+        <nav className="sobre-indice" aria-label="Navegação interna de Sobre o SIGAP">
+          {SECOES_SOBRE.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              className="sobre-indice-btn"
+              onClick={() => rolarParaSecao(sec.id)}
+              data-testid={`btn-${sec.id}`}
+            >
+              <span>{sec.rotulo}</span>
+            </button>
+          ))}
+        </nav>
+
+        {/* 1. Identidade do SIGAP */}
+        <section
+          id="sobre-identidade"
+          className="sobre-hero sobre-secao-ancora"
+          aria-labelledby="sobre-hero-titulo"
+        >
           <div className="sobre-hero-conteudo">
             <p className="sobre-hero-kicker">
               <MapPin size={14} aria-hidden="true" />
@@ -103,12 +158,11 @@ export function SobreSigap({
               Transparência e agilidade na devolução de pertences no campus
             </h2>
             <p className="sobre-hero-texto">
-              O <strong>SIGAP</strong> nasceu para atender a{' '}
-              <strong>{SETORES_COMPLETOS}</strong>, modernizando e dando transparência ao
-              controle de objetos encontrados nas dependências do{' '}
-              <strong>{CAMPUS_NOME}</strong>. Antes registrados manualmente, os itens
-              passam a ser catalogados com código único, foto opcional e histórico
-              rastreável na {SALA_ENTREGA}.
+              O <strong>SIGAP</strong> atende à <strong>{SETORES_COMPLETOS}</strong>,
+              modernizando e dando transparência ao controle de objetos encontrados nas
+              dependências do <strong>{CAMPUS_NOME}</strong>. Cada item recebe código
+              sequencial único, foto opcional e acompanhamento completo até a entrega
+              presencial na {SALA_ENTREGA}.
             </p>
           </div>
 
@@ -117,11 +171,81 @@ export function SobreSigap({
           </div>
         </section>
 
-        <section className="sobre-secao-bloco" aria-labelledby="sobre-fluxo-titulo">
+        {/* 2. Memória Arquitetônica & Rotunda Ferroviária das Rocas */}
+        <section
+          id="sobre-patrimonio"
+          className="sobre-secao-bloco sobre-patrimonio-bloco sobre-secao-ancora"
+          aria-labelledby="sobre-patrimonio-titulo"
+        >
+          <p className="sobre-patrimonio-conceito">
+            Entre Trilhos e Memórias · Patrimônio das Rocas
+          </p>
+          <div className="sobre-cabecalho-cartao">
+            <Landmark size={18} className="sobre-icone" aria-hidden="true" />
+            <h2 id="sobre-patrimonio-titulo" className="sobre-subtitulo-cartao">
+              Memória Arquitetônica do Campus e Rotunda Ferroviária das Rocas
+            </h2>
+          </div>
+
+          <p className="sobre-texto">
+            Antes de se tornar espaço institucional do Instituto Federal, a área onde hoje
+            funciona o <strong>{CAMPUS_NOME}</strong> esteve ligada à trajetória
+            ferroviária do bairro das Rocas e da cidade de Natal. A linguagem gráfica do
+            SIGAP conecta a arquitetura histórica do prédio do campus e a composição em
+            arcos da <strong>Rotunda Ferroviária das Rocas</strong> à organização
+            contemporânea da {SALA_ENTREGA}.
+          </p>
+
+          <PainelFachadasPatrimonio />
+
+          <div className="sobre-patrimonio-galeria">
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <EmblemaRotundaRadial className="sobre-patrimonio-svg" />
+              </div>
+              <h3>Geometria Radial da Rotunda</h3>
+              <p>
+                Arcos concêntricos e organização radial inspirados na Rotunda Ferroviária
+                das Rocas traduzem a ideia de localização, encontro e convergência até o
+                retorno do pertence.
+              </p>
+            </article>
+
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <IlustracaoAcervoRocas className="sobre-patrimonio-svg" />
+              </div>
+              <h3>Acervo sob o Arco</h3>
+              <p>
+                Cada objeto catalogado com etiqueta SIG-XXXX é amparado pela arcada e
+                conduzido por trilhos paralelos até a conferência na {SALA_ENTREGA}.
+              </p>
+            </article>
+
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <IlustracaoFachadaLinear className="sobre-patrimonio-svg" />
+              </div>
+              <h3>Simetria e Ritmo Arquitetônico</h3>
+              <p>
+                A composição modular de janelas, linhas horizontais, elementos verticais e
+                entrada central da fachada do campus orienta os divisores e painéis da
+                interface.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* 3. Funcionamento do Sistema */}
+        <section
+          id="sobre-funcionamento"
+          className="sobre-secao-bloco sobre-secao-ancora"
+          aria-labelledby="sobre-fluxo-titulo"
+        >
           <div className="sobre-cabecalho-cartao">
             <PackageCheck size={18} className="sobre-icone" aria-hidden="true" />
             <h2 id="sobre-fluxo-titulo" className="sobre-subtitulo-cartao">
-              Como funciona no dia a dia
+              Funcionamento do sistema no dia a dia
             </h2>
           </div>
 
@@ -135,9 +259,9 @@ export function SobreSigap({
               </div>
               <strong>Registro padronizado</strong>
               <p>
-                Cada objeto recebe um código sequencial (ex.: SIG-0001), local e sala
-                onde foi encontrado, turno, data, descrição, foto comprimida, registro
-                de quem encontrou e vínculo automático com o usuário autenticado.
+                Cada objeto recebe código sequencial (ex.: SIG-0001), local e sala onde
+                foi encontrado, turno, data, descrição, foto comprimida e vínculo
+                automático com a conta autenticada.
               </p>
             </article>
 
@@ -164,15 +288,13 @@ export function SobreSigap({
               </div>
               <strong>Devolução conferida e exportação</strong>
               <p>
-                Ao entregar o objeto, o sistema registra o nome e a matrícula do
-                destinatário após conferência documental e permite exportar relatórios
-                em PDF, PNG, JPG, Excel, CSV, JSON e página Web.
+                Ao entregar o objeto na {SALA_ENTREGA}, o sistema registra o vínculo e a
+                identificação do destinatário após conferência documental e exporta
+                relatórios em PDF, PNG, JPG, Excel, CSV, JSON e página Web.
               </p>
             </article>
           </div>
-        </section>
 
-        <section aria-label="Funcionalidades principais">
           <div className="sobre-funcionalidades-grade">
             <article className="sobre-func-card">
               <span className="sobre-func-icone" aria-hidden="true">
@@ -220,20 +342,28 @@ export function SobreSigap({
           </div>
         </section>
 
-        <PranchaMarcaSigap />
+        {/* 4. Manual da Marca SIGAP & Downloads */}
+        <div id="sobre-marca" className="sobre-secao-ancora">
+          <PranchaMarcaSigap ocultarCapituloPatrimonio />
+        </div>
 
+        {/* 5 e 6. Governança & Desenvolvimento / Tecnologias */}
         <div className="sobre-grade">
-          <section className="painel-cartao" aria-labelledby="sobre-governanca-titulo">
+          <section
+            id="sobre-governanca"
+            className="painel-cartao sobre-secao-ancora"
+            aria-labelledby="sobre-governanca-titulo"
+          >
             <div className="sobre-cabecalho-cartao">
               <ShieldCheck size={18} className="sobre-icone" aria-hidden="true" />
               <h2 id="sobre-governanca-titulo" className="sobre-subtitulo-cartao">
-                Perfis de acesso e governança
+                Governança, perfis e contatos oficiais
               </h2>
             </div>
 
             <p className="sobre-texto">
-              O controle de acesso é estruturado por perfis com regras específicas de
-              autorização e validade para manter a segurança dos registros da{' '}
+              O controle de acesso é estruturado por perfis com proteção de dados
+              pessoais por nível de permissão e validade programada para bolsistas da{' '}
               {SETORES_COMPLETOS}.
             </p>
 
@@ -241,7 +371,7 @@ export function SobreSigap({
               <dl className="conta-detalhes">
                 <div className="conta-linha">
                   <dt>Superadministrador</dt>
-                  <dd>Gestão integral do sistema, administradores e bolsistas</dd>
+                  <dd>Gestão integral do sistema, administradores, bolsistas e dados completos</dd>
                 </div>
                 <div className="conta-linha">
                   <dt>Administrador</dt>
@@ -249,7 +379,13 @@ export function SobreSigap({
                 </div>
                 <div className="conta-linha">
                   <dt>Bolsista</dt>
-                  <dd>Registro e devolução de objetos dentro do período autorizado</dd>
+                  <dd>Registro e devolução com proteção visual de dígitos pessoais</dd>
+                </div>
+                <div className="conta-linha">
+                  <dt>Atendimento presencial</dt>
+                  <dd>
+                    {SALA_ENTREGA} · {HORARIO_ATENDIMENTO}
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -284,7 +420,11 @@ export function SobreSigap({
             </div>
           </section>
 
-          <section className="painel-cartao" aria-labelledby="sobre-dev-titulo">
+          <section
+            id="sobre-tecnologias"
+            className="painel-cartao sobre-secao-ancora"
+            aria-labelledby="sobre-dev-titulo"
+          >
             <div className="sobre-cabecalho-cartao">
               <Code2 size={18} className="sobre-icone" aria-hidden="true" />
               <h2 id="sobre-dev-titulo" className="sobre-subtitulo-cartao">
@@ -295,18 +435,8 @@ export function SobreSigap({
             <div className="sobre-logo-vitrine">
               <LogoSigap modo="completo" variante="padrao" tamanho="md" />
               <p className="sobre-texto sobre-texto-compacto">
-                Plataforma digital da {SETORES_SIGLA} com atendimento presencial na{' '}
+                Plataforma digital da {SETORES_SIGLA} com retirada presencial na{' '}
                 {SALA_ENTREGA} do {CAMPUS_NOME}.
-              </p>
-            </div>
-
-            <div className="sobre-autores-bloco">
-              <span className="sobre-autores-rotulo">Criadores e desenvolvedores</span>
-              <p className="sobre-autores-nomes">Victor Batista e Erick Santana</p>
-              <p className="sobre-texto sobre-texto-compacto">
-                Idealização, arquitetura de interface, regras de negócio, controle de
-                acesso e implementação completa desenvolvidos para atender às rotinas da{' '}
-                {SETORES_COMPLETOS} no {CAMPUS_NOME}.
               </p>
             </div>
 
@@ -326,7 +456,7 @@ export function SobreSigap({
               </div>
               <div className="conta-linha">
                 <dt>Tipografia</dt>
-                <dd>Plus Jakarta Sans · Manrope · JetBrains Mono</dd>
+                <dd>Manrope · Inter · Plus Jakarta Sans · JetBrains Mono</dd>
               </div>
               <div className="conta-linha">
                 <dt>Temas e acessibilidade</dt>
@@ -341,18 +471,108 @@ export function SobreSigap({
                 <dd>Persistência local no navegador com sanitização de entradas</dd>
               </div>
               <div className="conta-linha">
-                <dt>Setores atendidos</dt>
-                <dd>
-                  {SETORES_SIGLA} · {SALA_ENTREGA}
-                </dd>
-              </div>
-              <div className="conta-linha">
                 <dt>Licença</dt>
                 <dd className="celula-mono">Apache-2.0</dd>
               </div>
             </dl>
           </section>
         </div>
+
+        {/* 7. Histórico de Versões */}
+        <section
+          id="sobre-versoes"
+          className="sobre-secao-bloco sobre-secao-ancora"
+          aria-labelledby="sobre-versoes-titulo"
+        >
+          <div className="sobre-cabecalho-cartao">
+            <History size={18} className="sobre-icone" aria-hidden="true" />
+            <h2 id="sobre-versoes-titulo" className="sobre-subtitulo-cartao">
+              Histórico de versões do SIGAP
+            </h2>
+          </div>
+
+          <div className="sobre-versoes-lista">
+            {versoesExibidas.map((reg, idx) => (
+              <article
+                key={reg.versao}
+                className={`sobre-versao-item ${
+                  idx === 0 ? 'sobre-versao-item-atual' : ''
+                }`}
+              >
+                <div className="sobre-versao-topo">
+                  <span className="sobre-versao-tag">
+                    v{reg.versao} · {formatarDataBR(reg.data)}
+                  </span>
+                  {idx === 0 && (
+                    <span className="sobre-versao-badge-atual">Versão atual</span>
+                  )}
+                </div>
+                <h3 className="sobre-versao-titulo">{reg.titulo}</h3>
+                <p className="sobre-versao-resumo">{reg.resumo}</p>
+                <ul className="sobre-versao-mudancas">
+                  {reg.itens.map((item) => (
+                    <li key={`${reg.versao}-${item.titulo}`}>
+                      <strong>{item.titulo}:</strong> {item.descricao}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+
+          {HISTORICO_ATUALIZACOES.length > 3 && (
+            <div className="sobre-versao-rodape">
+              <button
+                type="button"
+                className="btn-secundario"
+                onClick={() => setMostrarTodasVersoes((v) => !v)}
+                data-testid="btn-sobre-todas-versoes"
+              >
+                {mostrarTodasVersoes
+                  ? 'Mostrar apenas versões recentes'
+                  : `Ver todo o histórico (${HISTORICO_ATUALIZACOES.length} versões)`}
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* 8. Créditos */}
+        <section
+          id="sobre-creditos"
+          className="sobre-secao-bloco sobre-secao-ancora"
+          aria-labelledby="sobre-creditos-titulo"
+        >
+          <div className="sobre-cabecalho-cartao">
+            <Award size={18} className="sobre-icone" aria-hidden="true" />
+            <h2 id="sobre-creditos-titulo" className="sobre-subtitulo-cartao">
+              Créditos institucionais e autoria
+            </h2>
+          </div>
+
+          <div className="sobre-credito-faixa">
+            <div>
+              <span className="sobre-autores-rotulo">Criadores e desenvolvedores</span>
+              <p className="sobre-autores-nomes">Victor Batista e Erick Santana</p>
+              <p className="sobre-texto sobre-texto-compacto">
+                Idealização, identidade visual, arquitetura de interface, regras de negócio
+                e implementação completa para atendimento da {SETORES_COMPLETOS} no{' '}
+                {CAMPUS_NOME}.
+              </p>
+            </div>
+
+            <div className="sobre-credito-meta">
+              <span>
+                <strong>Unidade:</strong> {SETORES_SIGLA} · {SALA_ENTREGA}
+              </span>
+              <span>
+                <strong>Endereço:</strong> {CAMPUS_ENDERECO}
+              </span>
+              <span>
+                <strong>Versão:</strong> v{VERSAO_ATUAL_SIGAP}
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );
