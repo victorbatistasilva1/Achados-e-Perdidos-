@@ -18,17 +18,23 @@ interface RodapeProps {
   aoAbrirSobre: () => void;
   aoAbrirTutorial?: () => void;
   aoAbrirAtualizacoes?: () => void;
+  aoAbrirPrivacidade?: () => void;
+  aoAbrirTermos?: () => void;
+  aoAbrirTitular?: () => void;
 }
 
 /**
  * Rodapé institucional em grafite SUAP com horizonte arquitetônico das duas
- * fachadas históricas do campus, destaque operacional e contatos oficiais.
+ * fachadas históricas do campus, destaque operacional, contatos oficiais e links legais.
  */
 export function Rodape({
   tema,
   aoAbrirSobre,
   aoAbrirTutorial,
   aoAbrirAtualizacoes,
+  aoAbrirPrivacidade,
+  aoAbrirTermos,
+  aoAbrirTitular,
 }: RodapeProps) {
   return (
     <footer className="rodape" data-tema={tema}>
@@ -141,6 +147,57 @@ export function Rodape({
                   >
                     Rever tutorial de uso
                   </button>
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <div className="rodape-coluna">
+            <h2 className="rodape-titulo-coluna">Privacidade e Termos</h2>
+            <ul className="rodape-links-lista">
+              {aoAbrirPrivacidade && (
+                <li>
+                  <a
+                    href="/privacidade"
+                    className="rodape-link-btn"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirPrivacidade();
+                    }}
+                    data-testid="rodape-btn-privacidade"
+                  >
+                    Política de Privacidade
+                  </a>
+                </li>
+              )}
+              {aoAbrirTermos && (
+                <li>
+                  <a
+                    href="/termos"
+                    className="rodape-link-btn"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirTermos();
+                    }}
+                    data-testid="rodape-btn-termos"
+                  >
+                    Termos de Uso
+                  </a>
+                </li>
+              )}
+              {aoAbrirTitular && (
+                <li>
+                  <a
+                    href="/titular"
+                    className="rodape-link-btn"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirTitular();
+                    }}
+                    data-testid="rodape-btn-titular"
+                  >
+                    Canal do Titular (LGPD)
+                  </a>
                 </li>
               )}
             </ul>

@@ -3,13 +3,16 @@ import {
   ChevronRight,
   Compass,
   ExternalLink,
+  FileText,
   Info,
   LogIn,
   LogOut,
+  Mail,
   Menu,
   Moon,
   Package,
   Shield,
+  ShieldCheck,
   Sun,
   User,
   X,
@@ -26,7 +29,14 @@ import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
 import { LogoSigap } from './LogoSigap';
 
-export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
+export type AbaSigap =
+  | 'objetos'
+  | 'admin'
+  | 'conta'
+  | 'sobre'
+  | 'privacidade'
+  | 'termos'
+  | 'titular';
 export type TemaSigap = 'claro' | 'escuro';
 
 interface MenuLateralProps {
@@ -283,9 +293,9 @@ export function MenuLateral({
                   <button
                     type="button"
                     className={`painel-lateral-item ${
-                      abaAtiva !== 'sobre' ? 'painel-lateral-item-ativo' : ''
+                      abaAtiva === 'objetos' ? 'painel-lateral-item-ativo' : ''
                     }`}
-                    aria-current={abaAtiva !== 'sobre' ? 'page' : undefined}
+                    aria-current={abaAtiva === 'objetos' ? 'page' : undefined}
                     onClick={() => navegarPara('objetos')}
                     data-testid="nav-acesso-login"
                   >
@@ -314,6 +324,58 @@ export function MenuLateral({
                 </>
               )}
             </nav>
+
+            <div className="painel-lateral-nav" role="group" aria-label="Privacidade e termos">
+              <p className="painel-lateral-grupo-titulo">Privacidade e LGPD</p>
+
+              <button
+                type="button"
+                className={`painel-lateral-item ${
+                  abaAtiva === 'privacidade' ? 'painel-lateral-item-ativo' : ''
+                }`}
+                aria-current={abaAtiva === 'privacidade' ? 'page' : undefined}
+                onClick={() => navegarPara('privacidade')}
+                data-testid="nav-privacidade"
+              >
+                <span className="painel-lateral-item-esq">
+                  <ShieldCheck size={17} aria-hidden="true" />
+                  <span>Política de Privacidade</span>
+                </span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className={`painel-lateral-item ${
+                  abaAtiva === 'termos' ? 'painel-lateral-item-ativo' : ''
+                }`}
+                aria-current={abaAtiva === 'termos' ? 'page' : undefined}
+                onClick={() => navegarPara('termos')}
+                data-testid="nav-termos"
+              >
+                <span className="painel-lateral-item-esq">
+                  <FileText size={17} aria-hidden="true" />
+                  <span>Termos de Uso</span>
+                </span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className={`painel-lateral-item ${
+                  abaAtiva === 'titular' ? 'painel-lateral-item-ativo' : ''
+                }`}
+                aria-current={abaAtiva === 'titular' ? 'page' : undefined}
+                onClick={() => navegarPara('titular')}
+                data-testid="nav-titular"
+              >
+                <span className="painel-lateral-item-esq">
+                  <Mail size={17} aria-hidden="true" />
+                  <span>Canal do Titular</span>
+                </span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
 
             <div className="painel-lateral-nav" role="group" aria-label="Recursos e ajuda">
               <p className="painel-lateral-grupo-titulo">Recursos</p>

@@ -14,6 +14,7 @@ import {
   registrarCallbackSessaoExpirada,
   requisitarApi,
 } from './apiClient';
+import { limparPreferenciasLocaisNavegador } from './sigapRepo';
 
 export interface ResultadoAuth {
   sessao: UsuarioSessao;
@@ -155,6 +156,7 @@ export async function solicitarPrimeiroAcesso(params: {
   nome: string;
   cpf: string;
   senha: string;
+  aceitouTermos: boolean;
 }): Promise<{ pendente: boolean; mensagem: string }> {
   const nome = sanitizarTexto(params.nome, 80);
   if (!nome) {
@@ -168,6 +170,11 @@ export async function solicitarPrimeiroAcesso(params: {
   if (!forca.valido) {
     throw new Error(forca.erro);
   }
+  if (!params.aceitouTermos) {
+    throw new Error(
+      'É obrigatório ler e concordar com os Termos de Uso e com a Política de Privacidade.'
+    );
+  }
 
   return requisitarApi<{ pendente: boolean; mensagem: string }>(
     '/api/auth/register',
@@ -178,6 +185,7 @@ export async function solicitarPrimeiroAcesso(params: {
         nome,
         cpf: cpfCheck.cpfFormatado,
         senha: params.senha,
+        aceitouTermos: true,
       },
     }
   );
@@ -278,6 +286,37 @@ export async function alterarSenhaUsuarioAtual(params: {
       confirmarSenha: params.confirmarSenha,
     },
   });
+}
+
+export async function excluirPropriaConta(params: {
+  senhaAtual: string;
+  confirmarExclusao: boolean;
+}): Promise<string> {
+  if (!params.confirmarExclusao) {
+    throw new Error(
+      'Confirme que está ciente da exclusão permanente da sua conta e dados pessoais.'
+    );
+  }
+  if (!params.senhaAtual) {
+    throw new Error('Informe sua senha atual para confirmar a exclusão.');
+  }
+
+  const res = await requisitarApi<{ ok: boolean; mensagem: string }>(
+    '/api/auth/conta',
+    {
+      metodo: 'DELETE',
+      corpo: {
+        senhaAtual: params.senhaAtual,
+        confirmarExclusao: true,
+      },
+    }
+  );
+
+  definirTokenSessao(null);
+  purgarDadosSensiveisLocalStorage();
+  limparPreferenciasLocaisNavegador();
+  notificarObservadores(null);
+  return res.mensagem || 'Sua conta e seus dados pessoais foram excluídos com sucesso.';
 }
 
 export async function encerrarSessao(): Promise<void> {

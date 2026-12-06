@@ -27,6 +27,8 @@ export interface UsuarioArmazenado {
   arquivadoEm?: string;
   arquivadoPor?: string;
   senhaHash: string;
+  termosAceitosEm?: string;
+  versaoTermosAceitos?: string;
 }
 
 export interface ResetTokenArmazenado {
@@ -58,6 +60,31 @@ export interface EventoAuditoriaServidor {
   detalhes: string;
 }
 
+export type TipoDireitoLgpdServidor =
+  | 'confirmacao_acesso'
+  | 'correcao'
+  | 'eliminacao_anonimizacao'
+  | 'revogacao_consentimento'
+  | 'informacoes_compartilhamento'
+  | 'outro';
+
+export type StatusSolicitacaoLgpdServidor = 'pendente' | 'em_analise' | 'atendida';
+
+export interface SolicitacaoLgpdServidor {
+  id: string;
+  protocolo: string;
+  nome: string;
+  emailContato: string;
+  identificadorOpcional?: string;
+  tipoDireito: TipoDireitoLgpdServidor;
+  detalhes: string;
+  status: StatusSolicitacaoLgpdServidor;
+  observacaoResposta?: string;
+  respondidoPor?: string;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
 export interface EstadoBancoSigap {
   usuarios: UsuarioArmazenado[];
   itens: ItemAchadoServidor[];
@@ -65,6 +92,8 @@ export interface EstadoBancoSigap {
   resetTokens: ResetTokenArmazenado[];
   sessoes: SessaoArmazenada[];
   auditLogs: EventoAuditoriaServidor[];
+  lgpdRequests: SolicitacaoLgpdServidor[];
+  contadorLgpd: number;
 }
 
 function criarItensIniciais(): ItemAchadoServidor[] {
@@ -157,6 +186,9 @@ export class StoreSigap {
           resetTokens: Array.isArray(parsed.resetTokens) ? parsed.resetTokens : [],
           sessoes: Array.isArray(parsed.sessoes) ? parsed.sessoes : [],
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+          lgpdRequests: Array.isArray(parsed.lgpdRequests) ? parsed.lgpdRequests : [],
+          contadorLgpd:
+            typeof parsed.contadorLgpd === 'number' ? parsed.contadorLgpd : 0,
         };
       } catch {
         // fallback controlado se arquivo estiver corrompido
@@ -170,6 +202,8 @@ export class StoreSigap {
       resetTokens: [],
       sessoes: [],
       auditLogs: [],
+      lgpdRequests: [],
+      contadorLgpd: 0,
     };
     this.persistirSincrono(inicial);
     return inicial;
@@ -203,6 +237,12 @@ export class StoreSigap {
       );
       if (this.estado.auditLogs.length > 2000) {
         this.estado.auditLogs = this.estado.auditLogs.slice(0, 2000);
+      }
+      if (!Array.isArray(this.estado.lgpdRequests)) {
+        this.estado.lgpdRequests = [];
+      }
+      if (this.estado.lgpdRequests.length > 500) {
+        this.estado.lgpdRequests = this.estado.lgpdRequests.slice(0, 500);
       }
       this.persistirSincrono(this.estado);
       return resultado;

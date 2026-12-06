@@ -163,6 +163,7 @@ test('QA Funcional 1: Login, autocadastro pendente, aprovação, recuperação d
       nome: 'Bolsista Novo QA',
       cpf: '52998224725',
       senha: 'BolsistaQA123',
+      aceitouTermos: true,
     },
   });
   assert.equal(regOk.status, 201);

@@ -3,6 +3,9 @@ import type {
   EventoAuditoria,
   ItemAchado,
   NovoItemInput,
+  SolicitacaoLgpd,
+  StatusSolicitacaoLgpd,
+  TipoDireitoLgpd,
   UsuarioSistema,
 } from '../types/sigap';
 import {
@@ -165,6 +168,45 @@ export async function listarAuditoriaApi(): Promise<EventoAuditoria[]> {
   return Array.isArray(res.eventos) ? res.eventos : [];
 }
 
+export async function enviarSolicitacaoLgpdApi(input: {
+  nome: string;
+  emailContato: string;
+  identificadorOpcional?: string;
+  tipoDireito: TipoDireitoLgpd;
+  detalhes: string;
+}): Promise<{ protocolo: string; criadoEm: string; mensagem: string }> {
+  return requisitarApi<{ protocolo: string; criadoEm: string; mensagem: string }>(
+    '/api/lgpd/solicitacoes',
+    {
+      metodo: 'POST',
+      autenticado: false,
+      corpo: input,
+    }
+  );
+}
+
+export async function listarSolicitacoesLgpdApi(): Promise<SolicitacaoLgpd[]> {
+  const res = await requisitarApi<{ solicitacoes: SolicitacaoLgpd[] }>(
+    '/api/lgpd/solicitacoes'
+  );
+  return Array.isArray(res.solicitacoes) ? res.solicitacoes : [];
+}
+
+export async function atualizarSolicitacaoLgpdApi(
+  id: string,
+  status: StatusSolicitacaoLgpd,
+  observacaoResposta?: string
+): Promise<SolicitacaoLgpd> {
+  const res = await requisitarApi<{ solicitacao: SolicitacaoLgpd }>(
+    `/api/lgpd/solicitacoes/${encodeURIComponent(id)}`,
+    {
+      metodo: 'PATCH',
+      corpo: { status, observacaoResposta },
+    }
+  );
+  return res.solicitacao;
+}
+
 // Preferências não sensíveis de interface (indexadas por uid opaco, sem dados pessoais)
 
 function lerIdsTutorialVisto(): string[] {
@@ -274,3 +316,20 @@ export function marcarAtualizacaoVistaLocal(
     // ignora falha de armazenamento
   }
 }
+
+/**
+ * Remove registros técnicos locais vinculados à sessão/usuário ao excluir a conta.
+ */
+export function limparPreferenciasLocaisNavegador(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(CHAVE_TUTORIAL_VISTO);
+    window.localStorage.removeItem(CHAVE_VERSAO_VISTA);
+    window.localStorage.removeItem('sigap_consentimento_cookies_v1');
+    window.sessionStorage.removeItem('sigap_versao_dispensada_sessao');
+    window.sessionStorage.removeItem('sigap_entrada_exibida_v1');
+  } catch {
+    // ignora falha de armazenamento
+  }
+}
+

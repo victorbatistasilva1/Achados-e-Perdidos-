@@ -5,6 +5,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  FileText,
   GraduationCap,
   Search,
   ShieldAlert,
@@ -18,14 +19,22 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { TIPOS_SOLICITACAO_LGPD } from '../config/privacidade';
 import {
   alternarAtivoUsuarioApi,
   arquivarUsuarioApi,
+  atualizarSolicitacaoLgpdApi,
   atualizarValidadeBolsistaApi,
   cadastrarUsuarioAdminApi,
+  listarSolicitacoesLgpdApi,
   listarUsuariosApi,
 } from '../services/sigapRepo';
-import type { UsuarioSessao, UsuarioSistema } from '../types/sigap';
+import type {
+  SolicitacaoLgpd,
+  StatusSolicitacaoLgpd,
+  UsuarioSessao,
+  UsuarioSistema,
+} from '../types/sigap';
 import {
   adicionarDiasISO,
   formatarCpf,
@@ -106,6 +115,12 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   const [confirmacao, setConfirmacao] = useState<ConfirmacaoAcaoAdmin | null>(null);
   const ultimoFocoRef = useRef<HTMLElement | null>(null);
 
+  const [abaPainel, setAbaPainel] = useState<'usuarios' | 'lgpd'>('usuarios');
+  const [solicitacoesLgpd, setSolicitacoesLgpd] = useState<SolicitacaoLgpd[]>([]);
+  const [carregandoLgpd, setCarregandoLgpd] = useState(false);
+  const [erroLgpd, setErroLgpd] = useState<string | null>(null);
+  const [atualizandoLgpdId, setAtualizandoLgpdId] = useState<string | null>(null);
+
   const atorRbac = useMemo(
     () => ({ email: usuarioAtual.email, perfil: usuarioAtual.perfil }),
     [usuarioAtual.email, usuarioAtual.perfil]
@@ -120,25 +135,39 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     let ativo = true;
     setCarregando(true);
     setErroLista(null);
-    void listarUsuariosApi()
-      .then((lista) => {
-        if (ativo) {
-          setUsuarios(lista);
+    setCarregandoLgpd(true);
+    setErroLgpd(null);
+
+    void Promise.allSettled([listarUsuariosApi(), listarSolicitacoesLgpdApi()]).then(
+      ([resUsuarios, resLgpd]) => {
+        if (!ativo) return;
+
+        if (resUsuarios.status === 'fulfilled') {
+          setUsuarios(resUsuarios.value);
           setErroLista(null);
-          setCarregando(false);
-        }
-      })
-      .catch((err) => {
-        if (ativo) {
+        } else {
           const msg =
-            err instanceof Error
-              ? err.message
+            resUsuarios.reason instanceof Error
+              ? resUsuarios.reason.message
               : 'Não foi possível carregar os usuários.';
           setErroLista(msg);
-          setCarregando(false);
           aoNotificar(msg);
         }
-      });
+        setCarregando(false);
+
+        if (resLgpd.status === 'fulfilled') {
+          setSolicitacoesLgpd(resLgpd.value);
+          setErroLgpd(null);
+        } else {
+          setErroLgpd(
+            resLgpd.reason instanceof Error
+              ? resLgpd.reason.message
+              : 'Não foi possível carregar os pedidos LGPD.'
+          );
+        }
+        setCarregandoLgpd(false);
+      }
+    );
 
     return () => {
       ativo = false;
@@ -460,6 +489,37 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     });
   }, [usuarios, buscaUsuario, filtroPerfil]);
 
+  const pendentesLgpd = useMemo(
+    () => solicitacoesLgpd.filter((s) => s.status !== 'atendida').length,
+    [solicitacoesLgpd]
+  );
+
+  async function aoAtualizarStatusLgpd(
+    solicitacao: SolicitacaoLgpd,
+    novoStatus: StatusSolicitacaoLgpd
+  ) {
+    if (atualizandoLgpdId) return;
+    setAtualizandoLgpdId(solicitacao.id);
+    try {
+      const atualizada = await atualizarSolicitacaoLgpdApi(
+        solicitacao.id,
+        novoStatus
+      );
+      setSolicitacoesLgpd((prev) =>
+        prev.map((item) => (item.id === atualizada.id ? atualizada : item))
+      );
+      aoNotificar(`Pedido ${atualizada.protocolo} atualizado.`);
+    } catch (err) {
+      aoNotificar(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível atualizar o pedido LGPD.'
+      );
+    } finally {
+      setAtualizandoLgpdId(null);
+    }
+  }
+
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-painel-admin">
       <div className="secao-cabecalho">
@@ -468,12 +528,38 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             Painel administrativo
           </h1>
           <p className="secao-subtitulo">
-            Gerencie administradores e o período de validade dos bolsistas da SEAC e da COAPAC.
+            Gerencie administradores, bolsistas e pedidos de titulares de dados (LGPD).
           </p>
         </div>
 
         <div className="admin-acoes-topo">
-          {podeCriarPerfil(usuarioAtual.perfil, 'admin') && (
+          <div className="filtro-segmentado" role="tablist" aria-label="Visão do painel">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={abaPainel === 'usuarios'}
+              className={`filtro-seg-btn ${
+                abaPainel === 'usuarios' ? 'filtro-seg-ativo' : ''
+              }`}
+              onClick={() => setAbaPainel('usuarios')}
+            >
+              Usuários e bolsistas
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={abaPainel === 'lgpd'}
+              className={`filtro-seg-btn ${
+                abaPainel === 'lgpd' ? 'filtro-seg-ativo' : ''
+              }`}
+              onClick={() => setAbaPainel('lgpd')}
+              data-testid="tab-admin-lgpd"
+            >
+              Pedidos LGPD{pendentesLgpd > 0 ? ` (${pendentesLgpd})` : ''}
+            </button>
+          </div>
+
+          {abaPainel === 'usuarios' && podeCriarPerfil(usuarioAtual.perfil, 'admin') && (
             <button
               type="button"
               className="btn-secundario"
@@ -483,16 +569,141 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               <span>Cadastrar administrador</span>
             </button>
           )}
-          <button
-            type="button"
-            className="btn-primario btn-primario-auto"
-            onClick={() => abrirCadastro('bolsista')}
-          >
-            <UserPlus size={16} aria-hidden="true" />
-            <span>Cadastrar bolsista</span>
-          </button>
+          {abaPainel === 'usuarios' && (
+            <button
+              type="button"
+              className="btn-primario btn-primario-auto"
+              onClick={() => abrirCadastro('bolsista')}
+            >
+              <UserPlus size={16} aria-hidden="true" />
+              <span>Cadastrar bolsista</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {abaPainel === 'lgpd' ? (
+        <section className="cartao-tabela" aria-label="Solicitações de titulares de dados (LGPD)">
+          {carregandoLgpd ? (
+            <div className="lista-vazia">
+              <IndicadorCarregamento mensagem="Carregando pedidos de titulares..." />
+            </div>
+          ) : erroLgpd ? (
+            <div className="lista-vazia">
+              <div className="alerta-erro" role="alert">
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erroLgpd}</span>
+              </div>
+            </div>
+          ) : solicitacoesLgpd.length === 0 ? (
+            <div className="lista-vazia">
+              <FileText size={32} aria-hidden="true" />
+              <h2 className="lista-vazia-titulo">Nenhum pedido LGPD registrado</h2>
+              <p>
+                As solicitações enviadas pelo Canal do Titular aparecerão aqui para atendimento.
+              </p>
+            </div>
+          ) : (
+            <div className="tabela-scroll">
+              <table className="tabela-usuarios">
+                <thead>
+                  <tr>
+                    <th>Protocolo</th>
+                    <th>Titular</th>
+                    <th>Direito / Pedido</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {solicitacoesLgpd.map((sol) => {
+                    const rotuloDireito =
+                      TIPOS_SOLICITACAO_LGPD.find((op) => op.valor === sol.tipoDireito)
+                        ?.rotulo || sol.tipoDireito;
+                    const ocupada = atualizandoLgpdId === sol.id;
+
+                    return (
+                      <tr key={sol.id}>
+                        <td data-label="Protocolo" className="celula-mono">
+                          <div>
+                            <strong>{sol.protocolo}</strong>
+                            <span className="validade-sub">
+                              {formatarDataBR(sol.criadoEm.slice(0, 10))}
+                            </span>
+                          </div>
+                        </td>
+                        <td data-label="Titular">
+                          <div className="validade-celula">
+                            <span>{sol.nome}</span>
+                            <span className="validade-sub celula-mono">
+                              {sol.emailContato}
+                              {sol.identificadorOpcional
+                                ? ` · ${sol.identificadorOpcional}`
+                                : ''}
+                            </span>
+                          </div>
+                        </td>
+                        <td data-label="Direito / Pedido">
+                          <div className="validade-celula">
+                            <strong>{rotuloDireito}</strong>
+                            <span className="validade-sub">{sol.detalhes}</span>
+                          </div>
+                        </td>
+                        <td data-label="Status">
+                          <span
+                            className={`tag-status ${
+                              sol.status === 'atendida'
+                                ? 'tag-status-ativo'
+                                : sol.status === 'em_analise'
+                                  ? 'tag-status-perto_expirar'
+                                  : 'tag-status-inativo'
+                            }`}
+                          >
+                            {sol.status === 'atendida'
+                              ? 'Atendida'
+                              : sol.status === 'em_analise'
+                                ? 'Em análise'
+                                : 'Pendente'}
+                          </span>
+                        </td>
+                        <td data-label="Ações">
+                          <div className="acoes-linha">
+                            {sol.status !== 'em_analise' && (
+                              <button
+                                type="button"
+                                className="btn-tabela"
+                                disabled={ocupada}
+                                onClick={() =>
+                                  void aoAtualizarStatusLgpd(sol, 'em_analise')
+                                }
+                              >
+                                Em análise
+                              </button>
+                            )}
+                            {sol.status !== 'atendida' && (
+                              <button
+                                type="button"
+                                className="btn-tabela"
+                                disabled={ocupada}
+                                onClick={() =>
+                                  void aoAtualizarStatusLgpd(sol, 'atendida')
+                                }
+                              >
+                                Marcar atendida
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
 
       {!carregando && (
         <section className="admin-resumo-grade" aria-label="Resumo de contas cadastradas">
@@ -818,6 +1029,8 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           </div>
         )}
       </section>
+        </>
+      )}
 
       {algumModalAberto &&
         createPortal(

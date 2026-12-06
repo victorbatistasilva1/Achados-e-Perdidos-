@@ -55,6 +55,19 @@ const ModalDevolucao = lazy(() =>
 const PainelAdmin = lazy(() =>
   import('./components/PainelAdmin').then((m) => ({ default: m.PainelAdmin }))
 );
+const PoliticaPrivacidade = lazy(() =>
+  import('./components/PaginasLegais').then((m) => ({
+    default: m.PoliticaPrivacidade,
+  }))
+);
+const TermosUso = lazy(() =>
+  import('./components/PaginasLegais').then((m) => ({ default: m.TermosUso }))
+);
+const CanalTitularDados = lazy(() =>
+  import('./components/PaginasLegais').then((m) => ({
+    default: m.CanalTitularDados,
+  }))
+);
 const SobreSigap = lazy(() =>
   import('./components/SobreSigap').then((m) => ({ default: m.SobreSigap }))
 );
@@ -70,11 +83,13 @@ const TutorialSigap = lazy(() =>
   import('./components/TutorialSigap').then((m) => ({ default: m.TutorialSigap }))
 );
 import {
+  caminhoPorAba,
   deveExibirAnimacaoEntrada,
   filtrarItens,
   gerarCsvItens,
   obterDataHojeISO,
   precisaExibirAtualizacao,
+  resolverAbaPorCaminho,
   rotuloPerfil,
   verificarExpiracaoUsuario,
 } from './utils/sigapLogic';
@@ -149,21 +164,40 @@ function lerTemaInicial(): TemaSigap {
   return 'claro';
 }
 
+function ehRotaPublicaDireta(aba: AbaSigap): boolean {
+  return (
+    aba === 'privacidade' ||
+    aba === 'termos' ||
+    aba === 'titular' ||
+    aba === 'sobre'
+  );
+}
+
+function lerAbaInicialDaUrl(): AbaSigap {
+  if (typeof window === 'undefined') {
+    return 'objetos';
+  }
+  const aba = resolverAbaPorCaminho(window.location.pathname);
+  return ehRotaPublicaDireta(aba) ? aba : 'objetos';
+}
+
 function ConteudoSigap() {
   const [tema, setTema] = useState<TemaSigap>(() => lerTemaInicial());
   const [usuario, setUsuario] = useState<UsuarioSessao | null>(null);
   const [authCarregando, setAuthCarregando] = useState(true);
   const [mensagemBloqueio, setMensagemBloqueio] = useState<string | null>(null);
-  const [abaAtiva, setAbaAtiva] = useState<AbaSigap>('objetos');
+  const [abaAtiva, setAbaAtiva] = useState<AbaSigap>(() => lerAbaInicialDaUrl());
   const [menuAberto, setMenuAberto] = useState(false);
   const btnMenuMobileRef = useRef<HTMLButtonElement | null>(null);
   const [resetToken, setResetToken] = useState(() => lerParametroRedefinicao());
   const [entradaVisivel, setEntradaVisivel] = useState(() =>
-    deveExibirAnimacaoEntrada({
-      autostart: lerPularModalInicial(),
-      resetToken: lerParametroRedefinicao(),
-      jaExibidaSessao: lerEntradaExibidaSessao(),
-    })
+    ehRotaPublicaDireta(lerAbaInicialDaUrl())
+      ? false
+      : deveExibirAnimacaoEntrada({
+          autostart: lerPularModalInicial(),
+          resetToken: lerParametroRedefinicao(),
+          jaExibidaSessao: lerEntradaExibidaSessao(),
+        })
   );
   const [tutorialAberto, setTutorialAberto] = useState(false);
   const [atualizacoesAberto, setAtualizacoesAberto] = useState(false);
@@ -276,12 +310,52 @@ function ConteudoSigap() {
     return () => document.removeEventListener('keydown', aoPressionarEsc);
   }, [fotoAmpliada, fecharFotoAmpliada]);
 
+  const atualizarUrlParaAba = useCallback(
+    (novaAba: AbaSigap, substituir: boolean = false) => {
+      if (typeof window === 'undefined' || resetToken) return;
+      const destino = caminhoPorAba(novaAba);
+      if (window.location.pathname !== destino) {
+        if (substituir) {
+          window.history.replaceState({}, '', destino);
+        } else {
+          window.history.pushState({}, '', destino);
+        }
+      }
+    },
+    [resetToken]
+  );
+
+  // Sincroniza botões Voltar/Avançar do navegador com a aba ativa
+  useEffect(() => {
+    function aoNavegarHistorico() {
+      const abaDaUrl = resolverAbaPorCaminho(window.location.pathname);
+      if (!usuario && !ehRotaPublicaDireta(abaDaUrl) && abaDaUrl !== 'objetos') {
+        setAbaAtiva('objetos');
+        window.history.replaceState({}, '', '/');
+        return;
+      }
+      if (
+        abaDaUrl === 'admin' &&
+        usuario?.perfil !== 'superadmin' &&
+        usuario?.perfil !== 'admin'
+      ) {
+        setAbaAtiva('objetos');
+        window.history.replaceState({}, '', '/');
+        return;
+      }
+      setAbaAtiva(abaDaUrl);
+    }
+    window.addEventListener('popstate', aoNavegarHistorico);
+    return () => window.removeEventListener('popstate', aoNavegarHistorico);
+  }, [usuario]);
+
   // Verifica validade e permissão ao navegar entre páginas
   const aoMudarAba = useCallback(
     async (novaAba: AbaSigap) => {
       if (!usuario) {
-        if (novaAba === 'objetos' || novaAba === 'sobre') {
+        if (ehRotaPublicaDireta(novaAba) || novaAba === 'objetos') {
           setAbaAtiva(novaAba);
+          atualizarUrlParaAba(novaAba);
         }
         return;
       }
@@ -291,6 +365,7 @@ function ConteudoSigap() {
         setUsuario(null);
         setItens([]);
         setAbaAtiva('objetos');
+        atualizarUrlParaAba('objetos', true);
         setMensagemBloqueio(
           check.mensagem || 'Seu acesso expirou. Procure um administrador.'
         );
@@ -320,8 +395,9 @@ function ConteudoSigap() {
       }
 
       setAbaAtiva(novaAba);
+      atualizarUrlParaAba(novaAba);
     },
-    [usuario, exibirMensagemStatus]
+    [usuario, exibirMensagemStatus, atualizarUrlParaAba]
   );
 
   const usuarioUid = usuario?.uid ?? null;
@@ -351,6 +427,7 @@ function ConteudoSigap() {
       setCarregandoItens(false);
       setTutorialAberto(false);
       if (
+        !ehRotaPublicaDireta(abaAtiva) &&
         !dispensadaNaSessao &&
         precisaExibirAtualizacao(VERSAO_ATUAL_SIGAP, obterVersaoVistaLocal(null))
       ) {
@@ -433,7 +510,7 @@ function ConteudoSigap() {
     return () => {
       cancelado = true;
     };
-  }, [usuarioUid, authCarregando, resetToken, exibirMensagemStatus]);
+  }, [usuarioUid, authCarregando, resetToken, exibirMensagemStatus, abaAtiva]);
 
   const concluirTutorial = useCallback(() => {
     if (usuario) {
@@ -501,6 +578,7 @@ function ConteudoSigap() {
   function aoAutenticar(resultado: ResultadoAuth) {
     setMensagemBloqueio(null);
     setAbaAtiva('objetos');
+    atualizarUrlParaAba('objetos', true);
     setUsuario(resultado.sessao);
   }
 
@@ -512,7 +590,20 @@ function ConteudoSigap() {
     setFotoAmpliada(null);
     setTutorialAberto(false);
     setAbaAtiva('objetos');
+    atualizarUrlParaAba('objetos', true);
     setMensagemBloqueio(null);
+  }
+
+  function aoConcluirExclusaoConta(mensagem: string) {
+    setUsuario(null);
+    setItens([]);
+    setItemParaDevolver(null);
+    setFotoAmpliada(null);
+    setTutorialAberto(false);
+    setAbaAtiva('objetos');
+    atualizarUrlParaAba('objetos', true);
+    setMensagemBloqueio(null);
+    exibirMensagemStatus(mensagem);
   }
 
   const recarregarCatalogo = useCallback(async () => {
@@ -735,6 +826,27 @@ function ConteudoSigap() {
   const temFiltrosAtivos =
     busca.trim() !== '' || filtroStatus !== 'todos' || filtroTurno !== 'todos';
 
+  const abrirSecaoLegal = useCallback(
+    (aba: 'sobre' | 'privacidade' | 'termos' | 'titular') => {
+      setAbaAtiva(aba);
+      atualizarUrlParaAba(aba);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [atualizarUrlParaAba]
+  );
+
+  const voltarParaInicio = useCallback(() => {
+    setAbaAtiva('objetos');
+    atualizarUrlParaAba('objetos');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [atualizarUrlParaAba]);
+
+  const abrirMinhaConta = useCallback(() => {
+    setAbaAtiva('conta');
+    atualizarUrlParaAba('conta');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [atualizarUrlParaAba]);
+
   const tituloAbaAtual =
     abaAtiva === 'admin'
       ? 'Painel administrativo'
@@ -742,7 +854,37 @@ function ConteudoSigap() {
         ? 'Minha conta'
         : abaAtiva === 'sobre'
           ? 'Sobre o SIGAP'
-          : 'Gestão de Achados & Perdidos';
+          : abaAtiva === 'privacidade'
+            ? 'Política de Privacidade'
+            : abaAtiva === 'termos'
+              ? 'Termos de Uso'
+              : abaAtiva === 'titular'
+                ? 'Canal do Titular (LGPD)'
+                : 'Gestão de Achados & Perdidos';
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (abaAtiva === 'privacidade') {
+      document.title = 'Política de Privacidade — SIGAP | IFRN';
+    } else if (abaAtiva === 'termos') {
+      document.title = 'Termos de Uso — SIGAP | IFRN';
+    } else if (abaAtiva === 'titular') {
+      document.title = 'Canal do Titular (LGPD) — SIGAP | IFRN';
+    } else if (abaAtiva === 'conta') {
+      document.title = 'Minha conta — SIGAP | IFRN';
+    } else {
+      document.title = 'SIGAP — Sistema de Gestão de Achados & Perdidos | IFRN';
+    }
+  }, [abaAtiva]);
+
+  const exibirBreadcrumb =
+    !temLinkRedefinicao &&
+    !authCarregando &&
+    (Boolean(usuario) ||
+      abaAtiva === 'sobre' ||
+      abaAtiva === 'privacidade' ||
+      abaAtiva === 'termos' ||
+      abaAtiva === 'titular');
 
   return (
     <div className="sigap-app sigap-com-lateral">
@@ -772,7 +914,7 @@ function ConteudoSigap() {
           />
         )}
 
-        {!temLinkRedefinicao && !authCarregando && (usuario || abaAtiva === 'sobre') && (
+        {exibirBreadcrumb && (
           <nav className="suap-breadcrumb" aria-label="Trilha de navegação">
             <div className="suap-breadcrumb-interno">
               <ol className="suap-breadcrumb-lista">
@@ -828,6 +970,63 @@ function ConteudoSigap() {
             <IndicadorCarregamento mensagem="Carregando sessão..." />
           </div>
         </main>
+      ) : abaAtiva === 'privacidade' ? (
+        <div key="visao-privacidade" className="sigap-visao-transicao">
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando Política de Privacidade..." />
+              </main>
+            }
+          >
+            <PoliticaPrivacidade
+              usuario={usuario}
+              aoVoltar={voltarParaInicio}
+              aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+              aoAbrirTermos={() => abrirSecaoLegal('termos')}
+              aoAbrirTitular={() => abrirSecaoLegal('titular')}
+              aoAbrirConta={usuario ? abrirMinhaConta : undefined}
+            />
+          </Suspense>
+        </div>
+      ) : abaAtiva === 'termos' ? (
+        <div key="visao-termos" className="sigap-visao-transicao">
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando Termos de Uso..." />
+              </main>
+            }
+          >
+            <TermosUso
+              usuario={usuario}
+              aoVoltar={voltarParaInicio}
+              aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+              aoAbrirTermos={() => abrirSecaoLegal('termos')}
+              aoAbrirTitular={() => abrirSecaoLegal('titular')}
+              aoAbrirConta={usuario ? abrirMinhaConta : undefined}
+            />
+          </Suspense>
+        </div>
+      ) : abaAtiva === 'titular' ? (
+        <div key="visao-titular" className="sigap-visao-transicao">
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando Canal do Titular (LGPD)..." />
+              </main>
+            }
+          >
+            <CanalTitularDados
+              usuario={usuario}
+              aoVoltar={voltarParaInicio}
+              aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+              aoAbrirTermos={() => abrirSecaoLegal('termos')}
+              aoAbrirTitular={() => abrirSecaoLegal('titular')}
+              aoAbrirConta={usuario ? abrirMinhaConta : undefined}
+            />
+          </Suspense>
+        </div>
       ) : !usuario ? (
         abaAtiva === 'sobre' ? (
           <Suspense
@@ -838,7 +1037,7 @@ function ConteudoSigap() {
             }
           >
             <SobreSigap
-              aoVoltarLogin={() => setAbaAtiva('objetos')}
+              aoVoltarLogin={voltarParaInicio}
               aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
             />
           </Suspense>
@@ -847,7 +1046,10 @@ function ConteudoSigap() {
             aoAutenticar={aoAutenticar}
             mensagemBloqueio={mensagemBloqueio}
             tema={tema}
-            aoAbrirSobre={() => setAbaAtiva('sobre')}
+            aoAbrirSobre={() => abrirSecaoLegal('sobre')}
+            aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+            aoAbrirTermos={() => abrirSecaoLegal('termos')}
+            aoAbrirTitular={() => abrirSecaoLegal('titular')}
           />
         )
       ) : abaAtiva === 'sobre' ? (
@@ -887,7 +1089,14 @@ function ConteudoSigap() {
               </main>
             }
           >
-            <MinhaConta usuario={usuario} aoNotificar={exibirMensagemStatus} />
+            <MinhaConta
+              usuario={usuario}
+              aoNotificar={exibirMensagemStatus}
+              aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+              aoAbrirTermos={() => abrirSecaoLegal('termos')}
+              aoAbrirTitular={() => abrirSecaoLegal('titular')}
+              aoExcluirConta={aoConcluirExclusaoConta}
+            />
           </Suspense>
         </div>
       ) : (
@@ -1133,12 +1342,12 @@ function ConteudoSigap() {
 
       <Rodape
         tema={tema}
-        aoAbrirSobre={() => {
-          setAbaAtiva('sobre');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        aoAbrirSobre={() => abrirSecaoLegal('sobre')}
         aoAbrirTutorial={usuario ? () => setTutorialAberto(true) : undefined}
         aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+        aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+        aoAbrirTermos={() => abrirSecaoLegal('termos')}
+        aoAbrirTitular={() => abrirSecaoLegal('titular')}
       />
       </div>
 

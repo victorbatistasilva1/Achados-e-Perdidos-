@@ -1277,3 +1277,62 @@ export function obterDuracaoAnimacaoEntradaMs(
 ): number {
   return prefereMovimentoReduzido ? 700 : 2500;
 }
+
+export type RotaAbaSigap =
+  | 'objetos'
+  | 'admin'
+  | 'conta'
+  | 'sobre'
+  | 'privacidade'
+  | 'termos'
+  | 'titular';
+
+/**
+ * Converte pathname da URL para a seção correspondente do SIGAP.
+ */
+export function resolverAbaPorCaminho(pathname: string): RotaAbaSigap {
+  const normalizado = String(pathname || '/')
+    .trim()
+    .toLowerCase()
+    .replace(/\/+$/, '') || '/';
+
+  switch (normalizado) {
+    case '/privacidade':
+      return 'privacidade';
+    case '/termos':
+      return 'termos';
+    case '/titular':
+      return 'titular';
+    case '/sobre':
+      return 'sobre';
+    case '/conta':
+      return 'conta';
+    case '/admin':
+      return 'admin';
+    default:
+      return 'objetos';
+  }
+}
+
+/**
+ * Converte a seção ativa para o pathname da History API.
+ */
+export function caminhoPorAba(aba: RotaAbaSigap): string {
+  switch (aba) {
+    case 'privacidade':
+      return '/privacidade';
+    case 'termos':
+      return '/termos';
+    case 'titular':
+      return '/titular';
+    case 'sobre':
+      return '/sobre';
+    case 'conta':
+      return '/conta';
+    case 'admin':
+      return '/admin';
+    default:
+      return '/';
+  }
+}
+

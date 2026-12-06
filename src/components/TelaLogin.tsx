@@ -42,6 +42,9 @@ interface TelaLoginProps {
   mensagemBloqueio?: string | null;
   tema?: 'claro' | 'escuro';
   aoAbrirSobre?: () => void;
+  aoAbrirPrivacidade?: () => void;
+  aoAbrirTermos?: () => void;
+  aoAbrirTitular?: () => void;
 }
 
 type ModoTelaLogin = 'entrar' | 'cadastro' | 'recuperar';
@@ -54,6 +57,9 @@ export function TelaLogin({
   mensagemBloqueio,
   tema = 'claro',
   aoAbrirSobre,
+  aoAbrirPrivacidade,
+  aoAbrirTermos,
+  aoAbrirTitular,
 }: TelaLoginProps) {
   const [verificandoBootstrap, setVerificandoBootstrap] = useState(true);
   const [precisaBootstrap, setPrecisaBootstrap] = useState(false);
@@ -65,6 +71,7 @@ export function TelaLogin({
   const [cpfCadastro, setCpfCadastro] = useState('');
   const [senha, setSenha] = useState('');
   const [confirmarSenhaBootstrap, setConfirmarSenhaBootstrap] = useState('');
+  const [aceitouTermos, setAceitouTermos] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(mensagemBloqueio || null);
@@ -100,6 +107,7 @@ export function TelaLogin({
     setModo(novoModo);
     setErro(null);
     setAvisoSucesso(null);
+    setAceitouTermos(false);
   }
 
   async function executarBootstrap(evento: FormEvent) {
@@ -173,6 +181,12 @@ export function TelaLogin({
         setErro(forca.erro || 'Senha inválida.');
         return;
       }
+      if (!aceitouTermos) {
+        setErro(
+          'É necessário ler e concordar com os Termos de Uso e a Política de Privacidade para solicitar acesso.'
+        );
+        return;
+      }
 
       submetendoRef.current = true;
       setCarregando(true);
@@ -181,10 +195,12 @@ export function TelaLogin({
           nome,
           cpf: cpfCheck.cpfFormatado,
           senha,
+          aceitouTermos: true,
         });
         setSenha('');
         setIdentificador(cpfCheck.cpfFormatado);
         setCpfCadastro('');
+        setAceitouTermos(false);
         setAvisoSucesso(res.mensagem);
         setModo('entrar');
       } catch (err) {
@@ -634,6 +650,52 @@ export function TelaLogin({
                   </div>
                 )}
 
+                {modo === 'cadastro' && (
+                  <label className="checkbox-termos-wrap" htmlFor="login-aceite-termos">
+                    <input
+                      id="login-aceite-termos"
+                      type="checkbox"
+                      checked={aceitouTermos}
+                      onChange={(e) => setAceitouTermos(e.target.checked)}
+                      required
+                      data-testid="checkbox-aceite-termos"
+                    />
+                    <span>
+                      Li e concordo com os{' '}
+                      {aoAbrirTermos ? (
+                        <a
+                          href="/termos"
+                          className="btn-link-inline"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            aoAbrirTermos();
+                          }}
+                        >
+                          Termos de Uso
+                        </a>
+                      ) : (
+                        <strong>Termos de Uso</strong>
+                      )}{' '}
+                      e com a{' '}
+                      {aoAbrirPrivacidade ? (
+                        <a
+                          href="/privacidade"
+                          className="btn-link-inline"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            aoAbrirPrivacidade();
+                          }}
+                        >
+                          Política de Privacidade
+                        </a>
+                      ) : (
+                        <strong>Política de Privacidade</strong>
+                      )}{' '}
+                      do SIGAP.
+                    </span>
+                  </label>
+                )}
+
                 <button type="submit" className="btn-primario" disabled={carregando}>
                   {carregando
                     ? 'Processando...'
@@ -659,15 +721,61 @@ export function TelaLogin({
             </>
           )}
 
-          {aoAbrirSobre && (
+          {(aoAbrirSobre || aoAbrirPrivacidade || aoAbrirTermos || aoAbrirTitular) && (
             <div className="login-rodape-link">
-              <button
-                type="button"
-                className="btn-link-inline"
-                onClick={aoAbrirSobre}
-              >
-                Saiba mais sobre o projeto SIGAP
-              </button>
+              <div className="login-rodape-links-legais">
+                {aoAbrirSobre && (
+                  <a
+                    href="/sobre"
+                    className="btn-link-inline"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirSobre();
+                    }}
+                  >
+                    Sobre o SIGAP
+                  </a>
+                )}
+                {aoAbrirPrivacidade && (
+                  <a
+                    href="/privacidade"
+                    className="btn-link-inline"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirPrivacidade();
+                    }}
+                    data-testid="login-link-privacidade"
+                  >
+                    Política de Privacidade
+                  </a>
+                )}
+                {aoAbrirTermos && (
+                  <a
+                    href="/termos"
+                    className="btn-link-inline"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirTermos();
+                    }}
+                    data-testid="login-link-termos"
+                  >
+                    Termos de Uso
+                  </a>
+                )}
+                {aoAbrirTitular && (
+                  <a
+                    href="/titular"
+                    className="btn-link-inline"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      aoAbrirTitular();
+                    }}
+                    data-testid="login-link-titular"
+                  >
+                    Canal do Titular (LGPD)
+                  </a>
+                )}
+              </div>
             </div>
           )}
         </section>

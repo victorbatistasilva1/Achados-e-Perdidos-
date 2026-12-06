@@ -1564,6 +1564,7 @@ body {
   border-radius: var(--raio-md);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
   transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), transform 0.16s var(--curva-padrao), box-shadow 0.16s var(--curva-padrao);
 }
@@ -1600,6 +1601,7 @@ body {
   border-radius: var(--raio-md);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   flex-shrink: 0;
   transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), transform 0.16s var(--curva-padrao);
 }
@@ -6437,8 +6439,8 @@ body {
 
 .rodape-grade {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr) minmax(0, 0.95fr);
-  gap: 28px 40px;
+  grid-template-columns: minmax(250px, 1.45fr) minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 0.9fr);
+  gap: 28px 34px;
   align-items: start;
 }
 
@@ -7543,3 +7545,274 @@ body {
     transform: scaleX(1);
   }
 }
+
+/* ==========================================================================
+   LGPD, Páginas Legais, Termos no Cadastro, Exclusão de Conta e Cookies
+   ========================================================================== */
+.login-rodape-links-legais {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
+.checkbox-termos-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  font-size: 0.83rem;
+  line-height: 1.48;
+  color: var(--texto-secundario);
+  cursor: pointer;
+}
+
+.checkbox-termos-wrap input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--verde-principal);
+  cursor: pointer;
+}
+
+.conta-exclusao-cartao {
+  margin-top: 24px;
+  border-color: var(--vermelho-borda);
+}
+
+.legal-cartao .painel-titulo-linha {
+  margin-bottom: 14px;
+}
+
+.legal-lista-blocos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.legal-bloco-item {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+}
+
+.legal-bloco-titulo {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.legal-tag-estado {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--verde-texto-forte);
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+}
+
+.legal-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.legal-dl > div {
+  min-width: 0;
+}
+
+.legal-dl dt {
+  margin: 0 0 4px;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.legal-dl dd {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.legal-grade-dupla {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.legal-subcard {
+  padding: 15px 16px;
+  border-radius: 12px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+}
+
+.legal-subcard h3 {
+  margin: 0 0 6px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.legal-subcard p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--texto-secundario);
+}
+
+.legal-tabela td {
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.legal-lista-pontos {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.87rem;
+  line-height: 1.52;
+  color: var(--texto-secundario);
+}
+
+.legal-acoes-bloco {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.legal-canais-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.legal-canal-item {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legal-canal-item h3 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.legal-canal-linha {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--texto-secundario);
+}
+
+.legal-canal-nota {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+.legal-alerta-conta {
+  margin-top: 16px;
+}
+
+.legal-alerta-texto {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.48;
+}
+
+.legal-aviso-preencher {
+  margin-bottom: 20px;
+}
+
+.legal-campo-preencher {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background-color: var(--amber-suave);
+  border: 1px solid var(--amber-borda);
+  color: var(--amber-texto);
+  font-weight: 700;
+}
+
+.legal-medida-leitura {
+  max-width: 72ch;
+}
+
+.legal-paragrafo-espaco {
+  margin-top: 10px;
+}
+
+.legal-dl-controlador {
+  margin-top: 14px;
+}
+
+.exclusao-etapa-indicador {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-family: var(--fonte-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--vermelho-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+@container palco (max-width: 1020px) {
+  .rodape-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .legal-dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .legal-dl,
+  .legal-grade-dupla {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 580px) {
+  .legal-acoes-bloco > a,
+  .legal-acoes-bloco > button {
+    width: 100%;
+  }
+}
+

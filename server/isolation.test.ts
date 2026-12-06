@@ -436,6 +436,7 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
       senha: 'SenhaForte123',
       perfil: 'superadmin',
       ativo: true,
+      aceitouTermos: true,
     },
   });
   assert.equal(autoElevacao.status, 201);
@@ -569,6 +570,7 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
     '/api/itens',
     '/api/usuarios',
     '/api/auditoria',
+    '/api/lgpd/solicitacoes',
   ]) {
     assert.equal((await reqApi(srv.baseUrl, rotaGet)).status, 401);
     assert.equal(
@@ -585,6 +587,8 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
     ['PATCH', `/api/usuarios/${uidA}/ativo`],
     ['PATCH', `/api/usuarios/${uidA}/validade`],
     ['DELETE', `/api/usuarios/${uidA}`],
+    ['DELETE', '/api/auth/conta'],
+    ['PATCH', '/api/lgpd/solicitacoes/lgpd-inexistente'],
     ['POST', '/api/auth/change-password'],
   ] as const) {
     // Sem token -> 401

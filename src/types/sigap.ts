@@ -167,3 +167,28 @@ export interface RegistroAtualizacao {
   itens: ItemAtualizacao[];
 }
 
+export type TipoDireitoLgpd =
+  | 'confirmacao_acesso'
+  | 'correcao'
+  | 'eliminacao_anonimizacao'
+  | 'revogacao_consentimento'
+  | 'informacoes_compartilhamento'
+  | 'outro';
+
+export type StatusSolicitacaoLgpd = 'pendente' | 'em_analise' | 'atendida';
+
+export interface SolicitacaoLgpd {
+  id: string;
+  protocolo: string;
+  nome: string;
+  emailContato: string;
+  identificadorOpcional?: string;
+  tipoDireito: TipoDireitoLgpd;
+  detalhes: string;
+  status: StatusSolicitacaoLgpd;
+  observacaoResposta?: string;
+  respondidoPor?: string;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+

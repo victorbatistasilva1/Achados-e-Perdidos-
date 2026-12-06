@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  caminhoPorAba,
   determinarPerfilInicial,
   deveExibirAnimacaoEntrada,
   filtrarItens,
@@ -21,6 +22,7 @@ import {
   podeCriarPerfil,
   podeGerenciarUsuario,
   precisaExibirAtualizacao,
+  resolverAbaPorCaminho,
   resolverResponsavelSessao,
   sanitizarTexto,
   sanitizarUrlImagem,
@@ -662,4 +664,23 @@ test('podeCriarPerfil restringe criação de administrador apenas ao Administrad
   assert.equal(podeCriarPerfil('bolsista', 'admin'), false);
   assert.equal(podeCriarPerfil('bolsista', 'bolsista'), false);
 });
+
+test('resolverAbaPorCaminho e caminhoPorAba mapeiam /privacidade, /termos e /titular corretamente', () => {
+  assert.equal(resolverAbaPorCaminho('/privacidade'), 'privacidade');
+  assert.equal(resolverAbaPorCaminho('/privacidade/'), 'privacidade');
+  assert.equal(resolverAbaPorCaminho('/TERMOS'), 'termos');
+  assert.equal(resolverAbaPorCaminho('/titular'), 'titular');
+  assert.equal(resolverAbaPorCaminho('/sobre'), 'sobre');
+  assert.equal(resolverAbaPorCaminho('/conta'), 'conta');
+  assert.equal(resolverAbaPorCaminho('/admin'), 'admin');
+  assert.equal(resolverAbaPorCaminho('/desconhecida'), 'objetos');
+  assert.equal(resolverAbaPorCaminho('/'), 'objetos');
+
+  assert.equal(caminhoPorAba('privacidade'), '/privacidade');
+  assert.equal(caminhoPorAba('termos'), '/termos');
+  assert.equal(caminhoPorAba('titular'), '/titular');
+  assert.equal(caminhoPorAba('objetos'), '/');
+});
+
+
 

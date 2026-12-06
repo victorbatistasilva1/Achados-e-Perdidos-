@@ -188,7 +188,18 @@ test('Segurança API: bootstrap único, privilégio mínimo, RBAC, mascaramento 
   });
   assert.equal(boot2.status, 409);
 
-  // 3. Autocadastro de bolsista usa CPF e não aceita escalonamento de privilégio (sempre bolsista pendente e inativo)
+  // 3. Autocadastro de bolsista exige aceite dos termos e não aceita escalonamento de privilégio (sempre bolsista pendente e inativo)
+  const autoSemTermos = await reqJson(srv.baseUrl, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      nome: 'Sem Aceite Termos',
+      cpf: '11144477735',
+      senha: 'UserSenha123',
+      aceitouTermos: false,
+    },
+  });
+  assert.equal(autoSemTermos.status, 400);
+
   const autoReg = await reqJson(srv.baseUrl, '/api/auth/register', {
     method: 'POST',
     body: {
@@ -197,6 +208,7 @@ test('Segurança API: bootstrap único, privilégio mínimo, RBAC, mascaramento 
       senha: 'UserSenha123',
       perfil: 'superadmin',
       ativo: true,
+      aceitouTermos: true,
     },
   });
   assert.equal(autoReg.status, 201);
@@ -637,3 +649,167 @@ test('Segurança Store: sincronizarSuperAdminDeEnv rejeita e-mail inválido e pr
   );
   assert.equal(statusComEnvInvalido.json.gerenciadoPorEnv, false);
 });
+
+test('LGPD & Privacidade: exclusão da própria conta com senha, anonimização e canal de pedidos do titular com RBAC', async (t) => {
+  const srv = await iniciarServidorTeste();
+  t.after(() => srv.fechar());
+
+  // Bootstrap superadmin
+  const boot = await reqJson(srv.baseUrl, '/api/auth/bootstrap-superadmin', {
+    method: 'POST',
+    body: {
+      nome: 'Super LGPD',
+      email: 'super-lgpd@ifrn.edu.br',
+      senha: 'SuperSenha123',
+    },
+  });
+  assert.equal(boot.status, 201);
+  const superToken = String(boot.json.token);
+
+  // Único superadmin ativo não pode excluir a própria conta (409)
+  const superExcluiSo = await reqJson(srv.baseUrl, '/api/auth/conta', {
+    method: 'DELETE',
+    token: superToken,
+    body: { senhaAtual: 'SuperSenha123', confirmarExclusao: true },
+  });
+  assert.equal(superExcluiSo.status, 409);
+
+  // Cria bolsista para testar exclusão própria + anonimização
+  const criaBolsista = await reqJson(srv.baseUrl, '/api/usuarios', {
+    method: 'POST',
+    token: superToken,
+    body: {
+      nome: 'Bolsista Titular',
+      cpf: '52998224725',
+      perfil: 'bolsista',
+      acessoValidoAte: dataFuturaISO(30),
+      senha: 'BolsistaSenha123',
+    },
+  });
+  assert.equal(criaBolsista.status, 201);
+
+  const loginBolsista = await reqJson(srv.baseUrl, '/api/auth/login', {
+    method: 'POST',
+    body: { identificador: '52998224725', senha: 'BolsistaSenha123' },
+  });
+  assert.equal(loginBolsista.status, 200);
+  const bolsistaToken = String(loginBolsista.json.token);
+
+  // Bolsista registra um objeto antes de excluir a conta
+  const criaItem = await reqJson(srv.baseUrl, '/api/itens', {
+    method: 'POST',
+    token: bolsistaToken,
+    body: {
+      nome: 'Garrafa azul',
+      descricao: 'Aço inox',
+      local: 'Biblioteca',
+      sala: 'Mesa 2',
+      turno: 'Matutino',
+      dataAchado: dataFuturaISO(0),
+      encontradoPor: 'Maria',
+      encontradoPorTipo: 'Aluno',
+      encontradoPorMatricula: '20241010101',
+    },
+  });
+  assert.equal(criaItem.status, 201);
+
+  // Pedido público no Canal do Titular (LGPD)
+  const lgpdInvalido = await reqJson(srv.baseUrl, '/api/lgpd/solicitacoes', {
+    method: 'POST',
+    body: { nome: '', emailContato: 'invalido', tipoDireito: 'acesso', detalhes: 'oi' },
+  });
+  assert.equal(lgpdInvalido.status, 400);
+
+  const lgpdOk = await reqJson(srv.baseUrl, '/api/lgpd/solicitacoes', {
+    method: 'POST',
+    body: {
+      nome: 'Titular Exemplo',
+      emailContato: 'titular@exemplo.com',
+      identificadorOpcional: '529.982.247-25',
+      tipoDireito: 'eliminacao_anonimizacao',
+      detalhes: 'Solicito confirmação e eliminação dos meus dados cadastrais no SIGAP.',
+    },
+  });
+  assert.equal(lgpdOk.status, 201);
+  assert.match(String(lgpdOk.json.protocolo), /^LGPD-\d{4}-\d{4}$/);
+
+  // Bolsista NÃO pode listar nem atualizar pedidos LGPD (403)
+  assert.equal(
+    (await reqJson(srv.baseUrl, '/api/lgpd/solicitacoes', { token: bolsistaToken })).status,
+    403
+  );
+
+  // Exclusão sem confirmação ou com senha errada é rejeitada (400)
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/auth/conta', {
+        method: 'DELETE',
+        token: bolsistaToken,
+        body: { senhaAtual: 'BolsistaSenha123', confirmarExclusao: false },
+      })
+    ).status,
+    400
+  );
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/auth/conta', {
+        method: 'DELETE',
+        token: bolsistaToken,
+        body: { senhaAtual: 'SenhaErrada999', confirmarExclusao: true },
+      })
+    ).status,
+    400
+  );
+
+  // Exclusão própria válida apaga usuário, revoga token e anonimiza itens
+  const excluiu = await reqJson(srv.baseUrl, '/api/auth/conta', {
+    method: 'DELETE',
+    token: bolsistaToken,
+    body: { senhaAtual: 'BolsistaSenha123', confirmarExclusao: true },
+  });
+  assert.equal(excluiu.status, 200);
+
+  // Token revogado imediatamente e login bloqueado
+  assert.equal(
+    (await reqJson(srv.baseUrl, '/api/auth/session', { token: bolsistaToken })).status,
+    401
+  );
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/auth/login', {
+        method: 'POST',
+        body: { identificador: '52998224725', senha: 'BolsistaSenha123' },
+      })
+    ).status,
+    401
+  );
+
+  // Item permanece no histórico com registradoPor anonimizado
+  const itensSuper = await reqJson(srv.baseUrl, '/api/itens', { token: superToken });
+  assert.equal(itensSuper.status, 200);
+  const itemAnon = (itensSuper.json.itens as Array<Record<string, unknown>>)[0];
+  assert.equal(itemAnon.registradoPor, 'Usuário removido (LGPD)');
+
+  // Superadmin lista e atende pedido LGPD
+  const listaLgpd = await reqJson(srv.baseUrl, '/api/lgpd/solicitacoes', {
+    token: superToken,
+  });
+  assert.equal(listaLgpd.status, 200);
+  const solicitacoes = listaLgpd.json.solicitacoes as Array<{ id: string; status: string }>;
+  assert.equal(solicitacoes.length, 1);
+
+  const patchLgpd = await reqJson(
+    srv.baseUrl,
+    `/api/lgpd/solicitacoes/${solicitacoes[0].id}`,
+    {
+      method: 'PATCH',
+      token: superToken,
+      body: { status: 'atendida', observacaoResposta: 'Dados removidos pelo titular.' },
+    }
+  );
+  assert.equal(patchLgpd.status, 200);
+  const solAtualizada = patchLgpd.json.solicitacao as Record<string, unknown>;
+  assert.equal(solAtualizada.status, 'atendida');
+  assert.equal(solAtualizada.observacaoResposta, 'Dados removidos pelo titular.');
+});
+

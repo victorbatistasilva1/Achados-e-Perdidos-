@@ -1,20 +1,29 @@
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Eye,
   EyeOff,
+  FileText,
   GraduationCap,
   KeyRound,
+  Mail,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   SALA_ENTREGA,
   SETORES_SIGLA,
   TAMANHO_MINIMO_SENHA,
 } from '../config/instituicao';
-import { alterarSenhaUsuarioAtual } from '../services/authService';
+import {
+  alterarSenhaUsuarioAtual,
+  excluirPropriaConta,
+} from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
 import {
   formatarDataBR,
@@ -26,6 +35,10 @@ import {
 interface MinhaContaProps {
   usuario: UsuarioSessao;
   aoNotificar: (msg: string) => void;
+  aoAbrirPrivacidade?: () => void;
+  aoAbrirTermos?: () => void;
+  aoAbrirTitular?: () => void;
+  aoExcluirConta?: (mensagem: string) => void;
 }
 
 function obterIniciais(nome: string): string {
@@ -36,9 +49,16 @@ function obterIniciais(nome: string): string {
 }
 
 /**
- * Página "Minha conta" para visualização de perfil e alteração de senha.
+ * Página "Minha conta" para visualização de perfil, alteração de senha e exclusão de conta (LGPD).
  */
-export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
+export function MinhaConta({
+  usuario,
+  aoNotificar,
+  aoAbrirPrivacidade,
+  aoAbrirTermos,
+  aoAbrirTitular,
+  aoExcluirConta,
+}: MinhaContaProps) {
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
@@ -50,11 +70,33 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
   const [sucesso, setSucesso] = useState<string | null>(null);
   const salvandoRef = useRef(false);
 
+  // Estado do fluxo em duas etapas para exclusão da própria conta
+  const [modalExclusaoAberto, setModalExclusaoAberto] = useState(false);
+  const [etapaExclusao, setEtapaExclusao] = useState<1 | 2>(1);
+  const [senhaExclusao, setSenhaExclusao] = useState('');
+  const [mostrarSenhaExclusao, setMostrarSenhaExclusao] = useState(false);
+  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
+  const [excluindoConta, setExcluindoConta] = useState(false);
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+  const excluindoRef = useRef(false);
+
   const senhaTemMinimo = novaSenha.length >= TAMANHO_MINIMO_SENHA;
   const senhaTemLetraENumero =
     /[A-Za-z]/.test(novaSenha) && /[0-9]/.test(novaSenha);
   const confirmacaoConfere =
     novaSenha.length > 0 && novaSenha === confirmarSenha;
+
+  useEffect(() => {
+    if (!modalExclusaoAberto) return;
+    function aoPressionarEsc(evento: KeyboardEvent) {
+      if (evento.key === 'Escape' && !excluindoConta) {
+        evento.preventDefault();
+        setModalExclusaoAberto(false);
+      }
+    }
+    document.addEventListener('keydown', aoPressionarEsc);
+    return () => document.removeEventListener('keydown', aoPressionarEsc);
+  }, [modalExclusaoAberto, excluindoConta]);
 
   async function aoAlterarSenha(evento: FormEvent) {
     evento.preventDefault();
@@ -86,6 +128,64 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
     }
   }
 
+  function abrirModalExclusao() {
+    setEtapaExclusao(1);
+    setSenhaExclusao('');
+    setMostrarSenhaExclusao(false);
+    setConfirmarExclusao(false);
+    setErroExclusao(null);
+    setModalExclusaoAberto(true);
+  }
+
+  function avancarParaSegundaEtapaExclusao() {
+    setErroExclusao(null);
+    if (!confirmarExclusao) {
+      setErroExclusao(
+        'Marque a caixa acima confirmando que você entende que a exclusão é definitiva.'
+      );
+      return;
+    }
+    setEtapaExclusao(2);
+  }
+
+  async function aoConfirmarExclusaoConta(evento: FormEvent) {
+    evento.preventDefault();
+    if (excluindoRef.current) return;
+    setErroExclusao(null);
+
+    if (!confirmarExclusao) {
+      setEtapaExclusao(1);
+      setErroExclusao(
+        'Confirme na primeira etapa que você entende que a exclusão é definitiva.'
+      );
+      return;
+    }
+    if (!senhaExclusao) {
+      setErroExclusao('Digite sua senha atual para concluir a exclusão.');
+      return;
+    }
+
+    excluindoRef.current = true;
+    setExcluindoConta(true);
+    try {
+      const mensagem = await excluirPropriaConta({
+        senhaAtual: senhaExclusao,
+        confirmarExclusao: true,
+      });
+      setModalExclusaoAberto(false);
+      aoExcluirConta?.(mensagem);
+    } catch (err) {
+      setErroExclusao(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível excluir sua conta neste momento.'
+      );
+    } finally {
+      excluindoRef.current = false;
+      setExcluindoConta(false);
+    }
+  }
+
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-minha-conta">
       <div className="secao-cabecalho">
@@ -94,7 +194,7 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
             Minha conta
           </h1>
           <p className="secao-subtitulo">
-            Dados do seu acesso ao SIGAP e gerenciamento de senha.
+            Dados do seu acesso ao SIGAP, alteração de senha e controle de privacidade.
           </p>
         </div>
       </div>
@@ -321,6 +421,266 @@ export function MinhaConta({ usuario, aoNotificar }: MinhaContaProps) {
           </form>
         </section>
       </div>
+
+      <section
+        className="painel-cartao conta-exclusao-cartao"
+        aria-labelledby="titulo-privacidade-exclusao"
+      >
+        <div className="painel-titulo-linha">
+          <span className="painel-titulo-icone" aria-hidden="true">
+            <Trash2 size={18} />
+          </span>
+          <div>
+            <h2 id="titulo-privacidade-exclusao" className="painel-titulo">
+              Privacidade e exclusão da conta (LGPD)
+            </h2>
+            <p className="painel-subtitulo-form">
+              Consulte nossos documentos legais, envie pedidos como titular ou encerre sua própria conta.
+            </p>
+          </div>
+        </div>
+
+        <p className="sobre-texto">
+          Se você não quiser mais usar o SIGAP, pode apagar sua conta aqui em duas etapas.
+          Seus dados de cadastro, senha e sessões serão removidos no servidor, sem alterar
+          contas de outros usuários. Os objetos perdidos e fotos do campus continuam no
+          catálogo com seu nome trocado por <em>“Usuário removido (LGPD)”</em>.
+        </p>
+
+        <div className="legal-acoes-bloco">
+          {aoAbrirPrivacidade && (
+            <a
+              href="/privacidade"
+              className="btn-secundario"
+              onClick={(e) => {
+                e.preventDefault();
+                aoAbrirPrivacidade();
+              }}
+            >
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>Política de Privacidade</span>
+            </a>
+          )}
+          {aoAbrirTermos && (
+            <a
+              href="/termos"
+              className="btn-secundario"
+              onClick={(e) => {
+                e.preventDefault();
+                aoAbrirTermos();
+              }}
+            >
+              <FileText size={16} aria-hidden="true" />
+              <span>Termos de Uso</span>
+            </a>
+          )}
+          {aoAbrirTitular && (
+            <a
+              href="/titular"
+              className="btn-secundario"
+              onClick={(e) => {
+                e.preventDefault();
+                aoAbrirTitular();
+              }}
+            >
+              <Mail size={16} aria-hidden="true" />
+              <span>Canal do Titular (LGPD)</span>
+            </a>
+          )}
+          <button
+            type="button"
+            className="btn-perigo"
+            onClick={abrirModalExclusao}
+            data-testid="btn-abrir-exclusao-conta"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            <span>Excluir minha conta</span>
+          </button>
+        </div>
+      </section>
+
+      {modalExclusaoAberto &&
+        createPortal(
+          <div
+            className="modal-fundo"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !excluindoConta) {
+                setModalExclusaoAberto(false);
+              }
+            }}
+          >
+            <div
+              className="modal-cartao"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="titulo-modal-excluir-conta"
+              aria-describedby="desc-modal-excluir-conta"
+            >
+              <div className="modal-cabecalho">
+                <div>
+                  <span className="exclusao-etapa-indicador">
+                    Etapa {etapaExclusao} de 2
+                  </span>
+                  <h3 id="titulo-modal-excluir-conta" className="modal-titulo">
+                    {etapaExclusao === 1
+                      ? 'Confirmar exclusão da conta'
+                      : 'Digite sua senha para excluir'}
+                  </h3>
+                  <p id="desc-modal-excluir-conta" className="modal-subtitulo">
+                    {etapaExclusao === 1
+                      ? 'Veja o que vai acontecer antes de seguir para a confirmação final.'
+                      : 'Esta é a última etapa. Ao confirmar, sua conta será apagada imediatamente no servidor.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="tutorial-btn-fechar"
+                  onClick={() => setModalExclusaoAberto(false)}
+                  disabled={excluindoConta}
+                  aria-label="Cancelar exclusão da conta"
+                >
+                  <X size={17} aria-hidden="true" />
+                </button>
+              </div>
+
+              {erroExclusao && (
+                <div
+                  className="alerta-erro"
+                  role="alert"
+                  data-testid="alerta-erro-excluir-conta"
+                >
+                  <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                  <span>{erroExclusao}</span>
+                </div>
+              )}
+
+              {etapaExclusao === 1 ? (
+                <div>
+                  <div className="alerta-atencao" role="note">
+                    <AlertTriangle className="alerta-icone" size={17} aria-hidden="true" />
+                    <div>
+                      <strong>O que será removido e o que será mantido:</strong>
+                      <ul className="legal-lista-pontos">
+                        <li>
+                          Seu cadastro pessoal (nome, CPF/matrícula/e-mail, senha e
+                          sessões ativas) será excluído definitivamente.
+                        </li>
+                        <li>
+                          Os objetos perdidos e fotos cadastrados para o campus ficam
+                          preservados com o operador anonimizado.
+                        </li>
+                        <li>
+                          Caso você seja o único Administrador Geral ativo, a exclusão é
+                          bloqueada para não travar o sistema do campus.
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <label
+                    className="checkbox-termos-wrap"
+                    htmlFor="confirmar-exclusao-conta"
+                  >
+                    <input
+                      id="confirmar-exclusao-conta"
+                      type="checkbox"
+                      checked={confirmarExclusao}
+                      onChange={(e) => setConfirmarExclusao(e.target.checked)}
+                      data-testid="checkbox-confirmar-exclusao"
+                    />
+                    <span>
+                      Entendo que a exclusão da minha conta é definitiva e não pode ser
+                      desfeita.
+                    </span>
+                  </label>
+
+                  <div className="modal-acoes">
+                    <button
+                      type="button"
+                      className="btn-secundario"
+                      onClick={() => setModalExclusaoAberto(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-perigo"
+                      onClick={avancarParaSegundaEtapaExclusao}
+                      data-testid="btn-avancar-exclusao-conta"
+                    >
+                      <span>Continuar para etapa 2</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={aoConfirmarExclusaoConta} noValidate>
+                  <div className="form-grupo">
+                    <label htmlFor="excluir-conta-senha" className="form-label">
+                      Sua senha atual
+                      <span className="form-obrigatorio" aria-hidden="true">*</span>
+                    </label>
+                    <div className="campo-senha-wrap">
+                      <input
+                        id="excluir-conta-senha"
+                        type={mostrarSenhaExclusao ? 'text' : 'password'}
+                        className="form-input campo-senha-input"
+                        value={senhaExclusao}
+                        onChange={(e) => setSenhaExclusao(e.target.value)}
+                        placeholder="Digite sua senha atual para confirmar"
+                        autoComplete="current-password"
+                        autoFocus
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="btn-ver-senha"
+                        onClick={() => setMostrarSenhaExclusao((v) => !v)}
+                        aria-label={
+                          mostrarSenhaExclusao ? 'Ocultar senha' : 'Mostrar senha'
+                        }
+                      >
+                        {mostrarSenhaExclusao ? (
+                          <EyeOff size={16} aria-hidden="true" />
+                        ) : (
+                          <Eye size={16} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="modal-acoes">
+                    <button
+                      type="button"
+                      className="btn-secundario"
+                      onClick={() => {
+                        setErroExclusao(null);
+                        setEtapaExclusao(1);
+                      }}
+                      disabled={excluindoConta}
+                    >
+                      Voltar
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn-perigo"
+                      disabled={excluindoConta}
+                      data-testid="btn-confirmar-exclusao-conta"
+                    >
+                      <Trash2 size={15} aria-hidden="true" />
+                      <span>
+                        {excluindoConta
+                          ? 'Excluindo conta...'
+                          : 'Confirmar exclusão definitiva'}
+                      </span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </main>
   );
 }

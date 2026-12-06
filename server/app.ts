@@ -10,6 +10,9 @@ import {
 import { criarRateLimiter } from './rateLimit.ts';
 import {
   StoreSigap,
+  type SolicitacaoLgpdServidor,
+  type StatusSolicitacaoLgpdServidor,
+  type TipoDireitoLgpdServidor,
   type UsuarioArmazenado,
 } from './store.ts';
 import {
@@ -57,6 +60,20 @@ const FORMATOS_EXPORTACAO_PERMITIDOS = new Set([
   'HTML',
 ]);
 const DUMMY_SCRYPT_HASH = `scrypt$00112233445566778899aabbccddeeff$${'0'.repeat(128)}`;
+const VERSAO_TERMOS_PRIVACIDADE = '2026.1';
+const TIPOS_DIREITO_LGPD_VALIDOS = new Set<TipoDireitoLgpdServidor>([
+  'confirmacao_acesso',
+  'correcao',
+  'eliminacao_anonimizacao',
+  'revogacao_consentimento',
+  'informacoes_compartilhamento',
+  'outro',
+]);
+const STATUS_LGPD_VALIDOS = new Set<StatusSolicitacaoLgpdServidor>([
+  'pendente',
+  'em_analise',
+  'atendida',
+]);
 
 export interface OpcoesAppSigap {
   storePath?: string;
@@ -747,6 +764,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       const nome = sanitizarTexto(req.body.nome, 80);
       const cpfCheck = validarCpf(req.body.cpf);
       const senha = typeof req.body.senha === 'string' ? req.body.senha : '';
+      const aceitouTermos = req.body.aceitouTermos === true;
 
       if (!nome) {
         res
@@ -761,6 +779,12 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       const forca = validarForcaSenha(senha);
       if (!forca.valido) {
         res.status(400).json({ erro: forca.erro });
+        return;
+      }
+      if (!aceitouTermos) {
+        res.status(400).json({
+          erro: 'É obrigatório ler e concordar com os Termos de Uso e com a Política de Privacidade.',
+        });
         return;
       }
 
@@ -798,6 +822,8 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             criadoEm: agoraIso,
             atualizadoEm: agoraIso,
             senhaHash: await gerarHashSenhaServidor(senha),
+            termosAceitosEm: agoraIso,
+            versaoTermosAceitos: VERSAO_TERMOS_PRIVACIDADE,
           };
           estado.usuarios.push(novo);
 
@@ -808,8 +834,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             atorPerfil: novo.perfil,
             alvoTipo: 'usuario',
             alvoId: novo.uid,
-            detalhes:
-              'Solicitação de primeiro acesso criada via CPF aguardando aprovação administrativa.',
+            detalhes: `Solicitação de primeiro acesso criada via CPF com aceite dos Termos e Privacidade (v${VERSAO_TERMOS_PRIVACIDADE}).`,
           });
 
           return { status: 201 as const };
@@ -1133,6 +1158,137 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       res.json({ mensagem: 'Senha atualizada com sucesso.' });
+    })
+  );
+
+  app.delete(
+    '/api/auth/conta',
+    exigirAutenticacao,
+    limitadorEscrita,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const usuarioAtual = req.usuario!;
+      const senhaAtual =
+        typeof req.body.senhaAtual === 'string' ? req.body.senhaAtual : '';
+      const confirmarExclusao = req.body.confirmarExclusao === true;
+
+      if (!confirmarExclusao) {
+        res.status(400).json({
+          erro: 'Confirme explicitamente que deseja excluir sua conta e seus dados pessoais.',
+        });
+        return;
+      }
+      if (!senhaAtual) {
+        res.status(400).json({
+          erro: 'Informe sua senha atual para confirmar a exclusão da conta.',
+        });
+        return;
+      }
+
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const idxConta = estado.usuarios.findIndex(
+          (u) => u.uid === usuarioAtual.uid && !u.arquivado
+        );
+        if (idxConta === -1) {
+          return { status: 404 as const, erro: 'Conta não encontrada.' };
+        }
+        const conta = estado.usuarios[idxConta];
+
+        if (conta.perfil === 'superadmin') {
+          if (superAdminGerenciadoPorEnv()) {
+            return {
+              status: 403 as const,
+              erro: 'A conta de Administrador Geral vinculada às variáveis de ambiente do servidor não pode ser excluída por esta tela.',
+            };
+          }
+          const outrosSuper = estado.usuarios.filter(
+            (u) => !u.arquivado && u.perfil === 'superadmin' && u.uid !== conta.uid
+          );
+          if (outrosSuper.length === 0) {
+            return {
+              status: 409 as const,
+              erro: 'Você é o único Administrador Geral ativo. Cadastre outro Administrador Geral ou solicite a exclusão pelo canal de atendimento institucional antes de remover esta conta.',
+            };
+          }
+        }
+
+        if (!conta.senhaHash) {
+          return {
+            status: 400 as const,
+            erro: 'Conta sem senha configurada. Utilize o canal do titular para solicitar exclusão.',
+          };
+        }
+
+        const senhaConfere = await verificarHashSenhaServidor(
+          senhaAtual,
+          conta.senhaHash
+        );
+        if (!senhaConfere) {
+          return {
+            status: 400 as const,
+            erro: 'A senha informada está incorreta.',
+          };
+        }
+
+        const uidAlvo = conta.uid;
+        const perfilAnterior = conta.perfil;
+
+        // 1. Remove integralmente os dados pessoais da conta
+        estado.usuarios.splice(idxConta, 1);
+
+        // 2. Revoga e remove todas as sessões e tokens do titular
+        estado.sessoes = estado.sessoes.filter((s) => s.uid !== uidAlvo);
+        estado.resetTokens = estado.resetTokens.filter((t) => t.uid !== uidAlvo);
+
+        // 3. Anonimiza referências pessoais em registros de objetos preservando a trilha institucional
+        for (const item of estado.itens) {
+          if (item.registradoPorUid === uidAlvo) {
+            item.registradoPor = 'Usuário removido (LGPD)';
+            delete item.registradoPorUid;
+          }
+          if (item.devolvidoPorUid === uidAlvo) {
+            item.devolvidoPor = 'Usuário removido (LGPD)';
+            delete item.devolvidoPorUid;
+          }
+        }
+
+        // 4. Anonimiza identificadores pessoais em logs anteriores vinculados ao titular
+        for (const ev of estado.auditLogs) {
+          if (ev.atorUid === uidAlvo) {
+            ev.atorUid = 'anonimizado';
+            ev.atorEmail = 'conta-excluida-lgpd';
+          }
+          if (ev.alvoTipo === 'usuario' && ev.alvoId === uidAlvo) {
+            ev.alvoId = 'anonimizado';
+          }
+        }
+
+        store.registrarAuditoria(estado, {
+          acao: 'CONTA_EXCLUIDA_TITULAR',
+          atorUid: 'anonimizado',
+          atorEmail: 'titular-lgpd',
+          atorPerfil: perfilAnterior,
+          alvoTipo: 'usuario',
+          alvoId: 'anonimizado',
+          detalhes:
+            'Conta e dados pessoais excluídos diretamente pelo titular (Art. 18 da LGPD).',
+        });
+
+        return { status: 200 as const };
+      });
+
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        mensagem: 'Sua conta e seus dados pessoais foram excluídos com sucesso.',
+      });
     })
   );
 
@@ -1913,6 +2069,171 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       const snapshot = store.obterSnapshot();
       res.json({ eventos: snapshot.auditLogs.slice(0, 200) });
     }
+  );
+
+  // ==================== CANAL DO TITULAR (LGPD) ====================
+
+  app.post(
+    '/api/lgpd/solicitacoes',
+    limitadorAuth,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+
+      const nome = sanitizarTexto(req.body.nome, 80);
+      const emailCheck = validarEmail(req.body.emailContato);
+      const identificadorOpcional = sanitizarTexto(
+        req.body.identificadorOpcional || '',
+        40
+      );
+      const tipoDireito = sanitizarTexto(
+        req.body.tipoDireito,
+        40
+      ) as TipoDireitoLgpdServidor;
+      const detalhes = sanitizarTexto(req.body.detalhes, 1000);
+
+      if (!nome) {
+        res.status(400).json({ erro: 'Informe seu nome completo.' });
+        return;
+      }
+      if (!emailCheck.valido) {
+        res.status(400).json({
+          erro: emailCheck.erro || 'Informe um e-mail válido para resposta.',
+        });
+        return;
+      }
+      if (!TIPOS_DIREITO_LGPD_VALIDOS.has(tipoDireito)) {
+        res.status(400).json({
+          erro: 'Selecione o tipo de solicitação referente aos seus dados.',
+        });
+        return;
+      }
+      if (!detalhes || detalhes.length < 10) {
+        res.status(400).json({
+          erro: 'Descreva sua solicitação com pelo menos 10 caracteres.',
+        });
+        return;
+      }
+
+      const criada = await store.executarExclusivo(async (estado) => {
+        const proximoNumero = (estado.contadorLgpd || 0) + 1;
+        estado.contadorLgpd = proximoNumero;
+        const ano = new Date().getFullYear();
+        const protocolo = `LGPD-${ano}-${String(proximoNumero).padStart(4, '0')}`;
+        const agoraIso = new Date().toISOString();
+
+        const registro: SolicitacaoLgpdServidor = {
+          id: `lgpd-${Date.now()}-${proximoNumero}`,
+          protocolo,
+          nome,
+          emailContato: emailCheck.emailNormalizado,
+          ...(identificadorOpcional ? { identificadorOpcional } : {}),
+          tipoDireito,
+          detalhes,
+          status: 'pendente',
+          criadoEm: agoraIso,
+          atualizadoEm: agoraIso,
+        };
+
+        estado.lgpdRequests.unshift(registro);
+
+        store.registrarAuditoria(estado, {
+          acao: 'SOLICITACAO_TITULAR_LGPD',
+          atorUid: 'titular',
+          atorEmail: emailCheck.emailNormalizado,
+          atorPerfil: 'titular',
+          alvoTipo: 'lgpd',
+          alvoId: protocolo,
+          detalhes: `Pedido de titular (${tipoDireito}) registrado sob protocolo ${protocolo}.`,
+        });
+
+        return registro;
+      });
+
+      res.status(201).json({
+        protocolo: criada.protocolo,
+        criadoEm: criada.criadoEm,
+        mensagem: `Solicitação registrada sob o protocolo ${criada.protocolo}. A equipe da SEAC / COAPAC responderá para ${criada.emailContato}.`,
+      });
+    })
+  );
+
+  app.get(
+    '/api/lgpd/solicitacoes',
+    exigirAutenticacao,
+    exigirAdmin,
+    (_req: RequisicaoAutenticada, res) => {
+      const snapshot = store.obterSnapshot();
+      res.json({ solicitacoes: snapshot.lgpdRequests || [] });
+    }
+  );
+
+  app.patch(
+    '/api/lgpd/solicitacoes/:id',
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const ator = req.usuario!;
+      const alvoId = limparParametroId(req.params.id);
+      const novoStatus = sanitizarTexto(
+        req.body.status,
+        24
+      ) as StatusSolicitacaoLgpdServidor;
+      const observacaoResposta = sanitizarTexto(
+        req.body.observacaoResposta || '',
+        400
+      );
+
+      if (!STATUS_LGPD_VALIDOS.has(novoStatus)) {
+        res.status(400).json({ erro: 'Situação da solicitação inválida.' });
+        return;
+      }
+
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const alvo = estado.lgpdRequests.find(
+          (s) => s.id === alvoId || s.protocolo === alvoId
+        );
+        if (!alvo) {
+          return { status: 404 as const, erro: 'Solicitação não encontrada.' };
+        }
+
+        alvo.status = novoStatus;
+        if (observacaoResposta) {
+          alvo.observacaoResposta = observacaoResposta;
+        }
+        alvo.respondidoPor = sanitizarTexto(
+          ator.nome || obterIdentificadorConta(ator),
+          120
+        );
+        alvo.atualizadoEm = new Date().toISOString();
+
+        store.registrarAuditoria(estado, {
+          acao: 'SOLICITACAO_TITULAR_ATUALIZADA',
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: 'lgpd',
+          alvoId: alvo.protocolo,
+          detalhes: `Solicitação ${alvo.protocolo} atualizada para "${novoStatus}".`,
+        });
+
+        return { status: 200 as const, solicitacao: alvo };
+      });
+
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+
+      res.json({ solicitacao: resultado.solicitacao });
+    })
   );
 
   // Qualquer rota /api não mapeada retorna 404 JSON explícito
