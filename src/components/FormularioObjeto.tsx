@@ -164,7 +164,7 @@ export function FormularioObjeto({
             Registrar objeto encontrado
           </h2>
           <p className="painel-subtitulo-form">
-            Catalogação oficial da Secretaria Acadêmica
+            Catalogação oficial da SEAC e COAPAC
           </p>
         </div>
       </div>

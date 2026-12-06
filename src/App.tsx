@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { CheckCircle2, Clock, Download, FileSpreadsheet, RotateCcw, Search, X } from 'lucide-react';
+import { CheckCircle2, Clock, RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimacaoEntradaSigap } from './components/AnimacaoEntradaSigap';
+import { Cabecalho } from './components/Cabecalho';
 import { MenuLateral, type AbaSigap, type TemaSigap } from './components/MenuLateral';
+import { MenuExportacao } from './components/MenuExportacao';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
 import { FormularioObjeto } from './components/FormularioObjeto';
@@ -48,6 +50,13 @@ import {
   type UsuarioSessao,
 } from './types/sigap';
 import { gerarPlanilhaExcelItens } from './utils/exportExcel';
+import {
+  gerarHtmlRelatorioItens,
+  gerarImagemItens,
+  gerarJsonItens,
+  gerarPdfItens,
+  type FormatoExportacao,
+} from './utils/exportRelatorios';
 import {
   deveExibirAnimacaoEntrada,
   filtrarItens,
@@ -159,6 +168,10 @@ function ConteudoSigap() {
   } | null>(null);
   const botaoOrigemFotoRef = useRef<HTMLButtonElement | null>(null);
   const btnFecharFotoRef = useRef<HTMLButtonElement | null>(null);
+
+  // Estado de exportação
+  const [exportandoFormato, setExportandoFormato] =
+    useState<FormatoExportacao | null>(null);
 
   // Notificação temporária inferior (role="status")
   const [mensagemStatus, setMensagemStatus] = useState<string | null>(null);
@@ -456,33 +469,78 @@ function ConteudoSigap() {
     exibirMensagemStatus('Objeto devolvido');
   }
 
-  function aoExportarCsv() {
-    const conteudoCsv = gerarCsvItens(itensFiltrados);
-    const blob = new Blob([conteudoCsv], { type: 'text/csv;charset=utf-8;' });
+  function baixarArquivoBlob(blob: Blob, nomeArquivo: string) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `sigap-objetos-${obterDataHojeISO()}.csv`;
+    link.download = nomeArquivo;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }
 
-  async function aoExportarExcel() {
+  async function aoExportarFormato(formato: FormatoExportacao) {
+    const dataBase = obterDataHojeISO();
+    const contexto = {
+      busca,
+      status: filtroStatus,
+      turno: filtroTurno,
+    };
+
+    setExportandoFormato(formato);
     try {
-      const blob = await gerarPlanilhaExcelItens(itensFiltrados);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `sigap-objetos-${obterDataHojeISO()}.xlsx`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      exibirMensagemStatus('Planilha Excel exportada');
+      switch (formato) {
+        case 'pdf': {
+          const blob = gerarPdfItens(itensFiltrados, contexto);
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.pdf`);
+          exibirMensagemStatus('Relatório PDF exportado');
+          break;
+        }
+        case 'png': {
+          const blob = await gerarImagemItens(itensFiltrados, 'png', contexto);
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.png`);
+          exibirMensagemStatus('Imagem PNG exportada');
+          break;
+        }
+        case 'jpg': {
+          const blob = await gerarImagemItens(itensFiltrados, 'jpg', contexto);
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.jpg`);
+          exibirMensagemStatus('Imagem JPG exportada');
+          break;
+        }
+        case 'xlsx': {
+          const blob = await gerarPlanilhaExcelItens(itensFiltrados);
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.xlsx`);
+          exibirMensagemStatus('Planilha Excel exportada');
+          break;
+        }
+        case 'csv': {
+          const conteudoCsv = gerarCsvItens(itensFiltrados);
+          const blob = new Blob([conteudoCsv], {
+            type: 'text/csv;charset=utf-8;',
+          });
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.csv`);
+          exibirMensagemStatus('Tabela CSV exportada');
+          break;
+        }
+        case 'json': {
+          const blob = gerarJsonItens(itensFiltrados, contexto);
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.json`);
+          exibirMensagemStatus('Backup JSON exportado');
+          break;
+        }
+        case 'html': {
+          const blob = gerarHtmlRelatorioItens(itensFiltrados, contexto);
+          baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.html`);
+          exibirMensagemStatus('Relatório HTML exportado');
+          break;
+        }
+      }
     } catch {
-      exibirMensagemStatus('Não foi possível gerar a planilha Excel');
+      exibirMensagemStatus(`Não foi possível gerar o arquivo ${formato.toUpperCase()}`);
+    } finally {
+      setExportandoFormato(null);
     }
   }
 
@@ -514,6 +572,7 @@ function ConteudoSigap() {
       )}
 
       <div className="sigap-palco-conteudo">
+        {!temLinkRedefinicao && !authCarregando && <Cabecalho />}
 
       {temLinkRedefinicao ? (
         <TelaRedefinirSenha
@@ -665,22 +724,11 @@ function ConteudoSigap() {
               </div>
 
               <div className="barra-exportacao">
-                <button
-                  type="button"
-                  className="btn-secundario btn-exportar-excel"
-                  onClick={() => void aoExportarExcel()}
-                >
-                  <FileSpreadsheet size={16} aria-hidden="true" />
-                  <span>Excel</span>
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario"
-                  onClick={aoExportarCsv}
-                >
-                  <Download size={16} aria-hidden="true" />
-                  <span>CSV</span>
-                </button>
+                <MenuExportacao
+                  totalItens={itensFiltrados.length}
+                  exportandoFormato={exportandoFormato}
+                  aoExportar={aoExportarFormato}
+                />
               </div>
             </div>
 

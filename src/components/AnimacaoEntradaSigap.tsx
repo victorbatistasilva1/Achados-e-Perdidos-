@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CAMPUS_NOME, SALA_ENTREGA, SETOR_RESPONSAVEL } from '../config/instituicao';
+import { CAMPUS_NOME, SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
 import { obterDuracaoAnimacaoEntradaMs } from '../utils/sigapLogic';
 import { ParticulasDecorativas } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
@@ -94,7 +94,7 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
             Sistema de Gestão de Achados &amp; Perdidos
           </p>
           <p className="entrada-sigap-setor">
-            {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+            {SETORES_SIGLA} · {SALA_ENTREGA}
           </p>
         </div>
 

@@ -12,11 +12,14 @@ import {
   SlidersHorizontal,
   Tag,
 } from 'lucide-react';
+import { Fragment } from 'react';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
 import {
   CAMPUS_NOME,
+  CONTATOS_SETORES,
   SALA_ENTREGA,
-  SETOR_RESPONSAVEL,
+  SETORES_COMPLETOS,
+  SETORES_SIGLA,
 } from '../config/instituicao';
 import {
   IlustracaoConceitualSigap3D,
@@ -47,7 +50,7 @@ export function SobreSigap({
             Sobre o projeto SIGAP
           </h2>
           <p className="secao-subtitulo">
-            Sistema de Gestão de Achados &amp; Perdidos da {SETOR_RESPONSAVEL} ({SALA_ENTREGA}) — {CAMPUS_NOME}.
+            Sistema de Gestão de Achados &amp; Perdidos da {SETORES_COMPLETOS} — {CAMPUS_NOME}.
           </p>
         </div>
 
@@ -96,18 +99,19 @@ export function SobreSigap({
             <p className="sobre-hero-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+                {SETORES_SIGLA} · {SALA_ENTREGA}
               </span>
             </p>
             <h3 id="sobre-hero-titulo" className="sobre-hero-titulo">
               Transparência e agilidade na devolução de pertences no campus
             </h3>
             <p className="sobre-hero-texto">
-              O <strong>SIGAP</strong> nasceu para modernizar e dar transparência ao
+              O <strong>SIGAP</strong> nasceu para atender a{' '}
+              <strong>{SETORES_COMPLETOS}</strong>, modernizando e dando transparência ao
               controle de objetos encontrados nas dependências do{' '}
               <strong>{CAMPUS_NOME}</strong>. Antes registrados manualmente, os itens
               passam a ser catalogados com código único, foto opcional e histórico
-              rastreável na {SETOR_RESPONSAVEL} ({SALA_ENTREGA}).
+              rastreável na {SALA_ENTREGA}.
             </p>
           </div>
 
@@ -165,7 +169,7 @@ export function SobreSigap({
               <p>
                 Ao entregar o objeto, o sistema registra o nome e a matrícula do
                 destinatário após conferência documental e permite exportar relatórios
-                em Excel (.xlsx) e CSV.
+                em PDF, PNG, JPG, Excel, CSV, JSON e página Web.
               </p>
             </article>
           </div>
@@ -210,10 +214,10 @@ export function SobreSigap({
               <span className="sobre-func-icone" aria-hidden="true">
                 <FileSpreadsheet size={17} />
               </span>
-              <h4>Relatórios Excel e CSV</h4>
+              <h4>Exportação multiformato</h4>
               <p>
-                Exportação direta em planilhas `.xlsx` e `.csv` UTF-8 para prestação
-                de contas e conferência da secretaria.
+                Geração direta em PDF, PNG, JPG, Excel (.xlsx), CSV UTF-8, JSON e HTML
+                para impressão, mural e prestação de contas.
               </p>
             </article>
           </div>
@@ -231,7 +235,7 @@ export function SobreSigap({
             <p className="sobre-texto">
               O controle de acesso é estruturado por perfis com regras específicas de
               autorização e validade para manter a segurança dos registros da{' '}
-              {SETOR_RESPONSAVEL}.
+              {SETORES_COMPLETOS}.
             </p>
 
             <div className="sobre-bloco-perfis">
@@ -242,13 +246,42 @@ export function SobreSigap({
                 </div>
                 <div className="conta-linha">
                   <dt>Administrador</dt>
-                  <dd>Servidores da Secretaria com controle de bolsistas e prazos</dd>
+                  <dd>Servidores da SEAC e da COAPAC com controle de bolsistas e prazos</dd>
                 </div>
                 <div className="conta-linha">
                   <dt>Bolsista</dt>
                   <dd>Registro e devolução de objetos dentro do período autorizado</dd>
                 </div>
               </dl>
+            </div>
+
+            <div className="sobre-contatos-bloco">
+              <h4 className="sobre-subsecao-titulo">Contatos oficiais dos setores</h4>
+              <div className="sobre-contatos-lista">
+                {CONTATOS_SETORES.map((setor) => (
+                  <div key={setor.id} className="sobre-contato-card">
+                    <p className="sobre-contato-nome">{setor.nome}</p>
+                    <div className="sobre-contato-canais">
+                      <a
+                        className="rodape-link rodape-email"
+                        href={`mailto:${setor.email}`}
+                      >
+                        {setor.email}
+                      </a>
+                      <span className="rodape-setor-fones rodape-dado-numerico">
+                        {setor.ramaisHref.map((ramal, indice) => (
+                          <Fragment key={ramal.href}>
+                            {indice > 0 && ' / '}
+                            <a className="rodape-link" href={ramal.href}>
+                              {ramal.rotulo}
+                            </a>
+                          </Fragment>
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
 
@@ -263,9 +296,9 @@ export function SobreSigap({
             <div className="sobre-logo-vitrine">
               <LogoSigap modo="completo" variante="padrao" tamanho="lg" />
               <p className="sobre-texto sobre-texto-compacto">
-                A marca reúne uma etiqueta de catalogação com canto dobrado, o monograma
-                contínuo <strong>S</strong> e o ponto vermelho IFRN simbolizando pertences
-                encontrados e devolvidos com segurança na {SALA_ENTREGA}.
+                A nova marca tecnológica reúne uma etiqueta óptica com retículas de
+                escaneamento, o farol vermelho IFRN do achado, a trilha contínua em{' '}
+                <strong>S</strong> e o selo esmeralda de devolução segura na {SALA_ENTREGA}.
               </p>
             </div>
 
@@ -275,7 +308,7 @@ export function SobreSigap({
               <p className="sobre-texto sobre-texto-compacto">
                 Idealização, arquitetura de interface, regras de negócio, controle de
                 acesso e implementação completa desenvolvidos para atender às rotinas da{' '}
-                {SETOR_RESPONSAVEL} no {CAMPUS_NOME}.
+                {SETORES_COMPLETOS} no {CAMPUS_NOME}.
               </p>
             </div>
 
@@ -310,9 +343,9 @@ export function SobreSigap({
                 <dd>Persistência local no navegador com sanitização de entradas</dd>
               </div>
               <div className="conta-linha">
-                <dt>Setor responsável</dt>
+                <dt>Setores atendidos</dt>
                 <dd>
-                  {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+                  {SETORES_SIGLA} · {SALA_ENTREGA}
                 </dd>
               </div>
               <div className="conta-linha">

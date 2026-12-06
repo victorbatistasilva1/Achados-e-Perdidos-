@@ -2,13 +2,13 @@ import { useId } from 'react';
 
 export interface LogoSigapProps {
   /**
-   * 'emblema': apenas o símbolo geométrico do SIGAP
+   * 'emblema': apenas o símbolo geométrico tecnológico do SIGAP
    * 'horizontal': símbolo + assinatura tipográfica compacta
    * 'completo': vitrine institucional com símbolo, nome e descrição completa
    */
   modo?: 'emblema' | 'horizontal' | 'completo';
   /**
-   * 'clara': otimizada para fundos verde-escuros (cabeçalho e abertura)
+   * 'clara': otimizada para fundos verde-escuros (cabeçalho, menu lateral e abertura)
    * 'padrao': adaptável aos modos claro e escuro em cartões e páginas internas
    */
   variante?: 'clara' | 'padrao';
@@ -18,10 +18,11 @@ export interface LogoSigapProps {
 }
 
 /**
- * Marca visual criativa do SIGAP:
- * une uma etiqueta de identificação com canto dobrado (catalogação na Sala D3),
- * o monograma geométrico "S" contínuo e o ponto de localização vermelho IFRN
- * simbolizando pertences encontrados e devolvidos com segurança.
+ * Identidade visual tecnológica e simbólica do SIGAP:
+ * - Moldura chanfrada com retículas de escaneamento óptico (catalogação digital e fotografia);
+ * - Nó de origem em vermelho IFRN com arco de radar (item localizado no campus);
+ * - Trilha contínua em "S" de fibra luminosa esmeralda-menta (rastreabilidade na Sala D3);
+ * - Nó de destino com selo de confirmação (devolução segura ao proprietário).
  */
 export function LogoSigap({
   modo = 'emblema',
@@ -31,10 +32,12 @@ export function LogoSigap({
   className = '',
 }: LogoSigapProps) {
   const uid = useId().replace(/:/g, '');
-  const gradFundoId = `sigap-logo-fundo-${uid}`;
-  const gradDobraId = `sigap-logo-dobra-${uid}`;
-  const gradFitaId = `sigap-logo-fita-${uid}`;
-  const gradPinoId = `sigap-logo-pino-${uid}`;
+  const gradPlacaId = `sigap-placa-${uid}`;
+  const gradBrilhoId = `sigap-brilho-${uid}`;
+  const gradTrilhaId = `sigap-trilha-${uid}`;
+  const gradPinoId = `sigap-pino-${uid}`;
+  const gradCheckId = `sigap-check-${uid}`;
+  const gradAbaId = `sigap-aba-${uid}`;
 
   const ehClara = variante === 'clara';
 
@@ -60,110 +63,190 @@ export function LogoSigap({
       >
         <defs>
           <linearGradient
-            id={gradFundoId}
-            x1="12"
-            y1="10"
+            id={gradPlacaId}
+            x1="10"
+            y1="8"
             x2="86"
-            y2="86"
+            y2="88"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor={ehClara ? '#0B4D27' : '#168541'} />
-            <stop offset="100%" stopColor={ehClara ? '#052713' : '#083B1D'} />
+            <stop offset="0%" stopColor={ehClara ? '#0B532B' : '#15803D'} />
+            <stop offset="52%" stopColor={ehClara ? '#06371B' : '#0A4B24'} />
+            <stop offset="100%" stopColor={ehClara ? '#031D0E' : '#052813'} />
+          </linearGradient>
+
+          <radialGradient
+            id={gradBrilhoId}
+            cx="0"
+            cy="0"
+            r="1"
+            gradientUnits="userSpaceOnUse"
+            gradientTransform="translate(26 24) rotate(46) scale(64)"
+          >
+            <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.28" />
+            <stop offset="55%" stopColor="#10B981" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#042F2E" stopOpacity="0" />
+          </radialGradient>
+
+          <linearGradient
+            id={gradAbaId}
+            x1="64"
+            y1="8"
+            x2="88"
+            y2="32"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#A7F3D0" />
+            <stop offset="100%" stopColor="#10B981" />
           </linearGradient>
 
           <linearGradient
-            id={gradDobraId}
-            x1="60"
-            y1="10"
-            x2="86"
-            y2="36"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor={ehClara ? '#86EFAC' : '#4ADE80'} />
-            <stop offset="100%" stopColor={ehClara ? '#22C55E' : '#15803D'} />
-          </linearGradient>
-
-          <linearGradient
-            id={gradFitaId}
-            x1="30"
-            y1="32"
-            x2="66"
-            y2="76"
+            id={gradTrilhaId}
+            x1="28"
+            y1="26"
+            x2="68"
+            y2="72"
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="100%" stopColor="#DCFCE7" />
+            <stop offset="55%" stopColor="#D1FAE5" />
+            <stop offset="100%" stopColor="#34D399" />
           </linearGradient>
 
           <linearGradient
             id={gradPinoId}
-            x1="21"
-            y1="21"
-            x2="33"
-            y2="33"
+            x1="20"
+            y1="20"
+            x2="36"
+            y2="36"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#F87171" />
+            <stop offset="0%" stopColor="#FB7185" />
             <stop offset="100%" stopColor="#C81E2B" />
+          </linearGradient>
+
+          <linearGradient
+            id={gradCheckId}
+            x1="58"
+            y1="58"
+            x2="76"
+            y2="76"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#6EE7B7" />
+            <stop offset="100%" stopColor="#10B981" />
           </linearGradient>
         </defs>
 
-        {/* Corpo da etiqueta chanfrada (canto superior direito dobrado) */}
+        {/* Placa tecnológica chanfrada (etiqueta digital inteligente) */}
         <path
-          d="M28 10H61L86 35V70C86 78.837 78.837 86 70 86H26C17.163 86 10 78.837 10 70V28C10 18.059 18.059 10 28 10Z"
-          fill={`url(#${gradFundoId})`}
-          stroke={ehClara ? 'rgba(187, 247, 208, 0.42)' : 'rgba(21, 128, 61, 0.35)'}
-          strokeWidth="2.2"
+          d="M26 8H64L88 32V70C88 79.941 79.941 88 70 88H26C16.059 88 8 79.941 8 70V26C8 16.059 16.059 8 26 8Z"
+          fill={`url(#${gradPlacaId})`}
+          stroke={ehClara ? 'rgba(167, 243, 208, 0.48)' : 'rgba(16, 185, 129, 0.42)'}
+          strokeWidth="2"
           className="logo-sigap-etiqueta-borda"
         />
 
-        {/* Dobra geométrica do canto superior direito */}
+        {/* Iluminação ambiental interna */}
         <path
-          d="M61 10V27C61 31.418 64.582 35 69 35H86L61 10Z"
-          fill={`url(#${gradDobraId})`}
+          d="M26 8H64L88 32V70C88 79.941 79.941 88 70 88H26C16.059 88 8 79.941 8 70V26C8 16.059 16.059 8 26 8Z"
+          fill={`url(#${gradBrilhoId})`}
+        />
+
+        {/* Aba angular luminosa no canto superior direito */}
+        <path
+          d="M64 8V25C64 28.866 67.134 32 71 32H88L64 8Z"
+          fill={`url(#${gradAbaId})`}
           className="logo-sigap-dobra"
         />
 
-        {/* Ilhós de localização em vermelho IFRN (farol de item encontrado) */}
-        <circle
-          cx="26.5"
-          cy="26.5"
-          r="8.5"
-          fill="rgba(255, 255, 255, 0.14)"
-          className="logo-sigap-ilo-halo"
+        {/* Grade óptica sutil de precisão (retículas de escaneamento) */}
+        <path
+          d="M17 29V21C17 18.791 18.791 17 21 17H29"
+          stroke="rgba(167, 243, 208, 0.45)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
         />
-        <circle
-          cx="26.5"
-          cy="26.5"
-          r="5.5"
-          fill={`url(#${gradPinoId})`}
-          stroke="#FFFFFF"
-          strokeWidth="1.6"
-          className="logo-sigap-ilo-pino"
+        <path
+          d="M79 67V75C79 77.209 77.209 79 75 79H67"
+          stroke="rgba(167, 243, 208, 0.45)"
+          strokeWidth="1.8"
+          strokeLinecap="round"
         />
 
-        {/* Monograma contínuo "S" estilizado como trilha de busca e devolução */}
+        {/* Arco de varredura de radar ao redor do nó de achado */}
         <path
-          d="M59.5 39H42C36.477 39 32 42.582 32 47C32 51.418 36.477 54.5 42 54.5H54C59.523 54.5 64 57.582 64 62C64 66.418 59.523 70 54 70H35.5"
-          stroke={`url(#${gradFitaId})`}
-          strokeWidth="9.2"
+          d="M20 40C20 28.954 28.954 20 40 20"
+          stroke="rgba(252, 165, 165, 0.42)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray="3 3"
+          className="logo-sigap-ilo-halo"
+        />
+
+        {/* Trilha tecnológica contínua em "S" conectando o achado à devolução */}
+        <path
+          d="M32 29H54C61.18 29 66 33.477 66 39.2C66 44.923 61.18 48.6 54 48.6H41.5C34.32 48.6 29.5 52.277 29.5 58C29.5 63.723 34.32 68 41.5 68H63"
+          stroke={`url(#${gradTrilhaId})`}
+          strokeWidth="7.4"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="logo-sigap-s-traco"
         />
 
-        {/* Ponta de descoberta no término do "S" em verde luminoso + filete vermelho */}
+        {/* Filamento óptico interno dando profundidade tecnológica ao S */}
+        <path
+          d="M35 29H54C61.18 29 66 33.477 66 39.2C66 44.923 61.18 48.6 54 48.6H41.5C34.32 48.6 29.5 52.277 29.5 58C29.5 63.723 34.32 68 41.5 68H60"
+          stroke="rgba(255, 255, 255, 0.55)"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Nó de Origem: Farol vermelho IFRN (item localizado no campus) */}
         <circle
-          cx="60"
-          cy="39"
-          r="4.2"
-          fill="#4ADE80"
+          cx="29"
+          cy="29"
+          r="9.2"
+          fill="rgba(248, 113, 113, 0.22)"
+          className="logo-sigap-ilo-halo"
+        />
+        <circle
+          cx="29"
+          cy="29"
+          r="6.2"
+          fill={`url(#${gradPinoId})`}
+          stroke="#FFFFFF"
+          strokeWidth="1.8"
+          className="logo-sigap-ilo-pino"
+        />
+
+        {/* Nó de Destino: Selo esmeralda de entrega confirmada */}
+        <rect
+          x="59"
+          y="60"
+          width="16"
+          height="16"
+          rx="5"
+          fill={`url(#${gradCheckId})`}
+          stroke="#042F17"
+          strokeWidth="1.6"
           className="logo-sigap-ponto-busca"
         />
         <path
-          d="M27 78.5H69"
-          stroke="#C81E2B"
-          strokeWidth="3.2"
+          d="M63.5 68L65.9 70.5L70.8 65.5"
+          stroke="#042F17"
+          strokeWidth="2.1"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="logo-sigap-ponto-busca"
+        />
+
+        {/* Filete institucional vermelho na base da placa */}
+        <path
+          d="M25 81H55"
+          stroke="#EF4444"
+          strokeWidth="2.8"
           strokeLinecap="round"
           className="logo-sigap-filete-vermelho"
         />

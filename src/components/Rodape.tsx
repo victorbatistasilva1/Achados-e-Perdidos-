@@ -1,15 +1,15 @@
 import { ExternalLink } from 'lucide-react';
+import { Fragment } from 'react';
 import {
   CAMPUS_ENDERECO,
   CAMPUS_NOME,
-  CONTATO_EMAIL,
-  CONTATO_TELEFONE,
-  CONTATO_TELEFONE_HREF,
+  CONTATOS_SETORES,
   HORARIO_ATENDIMENTO,
   PORTAL_CAMPUS_URL,
   PORTAL_IFRN_URL,
   SALA_ENTREGA,
-  SETOR_RESPONSAVEL,
+  SETORES_COMPLETOS,
+  SETORES_SIGLA,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
 import type { TemaSigap } from './MenuLateral';
@@ -23,7 +23,7 @@ interface RodapeProps {
 
 /**
  * Rodapé institucional detalhado com identidade do campus, endereço,
- * informações de contato da Secretaria Acadêmica, links oficiais e créditos.
+ * contatos oficiais da SEAC e da COAPAC, links institucionais e créditos.
  */
 export function Rodape({
   tema,
@@ -48,7 +48,7 @@ export function Rodape({
             />
             <p className="rodape-resumo">
               <strong>SIGAP</strong> — Sistema de Gestão de Achados &amp; Perdidos da{' '}
-              {SETOR_RESPONSAVEL} ({SALA_ENTREGA}).
+              {SETORES_COMPLETOS} ({SALA_ENTREGA}).
             </p>
             <p className="rodape-texto">
               A entrega de objetos é realizada presencialmente na {SALA_ENTREGA} mediante
@@ -57,7 +57,7 @@ export function Rodape({
           </div>
 
           <div className="rodape-coluna">
-            <h2 className="rodape-titulo-coluna">Endereço e contato</h2>
+            <h2 className="rodape-titulo-coluna">Endereço e contatos oficiais</h2>
             <dl className="rodape-lista-dados">
               <div className="rodape-dado-linha">
                 <dt>Endereço</dt>
@@ -66,26 +66,36 @@ export function Rodape({
               <div className="rodape-dado-linha">
                 <dt>Atendimento</dt>
                 <dd className="rodape-dado-numerico">
-                  {SETOR_RESPONSAVEL} ({SALA_ENTREGA}) · {HORARIO_ATENDIMENTO}
-                </dd>
-              </div>
-              <div className="rodape-dado-linha">
-                <dt>Telefone</dt>
-                <dd className="rodape-dado-numerico">
-                  <a className="rodape-link" href={CONTATO_TELEFONE_HREF}>
-                    {CONTATO_TELEFONE}
-                  </a>
-                </dd>
-              </div>
-              <div className="rodape-dado-linha">
-                <dt>E-mail</dt>
-                <dd>
-                  <a className="rodape-link rodape-email" href={`mailto:${CONTATO_EMAIL}`}>
-                    {CONTATO_EMAIL}
-                  </a>
+                  {SETORES_SIGLA} ({SALA_ENTREGA}) · {HORARIO_ATENDIMENTO}
                 </dd>
               </div>
             </dl>
+
+            <div className="rodape-contatos-setores">
+              {CONTATOS_SETORES.map((setor) => (
+                <div key={setor.id} className="rodape-setor-card">
+                  <p className="rodape-setor-nome">{setor.nome}</p>
+                  <div className="rodape-setor-canais">
+                    <a
+                      className="rodape-link rodape-email"
+                      href={`mailto:${setor.email}`}
+                    >
+                      {setor.email}
+                    </a>
+                    <span className="rodape-setor-fones rodape-dado-numerico">
+                      {setor.ramaisHref.map((ramal, indice) => (
+                        <Fragment key={ramal.href}>
+                          {indice > 0 && ' / '}
+                          <a className="rodape-link" href={ramal.href}>
+                            {ramal.rotulo}
+                          </a>
+                        </Fragment>
+                      ))}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="rodape-coluna">

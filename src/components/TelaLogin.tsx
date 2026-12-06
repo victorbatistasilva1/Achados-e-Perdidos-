@@ -12,7 +12,8 @@ import { useState, type FormEvent } from 'react';
 import {
   CAMPUS_NOME,
   SALA_ENTREGA,
-  SETOR_RESPONSAVEL,
+  SETORES_COMPLETOS,
+  SETORES_SIGLA,
 } from '../config/instituicao';
 import {
   entrarComEmailSenha,
@@ -144,15 +145,15 @@ export function TelaLogin({
             <p className="login-vitrine-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+                {SETORES_SIGLA} · {SALA_ENTREGA}
               </span>
             </p>
             <h2 className="login-vitrine-titulo">
               Gestão organizada de objetos encontrados no campus
             </h2>
             <p className="login-vitrine-texto">
-              Controle completo dos pertences entregues no {CAMPUS_NOME}, com
-              etiquetagem sequencial, busca instantânea e recibo de devolução.
+              Controle completo dos pertences entregues na {SETORES_COMPLETOS} do{' '}
+              {CAMPUS_NOME}, com etiquetagem sequencial, busca instantânea e recibo de devolução.
             </p>
           </div>
 

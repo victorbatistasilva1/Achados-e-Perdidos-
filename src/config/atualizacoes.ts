@@ -10,6 +10,69 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '2.4.0',
+    data: '2026-12-05',
+    titulo: 'Exportação em PDF, PNG, JPG, JSON e HTML + ajuste no e-mail da SEAC',
+    resumo:
+      'O menu de exportação foi ampliado com relatórios visuais e documentos prontos para impressão e envio, além da correção do e-mail oficial da SEAC.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Novo menu Exportar com 7 formatos',
+        descricao:
+          'Agora é possível baixar a listagem filtrada em PDF (.pdf), Imagem PNG (.png), Imagem JPG (.jpg), Excel (.xlsx), CSV (.csv), Backup JSON (.json) e Página Web (.html).',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'E-mail oficial da Secretaria Acadêmica (SEAC)',
+        descricao:
+          'Correção do endereço oficial da SEAC para seac.ch@ifrn.edu.br no rodapé, em Sobre o SIGAP e nos relatórios exportados.',
+      },
+    ],
+  },
+  {
+    versao: '2.3.0',
+    data: '2026-12-05',
+    titulo: 'Contatos oficiais da SEAC e da COAPAC atualizados',
+    resumo:
+      'O SIGAP agora destaca os dois setores de origem do projeto — Secretaria Acadêmica (SEAC) e Coordenação de Apoio Acadêmico (COAPAC) — com seus contatos institucionais oficiais.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Canais oficiais da SEAC e da COAPAC no rodapé e em Sobre o SIGAP',
+        descricao:
+          'Inclusão dos contatos oficiais da Secretaria Acadêmica (seac.ch@ifrn.edu.br · 4005-0960 / 0962 / 0963) e da Coordenação de Apoio Acadêmico (coapac.ch@ifrn.edu.br · 4005-0982).',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Identificação conjunta SEAC · COAPAC nas telas do sistema',
+        descricao:
+          'Atualização das referências institucionais no cabeçalho, menu lateral, apresentação de entrada, cadastro e tutorial.',
+      },
+    ],
+  },
+  {
+    versao: '2.2.0',
+    data: '2026-12-05',
+    titulo: 'Cabeçalho visual institucional e nova marca tecnológica do SIGAP',
+    resumo:
+      'O SIGAP ganhou um cabeçalho superior puramente visual reunindo a marca do IFRN e um novo logotipo tecnológico do SIGAP, mantendo toda a navegação no painel lateral.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Cabeçalho institucional sem opções de navegação',
+        descricao:
+          'Faixa superior dedicada à representação visual do IFRN Campus Natal – Centro Histórico e do SIGAP, preservando o menu lateral recolhível como único ponto de navegação.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Novo logotipo tecnológico do SIGAP',
+        descricao:
+          'Símbolo inédito em formato de etiqueta óptica inteligente com retículas de escaneamento, farol de achado em vermelho IFRN, trilha em "S" e selo esmeralda de devolução segura.',
+      },
+    ],
+  },
+  {
     versao: '2.1.0',
     data: '2026-12-05',
     titulo: 'Menu lateral vertical e redesign Green Tech Institucional',

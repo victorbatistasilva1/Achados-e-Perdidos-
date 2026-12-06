@@ -326,7 +326,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             Painel administrativo
           </h2>
           <p className="secao-subtitulo">
-            Gerencie administradores e o período de validade dos bolsistas da Secretaria Acadêmica.
+            Gerencie administradores e o período de validade dos bolsistas da SEAC e da COAPAC.
           </p>
         </div>
 

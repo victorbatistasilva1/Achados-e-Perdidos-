@@ -20,7 +20,7 @@ import {
   HORARIO_ATENDIMENTO,
   PORTAL_CAMPUS_URL,
   SALA_ENTREGA,
-  SETOR_RESPONSAVEL,
+  SETORES_SIGLA,
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
@@ -151,7 +151,7 @@ export function MenuLateral({
               <div className="painel-lateral-marca-textos">
                 <strong className="painel-lateral-sigla">SIGAP</strong>
                 <span className="painel-lateral-setor">
-                  {SETOR_RESPONSAVEL} · {SALA_ENTREGA}
+                  {SETORES_SIGLA} · {SALA_ENTREGA}
                 </span>
               </div>
             )}

@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  gerarHtmlRelatorioItens,
+  gerarJsonItens,
+  gerarPdfItens,
+} from './exportRelatorios';
+import type { ItemAchado } from '../types/sigap';
+
+const itensMock: ItemAchado[] = [
+  {
+    id: '10',
+    codigo: 'SIG-0010',
+    nome: 'Calculadora científica',
+    descricao: 'Modelo preto com capa protetora',
+    local: 'Sala de aula',
+    sala: 'B12',
+    turno: 'Matutino',
+    dataAchado: '2026-12-05',
+    status: 'aguardando',
+    campus: 'natal-centro-historico',
+    encontradoPor: 'Ana Beatriz',
+    encontradoPorTipo: 'Aluno',
+    encontradoPorMatricula: '20251011223',
+    registradoPor: 'Erick Santana',
+    criadoEm: '2026-12-05T10:00:00.000Z',
+  },
+  {
+    id: '11',
+    codigo: 'SIG-0011',
+    nome: 'Carteira de couro <script>alert(1)</script>',
+    descricao: 'Com documentos estudantis',
+    local: 'Biblioteca',
+    sala: '',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-05',
+    status: 'devolvido',
+    campus: 'natal-centro-historico',
+    encontradoPor: 'Marcos Paulo',
+    encontradoPorTipo: 'Servidor',
+    registradoPor: 'Victor Batista',
+    donoNome: 'Pedro Henrique',
+    donoMatricula: '20241099887',
+    devolvidoEm: '2026-12-05',
+    devolvidoPor: 'Victor Batista',
+    criadoEm: '2026-12-05T15:00:00.000Z',
+  },
+];
+
+test('gerarPdfItens produz documento PDF válido iniciado por %PDF-', async () => {
+  const blob = gerarPdfItens(itensMock, { status: 'todos', turno: 'todos' });
+  assert.equal(blob.type, 'application/pdf');
+  assert.ok(blob.size > 1000);
+  const textoCabecalho = new TextDecoder().decode(
+    new Uint8Array(await blob.arrayBuffer()).slice(0, 5)
+  );
+  assert.equal(textoCabecalho, '%PDF-');
+});
+
+test('gerarJsonItens inclui contatos oficiais da SEAC e COAPAC e resumo correto', async () => {
+  const blob = gerarJsonItens(itensMock, {
+    busca: 'Calculadora',
+    status: 'aguardando',
+    turno: 'Matutino',
+  });
+  assert.equal(blob.type, 'application/json;charset=utf-8');
+  const dados = JSON.parse(await blob.text());
+  assert.equal(dados.resumo.total, 2);
+  assert.equal(dados.resumo.aguardando, 1);
+  assert.equal(dados.resumo.devolvidos, 1);
+  assert.equal(dados.setores[0].email, 'seac.ch@ifrn.edu.br');
+  assert.equal(dados.setores[1].email, 'coapac.ch@ifrn.edu.br');
+  assert.equal(dados.objetos.length, 2);
+});
+
+test('gerarHtmlRelatorioItens neutraliza tags perigosas e exibe contatos oficiais', async () => {
+  const blob = gerarHtmlRelatorioItens(itensMock);
+  assert.equal(blob.type, 'text/html;charset=utf-8');
+  const html = await blob.text();
+  assert.ok(!html.includes('<script>alert(1)</script>'));
+  assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes('seac.ch@ifrn.edu.br'));
+  assert.ok(html.includes('coapac.ch@ifrn.edu.br'));
+});

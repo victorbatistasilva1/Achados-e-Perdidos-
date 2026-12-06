@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CAMPUS_NOME,
   SALA_ENTREGA,
-  SETOR_RESPONSAVEL,
+  SETORES_COMPLETOS,
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
 
@@ -47,19 +47,19 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
       {
         id: 'boas-vindas',
         titulo: `Bem-vindo ao SIGAP, ${usuario.nome.split(' ')[0]}`,
-        resumo: `Este guia rápido apresenta como funciona o Sistema de Gestão de Achados & Perdidos da ${SETOR_RESPONSAVEL} (${SALA_ENTREGA}) no ${CAMPUS_NOME}.`,
+        resumo: `Este guia rápido apresenta como funciona o Sistema de Gestão de Achados & Perdidos da ${SETORES_COMPLETOS} (${SALA_ENTREGA}) no ${CAMPUS_NOME}.`,
         detalhes: [
-          'No cabeçalho superior, você acompanha em tempo real o total de objetos aguardando dono e já devolvidos.',
-          'Use o botão de tema no canto superior direito para alternar entre o modo claro e o modo escuro a qualquer momento.',
+          'No painel lateral recolhível, clique em Menu para navegar entre Objetos, Painel administrativo, Minha conta e Sobre o SIGAP.',
+          'Você também pode alternar entre os temas claro e escuro diretamente pelo painel lateral.',
         ],
-        dica: 'Você pode rever este tutorial sempre que desejar na aba Sobre o SIGAP.',
+        dica: 'Você pode rever este tutorial sempre que desejar pelo menu lateral ou em Sobre o SIGAP.',
         icone: 'boas_vindas',
       },
       {
         id: 'registrar',
         titulo: '01. Registrar objeto encontrado',
         resumo:
-          'Sempre que um item chegar à Secretaria Acadêmica, cadastre-o pelo formulário na coluna esquerda da tela Objetos.',
+          'Sempre que um item chegar à SEAC ou à COAPAC, cadastre-o pelo formulário na coluna esquerda da tela Objetos.',
         detalhes: [
           'Informe o nome do objeto, descrição (cor, marca, detalhes), local (com campo para descrever quando for "Outro local"), sala, data e turno.',
           'Selecione obrigatoriamente o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado) e, se desejar, informe o nome, a matrícula (no caso de aluno) e anexe uma foto de até 4 MB.',
@@ -76,7 +76,7 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
         detalhes: [
           'Pesquise por nome, código SIG-XXXX, descrição ou local onde foi encontrado.',
           'Alterne entre Todos, Aguardando e Devolvidos ou filtre pelo turno escolar (Matutino, Vespertino, Noturno).',
-          'Exporte a listagem filtrada em planilha Excel (.xlsx) ou arquivo CSV para relatórios administrativos.',
+          'Use o botão Exportar para baixar a listagem filtrada em PDF, PNG, JPG, Excel (.xlsx), CSV, JSON ou página Web (.html).',
         ],
         dica: 'A exportação respeita os filtros ativos no momento do clique.',
         icone: 'buscar',
@@ -99,7 +99,7 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
             id: 'admin',
             titulo: '04. Painel administrativo e conta',
             resumo:
-              'Como administrador, você também gerencia a equipe que opera o SIGAP na Secretaria Acadêmica.',
+              'Como administrador, você também gerencia a equipe que opera o SIGAP na SEAC e na COAPAC.',
             detalhes: [
               'Na aba Painel administrativo, cadastre novos administradores e bolsistas e defina a data limite de acesso de cada bolsista.',
               'Você pode ativar, desativar ou renovar a validade de bolsistas a qualquer momento.',
@@ -112,10 +112,10 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
             id: 'conta',
             titulo: '04. Sua conta e validade de acesso',
             resumo:
-              'Acompanhe suas informações de acesso e mantenha sua senha atualizada pelas abas superiores.',
+              'Acompanhe suas informações de acesso e mantenha sua senha atualizada pelo menu lateral.',
             detalhes: [
               'Na aba Minha conta, verifique seu perfil e a data de validade do seu acesso como bolsista.',
-              'Caso o prazo esteja próximo do vencimento, solicite a renovação a um administrador da Secretaria Acadêmica.',
+              'Caso o prazo esteja próximo do vencimento, solicite a renovação a um administrador da SEAC ou da COAPAC.',
               'Na aba Sobre o SIGAP, consulte os detalhes do projeto e reveja este guia quando precisar.',
             ],
             dica: 'Mantenha seus dados e senha atualizados para evitar interrupções no atendimento.',
