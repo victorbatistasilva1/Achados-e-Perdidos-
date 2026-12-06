@@ -269,38 +269,8 @@ body {
   position: relative;
   overflow: hidden;
   background-color: var(--cabecalho-fundo);
-  background-image:
-    radial-gradient(circle at 86% 50%, rgba(46, 125, 50, 0.075) 0%, transparent 46%),
-    radial-gradient(circle at 24% 110%, rgba(44, 105, 154, 0.06) 0%, transparent 38%),
-    linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
   color: var(--texto);
   border-bottom: 1px solid var(--borda);
-}
-
-.cabecalho-visual::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--azul-patrimonio-borda) 0 8px,
-    transparent 8px 18px
-  );
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-:root.dark .cabecalho-visual {
-  background-image:
-    radial-gradient(circle at 86% 50%, rgba(74, 222, 128, 0.08) 0%, transparent 46%),
-    radial-gradient(circle at 24% 110%, rgba(90, 163, 219, 0.08) 0%, transparent 38%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
 }
 
 .cabecalho-borda-institucional {
@@ -315,37 +285,6 @@ body {
     var(--vermelho) 86%,
     var(--vermelho) 100%
   );
-}
-
-.cabecalho-horizonte-fachadas {
-  position: absolute;
-  right: 12%;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 18px;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.cabecalho-traco-arquitetonico {
-  display: block;
-  height: auto;
-  color: var(--azul-patrimonio);
-  opacity: 0.24;
-}
-
-.cabecalho-traco-casarao {
-  width: 176px;
-}
-
-.cabecalho-traco-rotunda {
-  width: 214px;
-}
-
-:root.dark .cabecalho-traco-arquitetonico {
-  color: #86efac;
-  opacity: 0.2;
 }
 
 .cabecalho-visual-interno {
@@ -444,35 +383,6 @@ body {
   max-width: 100%;
 }
 
-.cabecalho-conceito-bloco {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  padding: 5px 14px 5px 12px;
-  border-right: 1px solid var(--borda-forte);
-  background: linear-gradient(90deg, transparent 0%, rgba(44, 105, 154, 0.06) 100%);
-  border-radius: 6px 0 0 6px;
-}
-
-.cabecalho-conceito-rotulo {
-  font-family: var(--fonte-titulo);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--verde-texto-forte);
-  line-height: 1.15;
-}
-
-.cabecalho-conceito-sub {
-  font-family: var(--fonte-mono);
-  font-size: 0.69rem;
-  font-weight: 600;
-  color: var(--azul-patrimonio-texto);
-  line-height: 1.2;
-}
-
 .cabecalho-visual-sigap {
   flex: 0 1 auto;
   min-width: 0;
@@ -495,18 +405,6 @@ body {
 /* ==========================================================================
    Painel Lateral de Navegação (Estilo Barra Lateral SUAP)
    ========================================================================== */
-.cabecalho-ifrn-geometria {
-  position: absolute;
-  right: 4%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 156px;
-  height: 156px;
-  opacity: 0.08;
-  pointer-events: none;
-  z-index: 1;
-}
-
 .painel-lateral {
   position: sticky;
   top: 0;
@@ -529,18 +427,6 @@ body {
 
 .painel-lateral-aberto {
   width: 268px;
-}
-
-.painel-lateral-geometria {
-  position: absolute;
-  right: -22px;
-  bottom: 18px;
-  width: 148px;
-  height: auto;
-  color: #8bc8f7;
-  opacity: 0.12;
-  pointer-events: none;
-  z-index: 1;
 }
 
 .painel-lateral-topo {
@@ -910,55 +796,8 @@ body {
   overflow: hidden;
   z-index: 2;
   background: linear-gradient(135deg, #0b2d1f 0%, #123e2c 54%, #185139 100%);
-  background-image:
-    radial-gradient(circle at 78% 100%, rgba(96, 165, 250, 0.16) 0%, transparent 48%),
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(135deg, #0b2d1f 0%, #123e2c 54%, #185139 100%);
-  background-size: 100% 100%, 40px 100%, 100% 100%;
   border-bottom: 2px solid #159957;
   color: #ffffff;
-}
-
-.objetos-hero-faixa::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(213, 233, 220, 0.36) 0 10px,
-    transparent 10px 22px
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-.objetos-hero-horizonte {
-  position: absolute;
-  right: 22%;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.objetos-hero-fachada {
-  display: block;
-  height: auto;
-  color: #d5e9dc;
-  opacity: 0.23;
-}
-
-.objetos-hero-casarao {
-  width: 210px;
-}
-
-.objetos-hero-rotunda {
-  width: 256px;
 }
 
 .objetos-hero-interno {
@@ -3473,40 +3312,10 @@ body {
   padding: 30px;
   border-radius: var(--raio-xl);
   background: var(--cartao-vitrine);
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    var(--cartao-vitrine);
-  background-size: 28px 28px, 28px 28px, 100% 100%;
   border: 1px solid rgba(183, 222, 185, 0.2);
   border-top: 3px solid var(--verde-principal);
   color: #ffffff;
   box-shadow: var(--sombra-elevada);
-}
-
-.sobre-hero-horizonte {
-  position: absolute;
-  right: 20px;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.sobre-hero-silhueta {
-  display: block;
-  height: auto;
-  color: rgba(220, 252, 231, 0.24);
-}
-
-.sobre-hero-casarao {
-  width: 245px;
-}
-
-.sobre-hero-rotunda {
-  width: 300px;
 }
 
 .sobre-hero-conteudo {
@@ -4039,22 +3848,6 @@ body {
   padding: 28px 30px;
   border-radius: 16px;
   border: 1px solid #d5e9dc;
-  background-image:
-    radial-gradient(circle at 84% 85%, rgba(21, 153, 87, 0.1) 0%, transparent 50%),
-    linear-gradient(to right, rgba(7, 82, 52, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(7, 82, 52, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 26px 26px, 26px 26px;
-}
-
-.prancha-hero-marca-dagua {
-  position: absolute;
-  right: -18px;
-  bottom: -10px;
-  width: 260px;
-  height: auto;
-  color: #075234;
-  opacity: 0.06;
-  pointer-events: none;
 }
 
 .prancha-hero-principal {
@@ -4690,6 +4483,11 @@ body {
   background-color: var(--fundo-pagina);
 }
 
+.prancha-painel.prancha-papel-arquitetonico {
+  background-color: #f5f5ef;
+  border-color: #d5e9dc;
+}
+
 .prancha-painel.prancha-papel-arquitetonico .prancha-subtitulo {
   color: #075234;
 }
@@ -4821,6 +4619,11 @@ body {
   gap: 14px;
 }
 
+.prancha-aplicacao-cartao.prancha-papel-arquitetonico {
+  background-color: #f5f5ef;
+  border-color: #d5e9dc;
+}
+
 .prancha-aplicacao-cartao .logo-sigap-completo .logo-sigap-svg {
   width: 44px;
   height: 44px;
@@ -4880,6 +4683,347 @@ body {
   padding: 6px 12px 6px 8px;
   border-radius: 9px;
   background: linear-gradient(135deg, #075234 0%, #0a633f 100%);
+}
+
+/* Índice e Capítulos do Manual da Marca SIGAP */
+.manual-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+}
+
+.manual-indice-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--borda);
+  background-color: var(--cartao-branco);
+  color: var(--texto);
+  font-family: var(--fonte-corpo);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao);
+}
+
+.manual-indice-btn:hover {
+  background-color: var(--verde-suave);
+  border-color: var(--verde-claro-borda);
+  color: var(--verde-texto-forte);
+}
+
+.manual-indice-num {
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--verde-texto);
+}
+
+.manual-capitulo {
+  padding-top: 28px;
+  margin-top: 28px;
+  border-top: 1px solid var(--borda);
+  scroll-margin-top: 20px;
+}
+
+.manual-capitulo:first-of-type {
+  padding-top: 6px;
+  margin-top: 8px;
+  border-top: none;
+}
+
+.manual-capitulo-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.manual-capitulo-compacto {
+  margin-bottom: 14px;
+}
+
+.manual-capitulo-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  color: var(--verde-texto-forte);
+  font-family: var(--fonte-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.prancha-papel-arquitetonico .manual-capitulo-num {
+  background-color: #d5e9dc;
+  border-color: #b7dec6;
+  color: #075234;
+}
+
+.manual-capitulo-titulo {
+  margin: 0 0 4px;
+  font-family: var(--fonte-titulo);
+  font-size: 1.06rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--texto);
+}
+
+.manual-capitulo-desc {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--texto-secundario);
+}
+
+.manual-titulo-escuro {
+  color: #075234;
+}
+
+.manual-desc-escuro {
+  color: #325444;
+}
+
+.sobre-patrimonio-cartao h4 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+/* Capítulo 03: Diretrizes Normativas (Área de proteção, Redução mínima, Regras) */
+.manual-normas-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.manual-norma-painel {
+  min-width: 0;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid var(--borda);
+  background-color: var(--fundo-pagina);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.manual-norma-painel.prancha-papel-arquitetonico {
+  border-color: #d5e9dc;
+}
+
+.manual-norma-topo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.92rem;
+  color: var(--texto);
+}
+
+.manual-norma-painel.prancha-papel-arquitetonico .manual-norma-topo {
+  color: #075234;
+}
+
+.manual-norma-topo svg {
+  color: var(--verde-texto);
+  flex-shrink: 0;
+}
+
+.manual-norma-painel.prancha-papel-arquitetonico .manual-norma-topo svg {
+  color: #087b49;
+}
+
+.manual-norma-texto {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.52;
+  color: var(--texto-secundario);
+}
+
+.manual-norma-painel.prancha-papel-arquitetonico .manual-norma-texto {
+  color: #244735;
+}
+
+.manual-respiro-diagrama {
+  position: relative;
+  margin-top: auto;
+  padding: 28px 34px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  border: 1px dashed #087b49;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.manual-respiro-caixa {
+  padding: 12px 16px;
+  border: 1px solid rgba(8, 123, 73, 0.28);
+  border-radius: 6px;
+  background-color: #f5f5ef;
+}
+
+.manual-respiro-cota {
+  position: absolute;
+  font-family: var(--fonte-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #075234;
+  background-color: #d5e9dc;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.manual-cota-topo {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.manual-cota-baixo {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.manual-cota-esq {
+  left: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.manual-cota-dir {
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.manual-reducao-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.manual-reducao-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid #d5e9dc;
+}
+
+.manual-reducao-item > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+
+.manual-reducao-item strong {
+  font-size: 0.8rem;
+  color: #075234;
+}
+
+.manual-reducao-item .celula-mono {
+  font-size: 0.72rem;
+  color: #244735;
+}
+
+.manual-regras-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.manual-regra-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--borda);
+  background-color: var(--fundo-pagina);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.manual-regra-ok {
+  border-left: 3px solid var(--verde-principal);
+}
+
+.manual-regra-nao {
+  border-left: 3px solid var(--vermelho);
+}
+
+.manual-regra-cabeca {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.87rem;
+  color: var(--texto);
+}
+
+.manual-regra-ok .manual-regra-cabeca svg {
+  color: var(--verde-texto);
+  flex-shrink: 0;
+}
+
+.manual-regra-nao .manual-regra-cabeca svg {
+  color: var(--vermelho-texto);
+  flex-shrink: 0;
+}
+
+.manual-regra-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.manual-subgrupo-rotulo {
+  margin: 0 0 10px;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--texto-suave);
+}
+
+.manual-subgrupo-espacado {
+  margin-top: 16px;
+}
+
+.prancha-tipo-mono {
+  margin: 0;
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: #075234;
+  overflow-wrap: anywhere;
 }
 
 .sobre-grade {
@@ -5933,10 +6077,6 @@ body {
   z-index: 2;
   overflow: hidden;
   background-color: #161f1b;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 32px 32px;
   color: #e2e8f0;
   padding: 0 24px 26px;
 }
@@ -5958,35 +6098,6 @@ body {
     var(--vermelho) 86%,
     var(--vermelho) 100%
   );
-}
-
-.rodape-horizonte-fachadas {
-  position: absolute;
-  right: 24px;
-  bottom: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 22px;
-  padding-bottom: 10px;
-  border-bottom: 2px dashed rgba(139, 200, 247, 0.22);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.rodape-silhueta-casarao {
-  width: 240px;
-  height: auto;
-  display: block;
-  color: #bbf7d0;
-  opacity: 0.18;
-}
-
-.rodape-silhueta-rotunda {
-  width: 310px;
-  height: auto;
-  display: block;
-  color: #8bc8f7;
-  opacity: 0.22;
 }
 
 .rodape-interno {
@@ -6228,11 +6339,6 @@ body {
 }
 
 @container palco (max-width: 1020px) {
-  .cabecalho-visual-ponte,
-  .cabecalho-conceito-bloco {
-    display: none;
-  }
-
   .sobre-funcionalidades-grade,
   .admin-resumo-grade {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6250,7 +6356,9 @@ body {
     grid-column: 1 / -1;
   }
 
-  .prancha-aplicacoes-grade {
+  .prancha-aplicacoes-grade,
+  .manual-normas-grade,
+  .manual-regras-grade {
     grid-template-columns: 1fr;
   }
 }
@@ -6435,11 +6543,6 @@ body {
 }
 
 @media (max-width: 960px) {
-  .cabecalho-visual-ponte,
-  .cabecalho-conceito-bloco {
-    display: none;
-  }
-
   .login-palco,
   .sobre-hero {
     grid-template-columns: 1fr;
@@ -6464,7 +6567,9 @@ body {
 
   .sobre-fluxo-grade,
   .sobre-patrimonio-galeria,
-  .patrimonio-prancha-palco {
+  .patrimonio-prancha-palco,
+  .manual-normas-grade,
+  .manual-regras-grade {
     grid-template-columns: 1fr;
   }
 
@@ -6482,10 +6587,6 @@ body {
       rgba(134, 239, 172, 0.72) 0 6px,
       transparent 6px 12px
     );
-  }
-
-  .sobre-paleta-grade {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .prancha-hero {
@@ -6721,12 +6822,26 @@ body {
 
 @media (max-width: 580px) {
   .cabecalho-visual-divisor,
-  .cabecalho-visual-inst-texto,
-  .cabecalho-horizonte-fachadas,
-  .sobre-hero-horizonte,
-  .objetos-hero-horizonte,
-  .rodape-horizonte-fachadas {
+  .cabecalho-visual-inst-texto {
     display: none;
+  }
+
+  .manual-indice-btn {
+    flex: 1 1 calc(50% - 4px);
+    justify-content: flex-start;
+  }
+
+  .manual-respiro-diagrama {
+    padding: 24px 22px;
+  }
+
+  .manual-reducao-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .manual-reducao-item > div:last-child {
+    text-align: left;
   }
 
   .fachadas-trilha-conexao {
@@ -6770,13 +6885,6 @@ body {
 
   .cabecalho-visual-sigap .logo-sigap-lema {
     font-size: 0.72rem;
-  }
-
-  .cabecalho-ifrn-geometria {
-    width: 112px;
-    height: 112px;
-    right: -14px;
-    opacity: 0.08;
   }
 
   .objetos-indicadores {

@@ -24,7 +24,6 @@ import {
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
-import { EmblemaRotundaRadial } from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 
 export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
@@ -141,8 +140,6 @@ export function MenuLateral({
         }`}
         aria-label="Menu lateral de navegação"
       >
-        <EmblemaRotundaRadial className="painel-lateral-geometria" />
-
         <div className="painel-lateral-topo">
           <div className="painel-lateral-marca">
             <LogoSigap

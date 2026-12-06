@@ -11,10 +11,6 @@ import { MenuLateral, type AbaSigap, type TemaSigap } from './components/MenuLat
 import { MenuExportacao } from './components/MenuExportacao';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
-import {
-  SilhuetaCasaraoIFRN,
-  SilhuetaRotundaIFRN,
-} from './components/FachadasCampus';
 import { FormularioObjeto } from './components/FormularioObjeto';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './components/Ilustracoes3D';
 import { MinhaConta } from './components/MinhaConta';
@@ -668,10 +664,6 @@ function ConteudoSigap() {
       ) : (
         <div key="visao-objetos" className="sigap-visao-transicao">
           <section className="objetos-hero-faixa" aria-labelledby="titulo-workspace-objetos">
-            <div className="objetos-hero-horizonte" aria-hidden="true">
-              <SilhuetaCasaraoIFRN className="objetos-hero-fachada objetos-hero-casarao" />
-              <SilhuetaRotundaIFRN className="objetos-hero-fachada objetos-hero-rotunda" />
-            </div>
             <div className="objetos-hero-interno">
               <div className="objetos-hero-identidade">
                 <p className="objetos-hero-kicker">

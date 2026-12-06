@@ -11,10 +11,6 @@ import {
   SETORES_SIGLA,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
-import {
-  SilhuetaCasaraoIFRN,
-  SilhuetaRotundaIFRN,
-} from './FachadasCampus';
 import type { TemaSigap } from './MenuLateral';
 
 interface RodapeProps {
@@ -37,10 +33,6 @@ export function Rodape({
   return (
     <footer className="rodape" data-tema={tema}>
       <div className="rodape-borda-institucional" aria-hidden="true" />
-      <div className="rodape-horizonte-fachadas" aria-hidden="true">
-        <SilhuetaCasaraoIFRN className="rodape-silhueta-casarao" />
-        <SilhuetaRotundaIFRN className="rodape-silhueta-rotunda" />
-      </div>
       <div className="rodape-interno">
         <div className="rodape-destaque-topo">
           <div className="rodape-marca-bloco">

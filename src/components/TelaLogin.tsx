@@ -24,10 +24,7 @@ import {
 } from '../services/authService';
 import { sanitizarTexto, validarEmail } from '../utils/sigapLogic';
 import { ComposicaoFachadasCampus } from './FachadasCampus';
-import {
-  IlustracaoLogin3D,
-  MarcaGeometricaIFRN,
-} from './Ilustracoes3D';
+import { IlustracaoLogin3D } from './Ilustracoes3D';
 
 interface TelaLoginProps {
   aoAutenticar: (resultado: ResultadoAuth) => void;
@@ -140,8 +137,6 @@ export function TelaLogin({
     <main className="login-conteudo">
       <div className="login-palco">
         <aside className="login-vitrine" aria-label="Apresentação do SIGAP">
-          <MarcaGeometricaIFRN className="cabecalho-ifrn-geometria" />
-
           <div className="login-vitrine-conteudo">
             <p className="login-vitrine-kicker">
               <MapPin size={14} aria-hidden="true" />

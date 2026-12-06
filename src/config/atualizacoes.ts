@@ -10,6 +10,27 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.5.0',
+    data: '2026-12-06',
+    titulo: 'Manual Completo da Marca SIGAP e Interface Desktop Mais Limpa',
+    resumo:
+      'A página Sobre o SIGAP recebeu o Manual Oficial da Marca e Identidade Visual em 7 capítulos normativos, enquanto as marcas d’água espalhadas pela interface desktop foram removidas para melhorar a leitura.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Manual da Marca SIGAP e Identidade Visual em Sobre o SIGAP',
+        descricao:
+          'Estrutura em 7 capítulos reunindo conceito "Entre Trilhos e Memórias", referências do Prédio Histórico e da Rotunda das Rocas em primeiro plano, anatomia do símbolo, área de proteção (1x), redução mínima, usos corretos e proibidos, 8 versões para download, sistema cromático unificado, tipografia e aplicações.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Limpeza das marcas d’água e redução de ruído visual no desktop',
+        descricao:
+          'Remoção das silhuetas e emblemas sobrepostos atrás de textos no cabeçalho, menu lateral, faixa principal de objetos, vitrine de acesso, rodapé e prancha principal, mantendo os símbolos patrimoniais apenas nos locais expositivos adequados.',
+      },
+    ],
+  },
+  {
     versao: '3.4.0',
     data: '2026-12-05',
     titulo: 'Enquadramento Responsivo e Posicionamento Preciso da Interface',
