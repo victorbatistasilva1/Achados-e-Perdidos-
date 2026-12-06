@@ -5,6 +5,7 @@ import {
   Code2,
   Compass,
   FileSpreadsheet,
+  Landmark,
   MapPin,
   PackageCheck,
   Search,
@@ -21,8 +22,16 @@ import {
   SETORES_COMPLETOS,
   SETORES_SIGLA,
 } from '../config/instituicao';
+import {
+  ComposicaoFachadasCampus,
+  EmblemaRotundaRadial,
+  IlustracaoAcervoRocas,
+  IlustracaoFachadaLinear,
+  SilhuetaRotundaIFRN,
+} from './FachadasCampus';
 import { IlustracaoConceitualSigap3D } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
+import { PranchaMarcaSigap } from './PranchaMarcaSigap';
 
 interface SobreSigapProps {
   aoVoltarLogin?: () => void;
@@ -90,6 +99,7 @@ export function SobreSigap({
 
       <div className="sobre-layout">
         <section className="sobre-hero" aria-labelledby="sobre-hero-titulo">
+          <SilhuetaRotundaIFRN className="sobre-hero-silhueta" />
           <div className="sobre-hero-conteudo">
             <p className="sobre-hero-kicker">
               <MapPin size={14} aria-hidden="true" />
@@ -218,6 +228,126 @@ export function SobreSigap({
           </div>
         </section>
 
+        <section
+          className="sobre-secao-bloco sobre-patrimonio-bloco"
+          aria-labelledby="sobre-patrimonio-titulo"
+        >
+          <p className="sobre-patrimonio-conceito">
+            Identidade visual · Entre Trilhos e Memórias
+          </p>
+          <div className="sobre-cabecalho-cartao">
+            <Landmark size={18} className="sobre-icone" aria-hidden="true" />
+            <h2 id="sobre-patrimonio-titulo" className="sobre-subtitulo-cartao">
+              Patrimônio ferroviário, arquitetura e memória institucional
+            </h2>
+          </div>
+
+          <p className="sobre-texto">
+            O espaço onde hoje funciona o <strong>{CAMPUS_NOME}</strong> carrega uma trajetória
+            ligada à história ferroviária do bairro das Rocas e da cidade de Natal. A linguagem
+            visual do SIGAP une essa memória à identidade do IFRN por meio do conceito{' '}
+            <strong>Entre Trilhos e Memórias</strong>: percurso, encontro, organização e
+            devolução de objetos na {SALA_ENTREGA}.
+          </p>
+
+          <div className="sobre-patrimonio-galeria">
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <EmblemaRotundaRadial className="sobre-patrimonio-svg" />
+              </div>
+              <h3>Geometria Radial da Rotunda</h3>
+              <p>
+                Arcos concêntricos e eixos radiais inspirados na Rotunda Ferroviária das
+                Rocas representam a busca e a convergência de cada objeto encontrado até o seu
+                dono.
+              </p>
+            </article>
+
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <IlustracaoAcervoRocas className="sobre-patrimonio-svg" />
+              </div>
+              <h3>Acervo sob o Arco</h3>
+              <p>
+                Pertences catalogados com etiqueta SIG-XXXX são enquadrados pela arcada da
+                Rotunda e conectados por trilhos paralelos e dormentes até o registro na{' '}
+                {SALA_ENTREGA}.
+              </p>
+            </article>
+
+            <article className="sobre-patrimonio-cartao">
+              <div className="sobre-patrimonio-ilustra">
+                <IlustracaoFachadaLinear className="sobre-patrimonio-svg" />
+              </div>
+              <h3>Simetria e Ritmo Arquitetônico</h3>
+              <p>
+                A modulação de janelas, cornijas horizontais e entrada em arco do Prédio
+                Histórico orienta as divisórias, cartões e etapas do formulário do sistema.
+              </p>
+            </article>
+          </div>
+
+          <div className="sobre-paleta-grade" aria-label="Paleta cromática institucional">
+            <div className="sobre-paleta-item">
+              <span
+                className="sobre-paleta-amostra"
+                style={{ backgroundColor: '#2e7d32' }}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>Verde Institucional</strong>
+                <span>Cor dominante</span>
+              </div>
+            </div>
+            <div className="sobre-paleta-item">
+              <span
+                className="sobre-paleta-amostra"
+                style={{ backgroundColor: '#236c27' }}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>Verde-Esmeralda</strong>
+                <span>Ação e entrega</span>
+              </div>
+            </div>
+            <div className="sobre-paleta-item">
+              <span
+                className="sobre-paleta-amostra"
+                style={{ backgroundColor: '#2c699a' }}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>Azul Patrimonial</strong>
+                <span>Apoio arquitetônico</span>
+              </div>
+            </div>
+            <div className="sobre-paleta-item">
+              <span
+                className="sobre-paleta-amostra"
+                style={{ backgroundColor: '#c62828' }}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>Vermelho IFRN</strong>
+                <span>Sinalização de achado</span>
+              </div>
+            </div>
+            <div className="sobre-paleta-item">
+              <span
+                className="sobre-paleta-amostra"
+                style={{ backgroundColor: '#ffffff' }}
+                aria-hidden="true"
+              />
+              <div>
+                <strong>Branco &amp; Grafite</strong>
+                <span>Leitura e contraste</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <PranchaMarcaSigap />
+
         <div className="sobre-grade">
           <section className="painel-cartao" aria-labelledby="sobre-governanca-titulo">
             <div className="sobre-cabecalho-cartao">
@@ -291,10 +421,12 @@ export function SobreSigap({
             <div className="sobre-logo-vitrine">
               <LogoSigap modo="completo" variante="padrao" tamanho="lg" />
               <p className="sobre-texto sobre-texto-compacto">
-                A nova marca tecnológica reúne uma etiqueta óptica com retículas de
-                escaneamento, o farol vermelho IFRN do achado, a trilha contínua em{' '}
-                <strong>S</strong> e o selo esmeralda de devolução segura na {SALA_ENTREGA}.
+                A logomarca oficial une a fachada histórica estilizada do campus, o arco
+                segmentado da Rotunda Ferroviária das Rocas, o marcador de localização
+                integrado ao fecho e os trilhos que simbolizam percurso e devolução na{' '}
+                {SALA_ENTREGA}.
               </p>
+              <ComposicaoFachadasCampus className="sobre-fachadas-composicao" />
             </div>
 
             <div className="sobre-autores-bloco">

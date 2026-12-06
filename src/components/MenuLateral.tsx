@@ -24,6 +24,7 @@ import {
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
+import { EmblemaRotundaRadial } from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 
 export type AbaSigap = 'objetos' | 'admin' | 'conta' | 'sobre';
@@ -140,9 +141,16 @@ export function MenuLateral({
         }`}
         aria-label="Menu lateral de navegação"
       >
+        <EmblemaRotundaRadial className="painel-lateral-geometria" />
+
         <div className="painel-lateral-topo">
           <div className="painel-lateral-marca">
-            <LogoSigap modo="emblema" variante="clara" tamanho="sm" />
+            <LogoSigap
+              modo="emblema"
+              variante="clara"
+              tamanho="sm"
+              simplificado={!menuAberto}
+            />
             {menuAberto && (
               <div className="painel-lateral-marca-textos">
                 <strong className="painel-lateral-sigla">SIGAP</strong>
@@ -393,6 +401,7 @@ export function MenuLateral({
               <p className="painel-lateral-nota">
                 {SALA_ENTREGA} · {HORARIO_ATENDIMENTO}
               </p>
+              <p className="painel-lateral-conceito">Entre Trilhos e Memórias</p>
             </div>
           </div>
         ) : (

@@ -11,6 +11,7 @@ import { MenuLateral, type AbaSigap, type TemaSigap } from './components/MenuLat
 import { MenuExportacao } from './components/MenuExportacao';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
+import { EmblemaRotundaRadial } from './components/FachadasCampus';
 import { FormularioObjeto } from './components/FormularioObjeto';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './components/Ilustracoes3D';
 import { MinhaConta } from './components/MinhaConta';
@@ -664,6 +665,7 @@ function ConteudoSigap() {
       ) : (
         <div key="visao-objetos" className="sigap-visao-transicao">
           <section className="objetos-hero-faixa" aria-labelledby="titulo-workspace-objetos">
+            <EmblemaRotundaRadial className="objetos-hero-rotunda" />
             <div className="objetos-hero-interno">
               <div className="objetos-hero-identidade">
                 <p className="objetos-hero-kicker">
@@ -671,6 +673,8 @@ function ConteudoSigap() {
                   <span>
                     {SETORES_SIGLA} · {SALA_ENTREGA}
                   </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="objetos-hero-conceito">Entre Trilhos e Memórias</span>
                 </p>
                 <h1 id="titulo-workspace-objetos" className="objetos-hero-titulo">
                   Gestão de Achados &amp; Perdidos

@@ -2,6 +2,10 @@ import { ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMPUS_NOME, SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
 import { obterDuracaoAnimacaoEntradaMs } from '../utils/sigapLogic';
+import {
+  SilhuetaCasaraoIFRN,
+  SilhuetaRotundaIFRN,
+} from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 
 interface AnimacaoEntradaSigapProps {
@@ -77,6 +81,10 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
       data-testid="entrada-sigap-overlay"
       data-estado={saindo ? 'saindo' : 'visivel'}
     >
+      <div className="entrada-fachadas-horizonte" aria-hidden="true">
+        <SilhuetaCasaraoIFRN className="entrada-fachada-silhueta" />
+        <SilhuetaRotundaIFRN className="entrada-fachada-silhueta entrada-fachada-rotunda" />
+      </div>
       <div className="entrada-sigap-palco">
         <div className="entrada-emblema-envoltorio" aria-hidden="true">
           <div className="entrada-emblema-anel" />
@@ -91,7 +99,10 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
             Sistema de Gestão de Achados &amp; Perdidos
           </p>
           <p className="entrada-sigap-setor">
-            {SETORES_SIGLA} · {SALA_ENTREGA}
+            {SETORES_SIGLA} · {SALA_ENTREGA} · Entre Trilhos e Memórias
+          </p>
+          <p className="entrada-sigap-lema-acoes">
+            Encontre. Identifique. Recupere.
           </p>
         </div>
 

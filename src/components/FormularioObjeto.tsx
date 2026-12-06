@@ -154,6 +154,20 @@ export function FormularioObjeto({
     }
   }
 
+  const etapa1Completa = nome.trim().length >= 2;
+  const etapa2Completa = descricao.trim().length > 0;
+  const etapa3Completa = Boolean(
+    local && dataAchado && turno && (local !== 'Outro' || localOutro.trim().length > 0)
+  );
+  const etapa4Completa = Boolean(encontradoPorTipo);
+
+  const etapasTrilho = [
+    { num: '01', nome: 'Objeto', ativa: etapa1Completa },
+    { num: '02', nome: 'Detalhes', ativa: etapa2Completa },
+    { num: '03', nome: 'Local', ativa: etapa3Completa },
+    { num: '04', nome: 'Registro', ativa: etapa4Completa },
+  ];
+
   return (
     <aside className="painel-formulario" aria-labelledby="titulo-registrar">
       <div className="painel-titulo-linha">
@@ -168,6 +182,20 @@ export function FormularioObjeto({
             Catalogação oficial da SEAC e COAPAC
           </p>
         </div>
+      </div>
+
+      <div className="form-trilho-etapas" aria-hidden="true">
+        {etapasTrilho.map((etapa) => (
+          <div
+            key={etapa.num}
+            className={`form-trilho-passo ${
+              etapa.ativa ? 'form-trilho-passo-ativo' : ''
+            }`}
+          >
+            <span className="form-trilho-marco">{etapa.num}</span>
+            <span className="form-trilho-nome">{etapa.nome}</span>
+          </div>
+        ))}
       </div>
 
       {mensagemSucesso && (

@@ -95,13 +95,33 @@ export function IlustracaoLogin3D() {
       <ellipse cx="182" cy="236" rx="126" ry="20" fill="rgba(4, 24, 12, 0.36)" />
       <ellipse cx="182" cy="232" rx="108" ry="15" fill="rgba(34, 197, 94, 0.16)" />
 
+      {/* Arcada radial da Rotunda e linha de trilhos paralelos no plano de fundo */}
+      <path
+        d="M36 202V132C36 62 96 24 180 24C264 24 324 62 324 132V202"
+        stroke="rgba(124, 192, 245, 0.28)"
+        strokeWidth="1.4"
+        strokeDasharray="5 4"
+      />
+      <path
+        d="M52 202V136C52 74 106 40 180 40C254 40 308 74 308 136V202"
+        stroke="rgba(187, 247, 208, 0.22)"
+        strokeWidth="1.2"
+      />
+      <line x1="28" y1="214" x2="332" y2="214" stroke="rgba(124, 192, 245, 0.3)" strokeWidth="1.4" />
+      <line x1="40" y1="220" x2="320" y2="220" stroke="rgba(187, 247, 208, 0.22)" strokeWidth="1" />
+      <path
+        d="M46 212V222M74 212V222M102 212V222M258 212V222M286 212V222M314 212V222"
+        stroke="rgba(187, 247, 208, 0.25)"
+        strokeWidth="1.2"
+      />
+
       <path
         d="M44 184L180 116L316 184"
         stroke="rgba(187, 247, 208, 0.20)"
         strokeWidth="1.2"
         strokeDasharray="4 4"
       />
-      <circle cx="72" cy="54" r="24" stroke="rgba(187, 247, 208, 0.18)" strokeWidth="1.2" />
+      <circle cx="72" cy="54" r="24" stroke="rgba(124, 192, 245, 0.22)" strokeWidth="1.2" />
       <circle cx="298" cy="142" r="18" stroke="rgba(248, 113, 113, 0.28)" strokeWidth="1.2" />
 
       <g>
@@ -135,7 +155,7 @@ export function IlustracaoLogin3D() {
         <rect x="44" y="74" width="94" height="46" rx="11" fill="url(#sigapTagGrad)" />
         <circle cx="59" cy="97" r="5" fill="#C81E2B" />
         <rect x="72" y="87" width="52" height="7" rx="3.5" fill="#0A4522" />
-        <rect x="72" y="100" width="36" height="5" rx="2.5" fill="#4E6B59" />
+        <rect x="72" y="100" width="36" height="5" rx="2.5" fill="#2C699A" />
       </g>
 
       <g>
@@ -161,7 +181,8 @@ export function IlustracaoLogin3D() {
 
 /**
  * Ilustração conceitual isométrica para a página Sobre o SIGAP:
- * representa o ciclo completo de catalogação, rastreabilidade e devolução na Sala D3.
+ * representa o ciclo completo de catalogação, rastreabilidade e devolução na Sala D3
+ * sob arcos inspirados na Rotunda e conexão em trilhos paralelos.
  */
 export function IlustracaoConceitualSigap3D() {
   return (
@@ -183,7 +204,20 @@ export function IlustracaoConceitualSigap3D() {
         </linearGradient>
       </defs>
 
-      {/* Plataforma isométrica */}
+      {/* Arco da Rotunda e eixos radiais ao fundo */}
+      <path
+        d="M36 174V112C36 48 92 14 170 14C248 14 304 48 304 112V174"
+        stroke="rgba(124, 192, 245, 0.34)"
+        strokeWidth="1.4"
+        strokeDasharray="5 4"
+      />
+      <path
+        d="M52 174V114C52 58 102 28 170 28C238 28 288 58 288 114V174"
+        stroke="rgba(134, 239, 172, 0.28)"
+        strokeWidth="1.1"
+      />
+
+      {/* Plataforma isométrica e trilho contínuo */}
       <path
         d="M170 120L304 176L170 226L36 176L170 120Z"
         fill="url(#sobreBaseGrad)"
@@ -196,6 +230,8 @@ export function IlustracaoConceitualSigap3D() {
         strokeWidth="1"
         strokeDasharray="4 4"
       />
+      <line x1="28" y1="198" x2="312" y2="198" stroke="rgba(124, 192, 245, 0.36)" strokeWidth="1.3" />
+      <line x1="42" y1="204" x2="298" y2="204" stroke="rgba(187, 247, 208, 0.22)" strokeWidth="1" />
 
       {/* Cartão catalográfico principal em perspectiva */}
       <g>
@@ -219,14 +255,14 @@ export function IlustracaoConceitualSigap3D() {
         <path d="M108 110L116 118L130 101" stroke="#15803D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
 
         <rect x="156" y="88" width="72" height="9" rx="4.5" fill="#0B4A25" />
-        <rect x="156" y="104" width="56" height="6" rx="3" fill="#4D6B59" />
+        <rect x="156" y="104" width="56" height="6" rx="3" fill="#2C699A" />
         <rect x="156" y="116" width="64" height="6" rx="3" fill="#6F8C7B" />
         <rect x="156" y="130" width="44" height="10" rx="5" fill="#C81E2B" />
       </g>
 
       {/* Selo flutuante de código */}
       <g>
-        <rect x="206" y="24" width="94" height="38" rx="10" fill="#07351B" stroke="#86EFAC" strokeWidth="1.4" />
+        <rect x="206" y="24" width="94" height="38" rx="10" fill="#07351B" stroke="#7CC0F5" strokeWidth="1.4" />
         <circle cx="223" cy="43" r="5" fill="#EF4444" />
         <rect x="235" y="39" width="52" height="8" rx="4" fill="#FFFFFF" />
       </g>
@@ -242,52 +278,80 @@ export function IlustracaoConceitualSigap3D() {
 }
 
 /**
- * Ilustração 3D discreta para estados vazios ou sem resultados na busca.
+ * Ilustração exclusiva para estados vazios: pertence protegido sob o arco duplo da
+ * Rotunda das Rocas, lupa de conferência e base ferroviária em trilho e dormentes.
  */
 export function IlustracaoVazia3D() {
   return (
     <svg
-      viewBox="0 0 180 130"
+      viewBox="0 0 190 136"
       className="ilustracao-3d-vazia"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="vaziaBoxLeft" x1="42" y1="54" x2="90" y2="112" gradientUnits="userSpaceOnUse">
+        <linearGradient id="vaziaBoxLeft" x1="46" y1="54" x2="94" y2="112" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#147D3F" />
           <stop offset="100%" stopColor="#07381B" />
         </linearGradient>
-        <linearGradient id="vaziaBoxRight" x1="90" y1="60" x2="138" y2="112" gradientUnits="userSpaceOnUse">
+        <linearGradient id="vaziaBoxRight" x1="94" y1="60" x2="142" y2="112" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#22A858" />
           <stop offset="100%" stopColor="#0F6B35" />
         </linearGradient>
       </defs>
 
-      <ellipse cx="90" cy="112" rx="62" ry="10" fill="var(--sombra-vazia-3d)" />
+      <ellipse cx="94" cy="116" rx="64" ry="9" fill="var(--sombra-vazia-3d)" />
 
-      <path d="M44 56L90 77V108L44 87V56Z" fill="url(#vaziaBoxLeft)" />
-      <path d="M136 56L90 77V108L136 87V56Z" fill="url(#vaziaBoxRight)" />
-      <path d="M90 35L136 56L90 77L44 56L90 35Z" fill="#DCFCE7" />
-      <path d="M90 43L122 56L90 69L58 56L90 43Z" fill="#07381B" opacity="0.22" />
+      {/* Arco duplo da Rotunda Ferroviária das Rocas */}
+      <path
+        d="M28 110V54C28 24 58 8 95 8C132 8 162 24 162 54V110"
+        stroke="var(--azul-patrimonio)"
+        strokeWidth="1.4"
+        strokeDasharray="4 4"
+        opacity="0.58"
+      />
+      <path
+        d="M38 110V56C38 31 63 16 95 16C127 16 152 31 152 56V110"
+        stroke="var(--verde-claro-borda)"
+        strokeWidth="1.2"
+        opacity="0.7"
+      />
 
-      <path d="M44 56L26 45L72 24L90 35L44 56Z" fill="#F2FBF5" stroke="#86EFAC" strokeWidth="1" />
-      <path d="M136 56L154 45L108 24L90 35L136 56Z" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="1" />
+      {/* Base ferroviária discreta em trilhos e dormentes */}
+      <line x1="18" y1="110" x2="172" y2="110" stroke="var(--borda-forte)" strokeWidth="1.6" />
+      <line x1="26" y1="115" x2="164" y2="115" stroke="var(--azul-patrimonio)" strokeWidth="1" opacity="0.5" />
+      <path
+        d="M32 108V117M52 108V117M72 108V117M118 108V117M138 108V117M158 108V117"
+        stroke="var(--borda-forte)"
+        strokeWidth="1.1"
+        opacity="0.6"
+      />
 
+      {/* Caixa catalográfica da Sala D3 */}
+      <path d="M48 56L94 77V108L48 87V56Z" fill="url(#vaziaBoxLeft)" />
+      <path d="M140 56L94 77V108L140 87V56Z" fill="url(#vaziaBoxRight)" />
+      <path d="M94 35L140 56L94 77L48 56L94 35Z" fill="#DCFCE7" />
+      <path d="M94 43L126 56L94 69L62 56L94 43Z" fill="#07381B" opacity="0.22" />
+
+      <path d="M48 56L30 45L76 24L94 35L48 56Z" fill="#F2FBF5" stroke="#86EFAC" strokeWidth="1" />
+      <path d="M140 56L158 45L112 24L94 35L140 56Z" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="1" />
+
+      {/* Lupa de busca em vermelho IFRN */}
       <g>
         <circle
-          cx="126"
+          cx="132"
           cy="78"
-          r="19"
+          r="18"
           fill="var(--cartao-branco)"
           stroke="#C81E2B"
-          strokeWidth="4.5"
+          strokeWidth="4.2"
         />
-        <circle cx="126" cy="78" r="10" fill="#FEF2F2" />
+        <circle cx="132" cy="78" r="9.5" fill="var(--azul-patrimonio-suave)" />
         <path
-          d="M140 92L153 105"
+          d="M145 91L158 104"
           stroke="#07381B"
-          strokeWidth="6"
+          strokeWidth="5.5"
           strokeLinecap="round"
         />
       </g>
@@ -296,7 +360,7 @@ export function IlustracaoVazia3D() {
 }
 
 /**
- * Indicador de carregamento personalizado com marca visual do SIGAP (verde e vermelho IFRN).
+ * Indicador de carregamento radial inspirado nos arcos e raios da Rotunda das Rocas.
  */
 export function IndicadorCarregamento({
   mensagem = 'Carregando dados...',
@@ -306,8 +370,38 @@ export function IndicadorCarregamento({
   return (
     <div className="carregamento-caixa" role="status" aria-live="polite">
       <div className="carregamento-cubo" aria-hidden="true">
-        <span className="carregamento-anel" />
-        <span className="carregamento-nucleo" />
+        <svg viewBox="0 0 64 64" className="carregamento-rotunda-svg" fill="none">
+          {/* Anel externo de arcada */}
+          <circle
+            cx="32"
+            cy="32"
+            r="26"
+            stroke="var(--verde-claro-borda)"
+            strokeWidth="2.5"
+          />
+          {/* Eixos radiais estáticos da Rotunda */}
+          <path
+            d="M32 10V18M32 46V54M10 32H18M46 32H54M16.5 16.5L22 22M42 42L47.5 47.5M47.5 16.5L42 22M22 42L16.5 47.5"
+            stroke="var(--azul-patrimonio)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeOpacity="0.55"
+          />
+          {/* Arco giratório principal */}
+          <circle
+            cx="32"
+            cy="32"
+            r="26"
+            stroke="var(--verde-principal)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray="48 116"
+            className="carregamento-arco-rotunda"
+          />
+          {/* Ponto central institucional */}
+          <circle cx="32" cy="32" r="8" fill="var(--verde-principal)" />
+          <circle cx="32" cy="32" r="3.2" fill="var(--vermelho)" />
+        </svg>
       </div>
       <p className="carregamento-texto">{mensagem}</p>
     </div>

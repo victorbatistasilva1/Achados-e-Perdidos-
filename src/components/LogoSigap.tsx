@@ -1,51 +1,92 @@
-import { useId } from 'react';
-
 export interface LogoSigapProps {
   /**
-   * 'emblema': apenas o símbolo geométrico tecnológico do SIGAP
-   * 'horizontal': símbolo + assinatura tipográfica compacta
-   * 'completo': vitrine institucional com símbolo, nome e descrição completa
+   * 'emblema': apenas o símbolo oficial isolado
+   * 'horizontal': símbolo à esquerda + assinatura tipográfica à direita
+   * 'vertical': símbolo acima + assinatura tipográfica centralizada
+   * 'completo': assinatura horizontal completa com as 3 linhas institucionais
    */
-  modo?: 'emblema' | 'horizontal' | 'completo';
+  modo?: 'emblema' | 'horizontal' | 'vertical' | 'completo';
   /**
-   * 'clara': otimizada para fundos verde-escuros (cabeçalho, menu lateral e abertura)
-   * 'padrao': adaptável aos modos claro e escuro em cartões e páginas internas
+   * 'padrao': cores chapadas oficiais (adaptável a fundos claros e modo escuro)
+   * 'clara': fundo escuro institucional (verde-floresta / grafite)
+   * 'mono-verde': versão monocromática em verde institucional (#087B49)
+   * 'branca': versão totalmente branca para fundos escuros
+   * 'preta': versão monocromática preta para documentos institucionais
    */
-  variante?: 'clara' | 'padrao';
-  tamanho?: 'sm' | 'md' | 'lg' | 'xl';
+  variante?: 'padrao' | 'clara' | 'mono-verde' | 'branca' | 'preta';
+  tamanho?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** Versão simplificada otimizada para tamanhos reduzidos (16px–32px). */
+  simplificado?: boolean;
+  /** Exibe a terceira linha institucional ("IFRN • CAMPUS NATAL – CENTRO HISTÓRICO"). */
+  exibirSubtituloCampus?: boolean;
+  /** Exibe linha sutil separadora entre "SIGAP" e o subtítulo. */
+  exibirLinhaDivisoria?: boolean;
+  /** Exibe separador vertical entre o símbolo e a tipografia (ideal para cabeçalho digital). */
+  divisorVertical?: boolean;
   animado?: boolean;
   className?: string;
 }
 
+const CORES_VARIANTE = {
+  padrao: {
+    primaria: 'var(--logo-sigap-primaria, #075234)',
+    secundaria: 'var(--logo-sigap-secundaria, #087B49)',
+    destaque: 'var(--logo-sigap-destaque, #159957)',
+    detalheVermelho: 'var(--logo-sigap-vermelho, #C52B40)',
+  },
+  clara: {
+    primaria: '#F5F5EF',
+    secundaria: '#D5E9DC',
+    destaque: '#34D399',
+    detalheVermelho: '#F87171',
+  },
+  'mono-verde': {
+    primaria: '#087B49',
+    secundaria: '#087B49',
+    destaque: '#087B49',
+    detalheVermelho: '#087B49',
+  },
+  branca: {
+    primaria: '#FFFFFF',
+    secundaria: '#FFFFFF',
+    destaque: '#FFFFFF',
+    detalheVermelho: '#FFFFFF',
+  },
+  preta: {
+    primaria: '#111827',
+    secundaria: '#111827',
+    destaque: '#111827',
+    detalheVermelho: '#111827',
+  },
+} as const;
+
 /**
- * Identidade visual tecnológica e simbólica do SIGAP:
- * - Moldura chanfrada com retículas de escaneamento óptico (catalogação digital e fotografia);
- * - Nó de origem em vermelho IFRN com arco de radar (item localizado no campus);
- * - Trilha contínua em "S" de fibra luminosa esmeralda-menta (rastreabilidade na Sala D3);
- * - Nó de destino com selo de confirmação (devolução segura ao proprietário).
+ * Logomarca oficial do SIGAP ("Entre Trilhos e Memórias"):
+ * une a fachada histórica estilizada do campus, o arco segmentado da Rotunda
+ * Ferroviária das Rocas, o marcador de localização integrado e os trilhos de retorno.
  */
 export function LogoSigap({
   modo = 'emblema',
   variante = 'padrao',
   tamanho = 'md',
+  simplificado = false,
+  exibirSubtituloCampus = modo === 'completo' || modo === 'vertical',
+  exibirLinhaDivisoria = modo === 'completo' || modo === 'vertical',
+  divisorVertical = false,
   animado = false,
   className = '',
 }: LogoSigapProps) {
-  const uid = useId().replace(/:/g, '');
-  const gradPlacaId = `sigap-placa-${uid}`;
-  const gradBrilhoId = `sigap-brilho-${uid}`;
-  const gradTrilhaId = `sigap-trilha-${uid}`;
-  const gradPinoId = `sigap-pino-${uid}`;
-  const gradCheckId = `sigap-check-${uid}`;
-  const gradAbaId = `sigap-aba-${uid}`;
-
-  const ehClara = variante === 'clara';
+  const paleta = CORES_VARIANTE[variante];
+  const mostrarDetalheVermelho =
+    (variante === 'padrao' || variante === 'clara') && !simplificado;
 
   const classes = [
     'logo-sigap',
     `logo-sigap-${modo}`,
     `logo-sigap-${variante}`,
     `logo-sigap-${tamanho}`,
+    simplificado ? 'logo-sigap-simplificado' : '',
+    divisorVertical ? 'logo-sigap-com-divisor-vertical' : '',
     animado ? 'logo-sigap-animado' : '',
     className,
   ]
@@ -55,211 +96,162 @@ export function LogoSigap({
   return (
     <div className={classes}>
       <svg
-        viewBox="0 0 96 96"
+        viewBox="0 0 120 112"
         className="logo-sigap-svg"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <defs>
-          <linearGradient
-            id={gradPlacaId}
-            x1="10"
-            y1="8"
-            x2="86"
-            y2="88"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor={ehClara ? '#0B532B' : '#15803D'} />
-            <stop offset="52%" stopColor={ehClara ? '#06371B' : '#0A4B24'} />
-            <stop offset="100%" stopColor={ehClara ? '#031D0E' : '#052813'} />
-          </linearGradient>
+        {/* 1. Arco superior inspirado na Rotunda Ferroviária das Rocas */}
+        {simplificado ? (
+          <g className="logo-sigap-arco">
+            <path
+              d="M15.44 57.74 A45 45 0 0 1 43.87 22.00 L47.82 32.26 A34 34 0 0 0 26.33 59.27 Z"
+              fill={paleta.destaque}
+            />
+            <path
+              d="M76.13 22.00 A45 45 0 0 1 104.56 57.74 L93.67 59.27 A34 34 0 0 0 72.18 32.26 Z"
+              fill={paleta.primaria}
+            />
+          </g>
+        ) : (
+          <g className="logo-sigap-arco">
+            {/* Segmentos da esquerda */}
+            <path
+              d="M15.24 59.30 A45 45 0 0 1 19.90 43.57 L28.82 48.11 A35 35 0 0 0 25.19 60.34 Z"
+              fill={paleta.primaria}
+            />
+            <path
+              d="M21.03 41.50 A45 45 0 0 1 31.68 29.03 L37.97 36.80 A35 35 0 0 0 29.69 46.50 Z"
+              fill={paleta.destaque}
+            />
+            <path
+              d="M33.55 27.60 A45 45 0 0 1 46.09 21.20 L49.18 30.71 A35 35 0 0 0 39.43 35.69 Z"
+              fill={paleta.secundaria}
+            />
+            {/* Segmentos da direita */}
+            <path
+              d="M73.91 21.20 A45 45 0 0 1 86.45 27.60 L80.57 35.69 A35 35 0 0 0 70.82 30.71 Z"
+              fill={paleta.primaria}
+            />
+            <path
+              d="M88.32 29.03 A45 45 0 0 1 98.97 41.50 L90.31 46.50 A35 35 0 0 0 82.03 36.80 Z"
+              fill={paleta.primaria}
+            />
+            <path
+              d="M100.10 43.57 A45 45 0 0 1 104.76 59.30 L94.81 60.34 A35 35 0 0 0 91.18 48.11 Z"
+              fill={paleta.secundaria}
+            />
+          </g>
+        )}
 
-          <radialGradient
-            id={gradBrilhoId}
-            cx="0"
-            cy="0"
-            r="1"
-            gradientUnits="userSpaceOnUse"
-            gradientTransform="translate(26 24) rotate(46) scale(64)"
-          >
-            <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.28" />
-            <stop offset="55%" stopColor="#10B981" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#042F2E" stopOpacity="0" />
-          </radialGradient>
+        {/* 2. Marcador de localização integrado ao fecho superior do arco */}
+        <g className="logo-sigap-pino">
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M60 6.5C53.37 6.5 48 11.87 48 18.5C48 26.6 60 36.5 60 36.5C60 36.5 72 26.6 72 18.5C72 11.87 66.63 6.5 60 6.5ZM60 13.7A4.8 4.8 0 1 0 60 23.3A4.8 4.8 0 1 0 60 13.7Z"
+            fill={paleta.destaque}
+          />
+          {mostrarDetalheVermelho && (
+            <circle cx="60" cy="18.5" r="2.1" fill={paleta.detalheVermelho} />
+          )}
+        </g>
 
-          <linearGradient
-            id={gradAbaId}
-            x1="64"
-            y1="8"
-            x2="88"
-            y2="32"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#A7F3D0" />
-            <stop offset="100%" stopColor="#10B981" />
-          </linearGradient>
+        {/* 3. Fachada institucional estilizada com vãos em espaço negativo */}
+        {simplificado ? (
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="
+              M53.2 43.5 C54.2 40.4 56.9 38.8 60 38.8 C63.1 38.8 65.8 40.4 66.8 43.5
+              H71.2 V46.2 H94.2 V48.4 H92.5 V69 H94.8 V71.5 H25.2 V69 H27.5 V48.4 H25.8 V46.2 H48.8 V43.5 Z
+              M54.8 71.5 V59.2 A5.2 5.2 0 0 1 65.2 59.2 V71.5 Z
+              M34 52 H43.5 V64 H34 Z
+              M76.5 52 H86 V64 H76.5 Z
+            "
+            fill={paleta.primaria}
+            className="logo-sigap-fachada"
+          />
+        ) : (
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="
+              M53.2 43.5 C54.2 40.4 56.9 38.8 60 38.8 C63.1 38.8 65.8 40.4 66.8 43.5
+              H71.2 V46.2 H94.2 V48.4 H92.5 V69 H94.8 V71.5 H25.2 V69 H27.5 V48.4 H25.8 V46.2 H48.8 V43.5 Z
+              M54.8 71.5 V59.2 A5.2 5.2 0 0 1 65.2 59.2 V71.5 Z
+              M56.8 53.6 V48.2 A3.2 3.2 0 0 1 63.2 48.2 V53.6 Z
+              M30.5 49.6 H33.9 V55.6 H30.5 Z
+              M36.6 49.6 H40 V55.6 H36.6 Z
+              M42.7 49.6 H46.1 V55.6 H42.7 Z
+              M30.5 58.6 H33.9 V66.4 H30.5 Z
+              M36.6 58.6 H40 V66.4 H36.6 Z
+              M42.7 58.6 H46.1 V66.4 H42.7 Z
+              M73.9 49.6 H77.3 V55.6 H73.9 Z
+              M80 49.6 H83.4 V55.6 H80 Z
+              M86.1 49.6 H89.5 V55.6 H86.1 Z
+              M73.9 58.6 H77.3 V66.4 H73.9 Z
+              M80 58.6 H83.4 V66.4 H80 Z
+              M86.1 58.6 H89.5 V66.4 H86.1 Z
+            "
+            fill={paleta.primaria}
+            className="logo-sigap-fachada"
+          />
+        )}
 
-          <linearGradient
-            id={gradTrilhaId}
-            x1="28"
-            y1="26"
-            x2="68"
-            y2="72"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="55%" stopColor="#D1FAE5" />
-            <stop offset="100%" stopColor="#34D399" />
-          </linearGradient>
+        {/* 4. Trilhos ferroviários estilizados e curva de retorno na base */}
+        <g className="logo-sigap-trilhos">
+          {/* Trilho externo esquerdo */}
+          <path
+            d="M47.8 71.5 C43.5 81 30 92.5 14 101.2 L17.6 102.6 C33.5 93.8 45.8 82.4 50.8 71.5 Z"
+            fill={paleta.secundaria}
+          />
+          {/* Trilho interno direito */}
+          <path
+            d="M57.6 71.5 C53.8 81.8 45.2 93.4 36.2 103.5 L40.6 104 C49.5 94 57.2 82.4 60.8 71.5 Z"
+            fill={paleta.secundaria}
+          />
+          {/* Dormentes em perspectiva conduzindo o olhar para a base */}
+          {simplificado ? (
+            <>
+              <path d="M41.5 76.2 H54.8 L53.4 78.6 H39.2 Z" fill={paleta.primaria} />
+              <path d="M33.2 83.2 H50.2 L48.4 86.2 H29.8 Z" fill={paleta.primaria} />
+              <path d="M21.8 92.2 H44.2 L41.8 95.8 H17.4 Z" fill={paleta.primaria} />
+            </>
+          ) : (
+            <>
+              <path d="M43.8 74.8 H55.6 L54.6 76.7 H42.1 Z" fill={paleta.primaria} />
+              <path d="M37.8 80.2 H52.4 L51.1 82.5 H35.5 Z" fill={paleta.primaria} />
+              <path d="M30.5 86.2 H48.2 L46.6 89.0 H27.5 Z" fill={paleta.primaria} />
+              <path d="M21.4 93.2 H43.4 L41.4 96.5 H17.4 Z" fill={paleta.primaria} />
+            </>
+          )}
 
-          <linearGradient
-            id={gradPinoId}
-            x1="20"
-            y1="20"
-            x2="36"
-            y2="36"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#FB7185" />
-            <stop offset="100%" stopColor="#C81E2B" />
-          </linearGradient>
-
-          <linearGradient
-            id={gradCheckId}
-            x1="58"
-            y1="58"
-            x2="76"
-            y2="76"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#6EE7B7" />
-            <stop offset="100%" stopColor="#10B981" />
-          </linearGradient>
-        </defs>
-
-        {/* Placa tecnológica chanfrada (etiqueta digital inteligente) */}
-        <path
-          d="M26 8H64L88 32V70C88 79.941 79.941 88 70 88H26C16.059 88 8 79.941 8 70V26C8 16.059 16.059 8 26 8Z"
-          fill={`url(#${gradPlacaId})`}
-          stroke={ehClara ? 'rgba(167, 243, 208, 0.48)' : 'rgba(16, 185, 129, 0.42)'}
-          strokeWidth="2"
-          className="logo-sigap-etiqueta-borda"
-        />
-
-        {/* Iluminação ambiental interna */}
-        <path
-          d="M26 8H64L88 32V70C88 79.941 79.941 88 70 88H26C16.059 88 8 79.941 8 70V26C8 16.059 16.059 8 26 8Z"
-          fill={`url(#${gradBrilhoId})`}
-        />
-
-        {/* Aba angular luminosa no canto superior direito */}
-        <path
-          d="M64 8V25C64 28.866 67.134 32 71 32H88L64 8Z"
-          fill={`url(#${gradAbaId})`}
-          className="logo-sigap-dobra"
-        />
-
-        {/* Grade óptica sutil de precisão (retículas de escaneamento) */}
-        <path
-          d="M17 29V21C17 18.791 18.791 17 21 17H29"
-          stroke="rgba(167, 243, 208, 0.45)"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M79 67V75C79 77.209 77.209 79 75 79H67"
-          stroke="rgba(167, 243, 208, 0.45)"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-
-        {/* Arco de varredura de radar ao redor do nó de achado */}
-        <path
-          d="M20 40C20 28.954 28.954 20 40 20"
-          stroke="rgba(252, 165, 165, 0.42)"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeDasharray="3 3"
-          className="logo-sigap-ilo-halo"
-        />
-
-        {/* Trilha tecnológica contínua em "S" conectando o achado à devolução */}
-        <path
-          d="M32 29H54C61.18 29 66 33.477 66 39.2C66 44.923 61.18 48.6 54 48.6H41.5C34.32 48.6 29.5 52.277 29.5 58C29.5 63.723 34.32 68 41.5 68H63"
-          stroke={`url(#${gradTrilhaId})`}
-          strokeWidth="7.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="logo-sigap-s-traco"
-        />
-
-        {/* Filamento óptico interno dando profundidade tecnológica ao S */}
-        <path
-          d="M35 29H54C61.18 29 66 33.477 66 39.2C66 44.923 61.18 48.6 54 48.6H41.5C34.32 48.6 29.5 52.277 29.5 58C29.5 63.723 34.32 68 41.5 68H60"
-          stroke="rgba(255, 255, 255, 0.55)"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Nó de Origem: Farol vermelho IFRN (item localizado no campus) */}
-        <circle
-          cx="29"
-          cy="29"
-          r="9.2"
-          fill="rgba(248, 113, 113, 0.22)"
-          className="logo-sigap-ilo-halo"
-        />
-        <circle
-          cx="29"
-          cy="29"
-          r="6.2"
-          fill={`url(#${gradPinoId})`}
-          stroke="#FFFFFF"
-          strokeWidth="1.8"
-          className="logo-sigap-ilo-pino"
-        />
-
-        {/* Nó de Destino: Selo esmeralda de entrega confirmada */}
-        <rect
-          x="59"
-          y="60"
-          width="16"
-          height="16"
-          rx="5"
-          fill={`url(#${gradCheckId})`}
-          stroke="#042F17"
-          strokeWidth="1.6"
-          className="logo-sigap-ponto-busca"
-        />
-        <path
-          d="M63.5 68L65.9 70.5L70.8 65.5"
-          stroke="#042F17"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="logo-sigap-ponto-busca"
-        />
-
-        {/* Filete institucional vermelho na base da placa */}
-        <path
-          d="M25 81H55"
-          stroke="#EF4444"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          className="logo-sigap-filete-vermelho"
-        />
+          {/* Traço amplo de conexão e retorno à direita */}
+          <path
+            d="M64.2 71.5 H94.8 C89.2 82.5 77.6 94.2 63.4 103.8 H44.4 C53.6 94.2 60.4 83.4 64.2 71.5 Z"
+            fill={paleta.primaria}
+          />
+        </g>
       </svg>
 
       {modo !== 'emblema' && (
         <div className="logo-sigap-textos">
           <span className="logo-sigap-nome">SIGAP</span>
+          {exibirLinhaDivisoria && (
+            <span className="logo-sigap-divisor" aria-hidden="true" />
+          )}
           <span className="logo-sigap-lema">
-            {modo === 'completo'
-              ? 'Sistema de Gestão de Achados & Perdidos'
+            {modo === 'completo' || modo === 'vertical'
+              ? 'SISTEMA DE GESTÃO DE ACHADOS & PERDIDOS'
               : 'Achados & Perdidos · Sala D3'}
           </span>
+          {exibirSubtituloCampus && (
+            <span className="logo-sigap-campus">
+              IFRN • CAMPUS NATAL – CENTRO HISTÓRICO
+            </span>
+          )}
         </div>
       )}
     </div>

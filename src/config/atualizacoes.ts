@@ -10,6 +10,87 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.1.0',
+    data: '2026-12-05',
+    titulo: 'Nova Logomarca Oficial do SIGAP — Entre Trilhos e Memórias',
+    resumo:
+      'Apresentação da logomarca oficial do SIGAP reunindo a fachada histórica do Campus Natal – Centro Histórico, o arco da Rotunda das Rocas, o marcador de localização e os trilhos de retorno.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Logomarca vetorial oficial e novo favicon do sistema',
+        descricao:
+          'Símbolo próprio e reconhecível isoladamente aplicado no cabeçalho, menu lateral recolhível, apresentação de entrada e ícone de aplicativo/favicon.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Prancha Oficial de Identidade Visual em Sobre o SIGAP',
+        descricao:
+          'Documentação visual com construção geométrica do símbolo, as 8 versões oficiais (horizontal, vertical, isolada, app/favicon, mono verde, branca, preta e simplificada), paleta cromática e aplicações.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Lema operacional e alto contraste em modo claro e escuro',
+        descricao:
+          'Integração da assinatura completa com "ENCONTRE. IDENTIFIQUE. RECUPERE." e preservação fiel da paleta da marca nos dois temas.',
+      },
+    ],
+  },
+  {
+    versao: '3.0.0',
+    data: '2026-12-05',
+    titulo: 'Entre Trilhos e Memórias — Nova Identidade Visual do SIGAP',
+    resumo:
+      'Evolução visual inspirada na história ferroviária das Rocas, na Rotunda Ferroviária das Rocas e na arquitetura do Campus Natal – Centro Histórico, mantendo o verde institucional como cor dominante.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Coleção exclusiva de ilustrações patrimoniais e emblema radial da Rotunda',
+        descricao:
+          'Novas ilustrações vetoriais unindo arcos da Rotunda, trilhos e dormentes com objetos pessoais e etiquetas de identificação no catálogo, estados vazios, tela de acesso e carregamento.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Azul Patrimonial complementar, trilha de etapas e acabamentos arquitetônicos',
+        descricao:
+          'Inclusão do Azul Patrimonial como apoio discreto ao verde institucional, trilha ferroviária de 4 etapas no formulário de registro, ritmo modular nos cartões e carregamento radial inspirado na Rotunda.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Seção dedicada ao patrimônio e à arquitetura em Sobre o SIGAP',
+        descricao:
+          'Apresentação do conceito "Entre Trilhos e Memórias" com galeria ilustrada das referências arquitetônicas e paleta cromática institucional nos modos claro e escuro.',
+      },
+    ],
+  },
+  {
+    versao: '2.9.0',
+    data: '2026-12-05',
+    titulo: 'Identidade arquitetônica do Campus Natal – Centro Histórico',
+    resumo:
+      'As silhuetas oficiais do Prédio Histórico e da Rotunda das Rocas passaram a integrar a identidade visual do SIGAP em pontos estratégicos do sistema e dos relatórios.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Fachadas oficiais integradas ao cabeçalho e ao rodapé',
+        descricao:
+          'O cabeçalho traz o traço sutil do Prédio Histórico e o rodapé ancora a silhueta panorâmica da Rotunda das Rocas sem comprometer a leitura.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Composição patrimonial na tela de acesso, entrada e Sobre o SIGAP',
+        descricao:
+          'As duas fachadas aparecem conectadas pela trilha simbólica de devolução até a sala D3, reforçando a memória e o vínculo com o campus.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Arcos nos estados vazios e selo nos relatórios HTML',
+        descricao:
+          'As ilustrações de busca vazia ganharam moldura inspirada nos arcos plenos da Rotunda e os relatórios HTML exportados agora incluem as fachadas do campus.',
+      },
+    ],
+  },
+  {
     versao: '2.8.0',
     data: '2026-12-05',
     titulo: 'Cabeçalho institucional modernizado',

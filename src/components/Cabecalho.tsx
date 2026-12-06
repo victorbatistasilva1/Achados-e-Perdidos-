@@ -4,6 +4,7 @@ import {
   SALA_ENTREGA,
   SETORES_SIGLA,
 } from '../config/instituicao';
+import { SilhuetaCasaraoIFRN } from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 import type { TemaSigap } from './MenuLateral';
 
@@ -13,8 +14,8 @@ interface CabecalhoProps {
 
 /**
  * Cabeçalho institucional do SIGAP: combina identidade oficial do campus,
- * filete cromático verde e carmim do IFRN, traço arquitetônico sutil da
- * rotunda do Campus Centro Histórico e placa óptica da marca SIGAP.
+ * filete cromático verde e carmim do IFRN, silhueta vetorial do prédio histórico
+ * do Campus Natal – Centro Histórico e placa óptica da marca SIGAP.
  */
 export function Cabecalho({ tema }: CabecalhoProps) {
   const escuro = tema === 'escuro';
@@ -23,33 +24,7 @@ export function Cabecalho({ tema }: CabecalhoProps) {
     <header className="cabecalho-visual" aria-label="Identidade visual institucional do SIGAP">
       <div className="cabecalho-borda-institucional" aria-hidden="true" />
 
-      <svg
-        className="cabecalho-traco-arquitetonico"
-        viewBox="0 0 280 120"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <path
-          d="M64 120C64 62.562 110.562 16 168 16C225.438 16 272 62.562 272 120"
-          stroke="currentColor"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M98 120C98 81.34 129.34 50 168 50C206.66 50 238 81.34 238 120"
-          stroke="currentColor"
-          strokeWidth="1"
-          strokeDasharray="4 4"
-        />
-        <path
-          d="M132 120C132 100.118 148.118 84 168 84C187.882 84 204 100.118 204 120"
-          stroke="currentColor"
-          strokeWidth="1"
-        />
-        <rect x="24" y="28" width="10" height="10" rx="2" fill="currentColor" opacity="0.55" />
-        <rect x="24" y="43" width="10" height="10" rx="2" fill="currentColor" opacity="0.3" />
-        <rect x="39" y="28" width="10" height="10" rx="2" fill="currentColor" opacity="0.3" />
-      </svg>
+      <SilhuetaCasaraoIFRN className="cabecalho-traco-arquitetonico" />
 
       <div className="cabecalho-visual-interno">
         <div className="cabecalho-visual-ifrn">
@@ -83,12 +58,20 @@ export function Cabecalho({ tema }: CabecalhoProps) {
           </div>
         </div>
 
-        <div className="cabecalho-visual-sigap">
-          <LogoSigap
-            modo="horizontal"
-            variante="clara"
-            tamanho="sm"
-          />
+        <div className="cabecalho-visual-direita">
+          <div className="cabecalho-conceito-bloco" aria-hidden="true">
+            <span className="cabecalho-conceito-rotulo">Entre Trilhos e Memórias</span>
+            <span className="cabecalho-conceito-sub">Patrimônio das Rocas · IFRN</span>
+          </div>
+
+          <div className="cabecalho-visual-sigap">
+            <LogoSigap
+              modo="horizontal"
+              variante="clara"
+              tamanho="sm"
+              divisorVertical
+            />
+          </div>
         </div>
       </div>
     </header>

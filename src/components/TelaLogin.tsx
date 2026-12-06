@@ -23,6 +23,7 @@ import {
   type ResultadoAuth,
 } from '../services/authService';
 import { sanitizarTexto, validarEmail } from '../utils/sigapLogic';
+import { ComposicaoFachadasCampus } from './FachadasCampus';
 import {
   IlustracaoLogin3D,
   MarcaGeometricaIFRN,
@@ -145,7 +146,7 @@ export function TelaLogin({
             <p className="login-vitrine-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA}
+                {SETORES_SIGLA} · {SALA_ENTREGA} · Entre Trilhos e Memórias
               </span>
             </p>
             <h1 className="login-vitrine-titulo">
@@ -160,6 +161,8 @@ export function TelaLogin({
           <div className="login-vitrine-ilustracao">
             <IlustracaoLogin3D />
           </div>
+
+          <ComposicaoFachadasCampus className="login-fachadas-campus" />
 
           <ul className="login-vitrine-pilares">
             <li>

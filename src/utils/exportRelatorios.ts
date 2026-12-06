@@ -1,6 +1,12 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
+  CASARAO_PATHS,
+  CASARAO_VIEWBOX,
+  ROTUNDA_PATH,
+  ROTUNDA_VIEWBOX,
+} from '../components/FachadasCampus';
+import {
   CAMPUS_NOME,
   CONTATOS_SETORES,
   SALA_ENTREGA,
@@ -748,7 +754,10 @@ export function gerarHtmlRelatorioItens(
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f7f5; color: #0d1f15; }
-    header { background: linear-gradient(132deg, #041d0f, #0e5c2f); color: #fff; padding: 24px 32px; border-bottom: 3px solid #c81e2b; }
+    header { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: linear-gradient(132deg, #16271e, #244735); color: #fff; padding: 24px 32px; border-bottom: 3px solid #c62828; }
+    header .cabecalho-texto { position: relative; z-index: 1; }
+    header .cabecalho-fachadas { display: flex; align-items: flex-end; gap: 12px; opacity: 0.22; flex-shrink: 0; color: #d1fae5; }
+    header .cabecalho-fachadas svg { height: 42px; width: auto; display: block; fill: currentColor; }
     header h1 { margin: 0 0 6px; font-size: 1.45rem; }
     header p { margin: 0; color: #d1fae5; font-size: 0.9rem; }
     main { max-width: 1180px; margin: 24px auto; padding: 0 20px 36px; }
@@ -757,7 +766,7 @@ export function gerarHtmlRelatorioItens(
     .card span { display: block; font-size: 0.78rem; color: #607568; font-weight: 600; }
     .card strong { font-size: 1.5rem; }
     table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d8e3dc; border-radius: 12px; overflow: hidden; }
-    th { background: #0e5a2a; color: #fff; text-align: left; font-size: 0.82rem; padding: 11px 14px; }
+    th { background: #2e7d32; color: #fff; text-align: left; font-size: 0.82rem; padding: 11px 14px; }
     td { padding: 11px 14px; border-top: 1px solid #e5eee8; font-size: 0.88rem; vertical-align: top; }
     .sub { font-size: 0.8rem; color: #607568; margin-top: 3px; }
     .mono { font-family: ui-monospace, monospace; font-weight: 600; }
@@ -766,13 +775,20 @@ export function gerarHtmlRelatorioItens(
     .status-devolvido { background: #ecfdf3; color: #0a4221; border: 1px solid #a7e2be; }
     .vazio { text-align: center; padding: 28px; color: #607568; }
     footer { margin-top: 18px; font-size: 0.82rem; color: #43574b; }
+    @media (max-width: 720px) { header { flex-direction: column; align-items: flex-start; } }
     @media print { body { background: #fff; } .card, table { border-color: #cbd5e1; } }
   </style>
 </head>
 <body>
   <header>
-    <h1>SIGAP — Relatório de Objetos Registrados</h1>
-    <p>${escaparHtml(CAMPUS_NOME)} · ${escaparHtml(SETORES_SIGLA)} (${escaparHtml(SALA_ENTREGA)}) · Emitido em ${escaparHtml(emitidoEm)} · ${escaparHtml(filtrosTexto)}</p>
+    <div class="cabecalho-texto">
+      <h1>SIGAP — Relatório de Objetos Registrados</h1>
+      <p>${escaparHtml(CAMPUS_NOME)} · ${escaparHtml(SETORES_SIGLA)} (${escaparHtml(SALA_ENTREGA)}) · Emitido em ${escaparHtml(emitidoEm)} · ${escaparHtml(filtrosTexto)}</p>
+    </div>
+    <div class="cabecalho-fachadas" aria-hidden="true">
+      <svg viewBox="${CASARAO_VIEWBOX}" xmlns="http://www.w3.org/2000/svg">${CASARAO_PATHS.map((d) => `<path d="${d}" />`).join('')}</svg>
+      <svg viewBox="${ROTUNDA_VIEWBOX}" xmlns="http://www.w3.org/2000/svg"><path d="${ROTUNDA_PATH}" /></svg>
+    </div>
   </header>
   <main>
     <div class="resumo">

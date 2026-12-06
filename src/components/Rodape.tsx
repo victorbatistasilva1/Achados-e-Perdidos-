@@ -11,6 +11,7 @@ import {
   SETORES_SIGLA,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
+import { SilhuetaRotundaIFRN } from './FachadasCampus';
 import type { TemaSigap } from './MenuLateral';
 
 interface RodapeProps {
@@ -33,6 +34,7 @@ export function Rodape({
   return (
     <footer className="rodape" data-tema={tema}>
       <div className="rodape-borda-institucional" aria-hidden="true" />
+      <SilhuetaRotundaIFRN className="rodape-silhueta-rotunda" />
       <div className="rodape-interno">
         <div className="rodape-destaque-topo">
           <div className="rodape-marca-bloco">
@@ -53,6 +55,9 @@ export function Rodape({
             </a>
             <p className="rodape-subtitulo-sistema">
               SIGAP · Gestão de Achados &amp; Perdidos · {SETORES_SIGLA}
+            </p>
+            <p className="rodape-conceito-territorio">
+              Entre Trilhos e Memórias · Patrimônio das Rocas
             </p>
           </div>
 
