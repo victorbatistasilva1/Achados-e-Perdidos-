@@ -2,7 +2,6 @@ import { ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMPUS_NOME, SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
 import { obterDuracaoAnimacaoEntradaMs } from '../utils/sigapLogic';
-import { ParticulasDecorativas } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
 
 interface AnimacaoEntradaSigapProps {
@@ -78,8 +77,6 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
       data-testid="entrada-sigap-overlay"
       data-estado={saindo ? 'saindo' : 'visivel'}
     >
-      <ParticulasDecorativas variante="clara" />
-
       <div className="entrada-sigap-palco">
         <div className="entrada-emblema-envoltorio" aria-hidden="true">
           <div className="entrada-emblema-anel" />

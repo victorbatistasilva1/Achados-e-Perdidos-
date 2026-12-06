@@ -558,6 +558,15 @@ function ConteudoSigap() {
   const temFiltrosAtivos =
     busca.trim() !== '' || filtroStatus !== 'todos' || filtroTurno !== 'todos';
 
+  const tituloAbaAtual =
+    abaAtiva === 'admin'
+      ? 'Painel administrativo'
+      : abaAtiva === 'conta'
+        ? 'Minha conta'
+        : abaAtiva === 'sobre'
+          ? 'Sobre o SIGAP'
+          : 'Gestão de Achados & Perdidos';
+
   return (
     <div className="sigap-app sigap-com-lateral">
       {!temLinkRedefinicao && !authCarregando && (
@@ -574,7 +583,41 @@ function ConteudoSigap() {
       )}
 
       <div className="sigap-palco-conteudo">
-        {!temLinkRedefinicao && !authCarregando && <Cabecalho />}
+        {!temLinkRedefinicao && !authCarregando && <Cabecalho tema={tema} />}
+
+        {!temLinkRedefinicao && !authCarregando && (usuario || abaAtiva === 'sobre') && (
+          <nav className="suap-breadcrumb" aria-label="Trilha de navegação">
+            <div className="suap-breadcrumb-interno">
+              <ol className="suap-breadcrumb-lista">
+                <li>
+                  {abaAtiva === 'objetos' && usuario ? (
+                    <span className="suap-breadcrumb-raiz">Início</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="suap-breadcrumb-link"
+                      onClick={() => void aoMudarAba('objetos')}
+                    >
+                      {usuario ? 'Início' : 'Acesso ao SIGAP'}
+                    </button>
+                  )}
+                </li>
+                <li aria-hidden="true" className="suap-breadcrumb-sep">
+                  /
+                </li>
+                <li>
+                  <span className="suap-breadcrumb-modulo">SIGAP</span>
+                </li>
+                <li aria-hidden="true" className="suap-breadcrumb-sep">
+                  /
+                </li>
+                <li aria-current="page" className="suap-breadcrumb-atual">
+                  {tituloAbaAtual}
+                </li>
+              </ol>
+            </div>
+          </nav>
+        )}
 
       {temLinkRedefinicao ? (
         <TelaRedefinirSenha

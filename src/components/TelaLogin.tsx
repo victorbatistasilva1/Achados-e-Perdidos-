@@ -25,7 +25,6 @@ import { sanitizarTexto, validarEmail } from '../utils/sigapLogic';
 import {
   IlustracaoLogin3D,
   MarcaGeometricaIFRN,
-  ParticulasDecorativas,
 } from './Ilustracoes3D';
 
 interface TelaLoginProps {
@@ -139,7 +138,6 @@ export function TelaLogin({
     <main className="login-conteudo">
       <div className="login-palco">
         <aside className="login-vitrine" aria-label="Apresentação do SIGAP">
-          <ParticulasDecorativas variante="clara" />
           <MarcaGeometricaIFRN className="cabecalho-ifrn-geometria" />
 
           <div className="login-vitrine-conteudo">

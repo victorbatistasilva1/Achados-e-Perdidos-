@@ -21,10 +21,7 @@ import {
   SETORES_COMPLETOS,
   SETORES_SIGLA,
 } from '../config/instituicao';
-import {
-  IlustracaoConceitualSigap3D,
-  ParticulasDecorativas,
-} from './Ilustracoes3D';
+import { IlustracaoConceitualSigap3D } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
 
 interface SobreSigapProps {
@@ -93,8 +90,6 @@ export function SobreSigap({
 
       <div className="sobre-layout">
         <section className="sobre-hero" aria-labelledby="sobre-hero-titulo">
-          <ParticulasDecorativas variante="clara" />
-
           <div className="sobre-hero-conteudo">
             <p className="sobre-hero-kicker">
               <MapPin size={14} aria-hidden="true" />
