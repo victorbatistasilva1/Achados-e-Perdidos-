@@ -27,6 +27,8 @@ import {
   EmblemaRotundaRadial,
   IlustracaoAcervoRocas,
   IlustracaoFachadaLinear,
+  PainelFachadasPatrimonio,
+  SilhuetaCasaraoIFRN,
   SilhuetaRotundaIFRN,
 } from './FachadasCampus';
 import { IlustracaoConceitualSigap3D } from './Ilustracoes3D';
@@ -99,12 +101,15 @@ export function SobreSigap({
 
       <div className="sobre-layout">
         <section className="sobre-hero" aria-labelledby="sobre-hero-titulo">
-          <SilhuetaRotundaIFRN className="sobre-hero-silhueta" />
+          <div className="sobre-hero-horizonte" aria-hidden="true">
+            <SilhuetaCasaraoIFRN className="sobre-hero-silhueta sobre-hero-casarao" />
+            <SilhuetaRotundaIFRN className="sobre-hero-silhueta sobre-hero-rotunda" />
+          </div>
           <div className="sobre-hero-conteudo">
             <p className="sobre-hero-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA}
+                {SETORES_SIGLA} · {SALA_ENTREGA} · Entre Trilhos e Memórias
               </span>
             </p>
             <h2 id="sobre-hero-titulo" className="sobre-hero-titulo">
@@ -249,6 +254,8 @@ export function SobreSigap({
             <strong>Entre Trilhos e Memórias</strong>: percurso, encontro, organização e
             devolução de objetos na {SALA_ENTREGA}.
           </p>
+
+          <PainelFachadasPatrimonio />
 
           <div className="sobre-patrimonio-galeria">
             <article className="sobre-patrimonio-cartao">

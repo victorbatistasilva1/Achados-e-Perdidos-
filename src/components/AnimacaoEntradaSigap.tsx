@@ -85,6 +85,7 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
         <SilhuetaCasaraoIFRN className="entrada-fachada-silhueta" />
         <SilhuetaRotundaIFRN className="entrada-fachada-silhueta entrada-fachada-rotunda" />
       </div>
+      <div className="entrada-trilho-horizonte" aria-hidden="true" />
       <div className="entrada-sigap-palco">
         <div className="entrada-emblema-envoltorio" aria-hidden="true">
           <div className="entrada-emblema-anel" />
@@ -94,15 +95,16 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
         </div>
 
         <div className="entrada-identidade-bloco">
+          <p className="entrada-sigap-conceito-topo">Entre Trilhos e Memórias</p>
           <h2 className="entrada-sigap-titulo">SIGAP</h2>
           <p className="entrada-sigap-subtitulo">
             Sistema de Gestão de Achados &amp; Perdidos
           </p>
           <p className="entrada-sigap-setor">
-            {SETORES_SIGLA} · {SALA_ENTREGA} · Entre Trilhos e Memórias
+            {SETORES_SIGLA} · {SALA_ENTREGA} · Campus Natal – Centro Histórico
           </p>
           <p className="entrada-sigap-lema-acoes">
-            Encontre. Identifique. Recupere.
+            Encontre · Identifique · Recupere
           </p>
         </div>
 

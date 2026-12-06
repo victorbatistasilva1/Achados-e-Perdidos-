@@ -146,23 +146,25 @@ export function TelaLogin({
             <p className="login-vitrine-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA} · Entre Trilhos e Memórias
+                {SETORES_SIGLA} · {SALA_ENTREGA}
               </span>
             </p>
+            <p className="login-vitrine-conceito">Entre Trilhos e Memórias</p>
             <h1 className="login-vitrine-titulo">
               Gestão organizada de objetos encontrados no campus
             </h1>
             <p className="login-vitrine-texto">
               Controle completo dos pertences entregues na {SETORES_COMPLETOS} do{' '}
-              {CAMPUS_NOME}, com etiquetagem sequencial, busca instantânea e recibo de devolução.
+              {CAMPUS_NOME}, unindo a memória ferroviária das Rocas à agilidade na
+              identificação e devolução.
             </p>
           </div>
+
+          <ComposicaoFachadasCampus className="login-fachadas-campus" />
 
           <div className="login-vitrine-ilustracao">
             <IlustracaoLogin3D />
           </div>
-
-          <ComposicaoFachadasCampus className="login-fachadas-campus" />
 
           <ul className="login-vitrine-pilares">
             <li>

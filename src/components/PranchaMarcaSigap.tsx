@@ -1,4 +1,30 @@
-import { BookOpenCheck } from 'lucide-react';
+import {
+  Archive,
+  BookOpenCheck,
+  Check,
+  ChevronDown,
+  Download,
+  FileCode2,
+  FileImage,
+  FileText,
+  Loader2,
+  PenTool,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { ModoLogoSigap, VarianteLogoSigap } from '../config/marcaSigapVetores';
+import {
+  FORMATOS_LOGO_META,
+  type FormatoLogo,
+  type FundoExportacaoLogo,
+  PRESETS_VERSOES_OFICIAIS,
+  type PresetVersaoLogo,
+  criarPacoteZip,
+  dispararDownloadArquivo,
+  gerarArquivoLogo,
+  gerarKitCompletoMarcaZip,
+  gerarPacoteZipVersao,
+  montarNomeArquivoLogo,
+} from '../utils/exportLogoSigap';
 import { SilhuetaCasaraoIFRN } from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 
@@ -41,26 +67,363 @@ const CORES_OFICIAIS_MARCA = [
   },
 ] as const;
 
+interface ComposicaoEstudio {
+  id: string;
+  rotulo: string;
+  modo: ModoLogoSigap;
+  simplificado?: boolean;
+}
+
+const COMPOSICOES_ESTUDIO: ReadonlyArray<ComposicaoEstudio> = [
+  { id: 'completo', rotulo: 'Horizontal completa', modo: 'completo' },
+  { id: 'horizontal', rotulo: 'Horizontal digital', modo: 'horizontal' },
+  { id: 'vertical', rotulo: 'Vertical', modo: 'vertical' },
+  { id: 'emblema', rotulo: 'Símbolo isolado', modo: 'emblema' },
+  { id: 'app-icone', rotulo: 'Ícone de aplicativo', modo: 'app-icone' },
+  {
+    id: 'simplificado',
+    rotulo: 'Simplificada (micro)',
+    modo: 'emblema',
+    simplificado: true,
+  },
+];
+
+const VARIANTES_ESTUDIO: ReadonlyArray<{
+  id: VarianteLogoSigap;
+  rotulo: string;
+  amostra: string;
+}> = [
+  { id: 'padrao', rotulo: 'Padrão oficial', amostra: '#075234' },
+  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: '#34D399' },
+  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: '#087B49' },
+  { id: 'branca', rotulo: 'Branca pura', amostra: '#FFFFFF' },
+  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: '#111827' },
+];
+
+const FUNDOS_ESTUDIO: ReadonlyArray<{
+  id: FundoExportacaoLogo;
+  rotulo: string;
+}> = [
+  { id: 'auto', rotulo: 'Automático' },
+  { id: 'transparente', rotulo: 'Transparente' },
+  { id: 'aplicado', rotulo: 'Com fundo' },
+];
+
+function iconePorFormato(formato: FormatoLogo) {
+  switch (formato) {
+    case 'svg':
+      return <FileCode2 size={15} aria-hidden="true" />;
+    case 'ai':
+    case 'eps':
+      return <PenTool size={15} aria-hidden="true" />;
+    case 'pdf':
+      return <FileText size={15} aria-hidden="true" />;
+    case 'png':
+    case 'jpg':
+    case 'webp':
+      return <FileImage size={15} aria-hidden="true" />;
+  }
+}
+
+function renderizarPalcoVersaoCard(id: string) {
+  switch (id) {
+    case '01-horizontal-completa':
+      return (
+        <div className="prancha-versao-palco prancha-papel-arquitetonico">
+          <LogoSigap modo="completo" variante="padrao" tamanho="md" />
+        </div>
+      );
+    case '02-vertical':
+      return (
+        <div className="prancha-versao-palco prancha-papel-arquitetonico">
+          <LogoSigap modo="vertical" variante="padrao" tamanho="md" />
+        </div>
+      );
+    case '03-simbolo-isolado':
+      return (
+        <div className="prancha-versao-palco prancha-papel-arquitetonico">
+          <LogoSigap modo="emblema" variante="padrao" tamanho="xl" />
+        </div>
+      );
+    case '04-icone-aplicativo':
+      return (
+        <div className="prancha-versao-palco prancha-papel-arquitetonico prancha-icones-palco">
+          <div
+            className="prancha-app-icone prancha-app-icone-escuro"
+            title="Ícone de aplicativo verde-floresta"
+          >
+            <LogoSigap modo="emblema" variante="clara" tamanho="md" />
+          </div>
+          <div
+            className="prancha-app-icone prancha-app-icone-claro"
+            title="Ícone de aplicativo branco arquitetônico"
+          >
+            <LogoSigap modo="emblema" variante="padrao" tamanho="md" />
+          </div>
+          <div className="prancha-favicon-amostra" title="Favicon 24px">
+            <LogoSigap modo="emblema" variante="clara" tamanho="xs" simplificado />
+          </div>
+        </div>
+      );
+    case '05-monocromatica-verde':
+      return (
+        <div className="prancha-versao-palco prancha-fundo-branco-puro">
+          <LogoSigap modo="vertical" variante="mono-verde" tamanho="md" />
+        </div>
+      );
+    case '06-branca-fundos-escuros':
+      return (
+        <div className="prancha-versao-palco prancha-fundo-verde-floresta">
+          <LogoSigap modo="vertical" variante="branca" tamanho="md" />
+        </div>
+      );
+    case '07-preta-documentos':
+      return (
+        <div className="prancha-versao-palco prancha-fundo-branco-puro">
+          <LogoSigap modo="vertical" variante="preta" tamanho="md" />
+        </div>
+      );
+    case '08-versao-simplificada':
+    default:
+      return (
+        <div className="prancha-versao-palco prancha-papel-arquitetonico prancha-simplificada-palco">
+          <div className="prancha-escala-chip">
+            <LogoSigap modo="emblema" variante="padrao" tamanho="sm" simplificado />
+            <span>38 px</span>
+          </div>
+          <div className="prancha-escala-chip">
+            <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+            <span>28 px</span>
+          </div>
+          <div className="prancha-escala-chip">
+            <div className="prancha-micro-18">
+              <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+            </div>
+            <span>18 px</span>
+          </div>
+        </div>
+      );
+  }
+}
+
 /**
  * Prancha editorial oficial da Logomarca do SIGAP ("Entre Trilhos e Memórias"):
  * documenta a assinatura principal, a construção geométrica do símbolo,
- * todas as 8 variações oficiais, paleta cromática, tipografia e aplicações.
+ * todas as 8 variações oficiais, central de download em múltiplos formatos
+ * (SVG, PDF, EPS, AI, PNG, JPG, WebP e ZIP), paleta cromática, tipografia e aplicações.
  */
 export function PranchaMarcaSigap() {
+  const [cartaoMenuAberto, setCartaoMenuAberto] = useState<string | null>(null);
+  const [popoverAcima, setPopoverAcima] = useState(false);
+  const [composicaoId, setComposicaoId] = useState<string>('completo');
+  const [varianteEstudio, setVarianteEstudio] = useState<VarianteLogoSigap>('padrao');
+  const [fundoEstudio, setFundoEstudio] = useState<FundoExportacaoLogo>('auto');
+  const [baixandoItem, setBaixandoItem] = useState<string | null>(null);
+  const [progressoKit, setProgressoKit] = useState<{
+    atual: number;
+    total: number;
+  } | null>(null);
+  const [mensagemStatus, setMensagemStatus] = useState<string | null>(null);
+  const gradeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!cartaoMenuAberto) return;
+
+    function aoClicarFora(evento: MouseEvent) {
+      if (
+        gradeRef.current &&
+        !gradeRef.current.contains(evento.target as Node)
+      ) {
+        setCartaoMenuAberto(null);
+      }
+    }
+
+    function aoPressionarTecla(evento: KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        setCartaoMenuAberto(null);
+      }
+    }
+
+    document.addEventListener('mousedown', aoClicarFora);
+    document.addEventListener('keydown', aoPressionarTecla);
+    return () => {
+      document.removeEventListener('mousedown', aoClicarFora);
+      document.removeEventListener('keydown', aoPressionarTecla);
+    };
+  }, [cartaoMenuAberto]);
+
+  const composicaoSelecionada =
+    COMPOSICOES_ESTUDIO.find((c) => c.id === composicaoId) ?? COMPOSICOES_ESTUDIO[0];
+
+  const opcoesEstudio = {
+    modo: composicaoSelecionada.modo,
+    variante: varianteEstudio,
+    simplificado: Boolean(composicaoSelecionada.simplificado),
+    fundo: fundoEstudio,
+    divisorVertical: composicaoSelecionada.modo === 'horizontal',
+  };
+
+  async function baixarPresetFormato(preset: PresetVersaoLogo, formato: FormatoLogo) {
+    const chave = `${preset.id}-${formato}`;
+    setBaixandoItem(chave);
+    try {
+      const blob = await gerarArquivoLogo(preset.opcoes, formato);
+      const nomeArquivo = `${preset.arquivoBase}.${formato}`;
+      dispararDownloadArquivo(blob, nomeArquivo);
+      setMensagemStatus(`Arquivo ${nomeArquivo} baixado com sucesso.`);
+      setCartaoMenuAberto(null);
+    } finally {
+      setBaixandoItem(null);
+    }
+  }
+
+  async function baixarPresetZip(preset: PresetVersaoLogo) {
+    const chave = `${preset.id}-zip`;
+    setBaixandoItem(chave);
+    try {
+      let blob: Blob;
+      if (preset.id === '04-icone-aplicativo') {
+        const formatos: FormatoLogo[] = ['svg', 'pdf', 'eps', 'ai', 'png', 'jpg', 'webp'];
+        const entradas = [];
+        for (const formato of formatos) {
+          const iconeVerde = await gerarArquivoLogo(
+            { modo: 'app-icone', variante: 'clara' },
+            formato
+          );
+          const iconeClaro = await gerarArquivoLogo(
+            { modo: 'app-icone', variante: 'padrao' },
+            formato
+          );
+          const favicon = await gerarArquivoLogo(
+            { modo: 'emblema', variante: 'padrao', simplificado: true },
+            formato
+          );
+          entradas.push(
+            {
+              caminho: `${preset.id}/sigap-icone-app-verde.${formato}`,
+              dados: new Uint8Array(await iconeVerde.arrayBuffer()),
+            },
+            {
+              caminho: `${preset.id}/sigap-icone-app-claro.${formato}`,
+              dados: new Uint8Array(await iconeClaro.arrayBuffer()),
+            },
+            {
+              caminho: `${preset.id}/sigap-favicon-simplificado.${formato}`,
+              dados: new Uint8Array(await favicon.arrayBuffer()),
+            }
+          );
+        }
+        blob = criarPacoteZip(entradas);
+      } else {
+        blob = await gerarPacoteZipVersao(preset.opcoes, preset.id);
+      }
+
+      const nomeZip = `${preset.arquivoBase}-todos-formatos.zip`;
+      dispararDownloadArquivo(blob, nomeZip);
+      setMensagemStatus(`Pacote ${nomeZip} baixado com todos os formatos.`);
+      setCartaoMenuAberto(null);
+    } finally {
+      setBaixandoItem(null);
+    }
+  }
+
+  async function baixarEstudioFormato(formato: FormatoLogo) {
+    const chave = `estudio-${formato}`;
+    setBaixandoItem(chave);
+    try {
+      const blob = await gerarArquivoLogo(opcoesEstudio, formato);
+      const nomeArquivo = montarNomeArquivoLogo(opcoesEstudio, formato);
+      dispararDownloadArquivo(blob, nomeArquivo);
+      setMensagemStatus(`Arquivo ${nomeArquivo} baixado com sucesso.`);
+    } finally {
+      setBaixandoItem(null);
+    }
+  }
+
+  async function baixarEstudioZip() {
+    setBaixandoItem('estudio-zip');
+    try {
+      const blob = await gerarPacoteZipVersao(
+        opcoesEstudio,
+        `sigap-${composicaoSelecionada.id}-${varianteEstudio}`
+      );
+      const nomeZip = montarNomeArquivoLogo(opcoesEstudio, 'zip');
+      dispararDownloadArquivo(blob, nomeZip);
+      setMensagemStatus(`Pacote ${nomeZip} com os 7 formatos baixado com sucesso.`);
+    } finally {
+      setBaixandoItem(null);
+    }
+  }
+
+  async function baixarKitCompleto() {
+    setBaixandoItem('kit-completo');
+    setProgressoKit({ atual: 0, total: 98 });
+    try {
+      const blob = await gerarKitCompletoMarcaZip((atual, total) => {
+        setProgressoKit({ atual, total });
+      });
+      dispararDownloadArquivo(blob, 'kit-marca-sigap-completo.zip');
+      setMensagemStatus(
+        'Kit Completo da Marca SIGAP baixado com todas as versões e variantes em SVG, PDF, EPS, AI, PNG, JPG e WebP.'
+      );
+    } finally {
+      setBaixandoItem(null);
+      setProgressoKit(null);
+    }
+  }
+
+  const classeFundoPreviewEstudio = (() => {
+    if (fundoEstudio === 'transparente') {
+      return varianteEstudio === 'branca' || varianteEstudio === 'clara'
+        ? 'prancha-palco-xadrez-escuro'
+        : 'prancha-palco-xadrez';
+    }
+    if (varianteEstudio === 'branca' || varianteEstudio === 'clara') {
+      return 'prancha-fundo-verde-floresta';
+    }
+    if (varianteEstudio === 'preta' || varianteEstudio === 'mono-verde') {
+      return 'prancha-fundo-branco-puro';
+    }
+    return 'prancha-papel-arquitetonico';
+  })();
+
   return (
     <section
       className="sobre-secao-bloco prancha-secao"
       aria-labelledby="prancha-marca-titulo"
       data-testid="prancha-marca-sigap"
     >
-      <p className="sobre-patrimonio-conceito">
-        Manual visual · Logomarca Oficial do SIGAP
-      </p>
-      <div className="sobre-cabecalho-cartao">
-        <BookOpenCheck size={18} className="sobre-icone" aria-hidden="true" />
-        <h2 id="prancha-marca-titulo" className="sobre-subtitulo-cartao">
-          Prancha Oficial de Identidade Visual — &ldquo;Entre Trilhos e Memórias&rdquo;
-        </h2>
+      <div className="prancha-topo-barra">
+        <div>
+          <p className="sobre-patrimonio-conceito">
+            Manual visual · Logomarca Oficial do SIGAP
+          </p>
+          <div className="sobre-cabecalho-cartao prancha-cabecalho-sem-margem">
+            <BookOpenCheck size={18} className="sobre-icone" aria-hidden="true" />
+            <h2 id="prancha-marca-titulo" className="sobre-subtitulo-cartao">
+              Prancha Oficial de Identidade Visual — &ldquo;Entre Trilhos e Memórias&rdquo;
+            </h2>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn-primario btn-primario-auto prancha-btn-kit"
+          onClick={baixarKitCompleto}
+          disabled={baixandoItem === 'kit-completo'}
+          data-testid="btn-baixar-kit-completo"
+        >
+          {baixandoItem === 'kit-completo' ? (
+            <Loader2 size={16} className="girando" aria-hidden="true" />
+          ) : (
+            <Archive size={16} aria-hidden="true" />
+          )}
+          <span>
+            {progressoKit
+              ? `Gerando pacote (${progressoKit.atual}/${progressoKit.total})…`
+              : 'Baixar kit completo (.zip)'}
+          </span>
+        </button>
       </div>
 
       <p className="sobre-texto">
@@ -69,8 +432,16 @@ export function PranchaMarcaSigap() {
         <strong>arco segmentado da Rotunda Ferroviária das Rocas</strong>, o{' '}
         <strong>marcador de localização integrado</strong> e os{' '}
         <strong>trilhos com dormentes</strong> que conduzem ao retorno e à recuperação de
-        pertences.
+        pertences. Todas as versões e variantes abaixo podem ser baixadas diretamente em{' '}
+        <strong>SVG, PDF, EPS, AI, PNG, JPG e WebP</strong>.
       </p>
+
+      {mensagemStatus && (
+        <div className="prancha-status-download" role="status" aria-live="polite">
+          <Check size={16} aria-hidden="true" />
+          <span>{mensagemStatus}</span>
+        </div>
+      )}
 
       {/* 1. Prancha Principal: Assinatura Completa + Lema */}
       <div className="prancha-hero prancha-papel-arquitetonico">
@@ -167,138 +538,279 @@ export function PranchaMarcaSigap() {
         </div>
       </div>
 
-      {/* 3. As 8 Versões Oficiais da Marca */}
-      <div className="prancha-subbloco">
-        <h3 className="prancha-subtitulo">Versões oficiais da logomarca (8 aplicações normativas)</h3>
+      {/* 3. As 8 Versões Oficiais da Marca com download direto por versão */}
+      <div className="prancha-subbloco" ref={gradeRef}>
+        <div className="prancha-subbloco-topo">
+          <h3 className="prancha-subtitulo">
+            Versões oficiais da logomarca (8 aplicações normativas)
+          </h3>
+          <span className="prancha-subbloco-dica">
+            Escolha qualquer cartão para baixar em SVG, PDF, EPS, AI, PNG, JPG, WebP ou ZIP
+          </span>
+        </div>
+
         <div className="prancha-versoes-grade">
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-papel-arquitetonico">
-              <LogoSigap modo="completo" variante="padrao" tamanho="md" />
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">01</span>
-              <div>
-                <strong>Logomarca horizontal</strong>
-                <span>Assinatura principal completa</span>
-              </div>
-            </div>
-          </article>
+          {PRESETS_VERSOES_OFICIAIS.map((preset) => {
+            const aberto = cartaoMenuAberto === preset.id;
+            return (
+              <article
+                key={preset.id}
+                className={`prancha-versao-cartao ${aberto ? 'prancha-versao-cartao-ativo' : ''}`}
+              >
+                {renderizarPalcoVersaoCard(preset.id)}
 
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-papel-arquitetonico">
-              <LogoSigap modo="vertical" variante="padrao" tamanho="md" />
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">02</span>
-              <div>
-                <strong>Logomarca vertical</strong>
-                <span>Composição centralizada para cartazes</span>
-              </div>
-            </div>
-          </article>
+                <div className="prancha-versao-rodape">
+                  <div className="prancha-versao-info">
+                    <span className="prancha-versao-num">{preset.numero}</span>
+                    <div>
+                      <strong>{preset.titulo}</strong>
+                      <span>{preset.subtitulo}</span>
+                    </div>
+                  </div>
 
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-papel-arquitetonico">
-              <LogoSigap modo="emblema" variante="padrao" tamanho="xl" />
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">03</span>
-              <div>
-                <strong>Símbolo isolado</strong>
-                <span>Marca autônoma sem palavra SIGAP</span>
-              </div>
-            </div>
-          </article>
+                  <div className="prancha-versao-acao-wrap">
+                    <button
+                      type="button"
+                      className="prancha-btn-baixar-card"
+                      onClick={(evento) => {
+                        if (aberto) {
+                          setCartaoMenuAberto(null);
+                          return;
+                        }
+                        const rect = evento.currentTarget.getBoundingClientRect();
+                        const espacoAbaixo = window.innerHeight - rect.bottom;
+                        setPopoverAcima(espacoAbaixo < 225 && rect.top > 240);
+                        setCartaoMenuAberto(preset.id);
+                      }}
+                      aria-expanded={aberto}
+                      aria-haspopup="menu"
+                      data-testid={`btn-baixar-${preset.id}`}
+                    >
+                      <Download size={14} aria-hidden="true" />
+                      <span>Baixar</span>
+                      <ChevronDown
+                        size={14}
+                        className={aberto ? 'icone-girado' : ''}
+                        aria-hidden="true"
+                      />
+                    </button>
 
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-papel-arquitetonico prancha-icones-palco">
-              <div className="prancha-app-icone prancha-app-icone-escuro" title="Ícone de aplicativo verde-floresta">
-                <LogoSigap modo="emblema" variante="clara" tamanho="md" />
-              </div>
-              <div className="prancha-app-icone prancha-app-icone-claro" title="Ícone de aplicativo branco arquitetônico">
-                <LogoSigap modo="emblema" variante="padrao" tamanho="md" />
-              </div>
-              <div className="prancha-favicon-amostra" title="Favicon 24px">
-                <LogoSigap modo="emblema" variante="clara" tamanho="xs" simplificado />
-              </div>
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">04</span>
-              <div>
-                <strong>Ícone de aplicativo e favicon</strong>
-                <span>Emblema enquadrado e favicon oficial</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-fundo-branco-puro">
-              <LogoSigap modo="vertical" variante="mono-verde" tamanho="md" />
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">05</span>
-              <div>
-                <strong>Monocromática verde</strong>
-                <span>Cor única institucional (#087B49)</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-fundo-verde-floresta">
-              <LogoSigap modo="vertical" variante="branca" tamanho="md" />
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">06</span>
-              <div>
-                <strong>Branca para fundos escuros</strong>
-                <span>Reserva em branco puro (#FFFFFF)</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-fundo-branco-puro">
-              <LogoSigap modo="vertical" variante="preta" tamanho="md" />
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">07</span>
-              <div>
-                <strong>Preta para documentos</strong>
-                <span>Impressões oficiais e ofícios (#111827)</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="prancha-versao-cartao">
-            <div className="prancha-versao-palco prancha-papel-arquitetonico prancha-simplificada-palco">
-              <div className="prancha-escala-chip">
-                <LogoSigap modo="emblema" variante="padrao" tamanho="sm" simplificado />
-                <span>38 px</span>
-              </div>
-              <div className="prancha-escala-chip">
-                <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
-                <span>28 px</span>
-              </div>
-              <div className="prancha-escala-chip">
-                <div className="prancha-micro-18">
-                  <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+                    {aberto && (
+                      <div
+                        className={`prancha-card-popover ${popoverAcima ? 'prancha-card-popover-acima' : ''}`.trim()}
+                        role="menu"
+                        aria-label={`Baixar ${preset.titulo}`}
+                      >
+                        <div className="prancha-card-popover-grid">
+                          {FORMATOS_LOGO_META.map((fmt) => {
+                            const ocupado = baixandoItem === `${preset.id}-${fmt.id}`;
+                            return (
+                              <button
+                                key={fmt.id}
+                                type="button"
+                                role="menuitem"
+                                className="prancha-card-fmt-btn"
+                                disabled={ocupado}
+                                onClick={() => baixarPresetFormato(preset, fmt.id)}
+                                title={fmt.descricao}
+                              >
+                                {ocupado ? (
+                                  <Loader2 size={13} className="girando" aria-hidden="true" />
+                                ) : (
+                                  iconePorFormato(fmt.id)
+                                )}
+                                <span>.{fmt.id}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="prancha-card-zip-btn"
+                          disabled={baixandoItem === `${preset.id}-zip`}
+                          onClick={() => baixarPresetZip(preset)}
+                        >
+                          {baixandoItem === `${preset.id}-zip` ? (
+                            <Loader2 size={14} className="girando" aria-hidden="true" />
+                          ) : (
+                            <Archive size={14} aria-hidden="true" />
+                          )}
+                          <span>Todos os formatos (.zip)</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <span>18 px</span>
-              </div>
-            </div>
-            <div className="prancha-versao-info">
-              <span className="prancha-versao-num">08</span>
-              <div>
-                <strong>Versão simplificada</strong>
-                <span>Leitura nítida entre 16 px e 38 px</span>
-              </div>
-            </div>
-          </article>
+              </article>
+            );
+          })}
         </div>
       </div>
 
-      {/* 4. Paleta Cromática da Marca & Tipografia */}
+      {/* 4. Central Interativa de Downloads (qualquer combinação × qualquer formato) */}
+      <div className="prancha-subbloco">
+        <div className="prancha-subbloco-topo">
+          <h3 className="prancha-subtitulo">
+            Central de downloads — monte e baixe qualquer variante
+          </h3>
+          <span className="prancha-subbloco-dica">
+            Combine composição, variante cromática e fundo para gerar arquivos vetoriais ou de alta resolução
+          </span>
+        </div>
+
+        <div className="prancha-estudio" data-testid="estudio-download-marca">
+          <div className="prancha-estudio-controles">
+            <div className="prancha-estudio-grupo">
+              <span className="prancha-estudio-rotulo">1. Composição / Versão</span>
+              <div className="prancha-opcoes-lista" role="group" aria-label="Composição da logomarca">
+                {COMPOSICOES_ESTUDIO.map((comp) => {
+                  const ativo = comp.id === composicaoId;
+                  return (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      className={`prancha-opcao-btn ${ativo ? 'prancha-opcao-ativa' : ''}`}
+                      aria-pressed={ativo}
+                      onClick={() => setComposicaoId(comp.id)}
+                    >
+                      {comp.rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="prancha-estudio-grupo">
+              <span className="prancha-estudio-rotulo">2. Variante cromática</span>
+              <div className="prancha-opcoes-lista" role="group" aria-label="Variante cromática da logomarca">
+                {VARIANTES_ESTUDIO.map((varItem) => {
+                  const ativo = varItem.id === varianteEstudio;
+                  return (
+                    <button
+                      key={varItem.id}
+                      type="button"
+                      className={`prancha-opcao-btn ${ativo ? 'prancha-opcao-ativa' : ''}`}
+                      aria-pressed={ativo}
+                      onClick={() => setVarianteEstudio(varItem.id)}
+                    >
+                      <span
+                        className="prancha-opcao-amostra"
+                        style={{ backgroundColor: varItem.amostra }}
+                        aria-hidden="true"
+                      />
+                      <span>{varItem.rotulo}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="prancha-estudio-grupo">
+              <span className="prancha-estudio-rotulo">3. Fundo do arquivo</span>
+              <div className="prancha-opcoes-lista" role="group" aria-label="Fundo do arquivo exportado">
+                {FUNDOS_ESTUDIO.map((fundo) => {
+                  const ativo = fundo.id === fundoEstudio;
+                  return (
+                    <button
+                      key={fundo.id}
+                      type="button"
+                      className={`prancha-opcao-btn ${ativo ? 'prancha-opcao-ativa' : ''}`}
+                      aria-pressed={ativo}
+                      onClick={() => setFundoEstudio(fundo.id)}
+                    >
+                      {fundo.rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="prancha-estudio-saida">
+            <div
+              className={`prancha-estudio-preview ${classeFundoPreviewEstudio}`}
+              aria-label="Pré-visualização da versão selecionada"
+            >
+              {composicaoSelecionada.modo === 'app-icone' ? (
+                <div
+                  className={`prancha-app-icone prancha-app-icone-grande ${
+                    varianteEstudio === 'clara' || varianteEstudio === 'branca'
+                      ? 'prancha-app-icone-escuro'
+                      : 'prancha-app-icone-claro'
+                  }`}
+                >
+                  <LogoSigap
+                    modo="emblema"
+                    variante={varianteEstudio}
+                    tamanho="lg"
+                  />
+                </div>
+              ) : (
+                <LogoSigap
+                  modo={composicaoSelecionada.modo}
+                  variante={varianteEstudio}
+                  tamanho="lg"
+                  simplificado={Boolean(composicaoSelecionada.simplificado)}
+                  divisorVertical={composicaoSelecionada.modo === 'horizontal'}
+                />
+              )}
+            </div>
+
+            <div className="prancha-estudio-meta">
+              <span className="celula-mono">
+                {montarNomeArquivoLogo(opcoesEstudio, 'svg').replace(/\.svg$/, '.*')}
+              </span>
+              <span>
+                {varianteEstudio === 'branca' || varianteEstudio === 'clara'
+                  ? 'PNG, SVG, EPS, AI e WebP mantêm transparência no modo automático; JPG e PDF recebem contraste verde-floresta.'
+                  : 'Vetores editáveis em qualquer escala (SVG, PDF, EPS, AI) e imagens de alta densidade (PNG, JPG, WebP).'}
+              </span>
+            </div>
+
+            <div className="prancha-estudio-formatos">
+              {FORMATOS_LOGO_META.map((fmt) => {
+                const ocupado = baixandoItem === `estudio-${fmt.id}`;
+                return (
+                  <button
+                    key={fmt.id}
+                    type="button"
+                    className="prancha-formato-btn"
+                    disabled={ocupado}
+                    onClick={() => baixarEstudioFormato(fmt.id)}
+                    title={fmt.descricao}
+                    data-testid={`btn-estudio-${fmt.id}`}
+                  >
+                    {ocupado ? (
+                      <Loader2 size={15} className="girando" aria-hidden="true" />
+                    ) : (
+                      iconePorFormato(fmt.id)
+                    )}
+                    <strong>{fmt.rotulo}</strong>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                className="prancha-formato-btn prancha-formato-btn-zip"
+                disabled={baixandoItem === 'estudio-zip'}
+                onClick={baixarEstudioZip}
+                data-testid="btn-estudio-zip"
+              >
+                {baixandoItem === 'estudio-zip' ? (
+                  <Loader2 size={15} className="girando" aria-hidden="true" />
+                ) : (
+                  <Archive size={15} aria-hidden="true" />
+                )}
+                <strong>Baixar todos (.zip)</strong>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. Paleta Cromática da Marca & Tipografia */}
       <div className="prancha-dupla">
         <div className="prancha-painel">
           <h3 className="prancha-subtitulo">Paleta cromática oficial (cores chapadas)</h3>
@@ -338,7 +850,7 @@ export function PranchaMarcaSigap() {
         </div>
       </div>
 
-      {/* 5. Aplicações em Contexto */}
+      {/* 6. Aplicações em Contexto */}
       <div className="prancha-subbloco">
         <h3 className="prancha-subtitulo">Aplicações em fundos e sistema digital</h3>
         <div className="prancha-aplicacoes-grade">

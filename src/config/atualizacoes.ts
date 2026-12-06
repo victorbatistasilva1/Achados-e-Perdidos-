@@ -10,6 +10,81 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.4.0',
+    data: '2026-12-05',
+    titulo: 'Enquadramento Responsivo e Posicionamento Preciso da Interface',
+    resumo:
+      'Todos os painéis, cartões, menus flutuantes e ilustrações arquitetônicas foram ajustados para permanecerem integralmente dentro dos limites visíveis da tela, com o menu lateral aberto ou recolhido.',
+    itens: [
+      {
+        tipo: 'correcao',
+        titulo: 'Menus flutuantes e popovers sempre dentro da área visível',
+        descricao:
+          'O menu de exportação da listagem e os seletores de download da prancha da marca agora calculam automaticamente os limites horizontais e verticais da janela para nunca ultrapassar as bordas.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Adaptação real ao espaço útil com menu lateral expandido',
+        descricao:
+          'Cabeçalho, rodapé, formulário de cadastro, painel administrativo, prancha da logomarca e composição das fachadas agora respondem diretamente à largura disponível do conteúdo.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Ajustes de enquadramento em telas menores e paisagem curta',
+        descricao:
+          'Seletores segmentados, cartões da logomarca, linhas de dados da conta, tela de entrada animada e avisos inferiores passaram a quebrar e escalar sem cortes laterais ou verticais.',
+      },
+    ],
+  },
+  {
+    versao: '3.3.0',
+    data: '2026-12-05',
+    titulo: 'Downloads da Logomarca Oficial em SVG, PDF, EPS, AI, PNG, JPG, WebP e ZIP',
+    resumo:
+      'A Prancha Oficial de Identidade Visual em Sobre o projeto SIGAP agora disponibiliza todas as versões e variantes da logomarca para download direto em formatos vetoriais e de imagem.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Download direto nas 8 versões normativas da prancha',
+        descricao:
+          'Cada cartão da prancha (horizontal, vertical, símbolo isolado, ícone de app/favicon, monocromática verde, branca, preta e simplificada) ganhou menu para baixar em SVG, PDF, EPS, AI, PNG, JPG, WebP ou pacote .zip.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Central interativa de variantes e Kit Completo da Marca (.zip)',
+        descricao:
+          'Novo seletor para combinar composição, variante cromática e fundo (automático, transparente ou aplicado), além do botão único para baixar todas as versões e formatos organizados em pastas.',
+      },
+    ],
+  },
+  {
+    versao: '3.2.0',
+    data: '2026-12-05',
+    titulo: 'Protagonismo Arquitetônico — Fachadas e Conceito em Destaque',
+    resumo:
+      'As duas fachadas históricas do Campus Natal – Centro Histórico (Prédio Histórico e Rotunda das Rocas) e o conceito "Entre Trilhos e Memórias" ganharam presença panorâmica e contraste ampliado em todo o SIGAP.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Prancha panorâmica das fachadas oficiais em Sobre o SIGAP',
+        descricao:
+          'Nova exposição arquitetônica em grande escala apresentando o Prédio Histórico e a Rotunda Ferroviária das Rocas lado a lado, conectadas pelo eixo ferroviário até a sala D3.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Faixa principal de Objetos, vitrine de acesso e diorama renovados',
+        descricao:
+          'A área de Objetos recebeu faixa esmeralda com horizonte duplo das fachadas e trilhos, enquanto a tela de acesso destacou o conceito "Entre Trilhos e Memórias" e a conexão entre os prédios.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Horizonte arquitetônico reforçado no cabeçalho, abertura e rodapé',
+        descricao:
+          'As silhuetas completas das duas fachadas agora aparecem com nitidez ampliada na abertura animada, no cabeçalho institucional e no rodapé.',
+      },
+    ],
+  },
+  {
     versao: '3.1.0',
     data: '2026-12-05',
     titulo: 'Nova Logomarca Oficial do SIGAP — Entre Trilhos e Memórias',

@@ -4,7 +4,10 @@ import {
   SALA_ENTREGA,
   SETORES_SIGLA,
 } from '../config/instituicao';
-import { SilhuetaCasaraoIFRN } from './FachadasCampus';
+import {
+  SilhuetaCasaraoIFRN,
+  SilhuetaRotundaIFRN,
+} from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 import type { TemaSigap } from './MenuLateral';
 
@@ -14,8 +17,8 @@ interface CabecalhoProps {
 
 /**
  * Cabeçalho institucional do SIGAP: combina identidade oficial do campus,
- * filete cromático verde e carmim do IFRN, silhueta vetorial do prédio histórico
- * do Campus Natal – Centro Histórico e placa óptica da marca SIGAP.
+ * filete cromático verde, azul patrimonial e carmim do IFRN, horizonte vetorial
+ * com as duas fachadas históricas do campus e placa oficial da marca SIGAP.
  */
 export function Cabecalho({ tema }: CabecalhoProps) {
   const escuro = tema === 'escuro';
@@ -24,7 +27,10 @@ export function Cabecalho({ tema }: CabecalhoProps) {
     <header className="cabecalho-visual" aria-label="Identidade visual institucional do SIGAP">
       <div className="cabecalho-borda-institucional" aria-hidden="true" />
 
-      <SilhuetaCasaraoIFRN className="cabecalho-traco-arquitetonico" />
+      <div className="cabecalho-horizonte-fachadas" aria-hidden="true">
+        <SilhuetaCasaraoIFRN className="cabecalho-traco-arquitetonico cabecalho-traco-casarao" />
+        <SilhuetaRotundaIFRN className="cabecalho-traco-arquitetonico cabecalho-traco-rotunda" />
+      </div>
 
       <div className="cabecalho-visual-interno">
         <div className="cabecalho-visual-ifrn">

@@ -9,7 +9,8 @@ import {
   Image as ImageIcon,
   Loader2,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import type { FormatoExportacao } from '../utils/exportRelatorios';
 
 interface MenuExportacaoProps {
@@ -25,6 +26,13 @@ interface OpcaoFormato {
   descricao: string;
   grupo: 'documentos' | 'imagens' | 'dados';
   icone: 'pdf' | 'html' | 'png' | 'jpg' | 'xlsx' | 'csv' | 'json';
+}
+
+interface PosicaoPopover {
+  alinhamento: 'direita' | 'esquerda' | 'deslocado';
+  leftPx?: number;
+  acima: boolean;
+  maxAlturaPx: number;
 }
 
 const OPCOES_FORMATOS: readonly OpcaoFormato[] = [
@@ -114,8 +122,55 @@ export function MenuExportacao({
   aoExportar,
 }: MenuExportacaoProps) {
   const [aberto, setAberto] = useState(false);
+  const [posicao, setPosicao] = useState<PosicaoPopover>({
+    alinhamento: 'direita',
+    acima: false,
+    maxAlturaPx: 460,
+  });
   const raizRef = useRef<HTMLDivElement | null>(null);
   const botaoRef = useRef<HTMLButtonElement | null>(null);
+
+  const recalcularPosicao = useCallback(() => {
+    const botao = botaoRef.current;
+    if (!botao || typeof window === 'undefined') return;
+
+    const rect = botao.getBoundingClientRect();
+    const margem = 16;
+    const larguraMaxPopover = Math.min(332, Math.max(220, window.innerWidth - margem * 2));
+
+    let alinhamento: PosicaoPopover['alinhamento'] = 'direita';
+    let leftPx: number | undefined;
+
+    if (rect.right - larguraMaxPopover >= margem) {
+      alinhamento = 'direita';
+    } else if (rect.left + larguraMaxPopover <= window.innerWidth - margem) {
+      alinhamento = 'esquerda';
+    } else {
+      alinhamento = 'deslocado';
+      const alvoViewportX = Math.max(
+        margem,
+        Math.min(window.innerWidth - margem - larguraMaxPopover, rect.left)
+      );
+      leftPx = Math.round(alvoViewportX - rect.left);
+    }
+
+    const espacoAbaixo = window.innerHeight - rect.bottom - margem;
+    const espacoAcima = rect.top - margem;
+    const acima = espacoAbaixo < 260 && espacoAcima > espacoAbaixo;
+    const espacoUtil = Math.max(180, acima ? espacoAcima : espacoAbaixo);
+
+    setPosicao({
+      alinhamento,
+      leftPx,
+      acima,
+      maxAlturaPx: Math.min(480, Math.floor(espacoUtil)),
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!aberto) return;
+    recalcularPosicao();
+  }, [aberto, recalcularPosicao]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -134,13 +189,21 @@ export function MenuExportacao({
       }
     }
 
+    function aoRedimensionarOuRolar() {
+      recalcularPosicao();
+    }
+
     document.addEventListener('mousedown', aoClicarFora);
     document.addEventListener('keydown', aoPressionarEsc);
+    window.addEventListener('resize', aoRedimensionarOuRolar);
+    window.addEventListener('scroll', aoRedimensionarOuRolar, true);
     return () => {
       document.removeEventListener('mousedown', aoClicarFora);
       document.removeEventListener('keydown', aoPressionarEsc);
+      window.removeEventListener('resize', aoRedimensionarOuRolar);
+      window.removeEventListener('scroll', aoRedimensionarOuRolar, true);
     };
-  }, [aberto]);
+  }, [aberto, recalcularPosicao]);
 
   async function selecionarFormato(formato: FormatoExportacao) {
     setAberto(false);
@@ -154,6 +217,12 @@ export function MenuExportacao({
   ];
 
   const ocupado = exportandoFormato !== null;
+  const estiloPopover: CSSProperties = {
+    maxHeight: `${posicao.maxAlturaPx}px`,
+    ...(posicao.alinhamento === 'deslocado' && typeof posicao.leftPx === 'number'
+      ? { left: `${posicao.leftPx}px`, right: 'auto' }
+      : {}),
+  };
 
   return (
     <div className="exportacao-wrap" ref={raizRef}>
@@ -184,7 +253,14 @@ export function MenuExportacao({
       {aberto && (
         <div
           id="menu-opcoes-exportacao"
-          className="exportacao-popover"
+          className={[
+            'exportacao-popover',
+            posicao.alinhamento === 'esquerda' ? 'exportacao-popover-esquerda' : '',
+            posicao.acima ? 'exportacao-popover-acima' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          style={estiloPopover}
           role="menu"
           aria-label="Formatos de exportação disponíveis"
           data-testid="menu-exportacao-opcoes"

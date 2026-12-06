@@ -263,48 +263,135 @@ export function IlustracaoAcervoRocas({ className = '' }: { className?: string }
 }
 
 /**
- * Composição patrimonial unindo as duas fachadas históricas do campus através da
- * trilha ferroviária verde e azul do SIGAP (trajeto do objeto encontrado até a Sala D3).
+ * Composição patrimonial panorâmica unindo as duas fachadas históricas do campus
+ * através da trilha ferroviária em perspectiva do SIGAP (trajeto até a Sala D3).
  */
 export function ComposicaoFachadasCampus({ className = '' }: { className?: string }) {
   return (
     <div className={`fachadas-composicao ${className}`.trim()} aria-hidden="true">
-      <div className="fachadas-arquitetura-linha">
-        <SilhuetaCasaraoIFRN className="fachada-silhueta fachada-casarao" />
-        <svg
-          viewBox="0 0 72 26"
-          className="fachadas-trilha-conexao"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          {/* Arco simbólico e trilho paralelo com dormentes */}
-          <path
-            d="M4 17C20 4 52 4 68 17"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeDasharray="3 3"
-            strokeLinecap="round"
-          />
-          <line x1="4" y1="20" x2="68" y2="20" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
-          <line x1="8" y1="23.5" x2="64" y2="23.5" stroke="#2c699a" strokeWidth="1" opacity="0.65" />
-          <path
-            d="M12 19V24M22 19V24M32 19V24M42 19V24M52 19V24M62 19V24"
-            stroke="currentColor"
-            strokeWidth="1"
-            opacity="0.45"
-          />
-          <circle cx="36" cy="8.5" r="2.2" fill="#c62828" />
-        </svg>
-        <SilhuetaRotundaIFRN className="fachada-silhueta fachada-rotunda" />
+      <div className="fachadas-horizonte-palco">
+        <div className="fachadas-arcos-fundo" />
+        <div className="fachadas-arquitetura-linha">
+          <div className="fachada-bloco">
+            <SilhuetaCasaraoIFRN className="fachada-silhueta fachada-casarao" />
+            <span className="fachada-etiqueta">Prédio Histórico</span>
+          </div>
+
+          <svg
+            viewBox="0 0 112 44"
+            className="fachadas-trilha-conexao"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            {/* Arcos concêntricos de conexão patrimonial */}
+            <path
+              d="M8 31C28 7 84 7 104 31"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeDasharray="4 3"
+              strokeLinecap="round"
+            />
+            <path
+              d="M22 31C36 15 76 15 90 31"
+              stroke="#34d399"
+              strokeWidth="1.2"
+              strokeOpacity="0.7"
+            />
+            {/* Trilho duplo com dormentes */}
+            <line x1="2" y1="33" x2="110" y2="33" stroke="currentColor" strokeWidth="1.8" />
+            <line x1="8" y1="38" x2="104" y2="38" stroke="#60a5fa" strokeWidth="1.25" strokeOpacity="0.85" />
+            <path
+              d="M14 31.5V40M28 31.5V40M42 31.5V40M56 31.5V40M70 31.5V40M84 31.5V40M98 31.5V40"
+              stroke="currentColor"
+              strokeWidth="1.3"
+              strokeOpacity="0.6"
+            />
+            {/* Pino de localização no ponto médio do percurso */}
+            <path
+              fillRule="evenodd"
+              clipRule="evenodd"
+              d="M56 4C51.58 4 48 7.58 48 12C48 17.6 56 24.5 56 24.5C56 24.5 64 17.6 64 12C64 7.58 60.42 4 56 4ZM56 9.2A2.8 2.8 0 1 0 56 14.8A2.8 2.8 0 1 0 56 9.2Z"
+              fill="#34d399"
+            />
+            <circle cx="56" cy="12" r="1.4" fill="#ef4444" />
+          </svg>
+
+          <div className="fachada-bloco">
+            <SilhuetaRotundaIFRN className="fachada-silhueta fachada-rotunda" />
+            <span className="fachada-etiqueta">Rotunda das Rocas</span>
+          </div>
+        </div>
       </div>
+
       <div className="fachadas-legenda-arquitetonica">
-        <span>Prédio Histórico</span>
+        <span className="fachadas-conceito-destaque">Entre Trilhos e Memórias</span>
         <span aria-hidden="true">·</span>
-        <span>Entre Trilhos e Memórias</span>
-        <span aria-hidden="true">·</span>
-        <span>Rotunda das Rocas</span>
+        <span>Conexão arquitetônica até a Sala D3</span>
       </div>
     </div>
   );
 }
+
+/**
+ * Prancha panorâmica em destaque das duas fachadas oficiais do campus
+ * (inspirada no estudo azul patrimonial e verde institucional), exibida na aba Sobre.
+ */
+export function PainelFachadasPatrimonio() {
+  return (
+    <div
+      className="patrimonio-prancha-fachadas"
+      role="region"
+      aria-label="Panorama arquitetônico das fachadas do IFRN Campus Natal – Centro Histórico"
+    >
+      <div className="patrimonio-prancha-topo">
+        <div>
+          <span className="patrimonio-prancha-kicker">
+            Leitura Arquitetônica · Campus Natal – Centro Histórico
+          </span>
+          <h3 className="patrimonio-prancha-titulo">
+            Entre Trilhos e Memórias: duas referências históricas em diálogo
+          </h3>
+        </div>
+        <span className="patrimonio-prancha-lema">
+          Encontre · Identifique · Recupere
+        </span>
+      </div>
+
+      <div className="patrimonio-prancha-palco">
+        <div className="patrimonio-fachada-exposicao">
+          <div className="patrimonio-fachada-moldura">
+            <SilhuetaCasaraoIFRN className="patrimonio-fachada-svg-casarao" />
+          </div>
+          <div className="patrimonio-fachada-legenda">
+            <strong>01. Prédio Histórico do Campus</strong>
+            <p>
+              Frontão central em destaque, entrada em arco pleno, cornijas horizontais e
+              ritmo simétrico de janelas em dois pavimentos.
+            </p>
+          </div>
+        </div>
+
+        <div className="patrimonio-eixo-ferroviario" aria-hidden="true">
+          <span className="patrimonio-trilho-linha" />
+          <span className="patrimonio-eixo-marco">Sala D3</span>
+          <span className="patrimonio-trilho-linha" />
+        </div>
+
+        <div className="patrimonio-fachada-exposicao">
+          <div className="patrimonio-fachada-moldura">
+            <SilhuetaRotundaIFRN className="patrimonio-fachada-svg-rotunda" />
+          </div>
+          <div className="patrimonio-fachada-legenda">
+            <strong>02. Rotunda Ferroviária das Rocas</strong>
+            <p>
+              Sequência curva de arcos plenos, empenas laterais escalonadas e herança da
+              antiga oficina ferroviária do bairro das Rocas.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+

@@ -11,7 +11,10 @@ import {
   SETORES_SIGLA,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
-import { SilhuetaRotundaIFRN } from './FachadasCampus';
+import {
+  SilhuetaCasaraoIFRN,
+  SilhuetaRotundaIFRN,
+} from './FachadasCampus';
 import type { TemaSigap } from './MenuLateral';
 
 interface RodapeProps {
@@ -22,8 +25,8 @@ interface RodapeProps {
 }
 
 /**
- * Rodapé institucional em grafite SUAP com faixa de destaque operacional,
- * diretório enxuto de setores e navegação direta para o portal do campus.
+ * Rodapé institucional em grafite SUAP com horizonte arquitetônico das duas
+ * fachadas históricas do campus, destaque operacional e contatos oficiais.
  */
 export function Rodape({
   tema,
@@ -34,7 +37,10 @@ export function Rodape({
   return (
     <footer className="rodape" data-tema={tema}>
       <div className="rodape-borda-institucional" aria-hidden="true" />
-      <SilhuetaRotundaIFRN className="rodape-silhueta-rotunda" />
+      <div className="rodape-horizonte-fachadas" aria-hidden="true">
+        <SilhuetaCasaraoIFRN className="rodape-silhueta-casarao" />
+        <SilhuetaRotundaIFRN className="rodape-silhueta-rotunda" />
+      </div>
       <div className="rodape-interno">
         <div className="rodape-destaque-topo">
           <div className="rodape-marca-bloco">
