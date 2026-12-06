@@ -52,9 +52,13 @@ export function observarSessao(aoMudar: ObservadorSessao): () => void {
 }
 
 export async function consultarStatusBootstrap(): Promise<StatusBootstrap> {
-  return requisitarApi<StatusBootstrap>('/api/auth/bootstrap-status', {
+  const res = await requisitarApi<StatusBootstrap>('/api/auth/bootstrap-status', {
     autenticado: false,
   });
+  if (typeof res?.precisaBootstrap !== 'boolean') {
+    throw new Error('Não foi possível verificar o estado inicial do servidor.');
+  }
+  return res;
 }
 
 export async function configurarSuperAdminInicial(params: {
@@ -87,6 +91,16 @@ export async function configurarSuperAdminInicial(params: {
       },
     }
   );
+  if (
+    typeof res?.token !== 'string' ||
+    !res.token.trim() ||
+    !res.sessao ||
+    typeof res.sessao.uid !== 'string'
+  ) {
+    throw new Error(
+      'Resposta de autenticação incompleta recebida do servidor. Recarregue a página e tente novamente.'
+    );
+  }
   definirTokenSessao(res.token);
   notificarObservadores(res.sessao);
   return { sessao: res.sessao };
@@ -109,6 +123,9 @@ export async function validarAcessoUsuarioAtual(
 
   try {
     const res = await requisitarApi<{ sessao: UsuarioSessao }>('/api/auth/session');
+    if (!res?.sessao || typeof res.sessao.uid !== 'string') {
+      throw new Error('Sua sessão expirou. Entre novamente.');
+    }
     sessaoEmMemoria = res.sessao;
     return { permitido: true, sessaoAtualizada: res.sessao };
   } catch (err) {
@@ -146,6 +163,17 @@ export async function entrarComEmailSenha(params: {
       },
     }
   );
+
+  if (
+    typeof res?.token !== 'string' ||
+    !res.token.trim() ||
+    !res.sessao ||
+    typeof res.sessao.uid !== 'string'
+  ) {
+    throw new Error(
+      'Resposta de autenticação incompleta recebida do servidor. Recarregue a página e tente novamente.'
+    );
+  }
 
   definirTokenSessao(res.token);
   notificarObservadores(res.sessao);

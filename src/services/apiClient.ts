@@ -82,6 +82,7 @@ export async function requisitarApi<T>(
     resposta = await fetch(caminho, {
       method: metodo,
       headers,
+      credentials: 'same-origin',
       signal: controller.signal,
       body: opcoes.corpo !== undefined ? JSON.stringify(opcoes.corpo) : undefined,
     });
@@ -105,25 +106,48 @@ export async function requisitarApi<T>(
   }
 
   let dados: Record<string, unknown> = {};
-  const contentType = resposta.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
+  const contentType = (resposta.headers.get('content-type') || '').toLowerCase();
+  const ehJson = contentType.includes('application/json');
+  let jsonInvalido = false;
+
+  if (ehJson) {
     try {
-      dados = (await resposta.json()) as Record<string, unknown>;
+      const parsed = (await resposta.json()) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        dados = parsed as Record<string, unknown>;
+      } else {
+        jsonInvalido = true;
+      }
     } catch {
-      dados = {};
+      jsonInvalido = true;
     }
   }
 
   if (!resposta.ok) {
+    const mensagemPadrao =
+      resposta.status === 403
+        ? 'Acesso recusado na verificação de segurança (403). Recarregue a página e tente novamente.'
+        : resposta.status >= 500
+          ? 'O servidor está temporariamente indisponível. Tente novamente em instantes.'
+          : 'Não foi possível concluir a solicitação no servidor.';
     const mensagem =
       typeof dados.erro === 'string' && dados.erro.trim()
         ? dados.erro
-        : 'Não foi possível concluir a solicitação no servidor.';
+        : mensagemPadrao;
     if (resposta.status === 401 && opcoes.autenticado !== false) {
       definirTokenSessao(null);
       aoExpirarSessaoCallback?.(mensagem);
     }
     throw new ErroApiSigap(mensagem, resposta.status);
+  }
+
+  if (!ehJson || jsonInvalido) {
+    throw new ErroApiSigap(
+      resposta.redirected || contentType.includes('text/html')
+        ? 'A visualização exigiu nova verificação do navegador (ou os cookies de terceiros estão bloqueados). Recarregue a página e tente novamente.'
+        : 'Resposta inesperada recebida do servidor. Recarregue a página e tente novamente.',
+      resposta.status || 502
+    );
   }
 
   return dados as T;

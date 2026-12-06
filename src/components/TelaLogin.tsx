@@ -91,15 +91,18 @@ export function TelaLogin({
           setVerificandoBootstrap(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (ativo) {
           setVerificandoBootstrap(false);
+          if (!mensagemBloqueio && err instanceof Error && err.message) {
+            setErro(err.message);
+          }
         }
       });
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [mensagemBloqueio]);
 
   const erroExibido = erro;
 

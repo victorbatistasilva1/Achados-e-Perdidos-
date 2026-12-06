@@ -467,6 +467,9 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     const origin = req.headers.origin;
     if (origin) {
       if (!origemPermitida(req)) {
+        console.warn(
+          `[SIGAP] 403 em ${req.method} /api${req.path}: origem_nao_autorizada`
+        );
         res.status(403).json({ erro: 'Origem da requisição não autorizada.' });
         return;
       }
@@ -495,6 +498,9 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     if (metodoMutacao) {
       const xRequestedWith = String(req.headers['x-requested-with'] || '');
       if (xRequestedWith !== 'SIGAP-SPA') {
+        console.warn(
+          `[SIGAP] 403 em ${req.method} /api${req.path}: csrf_header_ausente`
+        );
         res.status(403).json({ erro: 'Cabeçalho de proteção CSRF ausente.' });
         return;
       }
