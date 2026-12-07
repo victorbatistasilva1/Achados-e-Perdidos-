@@ -26,7 +26,7 @@ import {
   SETORES_SIGLA,
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
-import { formatarDataBR, rotuloPerfil } from '../utils/sigapLogic';
+import { formatarDataBR, rotuloFuncaoUsuario } from '../utils/sigapLogic';
 import { LogoSigap } from './LogoSigap';
 
 export type AbaSigap =
@@ -209,7 +209,7 @@ export function MenuLateral({
                     {usuario.nome}
                   </p>
                   <p className="painel-lateral-usuario-perfil">
-                    {rotuloPerfil(usuario.perfil)}
+                    {rotuloFuncaoUsuario(usuario)}
                     {usuario.perfil === 'bolsista' && usuario.acessoValidoAte
                       ? ` · até ${formatarDataBR(usuario.acessoValidoAte)}`
                       : ''}
@@ -473,7 +473,7 @@ export function MenuLateral({
             {usuario && (
               <span
                 className="painel-lateral-avatar painel-lateral-avatar-compacto"
-                title={`${usuario.nome} (${rotuloPerfil(usuario.perfil)})`}
+                title={`${usuario.nome} (${rotuloFuncaoUsuario(usuario)})`}
                 aria-hidden="true"
               >
                 {obterIniciais(usuario.nome || usuario.identificadorLogin || usuario.email)}

@@ -621,6 +621,7 @@ var StoreSigap = class {
           uid TEXT PRIMARY KEY,
           id TEXT NOT NULL,
           nome TEXT NOT NULL,
+          funcao TEXT,
           email TEXT NOT NULL DEFAULT '',
           matricula TEXT,
           cpf TEXT,
@@ -639,6 +640,8 @@ var StoreSigap = class {
           termos_aceitos_em TEXT,
           versao_termos_aceitos TEXT
         );
+
+        ALTER TABLE sigap_usuarios ADD COLUMN IF NOT EXISTS funcao TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_itens (
           id TEXT PRIMARY KEY,
@@ -800,6 +803,7 @@ var StoreSigap = class {
       uid: String(r.uid),
       id: String(r.id),
       nome: String(r.nome),
+      ...r.funcao != null && String(r.funcao).trim() ? { funcao: String(r.funcao).trim() } : {},
       email: String(r.email || ""),
       ...r.matricula != null ? { matricula: String(r.matricula) } : {},
       ...r.cpf != null ? { cpf: String(r.cpf) } : {},
@@ -909,19 +913,20 @@ var StoreSigap = class {
   async upsertUsuarioPg(client, u) {
     await client.query(
       `INSERT INTO sigap_usuarios (
-        uid, id, nome, email, matricula, cpf, identificador_login, perfil,
+        uid, id, nome, funcao, email, matricula, cpf, identificador_login, perfil,
         ativo, arquivado, pendente_aprovacao, acesso_valido_ate, criado_por,
         criado_em, atualizado_em, arquivado_em, arquivado_por, senha_hash,
         termos_aceitos_em, versao_termos_aceitos
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13,
-        $14, $15, $16, $17, $18,
-        $19, $20
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14,
+        $15, $16, $17, $18, $19,
+        $20, $21
       )
       ON CONFLICT (uid) DO UPDATE SET
         id = EXCLUDED.id,
         nome = EXCLUDED.nome,
+        funcao = EXCLUDED.funcao,
         email = EXCLUDED.email,
         matricula = EXCLUDED.matricula,
         cpf = EXCLUDED.cpf,
@@ -943,6 +948,7 @@ var StoreSigap = class {
         u.uid,
         u.id,
         u.nome,
+        u.funcao ?? null,
         u.email || "",
         u.matricula ?? null,
         u.cpf ?? null,
@@ -1371,6 +1377,10 @@ var StoreSigap = class {
       return;
     }
     const emailEnv = emailCheck.emailNormalizado;
+    const nomeEnv = sanitizarTexto(process.env.SIGAP_SUPERADMIN_NAME || "", 80);
+    const funcaoEnv = sanitizarTexto(process.env.SIGAP_SUPERADMIN_FUNCAO || "", 80);
+    const nomePadrao = nomeEnv || "Erick Santana";
+    const funcaoPadrao = funcaoEnv || "Desenvolvedor e Administrador Geral";
     await this.executarExclusivo(async (estado) => {
       const agora = (/* @__PURE__ */ new Date()).toISOString();
       const hash = await gerarHashSenhaServidor(senhaEnv);
@@ -1391,6 +1401,16 @@ var StoreSigap = class {
         existente.email = emailEnv;
         existente.id = emailEnv;
         existente.identificadorLogin = emailEnv;
+        if (nomeEnv) {
+          existente.nome = nomeEnv;
+        } else if (!existente.nome || existente.nome === "Administrador Geral") {
+          existente.nome = nomePadrao;
+        }
+        if (funcaoEnv) {
+          existente.funcao = funcaoEnv;
+        } else if (!existente.funcao) {
+          existente.funcao = funcaoPadrao;
+        }
         existente.ativo = true;
         existente.arquivado = false;
         existente.pendenteAprovacao = false;
@@ -1400,7 +1420,8 @@ var StoreSigap = class {
         estado.usuarios.push({
           id: emailEnv,
           uid: superUid,
-          nome: "Administrador Geral",
+          nome: nomePadrao,
+          funcao: funcaoPadrao,
           email: emailEnv,
           identificadorLogin: emailEnv,
           perfil: "superadmin",
@@ -1825,6 +1846,7 @@ function serializarSessao(usuario) {
   return {
     uid: usuario.uid,
     nome: usuario.nome,
+    ...usuario.funcao ? { funcao: usuario.funcao } : {},
     email: usuario.email,
     ...usuario.matricula ? { matricula: usuario.matricula } : {},
     ...usuario.cpf ? { cpf: usuario.cpf } : {},
@@ -1839,6 +1861,7 @@ function serializarUsuarioAdmin(usuario) {
     id: usuario.id,
     uid: usuario.uid,
     nome: usuario.nome,
+    ...usuario.funcao ? { funcao: usuario.funcao } : {},
     email: usuario.email,
     ...usuario.matricula ? { matricula: usuario.matricula } : {},
     ...usuario.cpf ? { cpf: usuario.cpf } : {},
@@ -2243,6 +2266,7 @@ function criarAppSigap(opcoes) {
         return;
       }
       const nome = sanitizarTexto(req.body.nome, 80);
+      const funcao = sanitizarTexto(req.body.funcao ?? "", 80);
       const emailCheck = validarEmail(req.body.email);
       const senha = typeof req.body.senha === "string" ? req.body.senha : "";
       if (!nome) {
@@ -2283,6 +2307,7 @@ function criarAppSigap(opcoes) {
             id: emailCheck.emailNormalizado,
             uid,
             nome,
+            ...funcao ? { funcao } : {},
             email: emailCheck.emailNormalizado,
             identificadorLogin: emailCheck.emailNormalizado,
             perfil: "superadmin",
@@ -2662,6 +2687,60 @@ function criarAppSigap(opcoes) {
   app.get("/api/auth/session", exigirAutenticacao, (req, res) => {
     res.json({ sessao: serializarSessao(req.usuario) });
   });
+  app.patch(
+    "/api/auth/perfil",
+    exigirAutenticacao,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const usuarioAtual = req.usuario;
+      const nome = sanitizarTexto(req.body.nome, 80);
+      const funcao = sanitizarTexto(req.body.funcao ?? "", 80);
+      if (!nome) {
+        res.status(400).json({ erro: "Informe seu nome completo." });
+        return;
+      }
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const conta = estado.usuarios.find(
+          (u) => u.uid === usuarioAtual.uid && !u.arquivado
+        );
+        if (!conta) {
+          return { status: 404, erro: "Conta n\xE3o encontrada." };
+        }
+        conta.nome = nome;
+        if (funcao) {
+          conta.funcao = funcao;
+        } else {
+          delete conta.funcao;
+        }
+        conta.atualizadoEm = (/* @__PURE__ */ new Date()).toISOString();
+        store.registrarAuditoria(estado, {
+          acao: "PERFIL_ATUALIZADO",
+          atorUid: conta.uid,
+          atorEmail: obterIdentificadorConta(conta),
+          atorPerfil: conta.perfil,
+          alvoTipo: "usuario",
+          alvoId: conta.uid,
+          detalhes: "Nome e/ou fun\xE7\xE3o atualizados pelo pr\xF3prio usu\xE1rio em Minha conta."
+        });
+        return {
+          status: 200,
+          sessao: serializarSessao(conta)
+        };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({
+        sessao: resultado.sessao,
+        mensagem: "Nome e fun\xE7\xE3o atualizados com sucesso."
+      });
+    })
+  );
   app.post(
     "/api/auth/logout",
     exigirAutenticacao,
@@ -3140,6 +3219,7 @@ function criarAppSigap(opcoes) {
       const ator = req.usuario;
       const body = req.body;
       const nome = sanitizarTexto(body.nome, 80);
+      const funcao = sanitizarTexto(body.funcao ?? "", 80);
       const perfil = body.perfil;
       const senha = typeof body.senha === "string" ? body.senha : "";
       if (!nome) {
@@ -3218,6 +3298,7 @@ function criarAppSigap(opcoes) {
           id: perfil === "admin" ? `matricula-${matriculaLimpa}` : `cpf-${digitoChave}`,
           uid,
           nome,
+          ...funcao ? { funcao } : {},
           email: "",
           ...matriculaLimpa ? { matricula: matriculaLimpa } : {},
           ...cpfFormatado ? { cpf: cpfFormatado } : {},

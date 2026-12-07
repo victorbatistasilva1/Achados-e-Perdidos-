@@ -335,6 +335,35 @@ export async function alterarSenhaUsuarioAtual(params: {
   });
 }
 
+/**
+ * Permite ao usuário autenticado atualizar seu nome de exibição e função em "Minha conta".
+ */
+export async function atualizarPerfilUsuarioAtual(params: {
+  nome: string;
+  funcao?: string;
+}): Promise<UsuarioSessao> {
+  const nome = sanitizarTexto(params.nome, 80);
+  const funcao = sanitizarTexto(params.funcao ?? '', 80);
+  if (!nome) {
+    throw new Error('Informe seu nome completo.');
+  }
+
+  const res = await requisitarApi<{ sessao: UsuarioSessao; mensagem?: string }>(
+    '/api/auth/perfil',
+    {
+      metodo: 'PATCH',
+      corpo: { nome, funcao },
+    }
+  );
+
+  if (!res?.sessao || typeof res.sessao.uid !== 'string') {
+    throw new Error('Não foi possível confirmar os dados atualizados no servidor.');
+  }
+
+  notificarObservadores(res.sessao);
+  return res.sessao;
+}
+
 export async function excluirPropriaConta(params: {
   senhaAtual: string;
   confirmarExclusao: boolean;

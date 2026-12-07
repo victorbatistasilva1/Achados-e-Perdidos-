@@ -27,6 +27,7 @@ export interface UsuarioSistema {
   id: string;
   uid?: string;
   nome: string;
+  funcao?: string;
   email: string;
   matricula?: string;
   cpf?: string;
@@ -115,6 +116,7 @@ export interface FiltrosItens {
 export interface UsuarioSessao {
   uid: string;
   nome: string;
+  funcao?: string;
   email: string;
   matricula?: string;
   cpf?: string;

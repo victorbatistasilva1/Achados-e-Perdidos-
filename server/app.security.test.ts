@@ -842,3 +842,78 @@ test('LGPD & Privacidade: exclusão da própria conta com senha, anonimização 
   assert.equal(solAtualizada.observacaoResposta, 'Dados removidos pelo titular.');
 });
 
+test('Perfil próprio e sincronização: PATCH /api/auth/perfil atualiza nome e função sem escalonamento e sincronizarSuperAdminDeEnv aplica Erick Santana', async (t) => {
+  const srv = await iniciarServidorTeste();
+  t.after(() => srv.fechar());
+
+  const boot = await reqJson(srv.baseUrl, '/api/auth/bootstrap-superadmin', {
+    method: 'POST',
+    body: {
+      nome: 'Administrador Geral',
+      email: 'erick@ifrn.edu.br',
+      senha: 'SuperSenha123',
+    },
+  });
+  assert.equal(boot.status, 201);
+  const token = String(boot.json.token);
+
+  // Tenta escalonar perfil/ativo via PATCH /api/auth/perfil -> campos privilegiados são ignorados
+  const atualiza = await reqJson(srv.baseUrl, '/api/auth/perfil', {
+    method: 'PATCH',
+    token,
+    body: {
+      nome: 'Erick Santana',
+      funcao: 'Desenvolvedor e Administrador Geral',
+      perfil: 'bolsista',
+      ativo: false,
+    },
+  });
+  assert.equal(atualiza.status, 200);
+  const sessao = atualiza.json.sessao as Record<string, unknown>;
+  assert.equal(sessao.nome, 'Erick Santana');
+  assert.equal(sessao.funcao, 'Desenvolvedor e Administrador Geral');
+  assert.equal(sessao.perfil, 'superadmin');
+  assert.equal(sessao.ativo, true);
+
+  // Nome vazio é rejeitado
+  const vazio = await reqJson(srv.baseUrl, '/api/auth/perfil', {
+    method: 'PATCH',
+    token,
+    body: { nome: '   ', funcao: 'Outra' },
+  });
+  assert.equal(vazio.status, 400);
+
+  // Sincronização via env atualiza placeholder 'Administrador Geral' para Erick Santana e preserva customização
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigap-store-nome-'));
+  const storePath = path.join(dir, 'sigap-store.json');
+  const prevEmail = process.env.SIGAP_SUPERADMIN_EMAIL;
+  const prevSenha = process.env.SIGAP_SUPERADMIN_PASSWORD;
+  const prevNome = process.env.SIGAP_SUPERADMIN_NAME;
+  const prevFuncao = process.env.SIGAP_SUPERADMIN_FUNCAO;
+
+  t.after(() => {
+    if (prevEmail === undefined) delete process.env.SIGAP_SUPERADMIN_EMAIL;
+    else process.env.SIGAP_SUPERADMIN_EMAIL = prevEmail;
+    if (prevSenha === undefined) delete process.env.SIGAP_SUPERADMIN_PASSWORD;
+    else process.env.SIGAP_SUPERADMIN_PASSWORD = prevSenha;
+    if (prevNome === undefined) delete process.env.SIGAP_SUPERADMIN_NAME;
+    else process.env.SIGAP_SUPERADMIN_NAME = prevNome;
+    if (prevFuncao === undefined) delete process.env.SIGAP_SUPERADMIN_FUNCAO;
+    else process.env.SIGAP_SUPERADMIN_FUNCAO = prevFuncao;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  process.env.SIGAP_SUPERADMIN_EMAIL = 'erick.teste@gmail.com';
+  process.env.SIGAP_SUPERADMIN_PASSWORD = 'SenhaEnvValida123';
+  delete process.env.SIGAP_SUPERADMIN_NAME;
+  delete process.env.SIGAP_SUPERADMIN_FUNCAO;
+
+  const store = new StoreSigap(storePath);
+  await store.sincronizarSuperAdminDeEnv();
+  const superUser = store
+    .obterSnapshot()
+    .usuarios.find((u) => u.perfil === 'superadmin' && !u.arquivado);
+  assert.equal(superUser?.nome, 'Erick Santana');
+  assert.equal(superUser?.funcao, 'Desenvolvedor e Administrador Geral');
+});
+

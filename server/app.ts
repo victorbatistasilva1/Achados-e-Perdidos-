@@ -327,6 +327,7 @@ function serializarSessao(usuario: UsuarioArmazenado) {
   return {
     uid: usuario.uid,
     nome: usuario.nome,
+    ...(usuario.funcao ? { funcao: usuario.funcao } : {}),
     email: usuario.email,
     ...(usuario.matricula ? { matricula: usuario.matricula } : {}),
     ...(usuario.cpf ? { cpf: usuario.cpf } : {}),
@@ -342,6 +343,7 @@ function serializarUsuarioAdmin(usuario: UsuarioArmazenado) {
     id: usuario.id,
     uid: usuario.uid,
     nome: usuario.nome,
+    ...(usuario.funcao ? { funcao: usuario.funcao } : {}),
     email: usuario.email,
     ...(usuario.matricula ? { matricula: usuario.matricula } : {}),
     ...(usuario.cpf ? { cpf: usuario.cpf } : {}),
@@ -830,6 +832,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
       const nome = sanitizarTexto(req.body.nome, 80);
+      const funcao = sanitizarTexto(req.body.funcao ?? '', 80);
       const emailCheck = validarEmail(req.body.email);
       const senha = typeof req.body.senha === 'string' ? req.body.senha : '';
 
@@ -875,6 +878,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             id: emailCheck.emailNormalizado,
             uid,
             nome,
+            ...(funcao ? { funcao } : {}),
             email: emailCheck.emailNormalizado,
             identificadorLogin: emailCheck.emailNormalizado,
             perfil: 'superadmin',
@@ -1323,6 +1327,68 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.get('/api/auth/session', exigirAutenticacao, (req: RequisicaoAutenticada, res) => {
     res.json({ sessao: serializarSessao(req.usuario!) });
   });
+
+  app.patch(
+    '/api/auth/perfil',
+    exigirAutenticacao,
+    limitadorEscrita,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const usuarioAtual = req.usuario!;
+      const nome = sanitizarTexto(req.body.nome, 80);
+      const funcao = sanitizarTexto(req.body.funcao ?? '', 80);
+
+      if (!nome) {
+        res.status(400).json({ erro: 'Informe seu nome completo.' });
+        return;
+      }
+
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const conta = estado.usuarios.find(
+          (u) => u.uid === usuarioAtual.uid && !u.arquivado
+        );
+        if (!conta) {
+          return { status: 404 as const, erro: 'Conta não encontrada.' };
+        }
+
+        conta.nome = nome;
+        if (funcao) {
+          conta.funcao = funcao;
+        } else {
+          delete conta.funcao;
+        }
+        conta.atualizadoEm = new Date().toISOString();
+
+        store.registrarAuditoria(estado, {
+          acao: 'PERFIL_ATUALIZADO',
+          atorUid: conta.uid,
+          atorEmail: obterIdentificadorConta(conta),
+          atorPerfil: conta.perfil,
+          alvoTipo: 'usuario',
+          alvoId: conta.uid,
+          detalhes: 'Nome e/ou função atualizados pelo próprio usuário em Minha conta.',
+        });
+
+        return {
+          status: 200 as const,
+          sessao: serializarSessao(conta),
+        };
+      });
+
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+
+      res.json({
+        sessao: resultado.sessao,
+        mensagem: 'Nome e função atualizados com sucesso.',
+      });
+    })
+  );
 
   app.post(
     '/api/auth/logout',
@@ -1893,6 +1959,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       const body = req.body;
 
       const nome = sanitizarTexto(body.nome, 80);
+      const funcao = sanitizarTexto(body.funcao ?? '', 80);
       const perfil = body.perfil as PerfilUsuario;
       const senha = typeof body.senha === 'string' ? body.senha : '';
 
@@ -1994,6 +2061,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
               : `cpf-${digitoChave}`,
           uid,
           nome,
+          ...(funcao ? { funcao } : {}),
           email: '',
           ...(matriculaLimpa ? { matricula: matriculaLimpa } : {}),
           ...(cpfFormatado ? { cpf: cpfFormatado } : {}),

@@ -10,6 +10,33 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.11.0',
+    data: '2026-12-07',
+    titulo: 'Personalização de Nome e Função + Infraestrutura em Nuvem',
+    resumo:
+      'Agora é possível definir e editar seu nome de exibição e função em Minha conta, com atualização imediata em toda a interface, além da adaptação completa do servidor e banco de dados para operação em nuvem.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Edição de nome de exibição e função em Minha conta',
+        descricao:
+          'Usuários autenticados podem atualizar seu próprio nome e função/cargo diretamente em Minha conta, refletindo na faixa de sessão ativa, no menu lateral e no painel administrativo.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Identificação correta da sessão do Administrador Geral',
+        descricao:
+          'Correção da exibição na faixa de sessão ativa para apresentar o nome do responsável e sua função específica em vez do rótulo genérico repetido.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Compatibilidade serverless com banco PostgreSQL e proteção distribuída',
+        descricao:
+          'Adaptação da API para execução serverless com persistência em banco de dados PostgreSQL externo, cookies seguros e controle distribuído de tentativas preservando todas as proteções do sistema.',
+      },
+    ],
+  },
+  {
     versao: '3.10.0',
     data: '2026-12-06',
     titulo: 'Otimização de Desempenho, Carregamento e Economia de Memória',

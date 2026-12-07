@@ -4,6 +4,7 @@ import pg, { type Pool, type PoolClient } from 'pg';
 import { gerarHashSenhaServidor, hashSha256Hex } from './crypto.ts';
 import {
   CAMPUS_ID,
+  sanitizarTexto,
   validarEmail,
   type ItemAchadoServidor,
   type LocalAchado,
@@ -20,6 +21,7 @@ export interface UsuarioArmazenado {
   id: string;
   uid: string;
   nome: string;
+  funcao?: string;
   email: string;
   matricula?: string;
   cpf?: string;
@@ -322,6 +324,7 @@ export class StoreSigap {
           uid TEXT PRIMARY KEY,
           id TEXT NOT NULL,
           nome TEXT NOT NULL,
+          funcao TEXT,
           email TEXT NOT NULL DEFAULT '',
           matricula TEXT,
           cpf TEXT,
@@ -340,6 +343,8 @@ export class StoreSigap {
           termos_aceitos_em TEXT,
           versao_termos_aceitos TEXT
         );
+
+        ALTER TABLE sigap_usuarios ADD COLUMN IF NOT EXISTS funcao TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_itens (
           id TEXT PRIMARY KEY,
@@ -507,6 +512,9 @@ export class StoreSigap {
       uid: String(r.uid),
       id: String(r.id),
       nome: String(r.nome),
+      ...(r.funcao != null && String(r.funcao).trim()
+        ? { funcao: String(r.funcao).trim() }
+        : {}),
       email: String(r.email || ''),
       ...(r.matricula != null ? { matricula: String(r.matricula) } : {}),
       ...(r.cpf != null ? { cpf: String(r.cpf) } : {}),
@@ -647,19 +655,20 @@ export class StoreSigap {
   ): Promise<void> {
     await client.query(
       `INSERT INTO sigap_usuarios (
-        uid, id, nome, email, matricula, cpf, identificador_login, perfil,
+        uid, id, nome, funcao, email, matricula, cpf, identificador_login, perfil,
         ativo, arquivado, pendente_aprovacao, acesso_valido_ate, criado_por,
         criado_em, atualizado_em, arquivado_em, arquivado_por, senha_hash,
         termos_aceitos_em, versao_termos_aceitos
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13,
-        $14, $15, $16, $17, $18,
-        $19, $20
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14,
+        $15, $16, $17, $18, $19,
+        $20, $21
       )
       ON CONFLICT (uid) DO UPDATE SET
         id = EXCLUDED.id,
         nome = EXCLUDED.nome,
+        funcao = EXCLUDED.funcao,
         email = EXCLUDED.email,
         matricula = EXCLUDED.matricula,
         cpf = EXCLUDED.cpf,
@@ -681,6 +690,7 @@ export class StoreSigap {
         u.uid,
         u.id,
         u.nome,
+        u.funcao ?? null,
         u.email || '',
         u.matricula ?? null,
         u.cpf ?? null,
@@ -1161,6 +1171,10 @@ export class StoreSigap {
     }
 
     const emailEnv = emailCheck.emailNormalizado;
+    const nomeEnv = sanitizarTexto(process.env.SIGAP_SUPERADMIN_NAME || '', 80);
+    const funcaoEnv = sanitizarTexto(process.env.SIGAP_SUPERADMIN_FUNCAO || '', 80);
+    const nomePadrao = nomeEnv || 'Erick Santana';
+    const funcaoPadrao = funcaoEnv || 'Desenvolvedor e Administrador Geral';
 
     await this.executarExclusivo(async (estado) => {
       const agora = new Date().toISOString();
@@ -1184,6 +1198,16 @@ export class StoreSigap {
         existente.email = emailEnv;
         existente.id = emailEnv;
         existente.identificadorLogin = emailEnv;
+        if (nomeEnv) {
+          existente.nome = nomeEnv;
+        } else if (!existente.nome || existente.nome === 'Administrador Geral') {
+          existente.nome = nomePadrao;
+        }
+        if (funcaoEnv) {
+          existente.funcao = funcaoEnv;
+        } else if (!existente.funcao) {
+          existente.funcao = funcaoPadrao;
+        }
         existente.ativo = true;
         existente.arquivado = false;
         existente.pendenteAprovacao = false;
@@ -1193,7 +1217,8 @@ export class StoreSigap {
         estado.usuarios.push({
           id: emailEnv,
           uid: superUid,
-          nome: 'Administrador Geral',
+          nome: nomePadrao,
+          funcao: funcaoPadrao,
           email: emailEnv,
           identificadorLogin: emailEnv,
           perfil: 'superadmin',

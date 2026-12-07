@@ -24,6 +24,7 @@ import {
   precisaExibirAtualizacao,
   resolverAbaPorCaminho,
   resolverResponsavelSessao,
+  rotuloFuncaoUsuario,
   sanitizarTexto,
   sanitizarUrlImagem,
   validarAlteracaoSenha,
@@ -680,6 +681,19 @@ test('resolverAbaPorCaminho e caminhoPorAba mapeiam /privacidade, /termos e /tit
   assert.equal(caminhoPorAba('termos'), '/termos');
   assert.equal(caminhoPorAba('titular'), '/titular');
   assert.equal(caminhoPorAba('objetos'), '/');
+});
+
+test('rotuloFuncaoUsuario prioriza função personalizada e usa perfil como fallback', () => {
+  assert.equal(
+    rotuloFuncaoUsuario({ perfil: 'superadmin', funcao: 'Desenvolvedor e Administrador Geral' }),
+    'Desenvolvedor e Administrador Geral'
+  );
+  assert.equal(
+    rotuloFuncaoUsuario({ perfil: 'superadmin', funcao: '   ' }),
+    'Administrador geral'
+  );
+  assert.equal(rotuloFuncaoUsuario({ perfil: 'admin' }), 'Administrador');
+  assert.equal(rotuloFuncaoUsuario({ perfil: 'bolsista' }), 'Bolsista');
 });
 
 

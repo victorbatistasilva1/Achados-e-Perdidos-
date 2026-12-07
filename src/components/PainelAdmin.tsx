@@ -483,7 +483,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         return false;
       }
       if (!termo) return true;
-      return `${u.nome} ${obterIdentificadorUsuario(u)} ${u.email} ${u.matricula || ''} ${u.cpf || ''} ${rotuloPerfil(u.perfil)}`
+      return `${u.nome} ${u.funcao || ''} ${obterIdentificadorUsuario(u)} ${u.email} ${u.matricula || ''} ${u.cpf || ''} ${rotuloPerfil(u.perfil)}`
         .toLowerCase()
         .includes(termo);
     });
@@ -901,7 +901,12 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                             {obterIniciais(u.nome)}
                           </span>
                           <div className="usuario-celula-nome">
-                            <span>{u.nome}</span>
+                            <div>
+                              <span>{u.nome}</span>
+                              {u.funcao && (
+                                <span className="validade-sub">{u.funcao}</span>
+                              )}
+                            </div>
                             {ehProprioUsuario && (
                               <span className="tag-voce">· Você</span>
                             )}

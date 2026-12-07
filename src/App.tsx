@@ -90,7 +90,7 @@ import {
   obterDataHojeISO,
   precisaExibirAtualizacao,
   resolverAbaPorCaminho,
-  rotuloPerfil,
+  rotuloFuncaoUsuario,
   verificarExpiracaoUsuario,
 } from './utils/sigapLogic';
 import { SALA_ENTREGA, SETORES_SIGLA } from './config/instituicao';
@@ -377,6 +377,7 @@ function ConteudoSigap() {
         check.sessaoAtualizada &&
         (check.sessaoAtualizada.uid !== usuario.uid ||
           check.sessaoAtualizada.nome !== usuario.nome ||
+          check.sessaoAtualizada.funcao !== usuario.funcao ||
           check.sessaoAtualizada.perfil !== usuario.perfil ||
           check.sessaoAtualizada.ativo !== usuario.ativo ||
           check.sessaoAtualizada.acessoValidoAte !== usuario.acessoValidoAte ||
@@ -1118,7 +1119,7 @@ function ConteudoSigap() {
                 <p className="objetos-hero-subtitulo">
                   <UserCheck size={14} aria-hidden="true" />
                   <span>
-                    Sessão ativa: <strong>{usuario.nome}</strong> · {rotuloPerfil(usuario.perfil)}
+                    Sessão ativa: <strong>{usuario.nome}</strong> · {rotuloFuncaoUsuario(usuario)}
                   </span>
                 </p>
               </div>

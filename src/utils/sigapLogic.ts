@@ -570,6 +570,14 @@ export function rotuloPerfil(perfil: PerfilUsuario): string {
   }
 }
 
+export function rotuloFuncaoUsuario(usuario: {
+  perfil: PerfilUsuario;
+  funcao?: string | null;
+}): string {
+  const funcaoLimpa = (usuario.funcao || '').trim();
+  return funcaoLimpa || rotuloPerfil(usuario.perfil);
+}
+
 /**
  * Formata o local de um objeto para exibição e exportação, incluindo
  * a especificação digitada quando "Outro local" for selecionado.

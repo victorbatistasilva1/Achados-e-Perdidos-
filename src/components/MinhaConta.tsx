@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -22,6 +23,7 @@ import {
 } from '../config/instituicao';
 import {
   alterarSenhaUsuarioAtual,
+  atualizarPerfilUsuarioAtual,
   excluirPropriaConta,
 } from '../services/authService';
 import type { UsuarioSessao } from '../types/sigap';
@@ -29,6 +31,7 @@ import {
   formatarDataBR,
   obterIdentificadorUsuario,
   obterRotuloIdentificador,
+  rotuloFuncaoUsuario,
   rotuloPerfil,
 } from '../utils/sigapLogic';
 
@@ -59,6 +62,13 @@ export function MinhaConta({
   aoAbrirTitular,
   aoExcluirConta,
 }: MinhaContaProps) {
+  const [nomePerfil, setNomePerfil] = useState(usuario.nome);
+  const [funcaoPerfil, setFuncaoPerfil] = useState(usuario.funcao || '');
+  const [salvandoPerfil, setSalvandoPerfil] = useState(false);
+  const [erroPerfil, setErroPerfil] = useState<string | null>(null);
+  const [sucessoPerfil, setSucessoPerfil] = useState<string | null>(null);
+  const salvandoPerfilRef = useRef(false);
+
   const [senhaAtual, setSenhaAtual] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
@@ -69,6 +79,11 @@ export function MinhaConta({
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState<string | null>(null);
   const salvandoRef = useRef(false);
+
+  useEffect(() => {
+    setNomePerfil(usuario.nome);
+    setFuncaoPerfil(usuario.funcao || '');
+  }, [usuario.nome, usuario.funcao]);
 
   // Estado do fluxo em duas etapas para exclusão da própria conta
   const [modalExclusaoAberto, setModalExclusaoAberto] = useState(false);
@@ -97,6 +112,35 @@ export function MinhaConta({
     document.addEventListener('keydown', aoPressionarEsc);
     return () => document.removeEventListener('keydown', aoPressionarEsc);
   }, [modalExclusaoAberto, excluindoConta]);
+
+  async function aoSalvarPerfil(evento: FormEvent) {
+    evento.preventDefault();
+    if (salvandoPerfilRef.current) return;
+    setErroPerfil(null);
+    setSucessoPerfil(null);
+    salvandoPerfilRef.current = true;
+    setSalvandoPerfil(true);
+
+    try {
+      const atualizada = await atualizarPerfilUsuarioAtual({
+        nome: nomePerfil,
+        funcao: funcaoPerfil,
+      });
+      setNomePerfil(atualizada.nome);
+      setFuncaoPerfil(atualizada.funcao || '');
+      setSucessoPerfil('Nome e função atualizados com sucesso.');
+      aoNotificar('Nome e função atualizados com sucesso');
+    } catch (err) {
+      setErroPerfil(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível atualizar seus dados.'
+      );
+    } finally {
+      salvandoPerfilRef.current = false;
+      setSalvandoPerfil(false);
+    }
+  }
 
   async function aoAlterarSenha(evento: FormEvent) {
     evento.preventDefault();
@@ -233,7 +277,7 @@ export function MinhaConta({
                 ) : (
                   <GraduationCap size={13} aria-hidden="true" />
                 )}
-                <span>{rotuloPerfil(usuario.perfil)}</span>
+                <span>{rotuloFuncaoUsuario(usuario)}</span>
               </span>
             </div>
           </div>
@@ -244,13 +288,17 @@ export function MinhaConta({
               <dd>{usuario.nome}</dd>
             </div>
             <div className="conta-linha">
+              <dt>Função</dt>
+              <dd>{rotuloFuncaoUsuario(usuario)}</dd>
+            </div>
+            <div className="conta-linha">
               <dt>{obterRotuloIdentificador(usuario.perfil)}</dt>
               <dd className="celula-mono">
                 {obterIdentificadorUsuario(usuario)}
               </dd>
             </div>
             <div className="conta-linha">
-              <dt>Perfil</dt>
+              <dt>Perfil de acesso</dt>
               <dd>{rotuloPerfil(usuario.perfil)}</dd>
             </div>
             <div className="conta-linha">
@@ -274,6 +322,76 @@ export function MinhaConta({
               </div>
             )}
           </dl>
+
+          <form
+            onSubmit={aoSalvarPerfil}
+            noValidate
+            className="conta-editar-perfil-form"
+            aria-label="Editar nome e função"
+          >
+            <h3 className="conta-editar-perfil-titulo">Editar nome e função</h3>
+
+            {erroPerfil && (
+              <div className="alerta-erro" role="alert">
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erroPerfil}</span>
+              </div>
+            )}
+
+            {sucessoPerfil && (
+              <div className="alerta-aviso" role="status">
+                <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{sucessoPerfil}</span>
+              </div>
+            )}
+
+            <div className="form-grupo">
+              <label htmlFor="conta-nome-exibicao" className="form-label">
+                Nome de exibição
+                <span className="form-obrigatorio" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="conta-nome-exibicao"
+                type="text"
+                className="form-input"
+                maxLength={80}
+                value={nomePerfil}
+                onChange={(e) => setNomePerfil(e.target.value)}
+                placeholder="Seu nome completo"
+                required
+              />
+            </div>
+
+            <div className="form-grupo">
+              <label htmlFor="conta-funcao-exibicao" className="form-label">
+                Função / cargo
+              </label>
+              <input
+                id="conta-funcao-exibicao"
+                type="text"
+                className="form-input"
+                maxLength={80}
+                value={funcaoPerfil}
+                onChange={(e) => setFuncaoPerfil(e.target.value)}
+                placeholder={`Ex.: ${
+                  usuario.perfil === 'superadmin'
+                    ? 'Desenvolvedor e Administrador Geral'
+                    : usuario.perfil === 'admin'
+                      ? 'Servidor(a) da SEAC / COAPAC'
+                      : 'Bolsista de apoio acadêmico'
+                }`}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primario btn-com-icone"
+              disabled={salvandoPerfil}
+            >
+              <UserCheck size={16} aria-hidden="true" />
+              <span>{salvandoPerfil ? 'Salvando...' : 'Salvar nome e função'}</span>
+            </button>
+          </form>
         </section>
 
         <section className="painel-cartao" aria-labelledby="titulo-alterar-senha">
