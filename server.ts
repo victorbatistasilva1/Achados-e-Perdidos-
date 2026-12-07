@@ -6,6 +6,7 @@ import { criarAppSigap } from './server/app.ts';
 
 async function iniciarServidor() {
   const { app, store } = criarAppSigap();
+  await store.inicializar();
   await store.sincronizarSuperAdminDeEnv();
 
   const ehProducao = process.env.NODE_ENV === 'production';

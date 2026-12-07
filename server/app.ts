@@ -1,4 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
+import helmet from 'helmet';
 import { gzipSync } from 'node:zlib';
 import {
   compararHashConstante,
@@ -7,7 +8,7 @@ import {
   hashSha256Hex,
   verificarHashSenhaServidor,
 } from './crypto.ts';
-import { criarRateLimiter } from './rateLimit.ts';
+import { criarRateLimiter, obterModoRateLimit } from './rateLimit.ts';
 import {
   StoreSigap,
   type SolicitacaoLgpdServidor,
@@ -104,6 +105,63 @@ function ehObjetoJson(valor: unknown): valor is Record<string, unknown> {
 
 function limparParametroId(valor: unknown): string {
   return sanitizarTexto(valor, 160);
+}
+
+const COOKIE_SESSAO_NOME = 'sigap_sessao';
+
+function lerCookieSessao(req: Request): string {
+  const raw = req.headers.cookie;
+  if (!raw) return '';
+  for (const parte of raw.split(';')) {
+    const idx = parte.indexOf('=');
+    if (idx === -1) continue;
+    const nome = parte.slice(0, idx).trim();
+    if (nome === COOKIE_SESSAO_NOME) {
+      try {
+        return decodeURIComponent(parte.slice(idx + 1).trim());
+      } catch {
+        return '';
+      }
+    }
+  }
+  return '';
+}
+
+function requisicaoEhHttps(req: Request): boolean {
+  const proto = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  return req.secure || proto === 'https';
+}
+
+function definirCookieSessao(req: Request, res: Response, token: string): void {
+  const maxAgeSeg = Math.floor(DURACAO_SESSAO_MS / 1000);
+  const ehHttps = requisicaoEhHttps(req);
+  const atributos = [
+    `${COOKIE_SESSAO_NOME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    `Max-Age=${maxAgeSeg}`,
+    'HttpOnly',
+    ...(ehHttps
+      ? ['Secure', 'SameSite=None', 'Partitioned']
+      : ['SameSite=Lax']),
+  ];
+  res.setHeader('Set-Cookie', atributos.join('; '));
+}
+
+function limparCookieSessao(req: Request, res: Response): void {
+  const ehHttps = requisicaoEhHttps(req);
+  const atributos = [
+    `${COOKIE_SESSAO_NOME}=`,
+    'Path=/',
+    'Max-Age=0',
+    'HttpOnly',
+    ...(ehHttps
+      ? ['Secure', 'SameSite=None', 'Partitioned']
+      : ['SameSite=Lax']),
+  ];
+  res.setHeader('Set-Cookie', atributos.join('; '));
 }
 
 function registrarSessaoComLimite(
@@ -322,6 +380,21 @@ function obterOrigensAppPermitidasAmbiente(): Set<string> {
     }
   }
 
+  for (const hostBruto of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    process.env.VERCEL_BRANCH_URL,
+  ]) {
+    const limpo = (hostBruto || '').trim().replace(/^https?:\/\//i, '');
+    if (!limpo) continue;
+    try {
+      const u = new URL(`https://${limpo}`);
+      origens.add(u.origin.toLowerCase());
+    } catch {
+      // ignora domínio inválido
+    }
+  }
+
   return origens;
 }
 
@@ -389,33 +462,39 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
-  // Cabeçalhos de segurança para proteção do navegador e compatibilidade com iframe do AI Studio
+  // Cabeçalhos de segurança com Helmet + CSP compatível com Vercel e iframe do AI Studio
+  app.use(
+    helmet({
+      xPoweredBy: false,
+      frameguard: false,
+      crossOriginOpenerPolicy: false,
+      crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: false,
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ehProducao ? ["'self'"] : ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+          connectSrc: ehProducao ? ["'self'"] : ["'self'", 'ws:', 'wss:'],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: [
+            "'self'",
+            'https://aistudio.google.com',
+            'https://*.google.com',
+          ],
+        },
+      },
+    })
+  );
   app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader(
       'Permissions-Policy',
       'camera=(), microphone=(), geolocation=()'
-    );
-    const scriptSrc = ehProducao
-      ? "script-src 'self'"
-      : "script-src 'self' 'unsafe-inline'";
-    const connectSrc = ehProducao
-      ? "connect-src 'self'"
-      : "connect-src 'self' ws: wss:";
-    res.setHeader(
-      'Content-Security-Policy',
-      [
-        "default-src 'self'",
-        scriptSrc,
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src 'self' https://fonts.gstatic.com data:",
-        "img-src 'self' data: https: blob:",
-        connectSrc,
-        "object-src 'none'",
-        "base-uri 'self'",
-        "frame-ancestors 'self' https://aistudio.google.com https://*.google.com",
-      ].join('; ')
     );
     next();
   });
@@ -474,6 +553,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
       res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
       res.setHeader(
         'Access-Control-Allow-Methods',
@@ -510,12 +590,15 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   });
 
   const maxAuth = opcoes?.maxAuthTentativas ?? 15;
+  const desabilitarRateLimitExterno = Boolean(opcoes?.storePath);
   const limitadorAuth = criarRateLimiter({
     janelaMs: 5 * 60 * 1000,
     maxTentativas: maxAuth,
     mensagem:
       'Muitas tentativas em sequência. Aguarde alguns minutos antes de tentar novamente.',
     obterChave: (req) => req.path,
+    prefixo: 'auth',
+    desabilitarExterno: desabilitarRateLimitExterno,
   });
 
   const limitadorAuthPorConta = criarRateLimiter({
@@ -533,61 +616,69 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         : bruto.replace(/\D/g, '');
       return `conta:${req.path}:${chave || 'anon'}`;
     },
+    prefixo: 'auth-conta',
+    desabilitarExterno: desabilitarRateLimitExterno,
   });
 
   const limitadorEscrita = criarRateLimiter({
     janelaMs: 60 * 1000,
     maxTentativas: 60,
     mensagem: 'Limite de operações por minuto atingido. Aguarde um instante.',
+    prefixo: 'escrita',
+    desabilitarExterno: desabilitarRateLimitExterno,
   });
 
-  function exigirAutenticacao(
-    req: RequisicaoAutenticada,
-    res: Response,
-    next: NextFunction
-  ): void {
-    const authHeader = String(req.headers.authorization || '');
-    if (!authHeader.startsWith('Bearer ')) {
-      res.status(401).json({ erro: 'Autenticação obrigatória.' });
-      return;
-    }
-    const tokenBruto = authHeader.slice(7).trim();
-    if (!tokenBruto || tokenBruto.length < 32) {
-      res.status(401).json({ erro: 'Sessão inválida.' });
-      return;
-    }
+  const exigirAutenticacao = asyncHandler(
+    async (req: RequisicaoAutenticada, res: Response, next: NextFunction) => {
+      const authHeader = String(req.headers.authorization || '');
+      let tokenBruto = '';
+      if (authHeader.startsWith('Bearer ')) {
+        tokenBruto = authHeader.slice(7).trim();
+      } else {
+        tokenBruto = lerCookieSessao(req);
+      }
 
-    const tokenHash = hashSha256Hex(tokenBruto);
-    const snapshot = store.obterSnapshot();
-    const agora = Date.now();
-    const sessao = snapshot.sessoes.find(
-      (s) =>
-        !s.revogada &&
-        s.expiraEm > agora &&
-        compararHashConstante(s.tokenHash, tokenHash)
-    );
+      if (!tokenBruto) {
+        res.status(401).json({ erro: 'Autenticação obrigatória.' });
+        return;
+      }
+      if (tokenBruto.length < 32) {
+        res.status(401).json({ erro: 'Sessão inválida.' });
+        return;
+      }
 
-    if (!sessao) {
-      res.status(401).json({ erro: 'Sua sessão expirou. Entre novamente.' });
-      return;
+      const tokenHash = hashSha256Hex(tokenBruto);
+      const snapshot = await store.obterSnapshotAsync();
+      const agora = Date.now();
+      const sessao = snapshot.sessoes.find(
+        (s) =>
+          !s.revogada &&
+          s.expiraEm > agora &&
+          compararHashConstante(s.tokenHash, tokenHash)
+      );
+
+      if (!sessao) {
+        res.status(401).json({ erro: 'Sua sessão expirou. Entre novamente.' });
+        return;
+      }
+
+      const usuario = snapshot.usuarios.find((u) => u.uid === sessao.uid);
+      if (!usuario) {
+        res.status(401).json({ erro: 'Conta não encontrada.' });
+        return;
+      }
+
+      const expCheck = verificarExpiracaoUsuarioServidor(usuario);
+      if (expCheck.bloqueado) {
+        res.status(403).json({ erro: expCheck.mensagem || 'Acesso bloqueado.' });
+        return;
+      }
+
+      req.usuario = usuario;
+      req.tokenHashSessao = tokenHash;
+      next();
     }
-
-    const usuario = snapshot.usuarios.find((u) => u.uid === sessao.uid);
-    if (!usuario) {
-      res.status(401).json({ erro: 'Conta não encontrada.' });
-      return;
-    }
-
-    const expCheck = verificarExpiracaoUsuarioServidor(usuario);
-    if (expCheck.bloqueado) {
-      res.status(403).json({ erro: expCheck.mensagem || 'Acesso bloqueado.' });
-      return;
-    }
-
-    req.usuario = usuario;
-    req.tokenHashSessao = tokenHash;
-    next();
-  }
+  );
 
   function exigirAdmin(
     req: RequisicaoAutenticada,
@@ -602,19 +693,40 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     next();
   }
 
+  // ==================== HEALTHCHECK ====================
+
+  app.get(
+    '/api/health',
+    asyncHandler(async (_req, res) => {
+      const saudeBanco = await store.verificarSaudeBanco();
+      res.status(200).json({
+        status: 'ok',
+        servico: 'SIGAP API',
+        ambiente: process.env.VERCEL ? 'serverless' : 'node',
+        banco: saudeBanco.tipo,
+        bancoConectado: saudeBanco.conectado,
+        rateLimit: obterModoRateLimit(desabilitarRateLimitExterno),
+        timestamp: new Date().toISOString(),
+      });
+    })
+  );
+
   // ==================== AUTH & BOOTSTRAP ====================
 
-  app.get('/api/auth/bootstrap-status', (_req, res) => {
-    const snapshot = store.obterSnapshot();
-    const gerenciadoPorEnv = superAdminGerenciadoPorEnv();
-    const jaTemSuperAdmin = snapshot.usuarios.some(
-      (u) => u.perfil === 'superadmin' && !u.arquivado
-    );
-    res.json({
-      precisaBootstrap: !gerenciadoPorEnv && !jaTemSuperAdmin,
-      gerenciadoPorEnv,
-    });
-  });
+  app.get(
+    '/api/auth/bootstrap-status',
+    asyncHandler(async (_req, res) => {
+      const snapshot = await store.obterSnapshotAsync();
+      const gerenciadoPorEnv = superAdminGerenciadoPorEnv();
+      const jaTemSuperAdmin = snapshot.usuarios.some(
+        (u) => u.perfil === 'superadmin' && !u.arquivado
+      );
+      res.json({
+        precisaBootstrap: !gerenciadoPorEnv && !jaTemSuperAdmin,
+        gerenciadoPorEnv,
+      });
+    })
+  );
 
   app.post(
     '/api/auth/bootstrap-superadmin',
@@ -708,6 +820,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           res.status(resultado.status).json({ erro: resultado.erro });
           return;
         }
+        definirCookieSessao(req, res, resultado.token);
         res.status(201).json({
           token: resultado.token,
           sessao: resultado.sessao,
@@ -815,6 +928,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           return;
         }
 
+        definirCookieSessao(req, res, resultado.token);
         res.json({ token: resultado.token, sessao: resultado.sessao });
       } catch {
         res.status(500).json({ erro: 'Erro interno ao autenticar.' });
@@ -984,41 +1098,45 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     })
   );
 
-  app.get('/api/auth/reset-token/:token', limitadorAuth, (req, res) => {
-    const tokenBruto = sanitizarTexto(req.params.token, 128);
-    if (!tokenBruto || !/^[a-f0-9]{32,128}$/i.test(tokenBruto)) {
-      res.status(400).json({ erro: 'Link de redefinição inválido.' });
-      return;
-    }
+  app.get(
+    '/api/auth/reset-token/:token',
+    limitadorAuth,
+    asyncHandler(async (req, res) => {
+      const tokenBruto = sanitizarTexto(req.params.token, 128);
+      if (!tokenBruto || !/^[a-f0-9]{32,128}$/i.test(tokenBruto)) {
+        res.status(400).json({ erro: 'Link de redefinição inválido.' });
+        return;
+      }
 
-    const tokenHash = hashSha256Hex(tokenBruto);
-    const snapshot = store.obterSnapshot();
-    const registro = snapshot.resetTokens.find((t) =>
-      compararHashConstante(t.tokenHash, tokenHash)
-    );
+      const tokenHash = hashSha256Hex(tokenBruto);
+      const snapshot = await store.obterSnapshotAsync();
+      const registro = snapshot.resetTokens.find((t) =>
+        compararHashConstante(t.tokenHash, tokenHash)
+      );
 
-    if (!registro || registro.usado || Date.now() > registro.expiraEm) {
-      res
-        .status(400)
-        .json({ erro: 'Este link de redefinição é inválido ou expirou.' });
-      return;
-    }
+      if (!registro || registro.usado || Date.now() > registro.expiraEm) {
+        res
+          .status(400)
+          .json({ erro: 'Este link de redefinição é inválido ou expirou.' });
+        return;
+      }
 
-    const conta = snapshot.usuarios.find(
-      (u) => u.uid === registro.uid && !u.arquivado
-    );
-    if (!conta) {
-      res.status(404).json({ erro: 'Conta vinculada ao link não encontrada.' });
-      return;
-    }
+      const conta = snapshot.usuarios.find(
+        (u) => u.uid === registro.uid && !u.arquivado
+      );
+      if (!conta) {
+        res.status(404).json({ erro: 'Conta vinculada ao link não encontrada.' });
+        return;
+      }
 
-    const mascarado = mascararIdentificadorUsuario(conta);
-    res.json({
-      valido: true,
-      emailMascarado: mascarado,
-      identificadorMascarado: mascarado,
-    });
-  });
+      const mascarado = mascararIdentificadorUsuario(conta);
+      res.json({
+        valido: true,
+        emailMascarado: mascarado,
+        identificadorMascarado: mascarado,
+      });
+    })
+  );
 
   app.post(
     '/api/auth/reset-password',
@@ -1137,6 +1255,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         });
       });
 
+      limparCookieSessao(req, res);
       res.json({ ok: true });
     })
   );
@@ -1354,6 +1473,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
 
+      limparCookieSessao(req, res);
       res.json({
         ok: true,
         mensagem: 'Sua conta e seus dados pessoais foram excluídos com sucesso.',
@@ -1363,14 +1483,18 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
 
   // ==================== ITENS (ACHADOS & PERDIDOS) ====================
 
-  app.get('/api/itens', exigirAutenticacao, (req: RequisicaoAutenticada, res) => {
-    const perfil = req.usuario!.perfil;
-    const snapshot = store.obterSnapshot();
-    const itens = snapshot.itens.map((item) =>
-      projetarItemParaPerfil(item, perfil)
-    );
-    res.json({ itens });
-  });
+  app.get(
+    '/api/itens',
+    exigirAutenticacao,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      const perfil = req.usuario!.perfil;
+      const snapshot = await store.obterSnapshotAsync();
+      const itens = snapshot.itens.map((item) =>
+        projetarItemParaPerfil(item, perfil)
+      );
+      res.json({ itens });
+    })
+  );
 
   app.post(
     '/api/itens',
@@ -1652,14 +1776,14 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     '/api/usuarios',
     exigirAutenticacao,
     exigirAdmin,
-    (_req: RequisicaoAutenticada, res) => {
-      const snapshot = store.obterSnapshot();
+    asyncHandler(async (_req: RequisicaoAutenticada, res) => {
+      const snapshot = await store.obterSnapshotAsync();
       const lista = snapshot.usuarios
         .filter((u) => !u.arquivado)
         .map(serializarUsuarioAdmin)
         .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
       res.json({ usuarios: lista });
-    }
+    })
   );
 
   app.post(
@@ -2134,10 +2258,10 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     '/api/auditoria',
     exigirAutenticacao,
     exigirAdmin,
-    (_req: RequisicaoAutenticada, res) => {
-      const snapshot = store.obterSnapshot();
+    asyncHandler(async (_req: RequisicaoAutenticada, res) => {
+      const snapshot = await store.obterSnapshotAsync();
       res.json({ eventos: snapshot.auditLogs.slice(0, 200) });
-    }
+    })
   );
 
   // ==================== CANAL DO TITULAR (LGPD) ====================
@@ -2233,10 +2357,10 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     '/api/lgpd/solicitacoes',
     exigirAutenticacao,
     exigirAdmin,
-    (_req: RequisicaoAutenticada, res) => {
-      const snapshot = store.obterSnapshot();
+    asyncHandler(async (_req: RequisicaoAutenticada, res) => {
+      const snapshot = await store.obterSnapshotAsync();
       res.json({ solicitacoes: snapshot.lgpdRequests || [] });
-    }
+    })
   );
 
   app.patch(

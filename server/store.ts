@@ -1,11 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { Pool, type PoolClient } from 'pg';
 import { gerarHashSenhaServidor, hashSha256Hex } from './crypto.ts';
 import {
   CAMPUS_ID,
   validarEmail,
   type ItemAchadoServidor,
+  type LocalAchado,
   type PerfilUsuario,
+  type StatusItem,
+  type TipoDono,
+  type TipoEncontradoPor,
+  type Turno,
 } from './validation.ts';
 
 export interface UsuarioArmazenado {
@@ -96,6 +102,46 @@ export interface EstadoBancoSigap {
   contadorLgpd: number;
 }
 
+const PG_ADVISORY_LOCK_KEY = 74829103;
+
+const globalPg = globalThis as typeof globalThis & {
+  __sigapPgPool?: Pool;
+  __sigapPgDatabaseUrl?: string;
+  __sigapPgInitPromise?: Promise<void>;
+};
+
+export function obterPgPoolSeConfigurado(usarArquivoExplicito = false): Pool | null {
+  if (usarArquivoExplicito) return null;
+  const databaseUrl = (process.env.DATABASE_URL || '').trim();
+  if (!databaseUrl) return null;
+
+  if (globalPg.__sigapPgPool && globalPg.__sigapPgDatabaseUrl === databaseUrl) {
+    return globalPg.__sigapPgPool;
+  }
+
+  const ehLocalDb =
+    databaseUrl.includes('localhost') ||
+    databaseUrl.includes('127.0.0.1') ||
+    databaseUrl.includes('sslmode=disable');
+
+  const pool = new Pool({
+    connectionString: databaseUrl,
+    max: 5,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 10000,
+    ...(ehLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
+  });
+
+  pool.on('error', (err) => {
+    console.error('[SIGAP] Erro inesperado no pool PostgreSQL:', err.message);
+  });
+
+  globalPg.__sigapPgPool = pool;
+  globalPg.__sigapPgDatabaseUrl = databaseUrl;
+  globalPg.__sigapPgInitPromise = undefined;
+  return pool;
+}
+
 function criarItensIniciais(): ItemAchadoServidor[] {
   return [
     {
@@ -156,19 +202,725 @@ function criarItensIniciais(): ItemAchadoServidor[] {
   ];
 }
 
+function clonarEstado(estado: EstadoBancoSigap): EstadoBancoSigap {
+  return JSON.parse(JSON.stringify(estado)) as EstadoBancoSigap;
+}
+
+function podarRetencaoEstado(estado: EstadoBancoSigap): void {
+  const agora = Date.now();
+  estado.sessoes = estado.sessoes.filter((s) => !s.revogada && s.expiraEm > agora);
+  estado.resetTokens = estado.resetTokens.filter((t) => !t.usado && t.expiraEm > agora);
+  if (estado.auditLogs.length > 2000) {
+    estado.auditLogs = estado.auditLogs.slice(0, 2000);
+  }
+  if (!Array.isArray(estado.lgpdRequests)) {
+    estado.lgpdRequests = [];
+  }
+  if (estado.lgpdRequests.length > 500) {
+    estado.lgpdRequests = estado.lgpdRequests.slice(0, 500);
+  }
+}
+
 export class StoreSigap {
   private readonly arquivo: string;
+  private readonly usarArquivoExplicito: boolean;
   private estado: EstadoBancoSigap;
   private fila: Promise<unknown> = Promise.resolve();
 
   constructor(arquivoStore?: string) {
-    this.arquivo =
-      arquivoStore ||
-      path.resolve(process.cwd(), '.sigap-data', 'sigap-store.json');
-    this.estado = this.carregarOuInicializar();
+    this.usarArquivoExplicito = Boolean(arquivoStore);
+    const dirPadrao = process.env.VERCEL
+      ? path.join('/tmp', '.sigap-data')
+      : path.resolve(process.cwd(), '.sigap-data');
+    this.arquivo = arquivoStore || path.join(dirPadrao, 'sigap-store.json');
+
+    if (this.obterPool()) {
+      this.estado = {
+        usuarios: [],
+        itens: [],
+        contadorItens: 0,
+        resetTokens: [],
+        sessoes: [],
+        auditLogs: [],
+        lgpdRequests: [],
+        contadorLgpd: 0,
+      };
+    } else {
+      if (process.env.VERCEL && !this.usarArquivoExplicito) {
+        console.warn(
+          '[SIGAP] DATABASE_URL não configurada na Vercel. Usando armazenamento temporário em /tmp (configure DATABASE_URL para persistência real).'
+        );
+      }
+      this.estado = this.carregarOuInicializarArquivo();
+    }
   }
 
-  private carregarOuInicializar(): EstadoBancoSigap {
+  private obterPool(): Pool | null {
+    return obterPgPoolSeConfigurado(this.usarArquivoExplicito);
+  }
+
+  usaPostgres(): boolean {
+    return Boolean(this.obterPool());
+  }
+
+  async inicializar(): Promise<void> {
+    const pool = this.obterPool();
+    if (!pool) return;
+
+    if (!globalPg.__sigapPgInitPromise) {
+      globalPg.__sigapPgInitPromise = this.garantirSchemaESeedPg(pool).catch((err) => {
+        globalPg.__sigapPgInitPromise = undefined;
+        throw err;
+      });
+    }
+    await globalPg.__sigapPgInitPromise;
+    this.estado = await this.carregarEstadoPg(pool);
+  }
+
+  private async garantirSchemaESeedPg(pool: Pool): Promise<void> {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock($1)', [PG_ADVISORY_LOCK_KEY]);
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS sigap_usuarios (
+          uid TEXT PRIMARY KEY,
+          id TEXT NOT NULL,
+          nome TEXT NOT NULL,
+          email TEXT NOT NULL DEFAULT '',
+          matricula TEXT,
+          cpf TEXT,
+          identificador_login TEXT,
+          perfil TEXT NOT NULL,
+          ativo BOOLEAN NOT NULL DEFAULT TRUE,
+          arquivado BOOLEAN NOT NULL DEFAULT FALSE,
+          pendente_aprovacao BOOLEAN NOT NULL DEFAULT FALSE,
+          acesso_valido_ate TEXT,
+          criado_por TEXT NOT NULL,
+          criado_em TEXT NOT NULL,
+          atualizado_em TEXT NOT NULL,
+          arquivado_em TEXT,
+          arquivado_por TEXT,
+          senha_hash TEXT NOT NULL,
+          termos_aceitos_em TEXT,
+          versao_termos_aceitos TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_itens (
+          id TEXT PRIMARY KEY,
+          codigo TEXT UNIQUE NOT NULL,
+          nome TEXT NOT NULL,
+          descricao TEXT NOT NULL DEFAULT '',
+          local TEXT NOT NULL,
+          local_outro TEXT,
+          sala TEXT NOT NULL DEFAULT '',
+          turno TEXT NOT NULL,
+          data_achado TEXT NOT NULL,
+          status TEXT NOT NULL,
+          foto_url TEXT,
+          campus TEXT NOT NULL,
+          encontrado_por TEXT,
+          encontrado_por_tipo TEXT,
+          encontrado_por_matricula TEXT,
+          registrado_por TEXT NOT NULL,
+          registrado_por_uid TEXT,
+          criado_em TEXT NOT NULL,
+          dono_nome TEXT,
+          dono_tipo TEXT,
+          dono_matricula TEXT,
+          dono_cpf TEXT,
+          dono_contato TEXT,
+          devolvido_em TEXT,
+          devolvido_por TEXT,
+          devolvido_por_uid TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_sessoes (
+          token_hash TEXT PRIMARY KEY,
+          uid TEXT NOT NULL,
+          criado_em BIGINT NOT NULL,
+          expira_em BIGINT NOT NULL,
+          revogada BOOLEAN NOT NULL DEFAULT FALSE
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_reset_tokens (
+          token_hash TEXT PRIMARY KEY,
+          uid TEXT NOT NULL,
+          email TEXT NOT NULL,
+          tipo TEXT NOT NULL,
+          expira_em BIGINT NOT NULL,
+          usado BOOLEAN NOT NULL DEFAULT FALSE
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_audit_logs (
+          id TEXT PRIMARY KEY,
+          criado_em TEXT NOT NULL,
+          acao TEXT NOT NULL,
+          ator_uid TEXT NOT NULL,
+          ator_email TEXT NOT NULL,
+          ator_perfil TEXT NOT NULL,
+          alvo_tipo TEXT NOT NULL,
+          alvo_id TEXT NOT NULL,
+          detalhes TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_lgpd_requests (
+          id TEXT PRIMARY KEY,
+          protocolo TEXT UNIQUE NOT NULL,
+          nome TEXT NOT NULL,
+          email_contato TEXT NOT NULL,
+          identificador_opcional TEXT,
+          tipo_direito TEXT NOT NULL,
+          detalhes TEXT NOT NULL,
+          status TEXT NOT NULL,
+          observacao_resposta TEXT,
+          respondido_por TEXT,
+          criado_em TEXT NOT NULL,
+          atualizado_em TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_contadores (
+          chave TEXT PRIMARY KEY,
+          valor BIGINT NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_rate_limits (
+          chave TEXT PRIMARY KEY,
+          timestamps JSONB NOT NULL DEFAULT '[]'::jsonb,
+          atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_sigap_sessoes_uid ON sigap_sessoes(uid);
+        CREATE INDEX IF NOT EXISTS idx_sigap_itens_criado_em ON sigap_itens(criado_em DESC);
+        CREATE INDEX IF NOT EXISTS idx_sigap_audit_criado_em ON sigap_audit_logs(criado_em DESC);
+      `);
+
+      const seedCheck = await client.query<{ valor: string }>(
+        'SELECT valor FROM sigap_contadores WHERE chave = $1',
+        ['itens_seeded']
+      );
+
+      if (seedCheck.rowCount === 0) {
+        const countItens = await client.query<{ total: string }>(
+          'SELECT COUNT(*)::text AS total FROM sigap_itens'
+        );
+        if (Number.parseInt(countItens.rows[0]?.total || '0', 10) === 0) {
+          for (const item of criarItensIniciais()) {
+            await this.upsertItemPg(client, item);
+          }
+          await client.query(
+            `INSERT INTO sigap_contadores (chave, valor)
+             VALUES ($1, $2)
+             ON CONFLICT (chave) DO NOTHING`,
+            ['itens', 3]
+          );
+        }
+        await client.query(
+          `INSERT INTO sigap_contadores (chave, valor)
+           VALUES ($1, 1)
+           ON CONFLICT (chave) DO NOTHING`,
+          ['itens_seeded']
+        );
+      }
+
+      await client.query(
+        `INSERT INTO sigap_contadores (chave, valor) VALUES ('itens', 0) ON CONFLICT (chave) DO NOTHING`
+      );
+      await client.query(
+        `INSERT INTO sigap_contadores (chave, valor) VALUES ('lgpd', 0) ON CONFLICT (chave) DO NOTHING`
+      );
+
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  private async carregarEstadoPg(executor: Pool | PoolClient): Promise<EstadoBancoSigap> {
+    const [
+      usuariosRes,
+      itensRes,
+      sessoesRes,
+      resetsRes,
+      auditRes,
+      lgpdRes,
+      contadoresRes,
+    ] = await Promise.all([
+      executor.query<Record<string, unknown>>(
+        'SELECT * FROM sigap_usuarios ORDER BY criado_em ASC'
+      ),
+      executor.query<Record<string, unknown>>(
+        'SELECT * FROM sigap_itens ORDER BY criado_em DESC'
+      ),
+      executor.query<Record<string, unknown>>('SELECT * FROM sigap_sessoes'),
+      executor.query<Record<string, unknown>>('SELECT * FROM sigap_reset_tokens'),
+      executor.query<Record<string, unknown>>(
+        'SELECT * FROM sigap_audit_logs ORDER BY criado_em DESC LIMIT 2000'
+      ),
+      executor.query<Record<string, unknown>>(
+        'SELECT * FROM sigap_lgpd_requests ORDER BY criado_em DESC LIMIT 500'
+      ),
+      executor.query<{ chave: string; valor: string }>(
+        'SELECT chave, valor FROM sigap_contadores'
+      ),
+    ]);
+
+    const usuarios: UsuarioArmazenado[] = usuariosRes.rows.map((r) => ({
+      uid: String(r.uid),
+      id: String(r.id),
+      nome: String(r.nome),
+      email: String(r.email || ''),
+      ...(r.matricula != null ? { matricula: String(r.matricula) } : {}),
+      ...(r.cpf != null ? { cpf: String(r.cpf) } : {}),
+      ...(r.identificador_login != null
+        ? { identificadorLogin: String(r.identificador_login) }
+        : {}),
+      perfil: r.perfil as PerfilUsuario,
+      ativo: Boolean(r.ativo),
+      arquivado: Boolean(r.arquivado),
+      pendenteAprovacao: Boolean(r.pendente_aprovacao),
+      acessoValidoAte: r.acesso_valido_ate != null ? String(r.acesso_valido_ate) : null,
+      criadoPor: String(r.criado_por),
+      criadoEm: String(r.criado_em),
+      atualizadoEm: String(r.atualizado_em),
+      ...(r.arquivado_em != null ? { arquivadoEm: String(r.arquivado_em) } : {}),
+      ...(r.arquivado_por != null ? { arquivadoPor: String(r.arquivado_por) } : {}),
+      senhaHash: String(r.senha_hash),
+      ...(r.termos_aceitos_em != null
+        ? { termosAceitosEm: String(r.termos_aceitos_em) }
+        : {}),
+      ...(r.versao_termos_aceitos != null
+        ? { versaoTermosAceitos: String(r.versao_termos_aceitos) }
+        : {}),
+    }));
+
+    const itens: ItemAchadoServidor[] = itensRes.rows.map((r) => ({
+      id: String(r.id),
+      codigo: String(r.codigo),
+      nome: String(r.nome),
+      descricao: String(r.descricao || ''),
+      local: r.local as LocalAchado,
+      ...(r.local_outro != null ? { localOutro: String(r.local_outro) } : {}),
+      sala: String(r.sala || ''),
+      turno: r.turno as Turno,
+      dataAchado: String(r.data_achado),
+      status: r.status as StatusItem,
+      ...(r.foto_url != null ? { fotoUrl: String(r.foto_url) } : {}),
+      campus: String(r.campus),
+      ...(r.encontrado_por != null ? { encontradoPor: String(r.encontrado_por) } : {}),
+      ...(r.encontrado_por_tipo != null
+        ? { encontradoPorTipo: r.encontrado_por_tipo as TipoEncontradoPor }
+        : {}),
+      ...(r.encontrado_por_matricula != null
+        ? { encontradoPorMatricula: String(r.encontrado_por_matricula) }
+        : {}),
+      registradoPor: String(r.registrado_por),
+      ...(r.registrado_por_uid != null
+        ? { registradoPorUid: String(r.registrado_por_uid) }
+        : {}),
+      criadoEm: String(r.criado_em),
+      ...(r.dono_nome != null ? { donoNome: String(r.dono_nome) } : {}),
+      ...(r.dono_tipo != null ? { donoTipo: r.dono_tipo as TipoDono } : {}),
+      ...(r.dono_matricula != null ? { donoMatricula: String(r.dono_matricula) } : {}),
+      ...(r.dono_cpf != null ? { donoCpf: String(r.dono_cpf) } : {}),
+      ...(r.dono_contato != null ? { donoContato: String(r.dono_contato) } : {}),
+      ...(r.devolvido_em != null ? { devolvidoEm: String(r.devolvido_em) } : {}),
+      ...(r.devolvido_por != null ? { devolvidoPor: String(r.devolvido_por) } : {}),
+      ...(r.devolvido_por_uid != null
+        ? { devolvidoPorUid: String(r.devolvido_por_uid) }
+        : {}),
+    }));
+
+    const sessoes: SessaoArmazenada[] = sessoesRes.rows.map((r) => ({
+      tokenHash: String(r.token_hash),
+      uid: String(r.uid),
+      criadoEm: Number(r.criado_em),
+      expiraEm: Number(r.expira_em),
+      revogada: Boolean(r.revogada),
+    }));
+
+    const resetTokens: ResetTokenArmazenado[] = resetsRes.rows.map((r) => ({
+      tokenHash: String(r.token_hash),
+      uid: String(r.uid),
+      email: String(r.email),
+      tipo: r.tipo as 'ativacao' | 'redefinicao',
+      expiraEm: Number(r.expira_em),
+      usado: Boolean(r.usado),
+    }));
+
+    const auditLogs: EventoAuditoriaServidor[] = auditRes.rows.map((r) => ({
+      id: String(r.id),
+      criadoEm: String(r.criado_em),
+      acao: String(r.acao),
+      atorUid: String(r.ator_uid),
+      atorEmail: String(r.ator_email),
+      atorPerfil: String(r.ator_perfil),
+      alvoTipo: String(r.alvo_tipo),
+      alvoId: String(r.alvo_id),
+      detalhes: String(r.detalhes),
+    }));
+
+    const lgpdRequests: SolicitacaoLgpdServidor[] = lgpdRes.rows.map((r) => ({
+      id: String(r.id),
+      protocolo: String(r.protocolo),
+      nome: String(r.nome),
+      emailContato: String(r.email_contato),
+      ...(r.identificador_opcional != null
+        ? { identificadorOpcional: String(r.identificador_opcional) }
+        : {}),
+      tipoDireito: r.tipo_direito as TipoDireitoLgpdServidor,
+      detalhes: String(r.detalhes),
+      status: r.status as StatusSolicitacaoLgpdServidor,
+      ...(r.observacao_resposta != null
+        ? { observacaoResposta: String(r.observacao_resposta) }
+        : {}),
+      ...(r.respondido_por != null
+        ? { respondidoPor: String(r.respondido_por) }
+        : {}),
+      criadoEm: String(r.criado_em),
+      atualizadoEm: String(r.atualizado_em),
+    }));
+
+    let contadorItens = 0;
+    let contadorLgpd = 0;
+    for (const row of contadoresRes.rows) {
+      if (row.chave === 'itens') {
+        contadorItens = Number.parseInt(String(row.valor), 10) || 0;
+      } else if (row.chave === 'lgpd') {
+        contadorLgpd = Number.parseInt(String(row.valor), 10) || 0;
+      }
+    }
+
+    return {
+      usuarios,
+      itens,
+      contadorItens,
+      resetTokens,
+      sessoes,
+      auditLogs,
+      lgpdRequests,
+      contadorLgpd,
+    };
+  }
+
+  private async upsertUsuarioPg(
+    client: PoolClient,
+    u: UsuarioArmazenado
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO sigap_usuarios (
+        uid, id, nome, email, matricula, cpf, identificador_login, perfil,
+        ativo, arquivado, pendente_aprovacao, acesso_valido_ate, criado_por,
+        criado_em, atualizado_em, arquivado_em, arquivado_por, senha_hash,
+        termos_aceitos_em, versao_termos_aceitos
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10, $11, $12, $13,
+        $14, $15, $16, $17, $18,
+        $19, $20
+      )
+      ON CONFLICT (uid) DO UPDATE SET
+        id = EXCLUDED.id,
+        nome = EXCLUDED.nome,
+        email = EXCLUDED.email,
+        matricula = EXCLUDED.matricula,
+        cpf = EXCLUDED.cpf,
+        identificador_login = EXCLUDED.identificador_login,
+        perfil = EXCLUDED.perfil,
+        ativo = EXCLUDED.ativo,
+        arquivado = EXCLUDED.arquivado,
+        pendente_aprovacao = EXCLUDED.pendente_aprovacao,
+        acesso_valido_ate = EXCLUDED.acesso_valido_ate,
+        criado_por = EXCLUDED.criado_por,
+        criado_em = EXCLUDED.criado_em,
+        atualizado_em = EXCLUDED.atualizado_em,
+        arquivado_em = EXCLUDED.arquivado_em,
+        arquivado_por = EXCLUDED.arquivado_por,
+        senha_hash = EXCLUDED.senha_hash,
+        termos_aceitos_em = EXCLUDED.termos_aceitos_em,
+        versao_termos_aceitos = EXCLUDED.versao_termos_aceitos`,
+      [
+        u.uid,
+        u.id,
+        u.nome,
+        u.email || '',
+        u.matricula ?? null,
+        u.cpf ?? null,
+        u.identificadorLogin ?? null,
+        u.perfil,
+        u.ativo,
+        u.arquivado,
+        u.pendenteAprovacao,
+        u.acessoValidoAte ?? null,
+        u.criadoPor,
+        u.criadoEm,
+        u.atualizadoEm,
+        u.arquivadoEm ?? null,
+        u.arquivadoPor ?? null,
+        u.senhaHash,
+        u.termosAceitosEm ?? null,
+        u.versaoTermosAceitos ?? null,
+      ]
+    );
+  }
+
+  private async upsertItemPg(
+    client: PoolClient,
+    i: ItemAchadoServidor
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO sigap_itens (
+        id, codigo, nome, descricao, local, local_outro, sala, turno,
+        data_achado, status, foto_url, campus, encontrado_por,
+        encontrado_por_tipo, encontrado_por_matricula, registrado_por,
+        registrado_por_uid, criado_em, dono_nome, dono_tipo, dono_matricula,
+        dono_cpf, dono_contato, devolvido_em, devolvido_por, devolvido_por_uid
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10, $11, $12, $13,
+        $14, $15, $16,
+        $17, $18, $19, $20, $21,
+        $22, $23, $24, $25, $26
+      )
+      ON CONFLICT (id) DO UPDATE SET
+        codigo = EXCLUDED.codigo,
+        nome = EXCLUDED.nome,
+        descricao = EXCLUDED.descricao,
+        local = EXCLUDED.local,
+        local_outro = EXCLUDED.local_outro,
+        sala = EXCLUDED.sala,
+        turno = EXCLUDED.turno,
+        data_achado = EXCLUDED.data_achado,
+        status = EXCLUDED.status,
+        foto_url = EXCLUDED.foto_url,
+        campus = EXCLUDED.campus,
+        encontrado_por = EXCLUDED.encontrado_por,
+        encontrado_por_tipo = EXCLUDED.encontrado_por_tipo,
+        encontrado_por_matricula = EXCLUDED.encontrado_por_matricula,
+        registrado_por = EXCLUDED.registrado_por,
+        registrado_por_uid = EXCLUDED.registrado_por_uid,
+        criado_em = EXCLUDED.criado_em,
+        dono_nome = EXCLUDED.dono_nome,
+        dono_tipo = EXCLUDED.dono_tipo,
+        dono_matricula = EXCLUDED.dono_matricula,
+        dono_cpf = EXCLUDED.dono_cpf,
+        dono_contato = EXCLUDED.dono_contato,
+        devolvido_em = EXCLUDED.devolvido_em,
+        devolvido_por = EXCLUDED.devolvido_por,
+        devolvido_por_uid = EXCLUDED.devolvido_por_uid`,
+      [
+        i.id,
+        i.codigo,
+        i.nome,
+        i.descricao || '',
+        i.local,
+        i.localOutro ?? null,
+        i.sala || '',
+        i.turno,
+        i.dataAchado,
+        i.status,
+        i.fotoUrl ?? null,
+        i.campus,
+        i.encontradoPor ?? null,
+        i.encontradoPorTipo ?? null,
+        i.encontradoPorMatricula ?? null,
+        i.registradoPor,
+        i.registradoPorUid ?? null,
+        i.criadoEm,
+        i.donoNome ?? null,
+        i.donoTipo ?? null,
+        i.donoMatricula ?? null,
+        i.donoCpf ?? null,
+        i.donoContato ?? null,
+        i.devolvidoEm ?? null,
+        i.devolvidoPor ?? null,
+        i.devolvidoPorUid ?? null,
+      ]
+    );
+  }
+
+  private async sincronizarDiffPg(
+    client: PoolClient,
+    antes: EstadoBancoSigap,
+    depois: EstadoBancoSigap
+  ): Promise<void> {
+    // 1. Usuários
+    const antesUsrMap = new Map(antes.usuarios.map((u) => [u.uid, JSON.stringify(u)]));
+    const depoisUsrSet = new Set(depois.usuarios.map((u) => u.uid));
+    for (const u of antes.usuarios) {
+      if (!depoisUsrSet.has(u.uid)) {
+        await client.query('DELETE FROM sigap_usuarios WHERE uid = $1', [u.uid]);
+      }
+    }
+    for (const u of depois.usuarios) {
+      if (antesUsrMap.get(u.uid) !== JSON.stringify(u)) {
+        await this.upsertUsuarioPg(client, u);
+      }
+    }
+
+    // 2. Itens
+    const antesItemMap = new Map(antes.itens.map((i) => [i.id, JSON.stringify(i)]));
+    const depoisItemSet = new Set(depois.itens.map((i) => i.id));
+    for (const i of antes.itens) {
+      if (!depoisItemSet.has(i.id)) {
+        await client.query('DELETE FROM sigap_itens WHERE id = $1', [i.id]);
+      }
+    }
+    for (const i of depois.itens) {
+      if (antesItemMap.get(i.id) !== JSON.stringify(i)) {
+        await this.upsertItemPg(client, i);
+      }
+    }
+
+    // 3. Sessões
+    const antesSesMap = new Map(antes.sessoes.map((s) => [s.tokenHash, JSON.stringify(s)]));
+    const depoisSesSet = new Set(depois.sessoes.map((s) => s.tokenHash));
+    for (const s of antes.sessoes) {
+      if (!depoisSesSet.has(s.tokenHash)) {
+        await client.query('DELETE FROM sigap_sessoes WHERE token_hash = $1', [
+          s.tokenHash,
+        ]);
+      }
+    }
+    for (const s of depois.sessoes) {
+      if (antesSesMap.get(s.tokenHash) !== JSON.stringify(s)) {
+        await client.query(
+          `INSERT INTO sigap_sessoes (token_hash, uid, criado_em, expira_em, revogada)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (token_hash) DO UPDATE SET
+             uid = EXCLUDED.uid,
+             criado_em = EXCLUDED.criado_em,
+             expira_em = EXCLUDED.expira_em,
+             revogada = EXCLUDED.revogada`,
+          [s.tokenHash, s.uid, s.criadoEm, s.expiraEm, s.revogada]
+        );
+      }
+    }
+
+    // 4. Reset tokens
+    const antesRstMap = new Map(
+      antes.resetTokens.map((r) => [r.tokenHash, JSON.stringify(r)])
+    );
+    const depoisRstSet = new Set(depois.resetTokens.map((r) => r.tokenHash));
+    for (const r of antes.resetTokens) {
+      if (!depoisRstSet.has(r.tokenHash)) {
+        await client.query('DELETE FROM sigap_reset_tokens WHERE token_hash = $1', [
+          r.tokenHash,
+        ]);
+      }
+    }
+    for (const r of depois.resetTokens) {
+      if (antesRstMap.get(r.tokenHash) !== JSON.stringify(r)) {
+        await client.query(
+          `INSERT INTO sigap_reset_tokens (token_hash, uid, email, tipo, expira_em, usado)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (token_hash) DO UPDATE SET
+             uid = EXCLUDED.uid,
+             email = EXCLUDED.email,
+             tipo = EXCLUDED.tipo,
+             expira_em = EXCLUDED.expira_em,
+             usado = EXCLUDED.usado`,
+          [r.tokenHash, r.uid, r.email, r.tipo, r.expiraEm, r.usado]
+        );
+      }
+    }
+
+    // 5. Logs de auditoria
+    const antesAudMap = new Map(antes.auditLogs.map((a) => [a.id, JSON.stringify(a)]));
+    const depoisAudSet = new Set(depois.auditLogs.map((a) => a.id));
+    for (const a of antes.auditLogs) {
+      if (!depoisAudSet.has(a.id)) {
+        await client.query('DELETE FROM sigap_audit_logs WHERE id = $1', [a.id]);
+      }
+    }
+    for (const a of depois.auditLogs) {
+      if (antesAudMap.get(a.id) !== JSON.stringify(a)) {
+        await client.query(
+          `INSERT INTO sigap_audit_logs (
+            id, criado_em, acao, ator_uid, ator_email, ator_perfil,
+            alvo_tipo, alvo_id, detalhes
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          ON CONFLICT (id) DO NOTHING`,
+          [
+            a.id,
+            a.criadoEm,
+            a.acao,
+            a.atorUid,
+            a.atorEmail,
+            a.atorPerfil,
+            a.alvoTipo,
+            a.alvoId,
+            a.detalhes,
+          ]
+        );
+      }
+    }
+
+    // 6. Solicitações LGPD
+    const antesLgpdMap = new Map(
+      antes.lgpdRequests.map((l) => [l.id, JSON.stringify(l)])
+    );
+    const depoisLgpdSet = new Set(depois.lgpdRequests.map((l) => l.id));
+    for (const l of antes.lgpdRequests) {
+      if (!depoisLgpdSet.has(l.id)) {
+        await client.query('DELETE FROM sigap_lgpd_requests WHERE id = $1', [l.id]);
+      }
+    }
+    for (const l of depois.lgpdRequests) {
+      if (antesLgpdMap.get(l.id) !== JSON.stringify(l)) {
+        await client.query(
+          `INSERT INTO sigap_lgpd_requests (
+            id, protocolo, nome, email_contato, identificador_opcional,
+            tipo_direito, detalhes, status, observacao_resposta,
+            respondido_por, criado_em, atualizado_em
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ON CONFLICT (id) DO UPDATE SET
+            status = EXCLUDED.status,
+            observacao_resposta = EXCLUDED.observacao_resposta,
+            respondido_por = EXCLUDED.respondido_por,
+            atualizado_em = EXCLUDED.atualizado_em`,
+          [
+            l.id,
+            l.protocolo,
+            l.nome,
+            l.emailContato,
+            l.identificadorOpcional ?? null,
+            l.tipoDireito,
+            l.detalhes,
+            l.status,
+            l.observacaoResposta ?? null,
+            l.respondidoPor ?? null,
+            l.criadoEm,
+            l.atualizadoEm,
+          ]
+        );
+      }
+    }
+
+    // 7. Contadores
+    if (antes.contadorItens !== depois.contadorItens) {
+      await client.query(
+        `INSERT INTO sigap_contadores (chave, valor)
+         VALUES ('itens', $1)
+         ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor`,
+        [depois.contadorItens]
+      );
+    }
+    if (antes.contadorLgpd !== depois.contadorLgpd) {
+      await client.query(
+        `INSERT INTO sigap_contadores (chave, valor)
+         VALUES ('lgpd', $1)
+         ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor`,
+        [depois.contadorLgpd]
+      );
+    }
+  }
+
+  private carregarOuInicializarArquivo(): EstadoBancoSigap {
     const dir = path.dirname(this.arquivo);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -225,25 +977,41 @@ export class StoreSigap {
   async executarExclusivo<T>(
     fn: (estado: EstadoBancoSigap) => Promise<T> | T
   ): Promise<T> {
+    const pool = this.obterPool();
+    if (pool) {
+      await this.inicializar();
+      const tarefa = this.fila.then(async () => {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          await client.query('SELECT pg_advisory_xact_lock($1)', [
+            PG_ADVISORY_LOCK_KEY,
+          ]);
+          const estadoAtual = await this.carregarEstadoPg(client);
+          const antes = clonarEstado(estadoAtual);
+
+          const resultado = await fn(estadoAtual);
+          podarRetencaoEstado(estadoAtual);
+
+          await this.sincronizarDiffPg(client, antes, estadoAtual);
+          await client.query('COMMIT');
+          this.estado = estadoAtual;
+          return resultado;
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => undefined);
+          throw err;
+        } finally {
+          client.release();
+        }
+      });
+
+      this.fila = tarefa.catch(() => undefined);
+      return tarefa;
+    }
+
     const tarefa = this.fila.then(async () => {
       const resultado = await fn(this.estado);
-      // Limita retenção de sessões expiradas e logs em memória/arquivo
-      const agora = Date.now();
-      this.estado.sessoes = this.estado.sessoes.filter(
-        (s) => !s.revogada && s.expiraEm > agora
-      );
-      this.estado.resetTokens = this.estado.resetTokens.filter(
-        (t) => !t.usado && t.expiraEm > agora
-      );
-      if (this.estado.auditLogs.length > 2000) {
-        this.estado.auditLogs = this.estado.auditLogs.slice(0, 2000);
-      }
-      if (!Array.isArray(this.estado.lgpdRequests)) {
-        this.estado.lgpdRequests = [];
-      }
-      if (this.estado.lgpdRequests.length > 500) {
-        this.estado.lgpdRequests = this.estado.lgpdRequests.slice(0, 500);
-      }
+      podarRetencaoEstado(this.estado);
       this.persistirSincrono(this.estado);
       return resultado;
     });
@@ -254,6 +1022,34 @@ export class StoreSigap {
 
   obterSnapshot(): Readonly<EstadoBancoSigap> {
     return this.estado;
+  }
+
+  async obterSnapshotAsync(): Promise<Readonly<EstadoBancoSigap>> {
+    const pool = this.obterPool();
+    if (!pool) {
+      return this.estado;
+    }
+    await this.inicializar();
+    const carregado = await this.carregarEstadoPg(pool);
+    this.estado = carregado;
+    return carregado;
+  }
+
+  async verificarSaudeBanco(): Promise<{
+    tipo: 'postgres' | 'arquivo-local';
+    conectado: boolean;
+  }> {
+    const pool = this.obterPool();
+    if (!pool) {
+      return { tipo: 'arquivo-local', conectado: true };
+    }
+    try {
+      await this.inicializar();
+      await pool.query('SELECT 1');
+      return { tipo: 'postgres', conectado: true };
+    } catch {
+      return { tipo: 'postgres', conectado: false };
+    }
   }
 
   registrarAuditoria(

@@ -45,7 +45,26 @@ registrarCallbackSessaoExpirada((mensagem) => {
 export function observarSessao(aoMudar: ObservadorSessao): () => void {
   purgarDadosSensiveisLocalStorage();
   observadores.add(aoMudar);
-  aoMudar(sessaoEmMemoria);
+
+  if (sessaoEmMemoria) {
+    aoMudar(sessaoEmMemoria);
+  } else {
+    void requisitarApi<{ sessao: UsuarioSessao }>('/api/auth/session', {
+      silencioso401: true,
+    })
+      .then((res) => {
+        if (res?.sessao && typeof res.sessao.uid === 'string') {
+          sessaoEmMemoria = res.sessao;
+          aoMudar(res.sessao);
+        } else {
+          aoMudar(null);
+        }
+      })
+      .catch(() => {
+        aoMudar(null);
+      });
+  }
+
   return () => {
     observadores.delete(aoMudar);
   };
@@ -116,7 +135,7 @@ export async function validarAcessoUsuarioAtual(
   mensagem?: string;
   sessaoAtualizada?: UsuarioSessao;
 }> {
-  if (!obterTokenSessao()) {
+  if (!obterTokenSessao() && !sessaoEmMemoria) {
     notificarObservadores(null);
     return { permitido: false, mensagem: 'Sua sessão expirou. Entre novamente.' };
   }
@@ -349,9 +368,10 @@ export async function excluirPropriaConta(params: {
 
 export async function encerrarSessao(): Promise<void> {
   try {
-    if (obterTokenSessao()) {
+    if (obterTokenSessao() || sessaoEmMemoria) {
       await requisitarApi<{ ok: boolean }>('/api/auth/logout', {
         metodo: 'POST',
+        silencioso401: true,
       });
     }
   } catch {

@@ -56,6 +56,7 @@ export async function requisitarApi<T>(
     metodo?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     corpo?: unknown;
     autenticado?: boolean;
+    silencioso401?: boolean;
   } = {}
 ): Promise<T> {
   const metodo = opcoes.metodo || 'GET';
@@ -126,7 +127,7 @@ export async function requisitarApi<T>(
   if (!resposta.ok) {
     const mensagemPadrao =
       !ehJson && (resposta.status === 404 || resposta.status === 405)
-        ? `Servidor da API (/api) indisponível neste endereço (HTTP ${resposta.status}). O SIGAP precisa rodar com servidor Node.js (npm start), não apenas como site estático.`
+        ? `Servidor da API (/api) indisponível neste endereço (HTTP ${resposta.status}). Verifique se a função serverless (/api/index.js) ou o servidor Node.js está ativo.`
         : resposta.status === 403
           ? 'Acesso recusado na verificação de segurança (403). Recarregue a página e tente novamente.'
           : resposta.status >= 500
@@ -136,7 +137,11 @@ export async function requisitarApi<T>(
       typeof dados.erro === 'string' && dados.erro.trim()
         ? dados.erro
         : mensagemPadrao;
-    if (resposta.status === 401 && opcoes.autenticado !== false) {
+    if (
+      resposta.status === 401 &&
+      opcoes.autenticado !== false &&
+      !opcoes.silencioso401
+    ) {
       definirTokenSessao(null);
       aoExpirarSessaoCallback?.(mensagem);
     }
