@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Pool, type PoolClient } from 'pg';
+import pg, { type Pool, type PoolClient } from 'pg';
 import { gerarHashSenhaServidor, hashSha256Hex } from './crypto.ts';
 import {
   CAMPUS_ID,
@@ -13,6 +13,8 @@ import {
   type TipoEncontradoPor,
   type Turno,
 } from './validation.ts';
+
+const { Pool: PgPool } = pg;
 
 export interface UsuarioArmazenado {
   id: string;
@@ -102,6 +104,21 @@ export interface EstadoBancoSigap {
   contadorLgpd: number;
 }
 
+export class ErroBancoSigap extends Error {
+  readonly status: number;
+
+  constructor(mensagem: string, status = 503) {
+    super(mensagem);
+    this.name = 'ErroBancoSigap';
+    this.status = status;
+  }
+}
+
+export interface OpcoesStoreSigap {
+  storePath?: string;
+  serverless?: boolean;
+}
+
 const PG_ADVISORY_LOCK_KEY = 74829103;
 
 const globalPg = globalThis as typeof globalThis & {
@@ -115,6 +132,12 @@ export function obterPgPoolSeConfigurado(usarArquivoExplicito = false): Pool | n
   const databaseUrl = (process.env.DATABASE_URL || '').trim();
   if (!databaseUrl) return null;
 
+  try {
+    new URL(databaseUrl);
+  } catch {
+    return null;
+  }
+
   if (globalPg.__sigapPgPool && globalPg.__sigapPgDatabaseUrl === databaseUrl) {
     return globalPg.__sigapPgPool;
   }
@@ -124,11 +147,11 @@ export function obterPgPoolSeConfigurado(usarArquivoExplicito = false): Pool | n
     databaseUrl.includes('127.0.0.1') ||
     databaseUrl.includes('sslmode=disable');
 
-  const pool = new Pool({
+  const pool = new PgPool({
     connectionString: databaseUrl,
     max: 5,
     idleTimeoutMillis: 10000,
-    connectionTimeoutMillis: 10000,
+    connectionTimeoutMillis: 5000,
     ...(ehLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
   });
 
@@ -202,6 +225,19 @@ function criarItensIniciais(): ItemAchadoServidor[] {
   ];
 }
 
+function criarEstadoVazio(): EstadoBancoSigap {
+  return {
+    usuarios: [],
+    itens: [],
+    contadorItens: 0,
+    resetTokens: [],
+    sessoes: [],
+    auditLogs: [],
+    lgpdRequests: [],
+    contadorLgpd: 0,
+  };
+}
+
 function clonarEstado(estado: EstadoBancoSigap): EstadoBancoSigap {
   return JSON.parse(JSON.stringify(estado)) as EstadoBancoSigap;
 }
@@ -224,39 +260,31 @@ function podarRetencaoEstado(estado: EstadoBancoSigap): void {
 export class StoreSigap {
   private readonly arquivo: string;
   private readonly usarArquivoExplicito: boolean;
+  private readonly serverless: boolean;
   private estado: EstadoBancoSigap;
+  private arquivoCarregado = false;
   private fila: Promise<unknown> = Promise.resolve();
 
-  constructor(arquivoStore?: string) {
-    this.usarArquivoExplicito = Boolean(arquivoStore);
-    const dirPadrao = process.env.VERCEL
-      ? path.join('/tmp', '.sigap-data')
-      : path.resolve(process.cwd(), '.sigap-data');
-    this.arquivo = arquivoStore || path.join(dirPadrao, 'sigap-store.json');
+  constructor(opcoes?: string | OpcoesStoreSigap) {
+    const opts: OpcoesStoreSigap =
+      typeof opcoes === 'string' ? { storePath: opcoes } : opcoes || {};
 
-    if (this.obterPool()) {
-      this.estado = {
-        usuarios: [],
-        itens: [],
-        contadorItens: 0,
-        resetTokens: [],
-        sessoes: [],
-        auditLogs: [],
-        lgpdRequests: [],
-        contadorLgpd: 0,
-      };
-    } else {
-      if (process.env.VERCEL && !this.usarArquivoExplicito) {
-        console.warn(
-          '[SIGAP] DATABASE_URL não configurada na Vercel. Usando armazenamento temporário em /tmp (configure DATABASE_URL para persistência real).'
-        );
-      }
-      this.estado = this.carregarOuInicializarArquivo();
-    }
+    this.usarArquivoExplicito = Boolean(opts.storePath);
+    this.serverless = Boolean(opts.serverless || process.env.VERCEL);
+    this.arquivo =
+      opts.storePath ||
+      path.resolve(process.cwd(), '.sigap-data', 'sigap-store.json');
+    this.estado = criarEstadoVazio();
   }
 
   private obterPool(): Pool | null {
     return obterPgPoolSeConfigurado(this.usarArquivoExplicito);
+  }
+
+  private garantirArquivoLocalCarregado(): void {
+    if (this.serverless || this.arquivoCarregado) return;
+    this.estado = this.carregarOuInicializarArquivo();
+    this.arquivoCarregado = true;
   }
 
   usaPostgres(): boolean {
@@ -265,7 +293,13 @@ export class StoreSigap {
 
   async inicializar(): Promise<void> {
     const pool = this.obterPool();
-    if (!pool) return;
+    if (!pool) {
+      if (this.serverless) {
+        return;
+      }
+      this.garantirArquivoLocalCarregado();
+      return;
+    }
 
     if (!globalPg.__sigapPgInitPromise) {
       globalPg.__sigapPgInitPromise = this.garantirSchemaESeedPg(pool).catch((err) => {
@@ -433,7 +467,7 @@ export class StoreSigap {
 
       await client.query('COMMIT');
     } catch (err) {
-      await client.query('ROLLBACK');
+      await client.query('ROLLBACK').catch(() => undefined);
       throw err;
     } finally {
       client.release();
@@ -748,7 +782,6 @@ export class StoreSigap {
     antes: EstadoBancoSigap,
     depois: EstadoBancoSigap
   ): Promise<void> {
-    // 1. Usuários
     const antesUsrMap = new Map(antes.usuarios.map((u) => [u.uid, JSON.stringify(u)]));
     const depoisUsrSet = new Set(depois.usuarios.map((u) => u.uid));
     for (const u of antes.usuarios) {
@@ -762,7 +795,6 @@ export class StoreSigap {
       }
     }
 
-    // 2. Itens
     const antesItemMap = new Map(antes.itens.map((i) => [i.id, JSON.stringify(i)]));
     const depoisItemSet = new Set(depois.itens.map((i) => i.id));
     for (const i of antes.itens) {
@@ -776,7 +808,6 @@ export class StoreSigap {
       }
     }
 
-    // 3. Sessões
     const antesSesMap = new Map(antes.sessoes.map((s) => [s.tokenHash, JSON.stringify(s)]));
     const depoisSesSet = new Set(depois.sessoes.map((s) => s.tokenHash));
     for (const s of antes.sessoes) {
@@ -801,7 +832,6 @@ export class StoreSigap {
       }
     }
 
-    // 4. Reset tokens
     const antesRstMap = new Map(
       antes.resetTokens.map((r) => [r.tokenHash, JSON.stringify(r)])
     );
@@ -829,7 +859,6 @@ export class StoreSigap {
       }
     }
 
-    // 5. Logs de auditoria
     const antesAudMap = new Map(antes.auditLogs.map((a) => [a.id, JSON.stringify(a)]));
     const depoisAudSet = new Set(depois.auditLogs.map((a) => a.id));
     for (const a of antes.auditLogs) {
@@ -860,7 +889,6 @@ export class StoreSigap {
       }
     }
 
-    // 6. Solicitações LGPD
     const antesLgpdMap = new Map(
       antes.lgpdRequests.map((l) => [l.id, JSON.stringify(l)])
     );
@@ -901,7 +929,6 @@ export class StoreSigap {
       }
     }
 
-    // 7. Contadores
     if (antes.contadorItens !== depois.contadorItens) {
       await client.query(
         `INSERT INTO sigap_contadores (chave, valor)
@@ -979,7 +1006,15 @@ export class StoreSigap {
   ): Promise<T> {
     const pool = this.obterPool();
     if (pool) {
-      await this.inicializar();
+      try {
+        await this.inicializar();
+      } catch {
+        throw new ErroBancoSigap(
+          'Banco de dados PostgreSQL temporariamente indisponível.',
+          503
+        );
+      }
+
       const tarefa = this.fila.then(async () => {
         const client = await pool.connect();
         try {
@@ -1009,6 +1044,14 @@ export class StoreSigap {
       return tarefa;
     }
 
+    if (this.serverless) {
+      throw new ErroBancoSigap(
+        'Banco de dados PostgreSQL (DATABASE_URL) não configurado neste ambiente serverless.',
+        503
+      );
+    }
+
+    this.garantirArquivoLocalCarregado();
     const tarefa = this.fila.then(async () => {
       const resultado = await fn(this.estado);
       podarRetencaoEstado(this.estado);
@@ -1021,34 +1064,64 @@ export class StoreSigap {
   }
 
   obterSnapshot(): Readonly<EstadoBancoSigap> {
+    if (!this.serverless && !this.obterPool()) {
+      this.garantirArquivoLocalCarregado();
+    }
     return this.estado;
   }
 
   async obterSnapshotAsync(): Promise<Readonly<EstadoBancoSigap>> {
     const pool = this.obterPool();
     if (!pool) {
+      if (this.serverless) {
+        throw new ErroBancoSigap(
+          'Banco de dados PostgreSQL (DATABASE_URL) não configurado neste ambiente serverless.',
+          503
+        );
+      }
+      this.garantirArquivoLocalCarregado();
       return this.estado;
     }
-    await this.inicializar();
-    const carregado = await this.carregarEstadoPg(pool);
-    this.estado = carregado;
-    return carregado;
+
+    try {
+      await this.inicializar();
+      const carregado = await this.carregarEstadoPg(pool);
+      this.estado = carregado;
+      return carregado;
+    } catch {
+      throw new ErroBancoSigap(
+        'Banco de dados PostgreSQL temporariamente indisponível.',
+        503
+      );
+    }
   }
 
   async verificarSaudeBanco(): Promise<{
-    tipo: 'postgres' | 'arquivo-local';
+    tipo: 'postgres' | 'arquivo-local' | 'nao-configurado';
+    status: 'ok' | 'falhou' | 'nao_configurado';
     conectado: boolean;
   }> {
+    const databaseUrlBruta = (process.env.DATABASE_URL || '').trim();
     const pool = this.obterPool();
     if (!pool) {
-      return { tipo: 'arquivo-local', conectado: true };
+      if (databaseUrlBruta) {
+        return { tipo: 'postgres', status: 'falhou', conectado: false };
+      }
+      if (this.serverless) {
+        return {
+          tipo: 'nao-configurado',
+          status: 'nao_configurado',
+          conectado: false,
+        };
+      }
+      return { tipo: 'arquivo-local', status: 'ok', conectado: true };
     }
     try {
       await this.inicializar();
       await pool.query('SELECT 1');
-      return { tipo: 'postgres', conectado: true };
+      return { tipo: 'postgres', status: 'ok', conectado: true };
     } catch {
-      return { tipo: 'postgres', conectado: false };
+      return { tipo: 'postgres', status: 'falhou', conectado: false };
     }
   }
 
@@ -1065,6 +1138,10 @@ export class StoreSigap {
   }
 
   async sincronizarSuperAdminDeEnv(): Promise<void> {
+    if (this.serverless && !this.obterPool()) {
+      return;
+    }
+
     const emailBruto = (process.env.SIGAP_SUPERADMIN_EMAIL || '').trim();
     const senhaEnv = process.env.SIGAP_SUPERADMIN_PASSWORD || '';
     if (!emailBruto && !senhaEnv) {

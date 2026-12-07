@@ -1,5 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
+import net from 'node:net';
 import { gzipSync } from 'node:zlib';
 import {
   compararHashConstante,
@@ -10,6 +11,7 @@ import {
 } from './crypto.ts';
 import { criarRateLimiter, obterModoRateLimit } from './rateLimit.ts';
 import {
+  ErroBancoSigap,
   StoreSigap,
   type SolicitacaoLgpdServidor,
   type StatusSolicitacaoLgpdServidor,
@@ -80,6 +82,68 @@ export interface OpcoesAppSigap {
   storePath?: string;
   nodeEnv?: string;
   maxAuthTentativas?: number;
+  serverless?: boolean;
+}
+
+type StatusServicoSaude = 'ok' | 'falhou' | 'nao_configurado' | 'incompleto';
+
+async function verificarSaudeRedis(): Promise<StatusServicoSaude> {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const token = (process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  if (!url && !token) return 'nao_configurado';
+  if (!url || !token) return 'incompleto';
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return 'falhou';
+    }
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(['PING']),
+      signal: AbortSignal.timeout(2000),
+    });
+    if (!resp.ok) return 'falhou';
+    const data = (await resp.json()) as { result?: unknown };
+    return data.result === 'PONG' ? 'ok' : 'falhou';
+  } catch {
+    return 'falhou';
+  }
+}
+
+async function verificarSaudeSmtp(): Promise<StatusServicoSaude> {
+  const host = (process.env.SMTP_HOST || '').trim();
+  const portaStr = (process.env.SMTP_PORT || '').trim();
+  const user = (process.env.SMTP_USER || '').trim();
+  const pass = (process.env.SMTP_PASS || '').trim();
+  const from = (process.env.SMTP_FROM || '').trim();
+
+  if (!host && !portaStr && !user && !pass && !from) {
+    return 'nao_configurado';
+  }
+  const porta = Number.parseInt(portaStr, 10);
+  if (!host || !Number.isFinite(porta) || porta <= 0 || porta > 65535) {
+    return 'incompleto';
+  }
+
+  return new Promise<StatusServicoSaude>((resolve) => {
+    let finalizado = false;
+    const socket = net.createConnection({ host, port: porta });
+    const concluir = (status: StatusServicoSaude) => {
+      if (finalizado) return;
+      finalizado = true;
+      socket.destroy();
+      resolve(status);
+    };
+    socket.setTimeout(1500);
+    socket.once('connect', () => concluir('ok'));
+    socket.once('timeout', () => concluir('falhou'));
+    socket.once('error', () => concluir('falhou'));
+  });
 }
 
 interface RequisicaoAutenticada extends Request {
@@ -455,7 +519,10 @@ function origemPermitida(req: Request): boolean {
 
 export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   const app = express();
-  const store = new StoreSigap(opcoes?.storePath);
+  const store = new StoreSigap({
+    storePath: opcoes?.storePath,
+    serverless: opcoes?.serverless,
+  });
   const ehProducao =
     (opcoes?.nodeEnv || process.env.NODE_ENV) === 'production';
 
@@ -698,14 +765,40 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.get(
     '/api/health',
     asyncHandler(async (_req, res) => {
-      const saudeBanco = await store.verificarSaudeBanco();
+      const [saudeBanco, statusRedis, statusSmtp] = await Promise.all([
+        store.verificarSaudeBanco(),
+        verificarSaudeRedis(),
+        verificarSaudeSmtp(),
+      ]);
+
+      const servicos = {
+        api: 'ok' as const,
+        banco: saudeBanco.status,
+        redis: statusRedis,
+        smtp: statusSmtp,
+      };
+
+      const ok: string[] = [];
+      const falhas: string[] = [];
+      const naoConfigurados: string[] = [];
+
+      for (const [nome, estado] of Object.entries(servicos)) {
+        if (estado === 'ok') ok.push(nome);
+        else if (estado === 'falhou') falhas.push(nome);
+        else naoConfigurados.push(nome);
+      }
+
       res.status(200).json({
-        status: 'ok',
+        status: falhas.length === 0 ? 'ok' : 'degradado',
         servico: 'SIGAP API',
         ambiente: process.env.VERCEL ? 'serverless' : 'node',
         banco: saudeBanco.tipo,
         bancoConectado: saudeBanco.conectado,
         rateLimit: obterModoRateLimit(desabilitarRateLimitExterno),
+        servicos,
+        ok,
+        falhas,
+        naoConfigurados,
         timestamp: new Date().toISOString(),
       });
     })
@@ -2438,6 +2531,10 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
   app.use(
     (err: unknown, _req: Request, res: Response, _next: NextFunction): void => {
       if (res.headersSent) return;
+      if (err instanceof ErroBancoSigap) {
+        res.status(err.status).json({ erro: err.message });
+        return;
+      }
       if (err instanceof URIError) {
         res.status(400).json({ erro: 'Parâmetro de URL inválido.' });
         return;
