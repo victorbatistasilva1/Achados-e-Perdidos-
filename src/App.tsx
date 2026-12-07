@@ -1173,71 +1173,73 @@ function ConteudoSigap() {
               </div>
 
             <div className="barra-ferramentas">
-              <div className="campo-busca-wrap">
-                <label htmlFor="filtro-busca" className="sr-only">
-                  Buscar por objeto, local, descrição ou código
-                </label>
-                <Search className="campo-busca-icone" size={16} aria-hidden="true" />
-                <input
-                  id="filtro-busca"
-                  type="search"
-                  className="form-input campo-busca-input"
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  placeholder="Buscar por objeto, local, descrição ou código"
-                />
-              </div>
+              <div className="barra-ferramentas-filtros">
+                <div className="campo-busca-wrap">
+                  <label htmlFor="filtro-busca" className="sr-only">
+                    Buscar por objeto, local, descrição ou código
+                  </label>
+                  <Search className="campo-busca-icone" size={16} aria-hidden="true" />
+                  <input
+                    id="filtro-busca"
+                    type="search"
+                    className="form-input campo-busca-input"
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    placeholder="Buscar por objeto, local, descrição ou código"
+                  />
+                </div>
 
-              <div
-                className="filtro-segmentado"
-                role="group"
-                aria-label="Filtrar por situação"
-              >
-                <button
-                  type="button"
-                  aria-pressed={filtroStatus === 'todos'}
-                  className={`filtro-seg-btn ${filtroStatus === 'todos' ? 'filtro-seg-ativo' : ''}`}
-                  onClick={() => setFiltroStatus('todos')}
+                <div
+                  className="filtro-segmentado"
+                  role="group"
+                  aria-label="Filtrar por situação"
                 >
-                  Todos
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={filtroStatus === 'aguardando'}
-                  className={`filtro-seg-btn ${filtroStatus === 'aguardando' ? 'filtro-seg-ativo' : ''}`}
-                  onClick={() => setFiltroStatus('aguardando')}
-                >
-                  Aguardando
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={filtroStatus === 'devolvido'}
-                  className={`filtro-seg-btn ${filtroStatus === 'devolvido' ? 'filtro-seg-ativo' : ''}`}
-                  onClick={() => setFiltroStatus('devolvido')}
-                >
-                  Devolvidos
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    aria-pressed={filtroStatus === 'todos'}
+                    className={`filtro-seg-btn ${filtroStatus === 'todos' ? 'filtro-seg-ativo' : ''}`}
+                    onClick={() => setFiltroStatus('todos')}
+                  >
+                    Todos
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={filtroStatus === 'aguardando'}
+                    className={`filtro-seg-btn ${filtroStatus === 'aguardando' ? 'filtro-seg-ativo' : ''}`}
+                    onClick={() => setFiltroStatus('aguardando')}
+                  >
+                    Aguardando
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={filtroStatus === 'devolvido'}
+                    className={`filtro-seg-btn ${filtroStatus === 'devolvido' ? 'filtro-seg-ativo' : ''}`}
+                    onClick={() => setFiltroStatus('devolvido')}
+                  >
+                    Devolvidos
+                  </button>
+                </div>
 
-              <div className="filtro-turno-wrap">
-                <label htmlFor="filtro-turno" className="sr-only">
-                  Filtrar por turno
-                </label>
-                <select
-                  id="filtro-turno"
-                  className="form-select"
-                  value={filtroTurno}
-                  onChange={(e) =>
-                    setFiltroTurno(e.target.value as 'todos' | Turno)
-                  }
-                >
-                  <option value="todos">Todos os turnos</option>
-                  {TURNOS_OPCOES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                <div className="filtro-turno-wrap">
+                  <label htmlFor="filtro-turno" className="sr-only">
+                    Filtrar por turno
+                  </label>
+                  <select
+                    id="filtro-turno"
+                    className="form-select"
+                    value={filtroTurno}
+                    onChange={(e) =>
+                      setFiltroTurno(e.target.value as 'todos' | Turno)
+                    }
+                  >
+                    <option value="todos">Todos os turnos</option>
+                    {TURNOS_OPCOES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="barra-exportacao">

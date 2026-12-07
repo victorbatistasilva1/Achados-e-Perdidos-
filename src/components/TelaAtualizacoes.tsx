@@ -47,6 +47,7 @@ export function TelaAtualizacoes({
 }: TelaAtualizacoesProps) {
   const atual = obterAtualizacaoAtual(historico);
   const anteriores = historico.slice(1);
+  const [mostrarDetalhes, setMostrarDetalhes] = useState(false);
   const [mostrarAnteriores, setMostrarAnteriores] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
@@ -147,11 +148,35 @@ export function TelaAtualizacoes({
                     {ROTULO_TIPO[item.tipo]}
                   </span>
                   <h3 className="atualizacoes-item-titulo">{item.titulo}</h3>
-                  <p className="atualizacoes-item-desc">{item.descricao}</p>
+                  {mostrarDetalhes && (
+                    <p className="atualizacoes-item-desc">{item.descricao}</p>
+                  )}
                 </div>
               </li>
             ))}
           </ul>
+
+          <div className="atualizacoes-anteriores-bloco">
+            <button
+              type="button"
+              className="atualizacoes-toggle-historico"
+              aria-expanded={mostrarDetalhes}
+              onClick={() => setMostrarDetalhes((prev) => !prev)}
+            >
+              <span className="atualizacoes-toggle-esquerda">
+                <span>
+                  {mostrarDetalhes
+                    ? 'Recolher detalhes das mudanças'
+                    : 'Expandir detalhes das mudanças'}
+                </span>
+              </span>
+              {mostrarDetalhes ? (
+                <ChevronUp size={16} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
           {anteriores.length > 0 && (
             <div className="atualizacoes-anteriores-bloco">

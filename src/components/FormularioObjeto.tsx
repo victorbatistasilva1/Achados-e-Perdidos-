@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -277,7 +278,13 @@ export function FormularioObjeto({
                 etapa.ativa ? 'form-trilho-passo-ativo' : ''
               }`}
             >
-              <span className="form-trilho-marco">{etapa.num}</span>
+              <span className="form-trilho-marco">
+                {etapa.ativa ? (
+                  <Check size={12} strokeWidth={2.8} aria-hidden="true" />
+                ) : (
+                  etapa.num
+                )}
+              </span>
               <span className="form-trilho-nome">{etapa.nome}</span>
             </div>
           ))}

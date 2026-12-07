@@ -438,9 +438,13 @@ export function PranchaMarcaSigap({
       return 'prancha-fundo-verde-floresta';
     }
     if (varianteEstudio === 'preta' || varianteEstudio === 'mono-verde') {
-      return 'prancha-fundo-branco-puro';
+      return fundoEstudio === 'aplicado'
+        ? 'prancha-papel-arquitetonico'
+        : 'prancha-fundo-branco-puro';
     }
-    return 'prancha-papel-arquitetonico';
+    return fundoEstudio === 'aplicado'
+      ? 'prancha-papel-arquitetonico'
+      : 'prancha-fundo-branco-puro';
   })();
 
   const capitulosVisiveis = (
@@ -1035,9 +1039,13 @@ export function PranchaMarcaSigap({
                   {montarNomeArquivoLogo(opcoesEstudio, 'svg').replace(/\.svg$/, '.*')}
                 </span>
                 <span>
-                  {varianteEstudio === 'branca' || varianteEstudio === 'clara'
-                    ? 'PNG, SVG, EPS, AI e WebP mantêm transparência no modo automático; JPG e PDF recebem contraste verde-floresta.'
-                    : 'Vetores editáveis em qualquer escala (SVG, PDF, EPS, AI) e imagens de alta densidade (PNG, JPG, WebP).'}
+                  {fundoEstudio === 'transparente'
+                    ? 'Fundo transparente em SVG, PNG, EPS, AI, PDF e WebP (JPG recebe fundo sólido automático para preservar leitura).'
+                    : fundoEstudio === 'aplicado'
+                      ? 'Fundo sólido institucional aplicado no arquivo exportado para uso imediato em apresentações e impressos.'
+                      : varianteEstudio === 'branca' || varianteEstudio === 'clara'
+                        ? 'PNG, SVG, EPS, AI e WebP mantêm transparência no modo automático; JPG e PDF recebem contraste verde-floresta.'
+                        : 'Vetores editáveis em qualquer escala (SVG, PDF, EPS, AI) e imagens de alta densidade (PNG, JPG, WebP).'}
                 </span>
               </div>
 
@@ -1198,6 +1206,50 @@ export function PranchaMarcaSigap({
               <span className="prancha-cabecalho-ifrn">IFRN · Centro Histórico</span>
               <div className="prancha-cabecalho-selo">
                 <LogoSigap modo="horizontal" variante="clara" tamanho="sm" divisorVertical />
+              </div>
+            </div>
+          </div>
+
+          <div className="prancha-aplicacao-cartao prancha-papel-arquitetonico">
+            <span className="prancha-aplicacao-rotulo">Em cartão de acesso e login</span>
+            <div className="prancha-login-mockup">
+              <LogoSigap modo="horizontal" variante="padrao" tamanho="sm" divisorVertical />
+              <div className="prancha-login-mockup-barras" aria-hidden="true">
+                <span />
+                <span />
+              </div>
+            </div>
+          </div>
+
+          <div className="prancha-aplicacao-cartao prancha-papel-arquitetonico">
+            <span className="prancha-aplicacao-rotulo">Em ícone de aplicativo e favicon</span>
+            <div className="prancha-escala-linha">
+              <div className="prancha-app-icone prancha-app-icone-escuro">
+                <LogoSigap modo="emblema" variante="clara" tamanho="sm" />
+              </div>
+              <div className="prancha-app-icone prancha-app-icone-claro">
+                <LogoSigap modo="emblema" variante="padrao" tamanho="sm" />
+              </div>
+              <div className="prancha-escala-chip">
+                <div className="prancha-micro-18">
+                  <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+                </div>
+                <span>18 px</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="prancha-aplicacao-cartao prancha-papel-arquitetonico">
+            <span className="prancha-aplicacao-rotulo">Em documento oficial e rodapé</span>
+            <div className="prancha-oficio-mockup">
+              <div className="prancha-oficio-topo">
+                <LogoSigap modo="horizontal" variante="preta" tamanho="sm" />
+                <span className="prancha-oficio-codigo">SIG-0042 · SALA D3</span>
+              </div>
+              <div className="prancha-oficio-linhas" aria-hidden="true">
+                <span />
+                <span />
+                <span />
               </div>
             </div>
           </div>

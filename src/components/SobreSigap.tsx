@@ -3,6 +3,8 @@ import {
   Award,
   BellRing,
   Camera,
+  ChevronDown,
+  ChevronUp,
   Code2,
   Compass,
   FileSpreadsheet,
@@ -65,10 +67,21 @@ export function SobreSigap({
   aoAbrirAtualizacoes,
 }: SobreSigapProps) {
   const [mostrarTodasVersoes, setMostrarTodasVersoes] = useState(false);
+  const [versoesExpandidas, setVersoesExpandidas] = useState<Record<string, boolean>>(() => {
+    const primeira = HISTORICO_ATUALIZACOES[0]?.versao;
+    return primeira ? { [primeira]: true } : {};
+  });
 
   const versoesExibidas = mostrarTodasVersoes
     ? HISTORICO_ATUALIZACOES
     : HISTORICO_ATUALIZACOES.slice(0, 3);
+
+  function alternarDetalhesVersao(versao: string) {
+    setVersoesExpandidas((prev) => ({
+      ...prev,
+      [versao]: !prev[versao],
+    }));
+  }
 
   function rolarParaSecao(id: string) {
     const el = document.getElementById(id);
@@ -368,26 +381,33 @@ export function SobreSigap({
             </p>
 
             <div className="sobre-bloco-perfis">
-              <dl className="conta-detalhes">
-                <div className="conta-linha">
-                  <dt>Superadministrador</dt>
-                  <dd>Gestão integral do sistema, administradores, bolsistas e dados completos</dd>
+              <div className="sobre-perfis-comparativo" role="list" aria-label="Comparativo de perfis de acesso">
+                <div className="sobre-perfil-item" role="listitem">
+                  <span className="sobre-perfil-rotulo">Administrador Geral</span>
+                  <span className="sobre-perfil-escopo">
+                    Gestão integral do sistema, administradores, bolsistas, catálogo e dados completos.
+                  </span>
                 </div>
-                <div className="conta-linha">
-                  <dt>Administrador</dt>
-                  <dd>Servidores da SEAC e da COAPAC com controle de bolsistas e prazos</dd>
+                <div className="sobre-perfil-item" role="listitem">
+                  <span className="sobre-perfil-rotulo">Administrador</span>
+                  <span className="sobre-perfil-escopo">
+                    Servidores da SEAC e da COAPAC com gestão do catálogo, bolsistas e prazos de validade.
+                  </span>
                 </div>
-                <div className="conta-linha">
-                  <dt>Bolsista</dt>
-                  <dd>Registro e devolução com proteção visual de dígitos pessoais</dd>
+                <div className="sobre-perfil-item" role="listitem">
+                  <span className="sobre-perfil-rotulo">Bolsista</span>
+                  <span className="sobre-perfil-escopo">
+                    Registro e devolução presencial com acesso temporário e mascaramento de dados sensíveis.
+                  </span>
                 </div>
-                <div className="conta-linha">
-                  <dt>Atendimento presencial</dt>
-                  <dd>
-                    {SALA_ENTREGA} · {HORARIO_ATENDIMENTO}
-                  </dd>
-                </div>
-              </dl>
+              </div>
+
+              <div className="sobre-atendimento-faixa">
+                <strong>Atendimento presencial</strong>
+                <span>
+                  {SALA_ENTREGA} · {HORARIO_ATENDIMENTO}
+                </span>
+              </div>
             </div>
 
             <div className="sobre-contatos-bloco">
@@ -455,20 +475,28 @@ export function SobreSigap({
                 <dd className="celula-mono">Vite 8</dd>
               </div>
               <div className="conta-linha">
+                <dt>Servidor e API</dt>
+                <dd className="celula-mono">Node.js · Express (API + Serverless Vercel)</dd>
+              </div>
+              <div className="conta-linha">
+                <dt>Banco de dados</dt>
+                <dd>PostgreSQL externo (fallback JSON local em desenvolvimento)</dd>
+              </div>
+              <div className="conta-linha">
+                <dt>Segurança</dt>
+                <dd>Sessões HttpOnly · scrypt · Helmet · Rate limit</dd>
+              </div>
+              <div className="conta-linha">
                 <dt>Tipografia</dt>
                 <dd>Manrope · Inter · Plus Jakarta Sans · JetBrains Mono</dd>
               </div>
               <div className="conta-linha">
                 <dt>Temas e acessibilidade</dt>
-                <dd>Tema claro/escuro, contraste WCAG AA e navegação por teclado</dd>
+                <dd>Tema claro/escuro, foco visível e navegação por teclado</dd>
               </div>
               <div className="conta-linha">
                 <dt>Exportação de dados</dt>
                 <dd className="celula-mono">PDF · PNG · JPG · Excel · CSV · JSON · HTML</dd>
-              </div>
-              <div className="conta-linha">
-                <dt>Armazenamento</dt>
-                <dd>Persistência local no navegador com sanitização de entradas</dd>
               </div>
               <div className="conta-linha">
                 <dt>Licença</dt>
@@ -492,32 +520,71 @@ export function SobreSigap({
           </div>
 
           <div className="sobre-versoes-lista">
-            {versoesExibidas.map((reg, idx) => (
-              <article
-                key={reg.versao}
-                className={`sobre-versao-item ${
-                  idx === 0 ? 'sobre-versao-item-atual' : ''
-                }`}
-              >
-                <div className="sobre-versao-topo">
-                  <span className="sobre-versao-tag">
-                    v{reg.versao} · {formatarDataBR(reg.data)}
-                  </span>
-                  {idx === 0 && (
-                    <span className="sobre-versao-badge-atual">Versão atual</span>
+            {versoesExibidas.map((reg, idx) => {
+              const expandida = Boolean(versoesExpandidas[reg.versao]);
+              return (
+                <article
+                  key={reg.versao}
+                  className={`sobre-versao-item ${
+                    idx === 0 ? 'sobre-versao-item-atual' : ''
+                  }`}
+                >
+                  <div className="sobre-versao-topo">
+                    <span className="sobre-versao-tag">
+                      v{reg.versao} · {formatarDataBR(reg.data)}
+                    </span>
+                    {idx === 0 && (
+                      <span className="sobre-versao-badge-atual">Versão atual</span>
+                    )}
+                  </div>
+                  <h3 className="sobre-versao-titulo">{reg.titulo}</h3>
+                  <p className="sobre-versao-resumo">{reg.resumo}</p>
+
+                  <button
+                    type="button"
+                    className="sobre-versao-detalhes-btn"
+                    aria-expanded={expandida}
+                    onClick={() => alternarDetalhesVersao(reg.versao)}
+                  >
+                    {expandida ? (
+                      <ChevronUp size={14} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={14} aria-hidden="true" />
+                    )}
+                    <span>
+                      {expandida
+                        ? 'Ocultar detalhes'
+                        : `Ver detalhes (${reg.itens.length})`}
+                    </span>
+                  </button>
+
+                  {expandida && (
+                    <ul className="sobre-versao-mudancas">
+                      {reg.itens.map((item) => {
+                        const rotuloTipo =
+                          item.tipo === 'novo'
+                            ? 'Novo'
+                            : item.tipo === 'correcao'
+                              ? 'Correção'
+                              : 'Melhoria';
+                        return (
+                          <li key={`${reg.versao}-${item.titulo}`}>
+                            <span
+                              className={`sobre-versao-tipo-tag sobre-versao-tipo-${item.tipo}`}
+                            >
+                              {rotuloTipo}
+                            </span>
+                            <span>
+                              <strong>{item.titulo}:</strong> {item.descricao}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
-                </div>
-                <h3 className="sobre-versao-titulo">{reg.titulo}</h3>
-                <p className="sobre-versao-resumo">{reg.resumo}</p>
-                <ul className="sobre-versao-mudancas">
-                  {reg.itens.map((item) => (
-                    <li key={`${reg.versao}-${item.titulo}`}>
-                      <strong>{item.titulo}:</strong> {item.descricao}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
 
           {HISTORICO_ATUALIZACOES.length > 3 && (

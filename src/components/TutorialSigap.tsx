@@ -48,51 +48,48 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
       {
         id: 'boas-vindas',
         titulo: `Bem-vindo ao SIGAP, ${usuario.nome.split(' ')[0]}`,
-        resumo: `Este guia rápido apresenta como funciona o Sistema de Gestão de Achados & Perdidos da ${SETORES_COMPLETOS} (${SALA_ENTREGA}) no ${CAMPUS_NOME}.`,
+        resumo: `Guia rápido do controle de Achados & Perdidos da ${SETORES_COMPLETOS} (${SALA_ENTREGA}) no ${CAMPUS_NOME}.`,
         detalhes: [
-          'No painel lateral recolhível, clique em Menu para navegar entre Objetos, Painel administrativo, Minha conta e Sobre o SIGAP.',
-          'Você também pode alternar entre os temas claro e escuro diretamente pelo painel lateral.',
+          'Use o menu lateral recolhível para alternar entre Objetos, Painel administrativo, Minha conta e Sobre o SIGAP.',
+          'Alterne entre o tema claro e escuro diretamente no rodapé do menu lateral.',
         ],
-        dica: 'Você pode rever este tutorial sempre que desejar pelo menu lateral ou em Sobre o SIGAP.',
+        dica: 'Reveja este tutorial quando quiser pelo menu lateral ou em Sobre o SIGAP.',
         icone: 'boas_vindas',
       },
       {
         id: 'registrar',
         titulo: '01. Registrar objeto encontrado',
         resumo:
-          'Sempre que um item chegar à SEAC ou à COAPAC, cadastre-o pelo formulário na coluna esquerda da tela Objetos.',
+          'Cadastre cada pertence recebido pelo formulário da coluna esquerda na tela Objetos.',
         detalhes: [
-          'Informe o nome do objeto, descrição (cor, marca, detalhes), local (com campo para descrever quando for "Outro local"), sala, data e turno.',
-          'Selecione obrigatoriamente o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado) e, se desejar, informe o nome, a matrícula (no caso de aluno) e anexe uma foto de até 4 MB.',
-          'Ao salvar, o sistema gera automaticamente um código único sequencial (ex.: SIG-0001) e vincula o registro à sua conta conectada.',
+          'Preencha objeto, descrição opcional, local (ou "Outro local"), sala, data, turno e foto opcional de até 4 MB.',
+          'Informe o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado) e salve para gerar o código SIG-XXXX.',
         ],
-        dica: 'Anote o código gerado em uma etiqueta física no objeto para localizá-lo facilmente na sala D3.',
+        dica: 'Anote o código SIG-XXXX na etiqueta física do pertence antes de guardar na Sala D3.',
         icone: 'registrar',
       },
       {
         id: 'buscar',
         titulo: '02. Localizar, filtrar e exportar',
         resumo:
-          'Quando um aluno ou servidor procurar um pertence, use a barra de ferramentas para encontrar o item em segundos.',
+          'Encontre qualquer item em segundos pela barra de busca, situação ou turno.',
         detalhes: [
-          'Pesquise por nome, código SIG-XXXX, descrição ou local onde foi encontrado.',
-          'Alterne entre Todos, Aguardando e Devolvidos ou filtre pelo turno escolar (Matutino, Vespertino, Noturno).',
-          'Use o botão Exportar para baixar a listagem filtrada em PDF, PNG, JPG, Excel (.xlsx), CSV, JSON ou página Web (.html).',
+          'Busque por nome, código SIG-XXXX, descrição ou local; filtre por Aguardando, Devolvidos ou turno.',
+          'Use Exportar para baixar a listagem filtrada em PDF, PNG, JPG, Excel, CSV, JSON ou HTML.',
         ],
-        dica: 'A exportação respeita os filtros ativos no momento do clique.',
+        dica: 'A exportação respeita automaticamente os filtros ativos na tela.',
         icone: 'buscar',
       },
       {
         id: 'devolver',
         titulo: '03. Confirmar devolução ao dono',
         resumo:
-          'Antes de entregar qualquer objeto, confira um documento oficial ou identificação estudantil do solicitante.',
+          'Confira documento com foto ou matrícula antes de liberar o pertence na Sala D3.',
         detalhes: [
-          'Clique em "Devolver objeto" no cartão do item desejado e informe o vínculo do dono: Aluno, Servidor, Terceirizado ou Público externo.',
-          'Para Aluno, preencha o nome completo e a matrícula; para Servidor ou Terceirizado, informe o nome completo; para Público externo, preencha nome completo, CPF e e-mail ou telefone de contato.',
-          'Após confirmar, o cartão passa para o estado Devolvido com recibo visível e data registrada.',
+          'Clique em "Devolver objeto" no cartão âmbar e escolha Aluno, Servidor, Terceirizado ou Público externo.',
+          'Após confirmar, o cartão muda para verde (Devolvido) com o recibo do destinatário.',
         ],
-        dica: 'Itens já devolvidos permanecem no histórico para auditoria e prestação de contas.',
+        dica: 'Itens devolvidos permanecem no catálogo para histórico e conferência.',
         icone: 'devolver',
       },
       ehGestor
@@ -100,24 +97,22 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
             id: 'admin',
             titulo: '04. Painel administrativo e conta',
             resumo:
-              'Como administrador, você também gerencia a equipe que opera o SIGAP na SEAC e na COAPAC.',
+              'Gerencie servidores e bolsistas autorizados da SEAC e da COAPAC.',
             detalhes: [
-              'Na aba Painel administrativo, cadastre novos administradores e bolsistas e defina a data limite de acesso de cada bolsista.',
-              'Você pode ativar, desativar ou renovar a validade de bolsistas a qualquer momento.',
-              'Na aba Minha conta, visualize seus dados e altere sua senha pessoal sempre que precisar.',
+              'No Painel administrativo, cadastre integrantes, renove prazos de bolsistas e ative ou desative acessos.',
+              'Em Minha conta, edite seu nome de exibição, função e altere sua senha pessoal.',
             ],
-            dica: 'Bolsistas com prazo próximo de expirar recebem destaque automático na tabela administrativa.',
+            dica: 'Bolsistas perto do vencimento recebem destaque visual na listagem.',
             icone: 'conta_admin',
           }
         : {
             id: 'conta',
             titulo: '04. Sua conta e validade de acesso',
             resumo:
-              'Acompanhe suas informações de acesso e mantenha sua senha atualizada pelo menu lateral.',
+              'Acompanhe seu perfil, edite seus dados e monitore o prazo de acesso.',
             detalhes: [
-              'Na aba Minha conta, verifique seu perfil e a data de validade do seu acesso como bolsista.',
-              'Caso o prazo esteja próximo do vencimento, solicite a renovação a um administrador da SEAC ou da COAPAC.',
-              'Na aba Sobre o SIGAP, consulte os detalhes do projeto e reveja este guia quando precisar.',
+              'Em Minha conta, consulte a data de validade do seu acesso como bolsista e atualize seu nome ou senha.',
+              'Solicite renovação a um administrador da SEAC ou COAPAC antes do vencimento.',
             ],
             dica: 'Mantenha seus dados e senha atualizados para evitar interrupções no atendimento.',
             icone: 'conta_admin',
@@ -185,6 +180,85 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
     }
   }
 
+  function renderizarMiniPreview(tipo: PassoTutorial['icone']) {
+    switch (tipo) {
+      case 'boas_vindas':
+        return (
+          <div className="tutorial-preview-palco" aria-hidden="true">
+            <div className="tutorial-preview-cabeca">
+              <span>Menu lateral · Seções principais</span>
+              <span>SEAC · COAPAC</span>
+            </div>
+            <div className="tutorial-preview-grid">
+              <span className="tutorial-preview-chip tutorial-preview-chip-destaque">Objetos</span>
+              <span className="tutorial-preview-chip">Minha conta</span>
+              <span className="tutorial-preview-chip">Sobre o SIGAP</span>
+            </div>
+          </div>
+        );
+      case 'registrar':
+        return (
+          <div className="tutorial-preview-palco" aria-hidden="true">
+            <div className="tutorial-preview-cabeca">
+              <span>Trilha de registro</span>
+              <span>SIG-XXXX</span>
+            </div>
+            <div className="tutorial-preview-grid">
+              <span className="tutorial-preview-chip tutorial-preview-chip-destaque">01. Objeto</span>
+              <span className="tutorial-preview-chip">03. Local</span>
+              <span className="tutorial-preview-chip tutorial-preview-chip-amber">Aguardando dono</span>
+            </div>
+          </div>
+        );
+      case 'buscar':
+        return (
+          <div className="tutorial-preview-palco" aria-hidden="true">
+            <div className="tutorial-preview-cabeca">
+              <span>Filtros ativos + Exportação</span>
+              <span>7 formatos</span>
+            </div>
+            <div className="tutorial-preview-grid">
+              <span className="tutorial-preview-chip">Busca rápida</span>
+              <span className="tutorial-preview-chip tutorial-preview-chip-amber">Aguardando</span>
+              <span className="tutorial-preview-chip tutorial-preview-chip-destaque">PDF · Excel</span>
+            </div>
+          </div>
+        );
+      case 'devolver':
+        return (
+          <div className="tutorial-preview-palco" aria-hidden="true">
+            <div className="tutorial-preview-cabeca">
+              <span>Fluxo de entrega · Sala D3</span>
+              <span>Recibo</span>
+            </div>
+            <div className="tutorial-preview-grid">
+              <span className="tutorial-preview-chip tutorial-preview-chip-amber">Aguardando</span>
+              <span className="tutorial-preview-chip">Conferência</span>
+              <span className="tutorial-preview-chip tutorial-preview-chip-destaque">Devolvido</span>
+            </div>
+          </div>
+        );
+      case 'conta_admin':
+        return (
+          <div className="tutorial-preview-palco" aria-hidden="true">
+            <div className="tutorial-preview-cabeca">
+              <span>{ehGestor ? 'Gestão da equipe' : 'Perfil e segurança'}</span>
+              <span>{ehGestor ? 'RBAC' : 'Validade'}</span>
+            </div>
+            <div className="tutorial-preview-grid">
+              <span className="tutorial-preview-chip tutorial-preview-chip-destaque">
+                {ehGestor ? 'Admins' : 'Perfil ativo'}
+              </span>
+              <span className="tutorial-preview-chip">
+                {ehGestor ? 'Bolsistas' : 'Alterar senha'}
+              </span>
+              <span className="tutorial-preview-chip">Minha conta</span>
+            </div>
+          </div>
+        );
+    }
+  }
+
   return createPortal(
     <div
       className="modal-fundo"
@@ -230,6 +304,8 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
               <p className="tutorial-resumo">{passo.resumo}</p>
             </div>
           </div>
+
+          {renderizarMiniPreview(passo.icone)}
 
           <ul className="tutorial-lista-detalhes">
             {passo.detalhes.map((item) => (

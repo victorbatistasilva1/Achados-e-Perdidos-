@@ -143,51 +143,58 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
 
       {item.descricao && <p className="etiqueta-descricao">{item.descricao}</p>}
 
-      <ul className="etiqueta-detalhes">
-        <li>
-          <span className="etiqueta-detalhe-rotulo">
+      <div className="etiqueta-meta-bloco">
+        <div className="etiqueta-meta-item etiqueta-meta-item-largo">
+          <span className="etiqueta-meta-rotulo">
             <MapPin size={13} aria-hidden="true" />
             <span>Localização</span>
           </span>
-          <span className="etiqueta-detalhe-valor">{localExibido}</span>
-        </li>
-        <li>
-          <span className="etiqueta-detalhe-rotulo">
-            <Clock size={13} aria-hidden="true" />
-            <span>Turno</span>
-          </span>
-          <span className="etiqueta-detalhe-valor">{item.turno}</span>
-        </li>
-        <li>
-          <span className="etiqueta-detalhe-rotulo">
+          <span className="etiqueta-meta-valor">{localExibido}</span>
+        </div>
+
+        <div className="etiqueta-meta-item">
+          <span className="etiqueta-meta-rotulo">
             <Calendar size={13} aria-hidden="true" />
             <span>Data do achado</span>
           </span>
-          <span className="etiqueta-detalhe-valor">{formatarDataBR(item.dataAchado)}</span>
-        </li>
-        {(encontradoPorExibido || matriculaEncontradaExibida) && (
-          <li>
-            <span className="etiqueta-detalhe-rotulo">
-              <User size={13} aria-hidden="true" />
-              <span>Encontrado por</span>
-            </span>
-            <span className="etiqueta-detalhe-valor">
-              {encontradoPorExibido && matriculaEncontradaExibida
-                ? `${encontradoPorExibido} · matrícula ${matriculaEncontradaExibida}`
-                : encontradoPorExibido || `Matrícula ${matriculaEncontradaExibida}`}
-            </span>
-          </li>
-        )}
-        {item.registradoPor && (
-          <li>
-            <span className="etiqueta-detalhe-rotulo">
-              <UserCheck size={13} aria-hidden="true" />
-              <span>Registrado por</span>
-            </span>
-            <span className="etiqueta-detalhe-valor">{item.registradoPor}</span>
-          </li>
-        )}
-      </ul>
+          <span className="etiqueta-meta-valor">{formatarDataBR(item.dataAchado)}</span>
+        </div>
+
+        <div className="etiqueta-meta-item">
+          <span className="etiqueta-meta-rotulo">
+            <Clock size={13} aria-hidden="true" />
+            <span>Turno</span>
+          </span>
+          <span className="etiqueta-meta-valor">{item.turno}</span>
+        </div>
+      </div>
+
+      {(encontradoPorExibido || matriculaEncontradaExibida || item.registradoPor) && (
+        <ul className="etiqueta-detalhes">
+          {(encontradoPorExibido || matriculaEncontradaExibida) && (
+            <li>
+              <span className="etiqueta-detalhe-rotulo">
+                <User size={13} aria-hidden="true" />
+                <span>Encontrado por</span>
+              </span>
+              <span className="etiqueta-detalhe-valor">
+                {encontradoPorExibido && matriculaEncontradaExibida
+                  ? `${encontradoPorExibido} · matrícula ${matriculaEncontradaExibida}`
+                  : encontradoPorExibido || `Matrícula ${matriculaEncontradaExibida}`}
+              </span>
+            </li>
+          )}
+          {item.registradoPor && (
+            <li>
+              <span className="etiqueta-detalhe-rotulo">
+                <UserCheck size={13} aria-hidden="true" />
+                <span>Registrado por</span>
+              </span>
+              <span className="etiqueta-detalhe-valor">{item.registradoPor}</span>
+            </li>
+          )}
+        </ul>
+      )}
 
       {devolvido ? (
         <div className="etiqueta-recibo">

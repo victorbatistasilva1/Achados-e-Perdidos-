@@ -12,10 +12,16 @@ export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
     versao: '3.11.0',
     data: '2026-12-07',
-    titulo: 'Personalização de Nome e Função + Infraestrutura em Nuvem',
+    titulo: 'Refinamento Visual v3.11.0, Nome e Função e Infraestrutura em Nuvem',
     resumo:
-      'Agora é possível definir e editar seu nome de exibição e função em Minha conta, com atualização imediata em toda a interface, além da adaptação completa do servidor e banco de dados para operação em nuvem.',
+      'Consolidação do Design System "Entre Trilhos e Memórias", cartões mais espaçosos e escaneáveis em Objetos, Manual da Marca ampliado e personalização de nome e função em Minha conta com infraestrutura serverless.',
     itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Refinamento visual v3.11.0 e semântica cromática',
+        descricao:
+          'Consolidação da paleta institucional em tokens semânticos, cartões de objetos em grade mais espaçosa com status âmbar para itens aguardando devolução, Painel Administrativo e Minha Conta reorganizados, Manual da Marca com 6 aplicações e modais mais escaneáveis.',
+      },
       {
         tipo: 'novo',
         titulo: 'Edição de nome de exibição e função em Minha conta',

@@ -1,7 +1,9 @@
 import {
   AlertCircle,
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Circle,
   Eye,
   EyeOff,
   FileText,
@@ -517,14 +519,29 @@ export function MinhaConta({
             </div>
 
             <ul className="senha-requisitos-lista" aria-label="Requisitos da nova senha">
-              <li className={senhaTemMinimo ? 'senha-req-ok' : ''}>
-                {senhaTemMinimo ? '✓ ' : '· '}Mínimo de {TAMANHO_MINIMO_SENHA} caracteres
+              <li className={`senha-req-item ${senhaTemMinimo ? 'senha-req-ok' : ''}`}>
+                {senhaTemMinimo ? (
+                  <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <Circle size={8} aria-hidden="true" />
+                )}
+                <span>Mínimo de {TAMANHO_MINIMO_SENHA} caracteres</span>
               </li>
-              <li className={senhaTemLetraENumero ? 'senha-req-ok' : ''}>
-                {senhaTemLetraENumero ? '✓ ' : '· '}Combinação de letras e números
+              <li className={`senha-req-item ${senhaTemLetraENumero ? 'senha-req-ok' : ''}`}>
+                {senhaTemLetraENumero ? (
+                  <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <Circle size={8} aria-hidden="true" />
+                )}
+                <span>Combinação de letras e números</span>
               </li>
-              <li className={confirmacaoConfere ? 'senha-req-ok' : ''}>
-                {confirmacaoConfere ? '✓ ' : '· '}Confirmação igual à nova senha
+              <li className={`senha-req-item ${confirmacaoConfere ? 'senha-req-ok' : ''}`}>
+                {confirmacaoConfere ? (
+                  <Check size={13} strokeWidth={2.6} aria-hidden="true" />
+                ) : (
+                  <Circle size={8} aria-hidden="true" />
+                )}
+                <span>Confirmação igual à nova senha</span>
               </li>
             </ul>
 

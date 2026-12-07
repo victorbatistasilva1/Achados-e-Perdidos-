@@ -784,43 +784,44 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         </div>
       )}
 
-      <section className="cartao-tabela" aria-label="Lista de usuários">
-        {!carregando && usuarios.length > 0 && (
-          <div className="admin-barra-filtro">
-            <div className="campo-busca-wrap admin-busca-wrap">
-              <Search size={15} className="campo-busca-icone" aria-hidden="true" />
-              <input
-                type="search"
-                className="form-input campo-busca-input"
-                value={buscaUsuario}
-                onChange={(e) => setBuscaUsuario(e.target.value)}
-                placeholder="Buscar por nome, matrícula, CPF ou e-mail..."
-                aria-label="Buscar usuário por nome, matrícula, CPF ou e-mail"
-              />
-            </div>
-
-            <div className="filtro-segmentado" role="group" aria-label="Filtrar por perfil">
-              {(
-                [
-                  { id: 'todos', rotulo: 'Todos' },
-                  { id: 'admin', rotulo: 'Administradores' },
-                  { id: 'bolsista', rotulo: 'Bolsistas' },
-                ] as const
-              ).map((opcao) => (
-                <button
-                  key={opcao.id}
-                  type="button"
-                  className={`filtro-seg-btn ${
-                    filtroPerfil === opcao.id ? 'filtro-seg-ativo' : ''
-                  }`}
-                  onClick={() => setFiltroPerfil(opcao.id)}
-                >
-                  {opcao.rotulo}
-                </button>
-              ))}
-            </div>
+      {!carregando && usuarios.length > 0 && (
+        <div className="admin-barra-filtro">
+          <div className="campo-busca-wrap admin-busca-wrap">
+            <Search size={15} className="campo-busca-icone" aria-hidden="true" />
+            <input
+              type="search"
+              className="form-input campo-busca-input"
+              value={buscaUsuario}
+              onChange={(e) => setBuscaUsuario(e.target.value)}
+              placeholder="Buscar por nome, matrícula, CPF ou e-mail..."
+              aria-label="Buscar usuário por nome, matrícula, CPF ou e-mail"
+            />
           </div>
-        )}
+
+          <div className="filtro-segmentado" role="group" aria-label="Filtrar por perfil">
+            {(
+              [
+                { id: 'todos', rotulo: 'Todos' },
+                { id: 'admin', rotulo: 'Administradores' },
+                { id: 'bolsista', rotulo: 'Bolsistas' },
+              ] as const
+            ).map((opcao) => (
+              <button
+                key={opcao.id}
+                type="button"
+                className={`filtro-seg-btn ${
+                  filtroPerfil === opcao.id ? 'filtro-seg-ativo' : ''
+                }`}
+                onClick={() => setFiltroPerfil(opcao.id)}
+              >
+                {opcao.rotulo}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <section className="cartao-tabela" aria-label="Lista de usuários">
 
         {carregando ? (
           <div className="lista-vazia">
@@ -900,15 +901,15 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                           <span className="tabela-avatar" aria-hidden="true">
                             {obterIniciais(u.nome)}
                           </span>
-                          <div className="usuario-celula-nome">
-                            <div>
-                              <span>{u.nome}</span>
-                              {u.funcao && (
-                                <span className="validade-sub">{u.funcao}</span>
+                          <div className="usuario-celula-nome-bloco">
+                            <div className="usuario-celula-nome-linha">
+                              <span className="usuario-celula-nome">{u.nome}</span>
+                              {ehProprioUsuario && (
+                                <span className="tag-voce">· Você</span>
                               )}
                             </div>
-                            {ehProprioUsuario && (
-                              <span className="tag-voce">· Você</span>
+                            {u.funcao && (
+                              <span className="usuario-celula-funcao">{u.funcao}</span>
                             )}
                           </div>
                         </div>

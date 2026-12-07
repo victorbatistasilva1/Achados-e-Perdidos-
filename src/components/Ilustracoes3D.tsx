@@ -217,7 +217,16 @@ export function IlustracaoConceitualSigap3D() {
         strokeWidth="1.1"
       />
 
-      {/* Plataforma isométrica e trilho contínuo */}
+      {/* Silhueta discreta do frontão histórico do campus ao fundo */}
+      <path
+        d="M118 42H154L162 29C165 24 175 24 178 29L186 42H222"
+        stroke="rgba(213, 233, 220, 0.36)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Plataforma isométrica e trilho contínuo com dormentes */}
       <path
         d="M170 120L304 176L170 226L36 176L170 120Z"
         fill="url(#sobreBaseGrad)"
@@ -230,8 +239,13 @@ export function IlustracaoConceitualSigap3D() {
         strokeWidth="1"
         strokeDasharray="4 4"
       />
-      <line x1="28" y1="198" x2="312" y2="198" stroke="rgba(124, 192, 245, 0.36)" strokeWidth="1.3" />
-      <line x1="42" y1="204" x2="298" y2="204" stroke="rgba(187, 247, 208, 0.22)" strokeWidth="1" />
+      <line x1="28" y1="198" x2="312" y2="198" stroke="rgba(124, 192, 245, 0.42)" strokeWidth="1.4" />
+      <line x1="42" y1="205" x2="298" y2="205" stroke="rgba(187, 247, 208, 0.26)" strokeWidth="1.1" />
+      <path
+        d="M54 196V207M82 196V207M110 196V207M230 196V207M258 196V207M286 196V207"
+        stroke="rgba(213, 233, 220, 0.34)"
+        strokeWidth="1.3"
+      />
 
       {/* Cartão catalográfico principal em perspectiva */}
       <g>
@@ -245,33 +259,45 @@ export function IlustracaoConceitualSigap3D() {
           stroke="rgba(22, 163, 74, 0.35)"
           strokeWidth="1.5"
         />
-        <path d="M74 58C74 49.163 81.163 42 90 42H230C238.837 42 246 49.163 246 58V68H74V58Z" fill="#0B4A25" />
-        <circle cx="92" cy="55" r="4.5" fill="#EF4444" />
-        <rect x="104" y="51.5" width="52" height="7" rx="3.5" fill="#DCFCE7" />
-        <rect x="196" y="51.5" width="34" height="7" rx="3.5" fill="#4ADE80" />
+        <path d="M74 58C74 49.163 81.163 42 90 42H230C238.837 42 246 49.163 246 58V68H74V58Z" fill="#075234" />
+        <circle cx="92" cy="55" r="4.5" fill="#C52B40" />
+        <rect x="104" y="51.5" width="52" height="7" rx="3.5" fill="#D5E9DC" />
+        <rect x="196" y="51.5" width="34" height="7" rx="3.5" fill="#159957" />
 
         {/* Conteúdo esquemático do item */}
-        <rect x="92" y="84" width="52" height="52" rx="10" fill="#D1FAE5" stroke="#86EFAC" strokeWidth="1" />
-        <path d="M108 110L116 118L130 101" stroke="#15803D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="92" y="84" width="52" height="52" rx="10" fill="#D5E9DC" stroke="#86EFAC" strokeWidth="1" />
+        <path d="M108 110L116 118L130 101" stroke="#087B49" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
 
-        <rect x="156" y="88" width="72" height="9" rx="4.5" fill="#0B4A25" />
+        <rect x="156" y="88" width="72" height="9" rx="4.5" fill="#075234" />
         <rect x="156" y="104" width="56" height="6" rx="3" fill="#2C699A" />
         <rect x="156" y="116" width="64" height="6" rx="3" fill="#6F8C7B" />
-        <rect x="156" y="130" width="44" height="10" rx="5" fill="#C81E2B" />
+        <rect x="156" y="130" width="52" height="10" rx="5" fill="#D97706" />
       </g>
 
-      {/* Selo flutuante de código */}
+      {/* Selo flutuante de código SIGAP */}
       <g>
-        <rect x="206" y="24" width="94" height="38" rx="10" fill="#07351B" stroke="#7CC0F5" strokeWidth="1.4" />
-        <circle cx="223" cy="43" r="5" fill="#EF4444" />
-        <rect x="235" y="39" width="52" height="8" rx="4" fill="#FFFFFF" />
+        <rect x="206" y="24" width="96" height="38" rx="10" fill="#07351B" stroke="#7CC0F5" strokeWidth="1.4" />
+        <circle cx="223" cy="43" r="5" fill="#C52B40" />
+        <rect x="235" y="39" width="54" height="8" rx="4" fill="#FFFFFF" />
+      </g>
+
+      {/* Marcador de localização do achado */}
+      <g>
+        <path
+          d="M276 92C264.95 92 256 100.95 256 112C256 126.5 276 144 276 144C276 144 296 126.5 296 112C296 100.95 287.05 92 276 92Z"
+          fill="#159957"
+          stroke="#D5E9DC"
+          strokeWidth="1.3"
+        />
+        <circle cx="276" cy="112" r="5" fill="#F5F5EF" />
+        <circle cx="276" cy="112" r="2.3" fill="#C52B40" />
       </g>
 
       {/* Bloco de conferência Sala D3 */}
       <g>
-        <rect x="42" y="130" width="84" height="44" rx="10" fill="#0B4F27" stroke="#4ADE80" strokeWidth="1.4" />
-        <rect x="55" y="143" width="32" height="6" rx="3" fill="#86EFAC" />
-        <rect x="55" y="154" width="58" height="7" rx="3.5" fill="#FFFFFF" />
+        <rect x="40" y="130" width="88" height="44" rx="10" fill="#075234" stroke="#4ADE80" strokeWidth="1.4" />
+        <rect x="53" y="143" width="34" height="6" rx="3" fill="#86EFAC" />
+        <rect x="53" y="154" width="60" height="7" rx="3.5" fill="#F5F5EF" />
       </g>
     </svg>
   );
