@@ -10,18 +10,39 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
-    versao: '3.11.0',
+    versao: '3.12.0',
     data: '2026-12-07',
-    titulo: 'Refinamento Visual v3.11.0, Nome e Função e Infraestrutura em Nuvem',
+    titulo: 'Refinamento Visual Avançado — Entre Trilhos e Memórias',
     resumo:
-      'Consolidação do Design System "Entre Trilhos e Memórias", cartões mais espaçosos e escaneáveis em Objetos, Manual da Marca ampliado e personalização de nome e função em Minha conta com infraestrutura serverless.',
+      'Consolidação completa do Design System institucional, cartões de objetos mais espaçosos com semântica cromática âmbar/verde, reorganização do Painel Administrativo e Minha conta, além do novo Manual da Marca e modais mais escaneáveis.',
     itens: [
       {
         tipo: 'melhoria',
-        titulo: 'Refinamento visual v3.11.0 e semântica cromática',
+        titulo: 'Design System semântico e cartões de objetos mais espaçosos',
         descricao:
-          'Consolidação da paleta institucional em tokens semânticos, cartões de objetos em grade mais espaçosa com status âmbar para itens aguardando devolução, Painel Administrativo e Minha Conta reorganizados, Manual da Marca com 6 aplicações e modais mais escaneáveis.',
+          'Consolidação da paleta institucional em tokens semânticos nos modos claro e escuro, grade de 2 colunas mais ampla para os cartões de objetos (3 colunas em telas largas) e destaque âmbar para itens aguardando dono e verde para devolvidos.',
       },
+      {
+        tipo: 'melhoria',
+        titulo: 'Barra de filtros, formulário, Painel Administrativo e Minha conta',
+        descricao:
+          'Separação visual entre busca/filtros e exportação, trilha de etapas com marcação de conclusão no cadastro, barra de filtro administrativa destacada com nome e função empilhados e grade simétrica em Minha conta.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Manual da Marca ampliado, Sobre o SIGAP e modais com pré-visualização',
+        descricao:
+          'Emblema simplificado mais nítido em tamanhos micro (18 px), galeria com 6 aplicações digitais no Manual da Marca, linha do tempo e comparativo de perfis em Sobre o SIGAP, pré-visualizações visuais no Tutorial e resumo escaneável nas novidades.',
+      },
+    ],
+  },
+  {
+    versao: '3.11.0',
+    data: '2026-12-07',
+    titulo: 'Personalização de Nome e Função + Infraestrutura em Nuvem',
+    resumo:
+      'Agora é possível definir e editar seu nome de exibição e função em Minha conta, com atualização imediata em toda a interface, além da adaptação completa do servidor e banco de dados para operação em nuvem.',
+    itens: [
       {
         tipo: 'novo',
         titulo: 'Edição de nome de exibição e função em Minha conta',
