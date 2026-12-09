@@ -531,4 +531,34 @@ test('QA Funcional 2: Cadastro de objetos, validações, devolução simultânea
     body: { formato: 'PDF', quantidadeItens: listaPersistida.length },
   });
   assert.equal(auditExp.status, 200);
+
+  // 7. Exclusão de item do acervo exige senha do perfil e persiste após reinício
+  const excluiSenhaErrada = await reqApi(srv2.baseUrl, `/api/itens/${item2.id}`, {
+    method: 'DELETE',
+    token: token1,
+    body: { senhaAtual: 'SenhaErrada123' },
+  });
+  assert.equal(excluiSenhaErrada.status, 400);
+
+  const excluiOk = await reqApi(srv2.baseUrl, `/api/itens/${item2.id}`, {
+    method: 'DELETE',
+    token: token1,
+    body: { senhaAtual: 'GestorSenha123' },
+  });
+  assert.equal(excluiOk.status, 200);
+  assert.equal(excluiOk.json.codigo, item2.codigo);
+
+  await srv2.fecharApenasHttp();
+  const srv3 = await iniciarServidorEmDiretorio(dir);
+  servidores.push(srv3);
+
+  const itensAposExclusao = await reqApi(srv3.baseUrl, '/api/itens', {
+    token: token1,
+  });
+  assert.equal(itensAposExclusao.status, 200);
+  const listaAposExclusao = itensAposExclusao.json.itens as ItemAchado[];
+  assert.equal(
+    listaAposExclusao.some((i) => i.id === item2.id),
+    false
+  );
 });

@@ -5,6 +5,7 @@ import {
   Clock,
   ImageOff,
   MapPin,
+  Trash2,
   User,
   UserCheck,
   ZoomIn,
@@ -23,7 +24,9 @@ import {
 interface EtiquetaObjetoProps {
   item: ItemAchado;
   podeVerDadosSensiveis?: boolean;
+  podeExcluir?: boolean;
   aoSolicitarDevolucao: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
+  aoSolicitarExclusao?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoAmpliarFoto?: (
     item: ItemAchado,
     fotoUrl: string,
@@ -38,7 +41,9 @@ interface EtiquetaObjetoProps {
 export const EtiquetaObjeto = memo(function EtiquetaObjeto({
   item,
   podeVerDadosSensiveis = true,
+  podeExcluir = false,
   aoSolicitarDevolucao,
+  aoSolicitarExclusao,
   aoAmpliarFoto,
 }: EtiquetaObjetoProps) {
   const [falhaFoto, setFalhaFoto] = useState(false);
@@ -197,11 +202,25 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
       )}
 
       {devolvido ? (
-        <div className="etiqueta-recibo">
-          <span className="etiqueta-recibo-rotulo">Entregue para</span>
-          <span className="etiqueta-recibo-valor">
-            {formatarDonoItemSeguro(item, podeVerDadosSensiveis)}
-          </span>
+        <div className="etiqueta-recibo-rodape">
+          <div className="etiqueta-recibo">
+            <span className="etiqueta-recibo-rotulo">Entregue para</span>
+            <span className="etiqueta-recibo-valor">
+              {formatarDonoItemSeguro(item, podeVerDadosSensiveis)}
+            </span>
+          </div>
+          {podeExcluir && aoSolicitarExclusao && (
+            <button
+              type="button"
+              className="btn-etiqueta-excluir btn-etiqueta-excluir-discreto"
+              aria-label={`Excluir objeto ${item.codigo} ${item.nome} do acervo`}
+              onClick={(e) => aoSolicitarExclusao(item, e.currentTarget)}
+              data-testid={`btn-excluir-objeto-${item.codigo}`}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              <span>Excluir do acervo</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="etiqueta-rodape">
@@ -214,6 +233,19 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
             <span>Devolver objeto</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </button>
+          {podeExcluir && aoSolicitarExclusao && (
+            <button
+              type="button"
+              className="btn-etiqueta-excluir"
+              aria-label={`Excluir objeto ${item.codigo} ${item.nome} do acervo`}
+              title="Excluir objeto do acervo"
+              onClick={(e) => aoSolicitarExclusao(item, e.currentTarget)}
+              data-testid={`btn-excluir-objeto-${item.codigo}`}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+              <span>Excluir</span>
+            </button>
+          )}
         </div>
       )}
     </article>

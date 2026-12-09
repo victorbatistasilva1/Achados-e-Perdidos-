@@ -2156,6 +2156,14 @@ function criarAppSigap(opcoes) {
     prefixo: "escrita",
     desabilitarExterno: desabilitarRateLimitExterno
   });
+  const limitadorExclusaoItem = criarRateLimiter({
+    janelaMs: 5 * 60 * 1e3,
+    maxTentativas: maxAuth,
+    mensagem: "Muitas tentativas de confirma\xE7\xE3o de senha ao excluir objetos. Aguarde alguns minutos antes de tentar novamente.",
+    obterChave: () => "/itens/excluir",
+    prefixo: "item-del",
+    desabilitarExterno: desabilitarRateLimitExterno
+  });
   const exigirAutenticacao = asyncHandler(
     async (req, res, next) => {
       const authHeader = String(req.headers.authorization || "");
@@ -3162,6 +3170,101 @@ function criarAppSigap(opcoes) {
       }
       res.json({
         item: projetarItemParaPerfil(resultado.item, usuario.perfil)
+      });
+    })
+  );
+  app.delete(
+    "/api/itens/:id",
+    exigirAutenticacao,
+    limitadorExclusaoItem,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const usuarioAtual = req.usuario;
+      const itemId = limparParametroId(req.params.id);
+      const senhaAtual = typeof req.body.senhaAtual === "string" ? req.body.senhaAtual : "";
+      if (!itemId) {
+        res.status(400).json({ erro: "Identificador do objeto inv\xE1lido." });
+        return;
+      }
+      if (!senhaAtual || senhaAtual.length > 128) {
+        res.status(400).json({
+          erro: "Informe a senha do seu perfil para confirmar a exclus\xE3o do objeto."
+        });
+        return;
+      }
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const idx = estado.itens.findIndex((i) => i.id === itemId);
+        if (idx === -1) {
+          return { status: 404, erro: "Objeto n\xE3o encontrado." };
+        }
+        const alvo = estado.itens[idx];
+        const conta = estado.usuarios.find(
+          (u) => u.uid === usuarioAtual.uid && !u.arquivado
+        );
+        if (!conta) {
+          return { status: 404, erro: "Conta n\xE3o encontrada." };
+        }
+        const podeExcluir = conta.perfil === "superadmin" || conta.perfil === "admin" || Boolean(alvo.registradoPorUid) && alvo.registradoPorUid === conta.uid;
+        if (!podeExcluir) {
+          return {
+            status: 403,
+            erro: "Apenas administradores ou quem registrou o objeto podem exclu\xED-lo do acervo."
+          };
+        }
+        if (!conta.senhaHash) {
+          return {
+            status: 400,
+            erro: "Sua conta n\xE3o possui senha configurada para confirmar exclus\xF5es."
+          };
+        }
+        const senhaConfere = await verificarHashSenhaServidor(
+          senhaAtual,
+          conta.senhaHash
+        );
+        if (!senhaConfere) {
+          store.registrarAuditoria(estado, {
+            acao: "ITEM_EXCLUSAO_SENHA_INVALIDA",
+            atorUid: conta.uid,
+            atorEmail: obterIdentificadorConta(conta),
+            atorPerfil: conta.perfil,
+            alvoTipo: "item",
+            alvoId: alvo.codigo,
+            detalhes: `Tentativa de exclus\xE3o do objeto "${alvo.nome}" bloqueada por senha incorreta.`
+          });
+          return {
+            status: 400,
+            erro: "A senha do perfil informada est\xE1 incorreta."
+          };
+        }
+        estado.itens.splice(idx, 1);
+        store.registrarAuditoria(estado, {
+          acao: "ITEM_EXCLUIDO",
+          atorUid: conta.uid,
+          atorEmail: obterIdentificadorConta(conta),
+          atorPerfil: conta.perfil,
+          alvoTipo: "item",
+          alvoId: alvo.codigo,
+          detalhes: `Objeto "${alvo.nome}" (${alvo.codigo}) exclu\xEDdo do acervo mediante confirma\xE7\xE3o de senha do perfil.`
+        });
+        return {
+          status: 200,
+          id: alvo.id,
+          codigo: alvo.codigo,
+          nome: alvo.nome
+        };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({
+        ok: true,
+        id: resultado.id,
+        codigo: resultado.codigo,
+        nome: resultado.nome
       });
     })
   );

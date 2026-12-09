@@ -447,6 +447,90 @@ test('Segurança API: bootstrap único, privilégio mínimo, RBAC, mascaramento 
   assert.equal(alvoBolsista.donoCpf, '•••.•••.••7-25');
   assert.equal(alvoBolsista.donoContato, 'vi•••@example.com');
   assert.equal(alvoBolsista.encontradoPorMatricula, '•••••••8765');
+
+  // 9. Exclusão de objeto do acervo exige senha do perfil e respeita permissões
+  // Senha incorreta do bolsista é rejeitada (400)
+  const delSenhaErrada = await reqJson(
+    srv.baseUrl,
+    `/api/itens/${String(itemCriado.id)}`,
+    {
+      method: 'DELETE',
+      token: bolsistaToken,
+      body: { senhaAtual: 'SenhaErrada999' },
+    }
+  );
+  assert.equal(delSenhaErrada.status, 400);
+
+  // Admin cria outro item; bolsista não pode excluir item de outro usuário mesmo com senha correta (403)
+  const criaItemAdmin = await reqJson(srv.baseUrl, '/api/itens', {
+    method: 'POST',
+    token: adminToken,
+    body: {
+      nome: 'Mochila preta',
+      descricao: 'Com zíper lateral',
+      local: 'Pátio',
+      sala: '',
+      turno: 'Matutino',
+      dataAchado: dataFuturaISO(0),
+      encontradoPor: 'Portaria',
+      encontradoPorTipo: 'Terceirizado',
+    },
+  });
+  assert.equal(criaItemAdmin.status, 201);
+  const itemAdmin = criaItemAdmin.json.item as Record<string, unknown>;
+
+  const bolsistaExcluiAlheio = await reqJson(
+    srv.baseUrl,
+    `/api/itens/${String(itemAdmin.id)}`,
+    {
+      method: 'DELETE',
+      token: bolsistaToken,
+      body: { senhaAtual: 'BolsistaSenha123' },
+    }
+  );
+  assert.equal(bolsistaExcluiAlheio.status, 403);
+
+  // Admin consegue excluir qualquer item do acervo com a própria senha do perfil (200)
+  const adminExclui = await reqJson(
+    srv.baseUrl,
+    `/api/itens/${String(itemCriado.id)}`,
+    {
+      method: 'DELETE',
+      token: adminToken,
+      body: { senhaAtual: 'AdminSenha123' },
+    }
+  );
+  assert.equal(adminExclui.status, 200);
+  assert.equal(adminExclui.json.ok, true);
+
+  // Bolsista consegue excluir o próprio item com a própria senha após registrar um item próprio
+  const criaProprio = await reqJson(srv.baseUrl, '/api/itens', {
+    method: 'POST',
+    token: bolsistaToken,
+    body: {
+      nome: 'Estojo verde',
+      descricao: 'Com canetas',
+      local: 'Biblioteca',
+      sala: '',
+      turno: 'Vespertino',
+      dataAchado: dataFuturaISO(0),
+      encontradoPor: 'Maria',
+      encontradoPorTipo: 'Aluno',
+    },
+  });
+  assert.equal(criaProprio.status, 201);
+  const itemProprio = criaProprio.json.item as Record<string, unknown>;
+
+  const bolsistaExcluiProprio = await reqJson(
+    srv.baseUrl,
+    `/api/itens/${String(itemProprio.id)}`,
+    {
+      method: 'DELETE',
+      token: bolsistaToken,
+      body: { senhaAtual: 'BolsistaSenha123' },
+    }
+  );
+  assert.equal(bolsistaExcluiProprio.status, 200);
 });
 
 test('Segurança API: parâmetros malformados, validação de imagens, formato de auditoria, sessões e rate limit', async (t) => {

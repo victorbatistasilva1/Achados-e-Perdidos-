@@ -22,6 +22,7 @@ import {
   mascararCpf,
   mascararMatricula,
   obterDataHojeISO,
+  sanitizarUrlImagem,
 } from './sigapLogic';
 
 export type FormatoExportacao =
@@ -94,12 +95,169 @@ function escaparHtml(valor: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Gera um documento PDF A4 paisagem institucional pronto para impressão e arquivamento.
- */
-export function gerarPdfItens(
+interface ImagemDataUrlInfo {
+  dataUrl: string;
+  formatoPdf: 'PNG' | 'JPEG';
+  largura?: number;
+  altura?: number;
+}
+
+function extrairBytesBase64(base64: string): Uint8Array | null {
+  try {
+    const bin = globalThis.atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function obterDimensoesPngJpeg(
+  bytes: Uint8Array,
+  formatoPdf: 'PNG' | 'JPEG'
+): { largura: number; altura: number } | null {
+  if (formatoPdf === 'PNG' && bytes.length >= 24) {
+    const largura =
+      ((bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19]) >>> 0;
+    const altura =
+      ((bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23]) >>> 0;
+    if (largura > 0 && altura > 0) {
+      return { largura, altura };
+    }
+    return null;
+  }
+
+  if (formatoPdf === 'JPEG' && bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 4 < bytes.length) {
+      while (offset < bytes.length && bytes[offset] === 0xff) {
+        offset += 1;
+      }
+      if (offset >= bytes.length) break;
+      const marcador = bytes[offset];
+      offset += 1;
+
+      if (marcador === 0xd8 || marcador === 0xd9 || marcador === 0x00 || (marcador >= 0xd0 && marcador <= 0xd7)) {
+        continue;
+      }
+      if (offset + 2 > bytes.length) break;
+      const tamanho = (bytes[offset] << 8) | bytes[offset + 1];
+      if (tamanho < 2 || offset + tamanho > bytes.length) break;
+
+      const ehSof =
+        (marcador >= 0xc0 && marcador <= 0xc3) ||
+        (marcador >= 0xc5 && marcador <= 0xc7) ||
+        (marcador >= 0xc9 && marcador <= 0xcb) ||
+        (marcador >= 0xcd && marcador <= 0xcf);
+      if (ehSof && offset + 7 < bytes.length) {
+        const altura = (bytes[offset + 3] << 8) | bytes[offset + 4];
+        const largura = (bytes[offset + 5] << 8) | bytes[offset + 6];
+        if (largura > 0 && altura > 0) {
+          return { largura, altura };
+        }
+        return null;
+      }
+      offset += tamanho;
+    }
+  }
+  return null;
+}
+
+function extrairImagemParaPdf(url?: string): ImagemDataUrlInfo | null {
+  const segura = sanitizarUrlImagem(url);
+  if (!segura) return null;
+  const match = /^data:image\/(png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)$/i.exec(segura);
+  if (!match) return null;
+
+  const formatoPdf = match[1].toLowerCase() === 'png' ? 'PNG' : 'JPEG';
+  const bytes = extrairBytesBase64(match[2]);
+  const dims = bytes ? obterDimensoesPngJpeg(bytes, formatoPdf) : null;
+  return {
+    dataUrl: segura,
+    formatoPdf,
+    ...(dims ? { largura: dims.largura, altura: dims.altura } : {}),
+  };
+}
+
+function converterUrlParaJpegCanvas(url: string): Promise<string | null> {
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    let finalizado = false;
+    const encerrar = (res: string | null) => {
+      if (finalizado) return;
+      finalizado = true;
+      window.clearTimeout(timer);
+      resolve(res);
+    };
+
+    const timer = window.setTimeout(() => encerrar(null), 4000);
+    if (/^https:\/\//i.test(url)) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => {
+      try {
+        const maxDim = 480;
+        const escala = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || 240) * escala));
+        const h = Math.max(1, Math.round((img.naturalHeight || 180) * escala));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          encerrar(null);
+          return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        encerrar(canvas.toDataURL('image/jpeg', 0.82));
+      } catch {
+        encerrar(null);
+      }
+    };
+    img.onerror = () => encerrar(null);
+    img.src = url;
+  });
+}
+
+function carregarElementoImagem(url?: string): Promise<HTMLImageElement | null> {
+  const segura = sanitizarUrlImagem(url);
+  if (!segura || typeof Image === 'undefined') {
+    return Promise.resolve(null);
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    let finalizado = false;
+    const encerrar = (res: HTMLImageElement | null) => {
+      if (finalizado) return;
+      finalizado = true;
+      window.clearTimeout(timer);
+      resolve(res);
+    };
+
+    const timer = window.setTimeout(() => encerrar(null), 4000);
+    if (/^https:\/\//i.test(segura)) {
+      img.crossOrigin = 'anonymous';
+    }
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => encerrar(img);
+    img.onerror = () => encerrar(null);
+    img.src = segura;
+  });
+}
+
+function gerarPdfItensComMapaFotos(
   itens: ItemAchado[],
-  contexto?: ContextoExportacao
+  contexto?: ContextoExportacao,
+  fotosConvertidas?: Map<string, ImagemDataUrlInfo>
 ): Blob {
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -191,10 +349,16 @@ export function gerarPdfItens(
     doc.text(String(card.valor), x + 4, yResumo + 10.6);
   });
 
+  const imagensPorLinha: Array<ImagemDataUrlInfo | null> = itens.map((item) => {
+    const convertida = fotosConvertidas?.get(item.id);
+    if (convertida) return convertida;
+    return extrairImagemParaPdf(item.fotoUrl);
+  });
+
   const exibirSensiveis = contexto?.exibirDadosSensiveis !== false;
   const corpoTabela =
     itens.length > 0
-      ? itens.map((item) => {
+      ? itens.map((item, idx) => {
           const devolvido = item.status === 'devolvido';
           const localTexto = item.sala
             ? `${formatarLocalItem(item, false)} · Sala ${item.sala}`
@@ -210,9 +374,17 @@ export function gerarPdfItens(
           const situacaoTexto = devolvido
             ? `Devolvido${donoResumo ? `\n${donoResumo}` : ''}${item.devolvidoEm ? `\nEm ${formatarDataBR(item.devolvidoEm)}` : ''}`
             : 'Aguardando dono';
+          const temFotoEmbutida = Boolean(imagensPorLinha[idx]);
+          const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
+          const textoCelulaFoto = temFotoEmbutida
+            ? ''
+            : fotoSegura
+              ? 'Foto anexa'
+              : 'Sem foto';
 
           return [
             item.codigo,
+            textoCelulaFoto,
             `${item.nome}${item.descricao ? `\n${item.descricao}` : ''}`,
             localTexto,
             `${item.turno}\n${formatarDataBR(item.dataAchado)}`,
@@ -220,7 +392,7 @@ export function gerarPdfItens(
             situacaoTexto,
           ];
         })
-      : [['—', 'Nenhum objeto compatível com os filtros atuais.', '—', '—', '—', '—']];
+      : [['—', '—', 'Nenhum objeto compatível com os filtros atuais.', '—', '—', '—', '—']];
 
   const rodapeContatos = CONTATOS_SETORES.map(
     (s) => `${s.sigla}: ${s.email} (${s.telefone})`
@@ -232,6 +404,7 @@ export function gerarPdfItens(
     head: [
       [
         'Código',
+        'Foto',
         'Objeto e descrição',
         'Local e sala',
         'Turno e data',
@@ -244,7 +417,7 @@ export function gerarPdfItens(
     styles: {
       font: 'helvetica',
       fontSize: 8.5,
-      cellPadding: 2.8,
+      cellPadding: 2.6,
       textColor: [13, 31, 21],
       lineColor: [216, 227, 220],
       lineWidth: 0.2,
@@ -261,25 +434,81 @@ export function gerarPdfItens(
       fillColor: [247, 252, 249],
     },
     columnStyles: {
-      0: { cellWidth: 24, fontStyle: 'bold', textColor: [10, 66, 33] },
-      1: { cellWidth: 74 },
-      2: { cellWidth: 46 },
-      3: { cellWidth: 30 },
-      4: { cellWidth: 45 },
-      5: { cellWidth: 50 },
+      0: { cellWidth: 22, fontStyle: 'bold', textColor: [10, 66, 33] },
+      1: { cellWidth: 26, halign: 'center' },
+      2: { cellWidth: 64 },
+      3: { cellWidth: 42 },
+      4: { cellWidth: 28 },
+      5: { cellWidth: 41 },
+      6: { cellWidth: 46 },
     },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 5 && itens.length > 0) {
-        const item = itens[data.row.index];
-        if (item?.status === 'devolvido') {
-          data.cell.styles.fillColor = [236, 253, 243];
-          data.cell.styles.textColor = [10, 66, 33];
-          data.cell.styles.fontStyle = 'bold';
-        } else {
-          data.cell.styles.fillColor = [254, 242, 242];
-          data.cell.styles.textColor = [153, 27, 27];
-          data.cell.styles.fontStyle = 'bold';
+      if (data.section === 'body' && itens.length > 0) {
+        const temFoto = Boolean(imagensPorLinha[data.row.index]);
+        if (temFoto) {
+          data.cell.styles.minCellHeight = 19;
         }
+        if (data.column.index === 1 && !temFoto) {
+          data.cell.styles.textColor = [96, 117, 104];
+          data.cell.styles.fontSize = 7.5;
+        }
+        if (data.column.index === 6) {
+          const item = itens[data.row.index];
+          if (item?.status === 'devolvido') {
+            data.cell.styles.fillColor = [236, 253, 243];
+            data.cell.styles.textColor = [10, 66, 33];
+            data.cell.styles.fontStyle = 'bold';
+          } else {
+            data.cell.styles.fillColor = [254, 242, 242];
+            data.cell.styles.textColor = [153, 27, 27];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      }
+    },
+    didDrawCell: (data) => {
+      if (data.section !== 'body' || data.column.index !== 1 || itens.length === 0) {
+        return;
+      }
+      const imgInfo = imagensPorLinha[data.row.index];
+      if (!imgInfo) return;
+
+      const margem = 2;
+      const boxW = Math.max(6, data.cell.width - margem * 2);
+      const boxH = Math.max(6, data.cell.height - margem * 2);
+      let drawW = boxW;
+      let drawH = boxH;
+
+      if (imgInfo.largura && imgInfo.altura) {
+        const ratio = imgInfo.largura / imgInfo.altura;
+        if (boxW / boxH > ratio) {
+          drawH = boxH;
+          drawW = drawH * ratio;
+        } else {
+          drawW = boxW;
+          drawH = drawW / ratio;
+        }
+      }
+
+      const drawX = data.cell.x + (data.cell.width - drawW) / 2;
+      const drawY = data.cell.y + (data.cell.height - drawH) / 2;
+
+      try {
+        doc.addImage(
+          imgInfo.dataUrl,
+          imgInfo.formatoPdf,
+          drawX,
+          drawY,
+          drawW,
+          drawH,
+          undefined,
+          'FAST'
+        );
+        doc.setDrawColor(216, 227, 220);
+        doc.setLineWidth(0.2);
+        doc.rect(drawX, drawY, drawW, drawH);
+      } catch {
+        // Ignora imagem corrompida sem abortar geração do PDF
       }
     },
     didDrawPage: (data) => {
@@ -298,6 +527,46 @@ export function gerarPdfItens(
   });
 
   return doc.output('blob');
+}
+
+/**
+ * Gera um documento PDF A4 paisagem institucional pronto para impressão e arquivamento,
+ * incluindo miniaturas das fotos embutidas em Base64 PNG/JPEG.
+ */
+export function gerarPdfItens(
+  itens: ItemAchado[],
+  contexto?: ContextoExportacao
+): Blob {
+  return gerarPdfItensComMapaFotos(itens, contexto);
+}
+
+/**
+ * Gera o documento PDF resolvendo também imagens WebP ou HTTPS via navegador antes de embutir.
+ */
+export async function gerarPdfItensComFotos(
+  itens: ItemAchado[],
+  contexto?: ContextoExportacao
+): Promise<Blob> {
+  const mapaFotos = new Map<string, ImagemDataUrlInfo>();
+  await Promise.all(
+    itens.map(async (item) => {
+      const direta = extrairImagemParaPdf(item.fotoUrl);
+      if (direta) {
+        mapaFotos.set(item.id, direta);
+        return;
+      }
+      const segura = sanitizarUrlImagem(item.fotoUrl);
+      if (!segura) return;
+      const convertida = await converterUrlParaJpegCanvas(segura);
+      if (convertida) {
+        const info = extrairImagemParaPdf(convertida);
+        if (info) {
+          mapaFotos.set(item.id, info);
+        }
+      }
+    })
+  );
+  return gerarPdfItensComMapaFotos(itens, contexto, mapaFotos);
 }
 
 function quebrarLinhasCanvas(
@@ -363,10 +632,14 @@ export async function gerarImagemItens(
   const itensExibidos = itens.slice(0, maxItensImagem);
   const ocultados = Math.max(0, itens.length - itensExibidos.length);
 
+  const imagensCarregadas = await Promise.all(
+    itensExibidos.map((item) => carregarElementoImagem(item.fotoUrl))
+  );
+
   const alturaCabecalho = 132;
   const alturaCards = 104;
   const alturaHeaderTabela = 46;
-  const alturaLinha = 74;
+  const alturaLinha = 88;
   const alturaAvisoOcultos = ocultados > 0 ? 44 : 0;
   const alturaRodape = 84;
 
@@ -494,12 +767,13 @@ export async function gerarImagemItens(
   ctx.fillRect(paddingX, yTabela, larguraTabela, alturaHeaderTabela);
 
   const cols = [
-    { x: paddingX + 18, titulo: 'CÓDIGO' },
-    { x: paddingX + 132, titulo: 'OBJETO E DESCRIÇÃO' },
-    { x: paddingX + 492, titulo: 'LOCAL / SALA' },
-    { x: paddingX + 716, titulo: 'TURNO / DATA' },
-    { x: paddingX + 876, titulo: 'ENCONTRADO POR' },
-    { x: paddingX + 1052, titulo: 'SITUAÇÃO' },
+    { x: paddingX + 16, titulo: 'CÓDIGO' },
+    { x: paddingX + 116, titulo: 'FOTO' },
+    { x: paddingX + 214, titulo: 'OBJETO E DESCRIÇÃO' },
+    { x: paddingX + 528, titulo: 'LOCAL / SALA' },
+    { x: paddingX + 736, titulo: 'TURNO / DATA' },
+    { x: paddingX + 890, titulo: 'ENCONTRADO POR' },
+    { x: paddingX + 1054, titulo: 'SITUAÇÃO' },
   ];
 
   ctx.fillStyle = '#FFFFFF';
@@ -514,7 +788,7 @@ export async function gerarImagemItens(
     ctx.fillText(
       'Nenhum objeto compatível com os filtros selecionados.',
       paddingX + 20,
-      yTabela + alturaHeaderTabela + 42
+      yTabela + alturaHeaderTabela + 46
     );
   } else {
     itensExibidos.forEach((item, idx) => {
@@ -534,23 +808,69 @@ export async function gerarImagemItens(
       // Código
       ctx.fillStyle = '#0A4221';
       ctx.font = '700 13px "JetBrains Mono", monospace';
-      ctx.fillText(item.codigo, cols[0].x, yLinha + 41);
+      ctx.fillText(item.codigo, cols[0].x, yLinha + 48);
+
+      // Miniatura da foto
+      const thumbX = cols[1].x;
+      const thumbY = yLinha + 12;
+      const thumbW = 78;
+      const thumbH = 64;
+      const img = imagensCarregadas[idx];
+
+      if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        ctx.save();
+        desenharRetanguloArredondado(ctx, thumbX, thumbY, thumbW, thumbH, 8);
+        ctx.clip();
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const boxRatio = thumbW / thumbH;
+        let sx = 0;
+        let sy = 0;
+        let sw = img.naturalWidth;
+        let sh = img.naturalHeight;
+        if (imgRatio > boxRatio) {
+          sw = img.naturalHeight * boxRatio;
+          sx = (img.naturalWidth - sw) / 2;
+        } else {
+          sh = img.naturalWidth / boxRatio;
+          sy = (img.naturalHeight - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, thumbX, thumbY, thumbW, thumbH);
+        ctx.restore();
+
+        desenharRetanguloArredondado(ctx, thumbX, thumbY, thumbW, thumbH, 8);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#D8E3DC';
+        ctx.stroke();
+      } else {
+        desenharRetanguloArredondado(ctx, thumbX, thumbY, thumbW, thumbH, 8);
+        ctx.fillStyle = '#F4F7F5';
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#D8E3DC';
+        ctx.stroke();
+
+        ctx.fillStyle = '#607568';
+        ctx.font = '500 10.5px Manrope, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Sem foto', thumbX + thumbW / 2, thumbY + 36);
+        ctx.textAlign = 'left';
+      }
 
       // Objeto + descrição
       ctx.fillStyle = '#0D1F15';
       ctx.font = '700 14px Manrope, system-ui, sans-serif';
-      const tituloLinhas = quebrarLinhasCanvas(ctx, item.nome, 340, 1);
-      ctx.fillText(tituloLinhas[0], cols[1].x, yLinha + 30);
+      const tituloLinhas = quebrarLinhasCanvas(ctx, item.nome, 298, 1);
+      ctx.fillText(tituloLinhas[0], cols[2].x, yLinha + 36);
 
       ctx.fillStyle = '#607568';
       ctx.font = '400 12.5px Manrope, system-ui, sans-serif';
       const descLinhas = quebrarLinhasCanvas(
         ctx,
         item.descricao || 'Sem descrição detalhada',
-        340,
+        298,
         1
       );
-      ctx.fillText(descLinhas[0], cols[1].x, yLinha + 51);
+      ctx.fillText(descLinhas[0], cols[2].x, yLinha + 57);
 
       // Local / sala
       ctx.fillStyle = '#0D1F15';
@@ -558,38 +878,38 @@ export async function gerarImagemItens(
       const localLinhas = quebrarLinhasCanvas(
         ctx,
         formatarLocalItem(item, false),
-        208,
+        194,
         1
       );
-      ctx.fillText(localLinhas[0], cols[2].x, yLinha + 31);
+      ctx.fillText(localLinhas[0], cols[3].x, yLinha + 37);
       if (item.sala) {
         ctx.fillStyle = '#607568';
         ctx.font = '500 12px Manrope, system-ui, sans-serif';
-        ctx.fillText(`Sala ${item.sala}`, cols[2].x, yLinha + 50);
+        ctx.fillText(`Sala ${item.sala}`, cols[3].x, yLinha + 56);
       }
 
       // Turno / data
       ctx.fillStyle = '#0D1F15';
       ctx.font = '600 13px Manrope, system-ui, sans-serif';
-      ctx.fillText(item.turno, cols[3].x, yLinha + 31);
+      ctx.fillText(item.turno, cols[4].x, yLinha + 37);
       ctx.fillStyle = '#607568';
       ctx.font = '500 12px "JetBrains Mono", monospace';
-      ctx.fillText(formatarDataBR(item.dataAchado), cols[3].x, yLinha + 50);
+      ctx.fillText(formatarDataBR(item.dataAchado), cols[4].x, yLinha + 56);
 
       // Encontrado por
       ctx.fillStyle = '#43574B';
       ctx.font = '500 12.5px Manrope, system-ui, sans-serif';
-      const encLinhas = quebrarLinhasCanvas(ctx, formatarEncontradoPorItem(item), 160, 2);
-      ctx.fillText(encLinhas[0], cols[4].x, yLinha + (encLinhas[1] ? 30 : 41));
+      const encLinhas = quebrarLinhasCanvas(ctx, formatarEncontradoPorItem(item), 152, 2);
+      ctx.fillText(encLinhas[0], cols[5].x, yLinha + (encLinhas[1] ? 36 : 47));
       if (encLinhas[1]) {
-        ctx.fillText(encLinhas[1], cols[4].x, yLinha + 49);
+        ctx.fillText(encLinhas[1], cols[5].x, yLinha + 55);
       }
 
       // Situação
-      const badgeW = 122;
+      const badgeW = 114;
       const badgeH = 26;
-      const badgeX = cols[5].x;
-      const badgeY = yLinha + (devolvido && item.donoNome ? 14 : 24);
+      const badgeX = cols[6].x;
+      const badgeY = yLinha + (devolvido && item.donoNome ? 20 : 31);
       desenharRetanguloArredondado(ctx, badgeX, badgeY, badgeW, badgeH, 8);
       ctx.fillStyle = devolvido ? '#ECFDF3' : '#FEF2F2';
       ctx.fill();
@@ -598,18 +918,18 @@ export async function gerarImagemItens(
       ctx.stroke();
 
       ctx.fillStyle = devolvido ? '#0A4221' : '#991B1B';
-      ctx.font = '700 11.5px Manrope, system-ui, sans-serif';
+      ctx.font = '700 11px Manrope, system-ui, sans-serif';
       ctx.fillText(
         devolvido ? 'Devolvido' : 'Aguardando dono',
-        badgeX + 10,
+        badgeX + 9,
         badgeY + 17
       );
 
       if (devolvido && item.donoNome) {
         ctx.fillStyle = '#43574B';
         ctx.font = '500 11.5px Manrope, system-ui, sans-serif';
-        const donoLinha = quebrarLinhasCanvas(ctx, item.donoNome, 126, 1)[0];
-        ctx.fillText(donoLinha, badgeX, yLinha + 57);
+        const donoLinha = quebrarLinhasCanvas(ctx, item.donoNome, 118, 1)[0];
+        ctx.fillText(donoLinha, badgeX, yLinha + 63);
       }
     });
   }
@@ -710,6 +1030,7 @@ export function gerarJsonItens(
       donoContato: mascararContato(item.donoContato, exibirSensiveis),
       devolvidoEm: item.devolvidoEm || '',
       devolvidoPor: item.devolvidoPor || '',
+      fotoUrl: sanitizarUrlImagem(item.fotoUrl) || '',
     })),
   };
 
@@ -741,9 +1062,14 @@ export function gerarHtmlRelatorioItens(
             const detalhesDevolucao = devolvido && donoResumo
               ? `<div class="sub">${escaparHtml(donoResumo)}</div>`
               : '';
+            const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
+            const celulaFoto = fotoSegura
+              ? `<img src="${escaparHtml(fotoSegura)}" alt="Foto de ${escaparHtml(item.nome)}" class="foto-thumb" loading="lazy" referrerpolicy="no-referrer" />`
+              : `<span class="sem-foto">Sem foto</span>`;
 
             return `<tr>
               <td class="mono">${escaparHtml(item.codigo)}</td>
+              <td class="celula-foto">${celulaFoto}</td>
               <td><strong>${escaparHtml(item.nome)}</strong>${item.descricao ? `<div class="sub">${escaparHtml(item.descricao)}</div>` : ''}</td>
               <td>${escaparHtml(formatarLocalItem(item, false))}${item.sala ? `<div class="sub">Sala ${escaparHtml(item.sala)}</div>` : ''}</td>
               <td>${escaparHtml(item.turno)}<div class="sub mono">${escaparHtml(formatarDataBR(item.dataAchado))}</div></td>
@@ -752,7 +1078,7 @@ export function gerarHtmlRelatorioItens(
             </tr>`;
           })
           .join('')
-      : `<tr><td colspan="6" class="vazio">Nenhum objeto compatível com os filtros atuais.</td></tr>`;
+      : `<tr><td colspan="7" class="vazio">Nenhum objeto compatível com os filtros atuais.</td></tr>`;
 
   const contatosHtml = CONTATOS_SETORES.map(
     (s) =>
@@ -782,6 +1108,9 @@ export function gerarHtmlRelatorioItens(
     table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d8e3dc; border-radius: 12px; overflow: hidden; }
     th { background: #2e7d32; color: #fff; text-align: left; font-size: 0.82rem; padding: 11px 14px; }
     td { padding: 11px 14px; border-top: 1px solid #e5eee8; font-size: 0.88rem; vertical-align: top; }
+    .celula-foto { width: 112px; vertical-align: middle; }
+    .foto-thumb { display: block; width: 92px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid #d8e3dc; background: #f4f7f5; }
+    .sem-foto { display: inline-block; font-size: 0.78rem; color: #607568; font-style: italic; }
     .sub { font-size: 0.8rem; color: #607568; margin-top: 3px; }
     .mono { font-family: ui-monospace, monospace; font-weight: 600; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; }
@@ -814,6 +1143,7 @@ export function gerarHtmlRelatorioItens(
       <thead>
         <tr>
           <th>Código</th>
+          <th>Foto</th>
           <th>Objeto e descrição</th>
           <th>Local e sala</th>
           <th>Turno e data</th>

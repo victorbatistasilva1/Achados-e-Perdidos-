@@ -81,6 +81,19 @@ export async function devolverItemApi(
   return res.item;
 }
 
+export async function excluirItemApi(
+  itemId: string,
+  senhaAtual: string
+): Promise<{ ok: boolean; id: string; codigo: string; nome: string }> {
+  return requisitarApi<{ ok: boolean; id: string; codigo: string; nome: string }>(
+    `/api/itens/${encodeURIComponent(itemId)}`,
+    {
+      metodo: 'DELETE',
+      corpo: { senhaAtual },
+    }
+  );
+}
+
 export async function registrarAuditoriaExportacaoApi(
   formato: string,
   quantidadeItens: number

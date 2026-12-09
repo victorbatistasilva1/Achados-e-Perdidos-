@@ -1072,6 +1072,7 @@ export function gerarCsvItens(
     'Vínculo do dono',
     'CPF do dono',
     'Contato do dono',
+    'Foto',
   ];
 
   const linhas = itens.map((item) => {
@@ -1094,6 +1095,7 @@ export function gerarCsvItens(
       escaparCelulaCsv(item.donoTipo || ''),
       escaparCelulaCsv(mascararCpf(item.donoCpf, exibirSensiveis)),
       escaparCelulaCsv(mascararContato(item.donoContato, exibirSensiveis)),
+      escaparCelulaCsv(sanitizarUrlImagem(item.fotoUrl) || ''),
     ].join(';');
   });
 

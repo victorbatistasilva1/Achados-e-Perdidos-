@@ -394,6 +394,7 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
     ).status,
     403
   );
+  // Sem senha retorna 400; mesmo com a própria senha válida, A não pode excluir item de B (403)
   assert.equal(
     (
       await reqApi(srv.baseUrl, `/api/itens/${String(itemB.id)}`, {
@@ -401,7 +402,17 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
         token: tokenA,
       })
     ).status,
-    404
+    400
+  );
+  assert.equal(
+    (
+      await reqApi(srv.baseUrl, `/api/itens/${String(itemB.id)}`, {
+        method: 'DELETE',
+        token: tokenA,
+        body: { senhaAtual: 'SenhaUserA123' },
+      })
+    ).status,
+    403
   );
 
   // =========================================================================
@@ -583,6 +594,7 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
   for (const [metodo, rota] of [
     ['POST', '/api/itens'],
     ['POST', `/api/itens/${String(itemA.id)}/devolver`],
+    ['DELETE', `/api/itens/${String(itemA.id)}`],
     ['POST', '/api/usuarios'],
     ['PATCH', `/api/usuarios/${uidA}/ativo`],
     ['PATCH', `/api/usuarios/${uidA}/validade`],

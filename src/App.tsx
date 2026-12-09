@@ -27,6 +27,7 @@ import {
   atualizacaoJaVistaLocal,
   comprimirImagemParaDataUrl,
   devolverItemApi,
+  excluirItemApi,
   listarItensApi,
   marcarAtualizacaoVistaLocal,
   marcarTutorialVistoLocal,
@@ -51,6 +52,11 @@ const MinhaConta = lazy(() =>
 );
 const ModalDevolucao = lazy(() =>
   import('./components/ModalDevolucao').then((m) => ({ default: m.ModalDevolucao }))
+);
+const ModalExcluirObjeto = lazy(() =>
+  import('./components/ModalExcluirObjeto').then((m) => ({
+    default: m.ModalExcluirObjeto,
+  }))
 );
 const PainelAdmin = lazy(() =>
   import('./components/PainelAdmin').then((m) => ({ default: m.PainelAdmin }))
@@ -238,6 +244,10 @@ function ConteudoSigap() {
   // Estado do modal de devolução e botão de origem para restauração de foco
   const [itemParaDevolver, setItemParaDevolver] = useState<ItemAchado | null>(null);
   const botaoOrigemModalRef = useRef<HTMLButtonElement | null>(null);
+
+  // Estado do modal de exclusão definitiva e botão de origem para restauração de foco
+  const [itemParaExcluir, setItemParaExcluir] = useState<ItemAchado | null>(null);
+  const botaoOrigemExcluirRef = useRef<HTMLButtonElement | null>(null);
 
   // Estado do modal de ampliação de foto (Lightbox)
   const [fotoAmpliada, setFotoAmpliada] = useState<{
@@ -588,6 +598,7 @@ function ConteudoSigap() {
     setUsuario(null);
     setItens([]);
     setItemParaDevolver(null);
+    setItemParaExcluir(null);
     setFotoAmpliada(null);
     setTutorialAberto(false);
     setAbaAtiva('objetos');
@@ -599,6 +610,7 @@ function ConteudoSigap() {
     setUsuario(null);
     setItens([]);
     setItemParaDevolver(null);
+    setItemParaExcluir(null);
     setFotoAmpliada(null);
     setTutorialAberto(false);
     setAbaAtiva('objetos');
@@ -728,6 +740,43 @@ function ConteudoSigap() {
     }
   }
 
+  const aoSolicitarExclusao = useCallback(
+    (item: ItemAchado, origem: HTMLButtonElement) => {
+      botaoOrigemExcluirRef.current = origem;
+      setItemParaExcluir(item);
+    },
+    []
+  );
+
+  const fecharModalExclusao = useCallback(() => {
+    setItemParaExcluir(null);
+    window.setTimeout(() => {
+      botaoOrigemExcluirRef.current?.focus();
+    }, 0);
+  }, []);
+
+  async function aoConfirmarExclusao(senhaAtual: string) {
+    if (!usuario || !itemParaExcluir) {
+      throw new Error('Sessão inválida para excluir o objeto.');
+    }
+
+    const acesso = await validarAcessoUsuarioAtual(usuario);
+    if (!acesso.permitido) {
+      const msg = acesso.mensagem || 'Seu acesso expirou.';
+      setItemParaExcluir(null);
+      setUsuario(null);
+      setItens([]);
+      setMensagemBloqueio(msg);
+      throw new Error(msg);
+    }
+
+    const res = await excluirItemApi(itemParaExcluir.id, senhaAtual);
+    setItens((prev) => prev.filter((item) => item.id !== itemParaExcluir.id));
+    setErroCarregamentoItens(null);
+    fecharModalExclusao();
+    exibirMensagemStatus(`Objeto ${res.codigo} excluído do acervo`);
+  }
+
   function baixarArquivoBlob(blob: Blob, nomeArquivo: string) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -752,8 +801,8 @@ function ConteudoSigap() {
     try {
       switch (formato) {
         case 'pdf': {
-          const { gerarPdfItens } = await import('./utils/exportRelatorios');
-          const blob = gerarPdfItens(itensFiltrados, contexto);
+          const { gerarPdfItensComFotos } = await import('./utils/exportRelatorios');
+          const blob = await gerarPdfItensComFotos(itensFiltrados, contexto);
           baixarArquivoBlob(blob, `sigap-objetos-${dataBase}.pdf`);
           exibirMensagemStatus('Relatório PDF exportado');
           break;
@@ -1312,15 +1361,24 @@ function ConteudoSigap() {
             ) : (
               <>
                 <div className="grade-etiquetas" data-testid="grade-etiquetas">
-                  {itensVisiveis.map((item) => (
-                    <EtiquetaObjeto
-                      key={item.id}
-                      item={item}
-                      podeVerDadosSensiveis={podeVerDadosSensiveis}
-                      aoSolicitarDevolucao={aoSolicitarDevolucao}
-                      aoAmpliarFoto={aoAmpliarFoto}
-                    />
-                  ))}
+                  {itensVisiveis.map((item) => {
+                    const podeExcluirItem =
+                      usuario.perfil === 'superadmin' ||
+                      usuario.perfil === 'admin' ||
+                      (Boolean(item.registradoPorUid) &&
+                        item.registradoPorUid === usuario.uid);
+                    return (
+                      <EtiquetaObjeto
+                        key={item.id}
+                        item={item}
+                        podeVerDadosSensiveis={podeVerDadosSensiveis}
+                        podeExcluir={podeExcluirItem}
+                        aoSolicitarDevolucao={aoSolicitarDevolucao}
+                        aoSolicitarExclusao={aoSolicitarExclusao}
+                        aoAmpliarFoto={aoAmpliarFoto}
+                      />
+                    );
+                  })}
                 </div>
                 {itensFiltrados.length > itensVisiveis.length && (
                   <div className="lista-acoes-rodape">
@@ -1360,6 +1418,16 @@ function ConteudoSigap() {
             item={itemParaDevolver}
             aoFechar={fecharModalDevolucao}
             aoConfirmar={aoConfirmarDevolucao}
+          />
+        </Suspense>
+      )}
+
+      {itemParaExcluir && (
+        <Suspense fallback={null}>
+          <ModalExcluirObjeto
+            item={itemParaExcluir}
+            aoFechar={fecharModalExclusao}
+            aoConfirmar={aoConfirmarExclusao}
           />
         </Suspense>
       )}

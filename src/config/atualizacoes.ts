@@ -10,6 +10,27 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.13.0',
+    data: '2026-12-08',
+    titulo: 'Exclusão de Objetos com Senha e Fotos nas Exportações',
+    resumo:
+      'Agora é possível excluir objetos do acervo com confirmação explícita e senha do seu perfil, e todas as exportações passam a incluir automaticamente as fotografias registradas em cada item.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Exclusão de objetos do acervo protegida por senha',
+        descricao:
+          'Os cartões de objetos passam a oferecer o botão Excluir. Antes da remoção definitiva, uma janela de confirmação exibe o código, o nome, a descrição e a foto do item ("Quer mesmo excluir...?") e exige a senha do seu perfil.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Fotos incluídas em todos os arquivos exportados',
+        descricao:
+          'Ao exportar a listagem em PDF, PNG, JPG, HTML, Excel (.xlsx), CSV ou JSON, os objetos registrados com fotografia agora levam sua imagem no documento ou planilha gerada.',
+      },
+    ],
+  },
+  {
     versao: '3.12.0',
     data: '2026-12-07',
     titulo: 'Refinamento Visual Avançado — Entre Trilhos e Memórias',

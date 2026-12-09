@@ -7,6 +7,9 @@ import {
 } from './exportRelatorios';
 import type { ItemAchado } from '../types/sigap';
 
+const FOTO_PNG_MINIMA =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+
 const itensMock: ItemAchado[] = [
   {
     id: '10',
@@ -23,6 +26,7 @@ const itensMock: ItemAchado[] = [
     encontradoPorTipo: 'Aluno',
     encontradoPorMatricula: '20251011223',
     registradoPor: 'Erick Santana',
+    fotoUrl: FOTO_PNG_MINIMA,
     criadoEm: '2026-12-05T10:00:00.000Z',
   },
   {
@@ -43,21 +47,27 @@ const itensMock: ItemAchado[] = [
     donoMatricula: '20241099887',
     devolvidoEm: '2026-12-05',
     devolvidoPor: 'Victor Batista',
+    fotoUrl: 'javascript:alert(1)',
     criadoEm: '2026-12-05T15:00:00.000Z',
   },
 ];
 
-test('gerarPdfItens produz documento PDF válido iniciado por %PDF-', async () => {
+test('gerarPdfItens produz documento PDF válido com foto embutida e iniciado por %PDF-', async () => {
+  const blobSemFoto = gerarPdfItens(
+    itensMock.map((item) => ({ ...item, fotoUrl: undefined })),
+    { status: 'todos', turno: 'todos' }
+  );
   const blob = gerarPdfItens(itensMock, { status: 'todos', turno: 'todos' });
   assert.equal(blob.type, 'application/pdf');
   assert.ok(blob.size > 1000);
+  assert.ok(blob.size > blobSemFoto.size);
   const textoCabecalho = new TextDecoder().decode(
     new Uint8Array(await blob.arrayBuffer()).slice(0, 5)
   );
   assert.equal(textoCabecalho, '%PDF-');
 });
 
-test('gerarJsonItens inclui contatos oficiais da SEAC e COAPAC e resumo correto', async () => {
+test('gerarJsonItens inclui contatos oficiais da SEAC e COAPAC, resumo e fotoUrl sanitizada', async () => {
   const blob = gerarJsonItens(itensMock, {
     busca: 'Calculadora',
     status: 'aguardando',
@@ -71,14 +81,19 @@ test('gerarJsonItens inclui contatos oficiais da SEAC e COAPAC e resumo correto'
   assert.equal(dados.setores[0].email, 'seac.ch@ifrn.edu.br');
   assert.equal(dados.setores[1].email, 'coapac.ch@ifrn.edu.br');
   assert.equal(dados.objetos.length, 2);
+  assert.equal(dados.objetos[0].fotoUrl, FOTO_PNG_MINIMA);
+  assert.equal(dados.objetos[1].fotoUrl, '');
 });
 
-test('gerarHtmlRelatorioItens neutraliza tags perigosas e exibe contatos oficiais', async () => {
+test('gerarHtmlRelatorioItens inclui foto segura, neutraliza tags perigosas e exibe contatos oficiais', async () => {
   const blob = gerarHtmlRelatorioItens(itensMock);
   assert.equal(blob.type, 'text/html;charset=utf-8');
   const html = await blob.text();
   assert.ok(!html.includes('<script>alert(1)</script>'));
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+  assert.ok(html.includes(`src="${FOTO_PNG_MINIMA}"`));
+  assert.ok(!html.includes('javascript:alert(1)'));
+  assert.ok(html.includes('Sem foto'));
   assert.ok(html.includes('seac.ch@ifrn.edu.br'));
   assert.ok(html.includes('coapac.ch@ifrn.edu.br'));
 });

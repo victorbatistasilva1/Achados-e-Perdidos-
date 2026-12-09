@@ -533,10 +533,21 @@ test('filtrarItens filtra por busca, situação e turno ordenando mais recentes 
   );
 });
 
-test('gerarCsvItens gera UTF-8 com BOM e separador ponto e vírgula', () => {
-  const csv = gerarCsvItens(itensBase);
-  assert.ok(csv.startsWith('\uFEFFCódigo;Objeto;Local;Sala;Turno;Data do achado;Encontrado por;Matrícula (encontrado por);Registrado por;Situação;Nome do dono;Matrícula do dono;Data da devolução'));
+test('gerarCsvItens gera UTF-8 com BOM, separador ponto e vírgula e coluna Foto sanitizada', () => {
+  const fotoSegura =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+  const csv = gerarCsvItens([
+    { ...itensBase[0], fotoUrl: fotoSegura },
+    { ...itensBase[1], fotoUrl: 'javascript:alert(1)' },
+  ]);
+  assert.ok(
+    csv.startsWith(
+      '\uFEFFCódigo;Objeto;Local;Sala;Turno;Data do achado;Encontrado por;Matrícula (encontrado por);Registrado por;Situação;Nome do dono;Matrícula do dono;Data da devolução;Vínculo do dono;CPF do dono;Contato do dono;Foto'
+    )
+  );
   assert.ok(csv.includes('SIG-0001;Casaco cinza do IFRN;Sala de aula;D3;Noturno;28/11/2026;;;Secretaria;Devolvido;Maria Souza;20241012345;'));
+  assert.ok(csv.includes(fotoSegura));
+  assert.ok(!csv.includes('javascript:alert(1)'));
 });
 
 test('obterAtualizacaoAtual e precisaExibirAtualizacao detectam novas versões do site', () => {
