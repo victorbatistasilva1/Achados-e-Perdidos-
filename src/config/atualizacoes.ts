@@ -10,6 +10,48 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.16.0',
+    data: '2026-12-13',
+    titulo: 'Notificações Automáticas de Alegações Diretamente no Login do SIGAP',
+    resumo:
+      'Administradores Gerais e Administradores agora visualizam, aprovam e recusam alegações diretamente após entrar com seu login padrão do SIGAP, sem precisar conectar nenhuma conta Google adicional.',
+    itens: [
+      {
+        tipo: 'correcao',
+        titulo: 'Acesso automático às alegações para Administrador Geral e Administrador',
+        descricao:
+          'Removida a exigência de login secundário com Google no sino de notificações. Assim que o administrador entra com seu e-mail ou matrícula no SIGAP, o contador e a lista de "Alegações recebidas" carregam automaticamente com atualização contínua.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Sincronização direta entre o acervo público (/acervo) e o painel administrativo',
+        descricao:
+          'As reivindicações enviadas pelos estudantes passam a ser gravadas diretamente com validação de duplicidade e limite horário no servidor, atualizando o selo "Alegação em análise" e encerrando pendências automaticamente após devolução ou recusa.',
+      },
+    ],
+  },
+  {
+    versao: '3.15.0',
+    data: '2026-12-13',
+    titulo: 'Unidade Visual do Acervo Público (/acervo) com o Design System SIGAP',
+    resumo:
+      'A página pública /acervo passa a seguir integralmente a identidade visual oficial do SIGAP, com as mesmas cores institucionais, tipografia, cabeçalho, grade de cartões e microinterações do sistema.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Cabeçalho institucional, faixa hero e paleta oficial do SIGAP em /acervo',
+        descricao:
+          'Integração do cabeçalho oficial do campus, trilha de navegação, hero verde-floresta com indicador em tempo real e barra de ferramentas padrão nos temas claro e escuro.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Tipografia Manrope/Inter/JetBrains Mono, grade de etiquetas e animações nativas',
+        descricao:
+          'Os passos de retirada, os cartões de objetos e o botão "É meu" agora utilizam as mesmas transições suaves, sombras, bordas semânticas e grade responsiva do painel principal.',
+      },
+    ],
+  },
+  {
     versao: '3.14.0',
     data: '2026-12-13',
     titulo: 'Acervo Público para Estudantes (/acervo) e Notificações em Tempo Real',

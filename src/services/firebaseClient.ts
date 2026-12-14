@@ -1,12 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -82,23 +75,4 @@ async function testConnection(): Promise<void> {
 
 if (typeof window !== 'undefined') {
   void testConnection();
-}
-
-export function observarAuthFirebase(
-  aoMudar: (estado: { authReady: boolean; user: User | null }) => void
-): () => void {
-  return onAuthStateChanged(auth, (user) => {
-    aoMudar({ authReady: true, user });
-  });
-}
-
-export async function entrarComGoogleFirebase(): Promise<User> {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  const cred = await signInWithPopup(auth, provider);
-  return cred.user;
-}
-
-export async function sairFirebase(): Promise<void> {
-  await signOut(auth);
 }

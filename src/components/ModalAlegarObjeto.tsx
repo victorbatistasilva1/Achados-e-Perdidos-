@@ -274,7 +274,7 @@ export function ModalAlegarObjeto({
               </button>
               <button
                 type="submit"
-                className="btn-acervo-emeu btn-com-icone"
+                className="btn-primario btn-primario-auto btn-com-icone"
                 disabled={enviando}
                 data-testid="btn-enviar-alegacao"
               >

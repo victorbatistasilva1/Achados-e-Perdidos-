@@ -208,6 +208,7 @@ export interface ItemAcervoPublico {
   dataAchado: string;
   fotoUrl?: string;
   criadoEm: string;
+  temAlegacaoPendente?: boolean;
 }
 
 export interface AlegacaoItem {

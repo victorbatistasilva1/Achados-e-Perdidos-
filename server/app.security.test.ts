@@ -1104,4 +1104,255 @@ test('Acervo público: GET /api/public/acervo é acessível sem login, omite ite
   }
 });
 
+test('Alegações públicas e painel admin automático: matrícula/e-mail acessam sem login Google e respeitam RBAC e anti-spam', async (t) => {
+  const srv = await iniciarServidorTeste({ maxAuthTentativas: 30 });
+  t.after(() => srv.fechar());
+
+  const boot = await reqJson(srv.baseUrl, '/api/auth/bootstrap-superadmin', {
+    method: 'POST',
+    body: {
+      nome: 'Erick Santana',
+      email: 'erick@ifrn.edu.br',
+      senha: 'SuperSenha123',
+    },
+  });
+  assert.equal(boot.status, 201);
+  const superToken = String(boot.json.token);
+
+  // Cria Administrador normal (login por matrícula) e Bolsista (login por CPF)
+  const criaAdmin = await reqJson(srv.baseUrl, '/api/usuarios', {
+    method: 'POST',
+    token: superToken,
+    body: {
+      nome: 'Servidora SEAC',
+      perfil: 'admin',
+      matricula: '19887766',
+      senha: 'AdminSenha123',
+    },
+  });
+  assert.equal(criaAdmin.status, 201);
+
+  const loginAdmin = await reqJson(srv.baseUrl, '/api/auth/login', {
+    method: 'POST',
+    body: { identificador: '19887766', senha: 'AdminSenha123' },
+  });
+  assert.equal(loginAdmin.status, 200);
+  const adminToken = String(loginAdmin.json.token);
+
+  const criaBolsista = await reqJson(srv.baseUrl, '/api/usuarios', {
+    method: 'POST',
+    token: superToken,
+    body: {
+      nome: 'Bolsista Apoio',
+      perfil: 'bolsista',
+      cpf: '52998224725',
+      acessoValidoAte: dataFuturaISO(10),
+      senha: 'BolsistaSenha123',
+    },
+  });
+  assert.equal(criaBolsista.status, 201);
+
+  const loginBolsista = await reqJson(srv.baseUrl, '/api/auth/login', {
+    method: 'POST',
+    body: { identificador: '52998224725', senha: 'BolsistaSenha123' },
+  });
+  assert.equal(loginBolsista.status, 200);
+  const bolsistaToken = String(loginBolsista.json.token);
+
+  // Registra 4 objetos aguardando retirada
+  const itensIds: string[] = [];
+  for (let i = 1; i <= 4; i += 1) {
+    const resItem = await reqJson(srv.baseUrl, '/api/itens', {
+      method: 'POST',
+      token: superToken,
+      body: {
+        nome: `Objeto teste ${i}`,
+        descricao: `Descrição detalhada do objeto ${i}`,
+        local: 'Biblioteca',
+        sala: 'Balcão',
+        turno: 'Matutino',
+        dataAchado: dataFuturaISO(0),
+        encontradoPor: 'Portaria',
+        encontradoPorTipo: 'Terceirizado',
+      },
+    });
+    assert.equal(resItem.status, 201);
+    itensIds.push(String((resItem.json.item as Record<string, unknown>).id));
+  }
+
+  // Sem login e bolsista NÃO podem ler/aprovar/recusar alegações
+  assert.equal((await reqJson(srv.baseUrl, '/api/alegacoes')).status, 401);
+  assert.equal(
+    (await reqJson(srv.baseUrl, '/api/alegacoes', { token: bolsistaToken })).status,
+    403
+  );
+
+  // Envio público inválido (sem declaração) é recusado
+  const invDecl = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      nome: 'Aluno Teste Silva',
+      matricula: '20241000001',
+      prova: 'Tem um adesivo azul do IFRN na parte traseira.',
+      declarouVerdade: false,
+    },
+  });
+  assert.equal(invDecl.status, 400);
+
+  // Aluno 1 envia alegação válida para item 0
+  const aleg1 = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      nome: 'Aluno Primeiro Silva',
+      matricula: '20241000001',
+      prova: 'Tem um adesivo azul do IFRN na parte traseira.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(aleg1.status, 201);
+  const aleg1Id = String(aleg1.json.alegacaoId);
+
+  // Mesma matrícula não pode enviar duas alegações para o mesmo objeto
+  const dup = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      nome: 'Aluno Primeiro Silva',
+      matricula: '20241000001',
+      prova: 'Tentativa duplicada para o mesmo objeto.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(dup.status, 409);
+
+  // Limite de 3 alegações por matrícula por hora (envia mais 2 válidas, 4ª retorna 429)
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+        method: 'POST',
+        body: {
+          itemId: itensIds[1],
+          nome: 'Aluno Primeiro Silva',
+          matricula: '20241000001',
+          prova: 'Detalhes internos do segundo objeto encontrado.',
+          declarouVerdade: true,
+        },
+      })
+    ).status,
+    201
+  );
+  const aleg3 = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[2],
+      nome: 'Aluno Primeiro Silva',
+      matricula: '20241000001',
+      prova: 'Detalhes internos do terceiro objeto encontrado.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(aleg3.status, 201);
+  const aleg3Id = String(aleg3.json.alegacaoId);
+
+  const excedeuLimite = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[3],
+      nome: 'Aluno Primeiro Silva',
+      matricula: '20241000001',
+      prova: 'Quarta tentativa na mesma hora UTC deve ser bloqueada.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(excedeuLimite.status, 429);
+
+  // Outro aluno também reivindica item 0 (ficam 2 pendentes no item 0)
+  const aleg2 = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      nome: 'Aluna Segunda Costa',
+      matricula: '20241000002',
+      prova: 'Possui etiqueta com iniciais A.S.C. dentro.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(aleg2.status, 201);
+
+  // Acervo público mostra temAlegacaoPendente = true sem expor PII
+  const pubAntes = await reqJson(srv.baseUrl, '/api/public/acervo');
+  assert.equal(pubAntes.status, 200);
+  const item0Pub = (pubAntes.json.itens as Array<Record<string, unknown>>).find(
+    (i) => i.id === itensIds[0]
+  );
+  assert.equal(item0Pub?.temAlegacaoPendente, true);
+
+  // Administrador normal (matrícula) e Superadmin leem alegações automaticamente sem Google
+  const listaAdmin = await reqJson(srv.baseUrl, '/api/alegacoes', {
+    token: adminToken,
+  });
+  assert.equal(listaAdmin.status, 200);
+  const alegacoesLista = listaAdmin.json.alegacoes as Array<Record<string, unknown>>;
+  assert.equal(alegacoesLista.length, 4);
+
+  const listaSuper = await reqJson(srv.baseUrl, '/api/alegacoes', {
+    token: superToken,
+  });
+  assert.equal(listaSuper.status, 200);
+
+  // Bolsista não pode aprovar nem recusar
+  assert.equal(
+    (
+      await reqJson(srv.baseUrl, `/api/alegacoes/${aleg1Id}/aprovar`, {
+        method: 'POST',
+        token: bolsistaToken,
+      })
+    ).status,
+    403
+  );
+
+  // Administrador normal aprova aleg1 -> devolve item 0 e encerra aleg2 do mesmo item
+  const aprovRes = await reqJson(srv.baseUrl, `/api/alegacoes/${aleg1Id}/aprovar`, {
+    method: 'POST',
+    token: adminToken,
+  });
+  assert.equal(aprovRes.status, 200);
+  const itemDevolvido = aprovRes.json.item as Record<string, unknown>;
+  assert.equal(itemDevolvido.status, 'devolvido');
+  assert.equal(itemDevolvido.donoNome, 'Aluno Primeiro Silva');
+  assert.equal(itemDevolvido.donoMatricula, '20241000001');
+
+  const alegsAposAprov = aprovRes.json.alegacoes as Array<Record<string, unknown>>;
+  const outraNoMesmoItem = alegsAposAprov.find(
+    (a) => a.id === String(aleg2.json.alegacaoId)
+  );
+  assert.equal(outraNoMesmoItem?.situacao, 'encerrada');
+
+  // Administrador Geral recusa aleg3 -> motivo obrigatório e item continua aguardando sem pendência
+  const recusaSemMotivo = await reqJson(
+    srv.baseUrl,
+    `/api/alegacoes/${aleg3Id}/recusar`,
+    {
+      method: 'POST',
+      token: superToken,
+      body: { motivoRecusa: 'oi' },
+    }
+  );
+  assert.equal(recusaSemMotivo.status, 400);
+
+  const recusaOk = await reqJson(srv.baseUrl, `/api/alegacoes/${aleg3Id}/recusar`, {
+    method: 'POST',
+    token: superToken,
+    body: { motivoRecusa: 'Características descritas não conferem com o item.' },
+  });
+  assert.equal(recusaOk.status, 200);
+
+  const pubDepois = await reqJson(srv.baseUrl, '/api/public/acervo');
+  const itensPubDepois = pubDepois.json.itens as Array<Record<string, unknown>>;
+  assert.equal(itensPubDepois.some((i) => i.id === itensIds[0]), false);
+  const item2PubDepois = itensPubDepois.find((i) => i.id === itensIds[2]);
+  assert.equal(item2PubDepois?.temAlegacaoPendente, false);
+});
 

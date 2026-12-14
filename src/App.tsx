@@ -47,9 +47,10 @@ import {
   type UsuarioSessao,
 } from './types/sigap';
 import type { FormatoExportacao } from './utils/exportRelatorios';
-import type { User as FirebaseUser } from 'firebase/auth';
-import { observarAuthFirebase } from './services/firebaseClient';
-import { observarAlegacoesAdmin } from './services/alegacoesService';
+import {
+  listarAlegacoesAdminApi,
+  observarStatusPendentesPublico,
+} from './services/alegacoesService';
 
 const AcervoPublico = lazy(() =>
   import('./components/AcervoPublico').then((m) => ({ default: m.AcervoPublico }))
@@ -271,11 +272,10 @@ function ConteudoSigap() {
   const botaoOrigemFotoRef = useRef<HTMLButtonElement | null>(null);
   const btnFecharFotoRef = useRef<HTMLButtonElement | null>(null);
 
-  // Estado de notificações administrativas em tempo real (Firestore + >60 dias)
-  const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  // Estado de notificações administrativas automáticas (API SIGAP + aviso em tempo real + >60 dias)
   const [alegacoesAdmin, setAlegacoesAdmin] = useState<AlegacaoItem[]>([]);
-  const [erroFirestoreAdmin, setErroFirestoreAdmin] = useState<string | null>(null);
+  const [carregandoAlegacoes, setCarregandoAlegacoes] = useState(false);
+  const [erroAlegacoesAdmin, setErroAlegacoesAdmin] = useState<string | null>(null);
   const [notificacoesAberto, setNotificacoesAberto] = useState(false);
   const btnNotificacoesRef = useRef<HTMLButtonElement | null>(null);
 
@@ -313,18 +313,9 @@ function ConteudoSigap() {
       setUsuario(sessaoAtual);
       setAuthCarregando(false);
     });
-    const cancelarFirebaseAuth = observarAuthFirebase(({ authReady, user }) => {
-      setFirebaseAuthReady(authReady);
-      setFirebaseUser(user);
-      if (!user) {
-        setAlegacoesAdmin([]);
-        setErroFirestoreAdmin(null);
-      }
-    });
     return () => {
       mq.removeEventListener('change', aoMudarLargura);
       cancelar();
-      cancelarFirebaseAuth();
       if (timerStatusRef.current) {
         window.clearTimeout(timerStatusRef.current);
       }
@@ -594,26 +585,77 @@ function ConteudoSigap() {
   const podeVerDadosSensiveis =
     usuario?.perfil === 'superadmin' || usuario?.perfil === 'admin';
 
-  const firebaseUid = firebaseUser?.uid ?? null;
+  const recarregarAlegacoesAdmin = useCallback(
+    async (silencioso = false) => {
+      if (!podeVerDadosSensiveis) return;
+      if (!silencioso) {
+        setCarregandoAlegacoes(true);
+        setErroAlegacoesAdmin(null);
+      }
+      try {
+        const lista = await listarAlegacoesAdminApi();
+        setAlegacoesAdmin(lista);
+        setErroAlegacoesAdmin(null);
+      } catch (err) {
+        if (!silencioso) {
+          setErroAlegacoesAdmin(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível carregar as alegações recebidas.'
+          );
+        }
+      } finally {
+        if (!silencioso) {
+          setCarregandoAlegacoes(false);
+        }
+      }
+    },
+    [podeVerDadosSensiveis]
+  );
+
   useEffect(() => {
-    if (!podeVerDadosSensiveis || !firebaseAuthReady || !firebaseUid) {
+    if (!podeVerDadosSensiveis || !usuarioUid) {
       setAlegacoesAdmin([]);
-      setErroFirestoreAdmin(null);
+      setErroAlegacoesAdmin(null);
+      setCarregandoAlegacoes(false);
       return;
     }
 
-    setErroFirestoreAdmin(null);
-    const cancelar = observarAlegacoesAdmin(
-      (lista) => {
-        setAlegacoesAdmin(lista);
-        setErroFirestoreAdmin(null);
-      },
-      (erroMsg) => {
-        setErroFirestoreAdmin(erroMsg);
+    void recarregarAlegacoesAdmin(false);
+
+    let primeiraEmissao = true;
+    const cancelarStatus = observarStatusPendentesPublico(() => {
+      if (primeiraEmissao) {
+        primeiraEmissao = false;
+        return;
       }
-    );
-    return cancelar;
-  }, [podeVerDadosSensiveis, firebaseAuthReady, firebaseUid]);
+      void recarregarAlegacoesAdmin(true);
+    });
+
+    const aoFocar = () => {
+      void recarregarAlegacoesAdmin(true);
+    };
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === 'visible') {
+        void recarregarAlegacoesAdmin(true);
+      }
+    };
+    const intervalo = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void recarregarAlegacoesAdmin(true);
+      }
+    }, 20000);
+
+    window.addEventListener('focus', aoFocar);
+    document.addEventListener('visibilitychange', aoMudarVisibilidade);
+
+    return () => {
+      cancelarStatus();
+      window.clearInterval(intervalo);
+      window.removeEventListener('focus', aoFocar);
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade);
+    };
+  }, [podeVerDadosSensiveis, usuarioUid, recarregarAlegacoesAdmin]);
 
   const totalAlegacoesPendentes = useMemo(
     () => alegacoesAdmin.filter((a) => a.situacao === 'pendente').length,
@@ -793,6 +835,9 @@ function ConteudoSigap() {
       setItens((prev) =>
         prev.map((item) => (item.id === atualizado.id ? atualizado : item))
       );
+      if (podeVerDadosSensiveis) {
+        void recarregarAlegacoesAdmin(true);
+      }
       setErroCarregamentoItens(null);
       fecharModalDevolucao();
       exibirMensagemStatus('Objeto devolvido');
@@ -838,6 +883,9 @@ function ConteudoSigap() {
 
     const res = await excluirItemApi(itemParaExcluir.id, senhaAtual);
     setItens((prev) => prev.filter((item) => item.id !== itemParaExcluir.id));
+    if (podeVerDadosSensiveis) {
+      void recarregarAlegacoesAdmin(true);
+    }
     setErroCarregamentoItens(null);
     fecharModalExclusao();
     exibirMensagemStatus(`Objeto ${res.codigo} excluído do acervo`);
@@ -1000,17 +1048,14 @@ function ConteudoSigap() {
   const exibirBreadcrumb =
     !temLinkRedefinicao &&
     !authCarregando &&
-    abaAtiva !== 'acervo' &&
     (Boolean(usuario) ||
+      abaAtiva === 'acervo' ||
       abaAtiva === 'sobre' ||
       abaAtiva === 'privacidade' ||
       abaAtiva === 'termos' ||
       abaAtiva === 'titular');
 
-  const exibirCabecalhoInstitucional =
-    !temLinkRedefinicao &&
-    !authCarregando &&
-    (abaAtiva !== 'acervo' || Boolean(usuario));
+  const exibirCabecalhoInstitucional = !temLinkRedefinicao && !authCarregando;
 
   return (
     <div className="sigap-app sigap-com-lateral">
@@ -1041,7 +1086,10 @@ function ConteudoSigap() {
             totalAlegacoesPendentes={totalAlegacoesPendentes}
             totalItensMais60Dias={itensMaisDe60Dias.length}
             painelNotificacoesAberto={notificacoesAberto}
-            aoAbrirNotificacoes={() => setNotificacoesAberto(true)}
+            aoAbrirNotificacoes={() => {
+              setNotificacoesAberto(true);
+              void recarregarAlegacoesAdmin(true);
+            }}
             btnNotificacoesRef={btnNotificacoesRef}
           />
         )}
@@ -1546,15 +1594,20 @@ function ConteudoSigap() {
               }, 0);
             }}
             alegacoes={alegacoesAdmin}
+            carregandoAlegacoes={carregandoAlegacoes}
+            erroAlegacoes={erroAlegacoesAdmin}
+            aoRecarregarAlegacoes={() => recarregarAlegacoesAdmin(false)}
             itensMaisDe60Dias={itensMaisDe60Dias}
-            firebaseUser={firebaseUser}
-            firebaseAuthReady={firebaseAuthReady}
-            erroFirestore={erroFirestoreAdmin}
             usuarioSessao={usuario}
-            aoConcluirDevolucaoAlegacao={(itemAtualizado) => {
-              setItens((prev) =>
-                prev.map((it) => (it.id === itemAtualizado.id ? itemAtualizado : it))
-              );
+            aoAtualizarAposAcao={({ alegacoes, itemDevolvido }) => {
+              setAlegacoesAdmin(alegacoes);
+              if (itemDevolvido) {
+                setItens((prev) =>
+                  prev.map((it) =>
+                    it.id === itemDevolvido.id ? itemDevolvido : it
+                  )
+                );
+              }
             }}
             aoNotificar={exibirMensagemStatus}
           />

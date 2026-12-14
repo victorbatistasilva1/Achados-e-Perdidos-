@@ -22,6 +22,7 @@ import {
   formatarLocalItem,
   sanitizarUrlImagem,
 } from '../utils/sigapLogic';
+import { SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './Ilustracoes3D';
 import { ModalAlegarObjeto } from './ModalAlegarObjeto';
 
@@ -35,10 +36,29 @@ interface AcervoPublicoProps {
   ) => void;
 }
 
+const PASSOS_ACERVO = [
+  {
+    numero: '01',
+    titulo: 'Encontre seu objeto',
+    descricao: 'Busque pelo nome, descrição, código ou filtre pelo local do campus.',
+  },
+  {
+    numero: '02',
+    titulo: 'Clique em É meu e preencha seus dados',
+    descricao: 'Informe sua matrícula e descreva algo que só o dono saberia.',
+  },
+  {
+    numero: '03',
+    titulo: 'Retire na sala D3 com documento',
+    descricao: 'Compareça à Secretaria Acadêmica com documento oficial com foto.',
+  },
+] as const;
+
 /**
  * Página pública do estudante (/acervo), acessível sem login.
- * Exibe apenas objetos aguardando retirada do mais recente ao mais antigo,
- * sem dados pessoais nem objetos devolvidos.
+ * Segue integralmente o Design System institucional do SIGAP (cores, tipografia,
+ * cabeçalho hero, grade de etiquetas e animações), exibindo apenas objetos aguardando
+ * retirada do mais recente ao mais antigo, sem dados pessoais.
  */
 export function AcervoPublico({
   autenticado,
@@ -57,30 +77,49 @@ export function AcervoPublico({
 
   const btnOrigemAlegarRef = useRef<HTMLButtonElement | null>(null);
 
-  const carregarAcervo = useCallback(async () => {
-    setCarregando(true);
-    setErro(null);
+  const carregarAcervo = useCallback(async (silencioso = false) => {
+    if (!silencioso) {
+      setCarregando(true);
+      setErro(null);
+    }
     try {
       const lista = await listarAcervoPublicoApi();
       setItens(lista);
+      setPendentesSet(new Set());
+      setErro(null);
     } catch (err) {
-      setErro(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível carregar o acervo no momento.'
-      );
+      if (!silencioso) {
+        setErro(
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível carregar o acervo no momento.'
+        );
+      }
     } finally {
-      setCarregando(false);
+      if (!silencioso) {
+        setCarregando(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void carregarAcervo();
+    void carregarAcervo(false);
+    let primeiraEmissao = true;
     const cancelarStatus = observarStatusPendentesPublico((ids) => {
+      if (primeiraEmissao) {
+        primeiraEmissao = false;
+        return;
+      }
       setPendentesSet(ids);
+      void carregarAcervo(true);
     });
+    const aoFocar = () => {
+      void carregarAcervo(true);
+    };
+    window.addEventListener('focus', aoFocar);
     return () => {
       cancelarStatus();
+      window.removeEventListener('focus', aoFocar);
     };
   }, [carregarAcervo]);
 
@@ -118,6 +157,8 @@ export function AcervoPublico({
     });
   }, [itens, busca, filtroLocal]);
 
+  const temFiltrosAtivos = busca.trim() !== '' || filtroLocal !== 'todos';
+
   function abrirModalAlegar(item: ItemAcervoPublico, origem: HTMLButtonElement) {
     btnOrigemAlegarRef.current = origem;
     setItemSelecionado(item);
@@ -139,194 +180,246 @@ export function AcervoPublico({
   }
 
   return (
-    <main className="acervo-pagina" data-testid="acervo-publico">
-      <section className="acervo-cabecalho" aria-labelledby="titulo-acervo-publico">
-        <div className="acervo-faixa-vermelha" aria-hidden="true" />
-        <div className="acervo-cabecalho-interno">
-          <div className="acervo-cabecalho-topo">
+    <div className="acervo-pagina" data-testid="acervo-publico">
+      <section className="objetos-hero-faixa" aria-labelledby="titulo-acervo-publico">
+        <div className="objetos-hero-interno">
+          <div className="objetos-hero-identidade">
+            <p className="objetos-hero-kicker">
+              <MapPin size={13} aria-hidden="true" />
+              <span>
+                {SETORES_SIGLA} · {SALA_ENTREGA}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="objetos-hero-conceito">Entre Trilhos e Memórias</span>
+            </p>
+            <h1 id="titulo-acervo-publico" className="objetos-hero-titulo">
+              SIGAP – Acervo de Achados &amp; Perdidos
+            </h1>
+            <p className="objetos-hero-subtitulo">
+              <span>
+                Perdeu algo no campus? Veja o que foi encontrado e avise a Secretaria se for seu.
+              </span>
+            </p>
+          </div>
+
+          <div className="acervo-hero-lateral">
+            <div className="objetos-ind-cartao objetos-ind-aguardando">
+              <span className="objetos-ind-icone" aria-hidden="true">
+                <Clock size={17} />
+              </span>
+              <div>
+                <span className="objetos-ind-rotulo">Aguardando retirada</span>
+                <strong className="objetos-ind-valor">{itensOrdenados.length}</strong>
+              </div>
+            </div>
+
             <button
               type="button"
-              className="acervo-btn-voltar"
+              className="acervo-hero-btn-voltar"
               onClick={aoVoltarSistema}
             >
               <ArrowLeft size={15} aria-hidden="true" />
               <span>{autenticado ? 'Voltar ao painel' : 'Acesso da equipe'}</span>
             </button>
-            <span className="acervo-selo-campus">
-              IFRN Campus Natal – Centro Histórico · Sala D3
-            </span>
           </div>
-
-          <h1 id="titulo-acervo-publico" className="acervo-titulo">
-            SIGAP – Acervo de Achados &amp; Perdidos
-          </h1>
-          <p className="acervo-subtitulo">
-            Perdeu algo no campus? Veja o que foi encontrado e avise a Secretaria se for seu.
-          </p>
-
-          <ol className="acervo-passos" aria-label="Como recuperar seu objeto">
-            <li className="acervo-passo">
-              <span className="acervo-passo-numero" aria-hidden="true">1</span>
-              <span className="acervo-passo-texto">Encontre seu objeto</span>
-            </li>
-            <li className="acervo-passo">
-              <span className="acervo-passo-numero" aria-hidden="true">2</span>
-              <span className="acervo-passo-texto">
-                Clique em É meu e preencha seus dados
-              </span>
-            </li>
-            <li className="acervo-passo">
-              <span className="acervo-passo-numero" aria-hidden="true">3</span>
-              <span className="acervo-passo-texto">
-                Retire na sala D3 com documento
-              </span>
-            </li>
-          </ol>
         </div>
       </section>
 
-      <section className="acervo-feed-envoltorio" aria-label="Objetos disponíveis no acervo">
-        <div className="acervo-controles">
-          <div className="acervo-controles-campos">
-            <div className="campo-busca-wrap">
-              <label htmlFor="acervo-busca" className="sr-only">
-                Buscar objeto por nome, descrição, local ou código
-              </label>
-              <Search className="campo-busca-icone" size={16} aria-hidden="true" />
-              <input
-                id="acervo-busca"
-                type="search"
-                className="form-input campo-busca-input"
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar objeto, descrição, local ou código (ex.: SIG-0012)"
-              />
-            </div>
+      <main className="conteudo-secao acervo-conteudo-secao">
+        <ol className="acervo-passos-grade" aria-label="Como recuperar seu objeto">
+          {PASSOS_ACERVO.map((passo) => (
+            <li key={passo.numero} className="acervo-passo-cartao">
+              <span className="acervo-passo-numero" aria-hidden="true">
+                {passo.numero}
+              </span>
+              <div className="acervo-passo-corpo">
+                <strong className="acervo-passo-titulo">{passo.titulo}</strong>
+                <span className="acervo-passo-desc">{passo.descricao}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
 
-            <div className="acervo-filtro-local-wrap">
-              <label htmlFor="acervo-filtro-local" className="sr-only">
-                Filtrar por local
-              </label>
-              <select
-                id="acervo-filtro-local"
-                className="form-select"
-                value={filtroLocal}
-                onChange={(e) =>
-                  setFiltroLocal(e.target.value as 'todos' | LocalAchado)
-                }
-              >
-                <option value="todos">Todos os locais</option>
-                {LOCAIS_OPCOES.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <section className="painel-lista" aria-label="Objetos disponíveis no acervo">
+          <div className="lista-cabecalho">
+            <h2 className="lista-titulo">Objetos disponíveis para retirada</h2>
+            <span className="lista-contagem" data-testid="acervo-contador">
+              {itensOrdenados.length}{' '}
+              {itensOrdenados.length === 1 ? 'objeto no acervo' : 'objetos no acervo'}
+            </span>
           </div>
 
-          <p className="acervo-contador" data-testid="acervo-contador">
-            {itensOrdenados.length}{' '}
-            {itensOrdenados.length === 1 ? 'objeto no acervo' : 'objetos no acervo'}
-          </p>
-        </div>
+          <div className="barra-ferramentas">
+            <div className="barra-ferramentas-filtros">
+              <div className="campo-busca-wrap">
+                <label htmlFor="acervo-busca" className="sr-only">
+                  Buscar objeto por nome, descrição, local ou código
+                </label>
+                <Search className="campo-busca-icone" size={16} aria-hidden="true" />
+                <input
+                  id="acervo-busca"
+                  type="search"
+                  className="form-input campo-busca-input"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  placeholder="Buscar objeto, descrição, local ou código (ex.: SIG-0012)"
+                />
+              </div>
 
-        {carregando ? (
-          <div className="lista-vazia">
-            <IndicadorCarregamento mensagem="Carregando objetos encontrados..." />
-          </div>
-        ) : erro ? (
-          <div className="lista-vazia">
-            <div className="alerta-erro" role="alert">
-              <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
-              <span>{erro}</span>
+              <div className="acervo-filtro-local-wrap">
+                <label htmlFor="acervo-filtro-local" className="sr-only">
+                  Filtrar por local
+                </label>
+                <select
+                  id="acervo-filtro-local"
+                  className="form-select"
+                  value={filtroLocal}
+                  onChange={(e) =>
+                    setFiltroLocal(e.target.value as 'todos' | LocalAchado)
+                  }
+                >
+                  <option value="todos">Todos os locais</option>
+                  {LOCAIS_OPCOES.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <button
-              type="button"
-              className="btn-secundario"
-              onClick={() => void carregarAcervo()}
-            >
-              <RotateCcw size={15} aria-hidden="true" />
-              <span>Tentar novamente</span>
-            </button>
+
+            {temFiltrosAtivos && (
+              <div className="acervo-barra-limpar">
+                <button
+                  type="button"
+                  className="btn-secundario"
+                  onClick={() => {
+                    setBusca('');
+                    setFiltroLocal('todos');
+                  }}
+                >
+                  <RotateCcw size={15} aria-hidden="true" />
+                  <span>Limpar filtros</span>
+                </button>
+              </div>
+            )}
           </div>
-        ) : itensOrdenados.length === 0 ? (
-          <div className="lista-vazia" data-testid="acervo-vazio">
-            <IlustracaoVazia3D />
-            <p className="acervo-vazio-texto">
-              Nenhum objeto encontrado. Tente outra busca ou volte mais tarde: o acervo é
-              atualizado todo dia.
-            </p>
-            {(busca.trim() !== '' || filtroLocal !== 'todos') && (
+
+          {carregando ? (
+            <div className="lista-vazia">
+              <IndicadorCarregamento mensagem="Carregando objetos encontrados..." />
+            </div>
+          ) : erro ? (
+            <div className="lista-vazia">
+              <div className="alerta-erro" role="alert">
+                <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
+                <span>{erro}</span>
+              </div>
               <button
                 type="button"
                 className="btn-secundario"
-                onClick={() => {
-                  setBusca('');
-                  setFiltroLocal('todos');
-                }}
+                onClick={() => void carregarAcervo()}
               >
                 <RotateCcw size={15} aria-hidden="true" />
-                <span>Limpar filtros</span>
+                <span>Tentar novamente</span>
               </button>
-            )}
-          </div>
-        ) : (
-          <div className="acervo-feed-lista" data-testid="acervo-feed-lista">
-            {itensOrdenados.map((item) => {
-              const temPendente = pendentesSet.has(item.id);
-              const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
-              const localExibido = formatarLocalItem(item, true);
-              const categoriaExibida =
-                item.local === 'Outro' ? 'Outro local' : item.local;
-
-              return (
-                <article
-                  key={item.id}
-                  className="etiqueta etiqueta-aguardando acervo-etiqueta"
-                  aria-label={`${item.codigo} - ${item.nome}`}
+            </div>
+          ) : itensOrdenados.length === 0 ? (
+            <div className="lista-vazia" data-testid="acervo-vazio">
+              <IlustracaoVazia3D />
+              <h3 className="lista-vazia-titulo">Nenhum objeto encontrado</h3>
+              <p className="acervo-vazio-texto">
+                Nenhum objeto encontrado. Tente outra busca ou volte mais tarde: o acervo é
+                atualizado todo dia.
+              </p>
+              {temFiltrosAtivos && (
+                <button
+                  type="button"
+                  className="btn-secundario"
+                  onClick={() => {
+                    setBusca('');
+                    setFiltroLocal('todos');
+                  }}
                 >
-                  <div className="etiqueta-topo">
-                    <div className="etiqueta-codigo-grupo">
-                      <span className="etiqueta-carimbo etiqueta-carimbo-aguardando">
-                        {item.codigo}
-                      </span>
-                      <span className="etiqueta-separador" aria-hidden="true">
-                        ·
-                      </span>
-                      <span className="etiqueta-categoria" title={categoriaExibida}>
-                        {categoriaExibida}
-                      </span>
+                  <RotateCcw size={15} aria-hidden="true" />
+                  <span>Limpar filtros</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grade-etiquetas" data-testid="acervo-feed-lista">
+              {itensOrdenados.map((item) => {
+                const temPendente =
+                  Boolean(item.temAlegacaoPendente) || pendentesSet.has(item.id);
+                const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
+                const localExibido = formatarLocalItem(item, true);
+                const categoriaExibida =
+                  item.local === 'Outro' ? 'Outro local' : item.local;
+
+                return (
+                  <article
+                    key={item.id}
+                    className="etiqueta etiqueta-aguardando"
+                    aria-label={`${item.codigo} - ${item.nome}`}
+                  >
+                    <div className="etiqueta-topo">
+                      <div className="etiqueta-codigo-grupo">
+                        <span className="etiqueta-carimbo etiqueta-carimbo-aguardando">
+                          {item.codigo}
+                        </span>
+                        <span className="etiqueta-separador" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="etiqueta-categoria" title={categoriaExibida}>
+                          {categoriaExibida}
+                        </span>
+                      </div>
+
+                      {temPendente ? (
+                        <span
+                          className="etiqueta-status acervo-status-analise"
+                          data-testid={`badge-analise-${item.codigo}`}
+                        >
+                          <Clock size={14} aria-hidden="true" />
+                          <span>Alegação em análise</span>
+                        </span>
+                      ) : (
+                        <span className="etiqueta-status etiqueta-status-aguardando">
+                          <Clock size={14} aria-hidden="true" />
+                          <span>Aguardando dono</span>
+                        </span>
+                      )}
                     </div>
 
-                    {temPendente ? (
-                      <span
-                        className="acervo-badge-analise"
-                        data-testid={`badge-analise-${item.codigo}`}
-                      >
-                        <Clock size={14} aria-hidden="true" />
-                        <span>Alegação em análise</span>
-                      </span>
-                    ) : (
-                      <span className="etiqueta-status etiqueta-status-aguardando">
-                        <Clock size={14} aria-hidden="true" />
-                        <span>Aguardando dono</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {fotoSegura && (
-                    <div className="etiqueta-foto-wrap">
-                      {!falhasFoto[item.id] ? (
-                        aoAmpliarFoto ? (
-                          <button
-                            type="button"
-                            className="etiqueta-foto-botao"
-                            aria-label={`Ampliar foto do objeto ${item.codigo} ${item.nome}`}
-                            onClick={(e) =>
-                              aoAmpliarFoto(item, fotoSegura, e.currentTarget)
-                            }
-                          >
+                    {fotoSegura && (
+                      <div className="etiqueta-foto-wrap">
+                        {!falhasFoto[item.id] ? (
+                          aoAmpliarFoto ? (
+                            <button
+                              type="button"
+                              className="etiqueta-foto-botao"
+                              aria-label={`Ampliar foto do objeto ${item.codigo} ${item.nome}`}
+                              onClick={(e) =>
+                                aoAmpliarFoto(item, fotoSegura, e.currentTarget)
+                              }
+                            >
+                              <img
+                                src={fotoSegura}
+                                alt={`Foto do objeto ${item.nome}`}
+                                className="etiqueta-foto"
+                                loading="lazy"
+                                decoding="async"
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setFalhasFoto((prev) => ({ ...prev, [item.id]: true }))
+                                }
+                              />
+                              <span className="etiqueta-foto-zoom-ind" aria-hidden="true">
+                                <ZoomIn size={13} />
+                                <span>Ampliar</span>
+                              </span>
+                            </button>
+                          ) : (
                             <img
                               src={fotoSegura}
                               alt={`Foto do objeto ${item.nome}`}
@@ -338,88 +431,72 @@ export function AcervoPublico({
                                 setFalhasFoto((prev) => ({ ...prev, [item.id]: true }))
                               }
                             />
-                            <span className="etiqueta-foto-zoom-ind" aria-hidden="true">
-                              <ZoomIn size={13} />
-                              <span>Ampliar</span>
-                            </span>
-                          </button>
+                          )
                         ) : (
-                          <img
-                            src={fotoSegura}
-                            alt={`Foto do objeto ${item.nome}`}
-                            className="etiqueta-foto"
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                            onError={() =>
-                              setFalhasFoto((prev) => ({ ...prev, [item.id]: true }))
-                            }
-                          />
-                        )
-                      ) : (
-                        <div
-                          className="etiqueta-foto-fallback"
-                          role="img"
-                          aria-label={`Foto indisponível para ${item.nome}`}
-                        >
-                          <ImageOff size={20} aria-hidden="true" />
-                          <span>Imagem indisponível</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                          <div
+                            className="etiqueta-foto-fallback"
+                            role="img"
+                            aria-label={`Foto indisponível para ${item.nome}`}
+                          >
+                            <ImageOff size={20} aria-hidden="true" />
+                            <span>Imagem indisponível</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                  <h2 className="etiqueta-nome">{item.nome}</h2>
+                    <h3 className="etiqueta-nome">{item.nome}</h3>
 
-                  {item.descricao && (
-                    <p className="etiqueta-descricao">{item.descricao}</p>
-                  )}
+                    {item.descricao && (
+                      <p className="etiqueta-descricao">{item.descricao}</p>
+                    )}
 
-                  <div className="etiqueta-meta-bloco">
-                    <div className="etiqueta-meta-item etiqueta-meta-item-largo">
-                      <span className="etiqueta-meta-rotulo">
-                        <MapPin size={13} aria-hidden="true" />
-                        <span>Localização</span>
-                      </span>
-                      <span className="etiqueta-meta-valor">{localExibido}</span>
-                    </div>
+                    <div className="etiqueta-meta-bloco">
+                      <div className="etiqueta-meta-item etiqueta-meta-item-largo">
+                        <span className="etiqueta-meta-rotulo">
+                          <MapPin size={13} aria-hidden="true" />
+                          <span>Localização</span>
+                        </span>
+                        <span className="etiqueta-meta-valor">{localExibido}</span>
+                      </div>
 
-                    <div className="etiqueta-meta-item">
-                      <span className="etiqueta-meta-rotulo">
-                        <Calendar size={13} aria-hidden="true" />
-                        <span>Data do achado</span>
-                      </span>
-                      <span className="etiqueta-meta-valor">
-                        {formatarDataBR(item.dataAchado)}
-                      </span>
+                      <div className="etiqueta-meta-item">
+                        <span className="etiqueta-meta-rotulo">
+                          <Calendar size={13} aria-hidden="true" />
+                          <span>Data do achado</span>
+                        </span>
+                        <span className="etiqueta-meta-valor">
+                          {formatarDataBR(item.dataAchado)}
+                        </span>
+                      </div>
+
+                      <div className="etiqueta-meta-item">
+                        <span className="etiqueta-meta-rotulo">
+                          <Clock size={13} aria-hidden="true" />
+                          <span>Turno</span>
+                        </span>
+                        <span className="etiqueta-meta-valor">{item.turno}</span>
+                      </div>
                     </div>
 
-                    <div className="etiqueta-meta-item">
-                      <span className="etiqueta-meta-rotulo">
-                        <Clock size={13} aria-hidden="true" />
-                        <span>Turno</span>
-                      </span>
-                      <span className="etiqueta-meta-valor">{item.turno}</span>
+                    <div className="etiqueta-rodape">
+                      <button
+                        type="button"
+                        className="btn-devolver"
+                        onClick={(e) => abrirModalAlegar(item, e.currentTarget)}
+                        data-testid={`btn-emeu-${item.codigo}`}
+                      >
+                        <HandHeart size={16} aria-hidden="true" />
+                        <span>É meu</span>
+                      </button>
                     </div>
-                  </div>
-
-                  <div className="acervo-etiqueta-rodape">
-                    <button
-                      type="button"
-                      className="btn-acervo-emeu btn-com-icone"
-                      onClick={(e) => abrirModalAlegar(item, e.currentTarget)}
-                      data-testid={`btn-emeu-${item.codigo}`}
-                    >
-                      <HandHeart size={16} aria-hidden="true" />
-                      <span>É meu</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
 
       {itemSelecionado && (
         <ModalAlegarObjeto
@@ -428,6 +505,6 @@ export function AcervoPublico({
           aoConcluirEnvio={aoConcluirEnvioAlegacao}
         />
       )}
-    </main>
+    </div>
   );
 }

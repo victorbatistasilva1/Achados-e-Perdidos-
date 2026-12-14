@@ -6,9 +6,11 @@ import {
   CAMPUS_ID,
   sanitizarTexto,
   validarEmail,
+  type AlegacaoServidor,
   type ItemAchadoServidor,
   type LocalAchado,
   type PerfilUsuario,
+  type SituacaoAlegacaoServidor,
   type StatusItem,
   type TipoDono,
   type TipoEncontradoPor,
@@ -98,6 +100,7 @@ export interface SolicitacaoLgpdServidor {
 export interface EstadoBancoSigap {
   usuarios: UsuarioArmazenado[];
   itens: ItemAchadoServidor[];
+  alegacoes: AlegacaoServidor[];
   contadorItens: number;
   resetTokens: ResetTokenArmazenado[];
   sessoes: SessaoArmazenada[];
@@ -231,6 +234,7 @@ function criarEstadoVazio(): EstadoBancoSigap {
   return {
     usuarios: [],
     itens: [],
+    alegacoes: [],
     contadorItens: 0,
     resetTokens: [],
     sessoes: [],
@@ -250,6 +254,12 @@ function podarRetencaoEstado(estado: EstadoBancoSigap): void {
   estado.resetTokens = estado.resetTokens.filter((t) => !t.usado && t.expiraEm > agora);
   if (estado.auditLogs.length > 2000) {
     estado.auditLogs = estado.auditLogs.slice(0, 2000);
+  }
+  if (!Array.isArray(estado.alegacoes)) {
+    estado.alegacoes = [];
+  }
+  if (estado.alegacoes.length > 1000) {
+    estado.alegacoes = estado.alegacoes.slice(0, 1000);
   }
   if (!Array.isArray(estado.lgpdRequests)) {
     estado.lgpdRequests = [];
@@ -419,6 +429,21 @@ export class StoreSigap {
           atualizado_em TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS sigap_alegacoes (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL,
+          codigo_item TEXT NOT NULL,
+          nome_item TEXT NOT NULL,
+          nome TEXT NOT NULL,
+          matricula TEXT NOT NULL,
+          prova TEXT NOT NULL,
+          criado_em TEXT NOT NULL,
+          situacao TEXT NOT NULL,
+          analisada_por TEXT,
+          analisada_em TEXT,
+          motivo_recusa TEXT
+        );
+
         CREATE TABLE IF NOT EXISTS sigap_contadores (
           chave TEXT PRIMARY KEY,
           valor BIGINT NOT NULL DEFAULT 0
@@ -433,6 +458,8 @@ export class StoreSigap {
         CREATE INDEX IF NOT EXISTS idx_sigap_sessoes_uid ON sigap_sessoes(uid);
         CREATE INDEX IF NOT EXISTS idx_sigap_itens_criado_em ON sigap_itens(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_audit_criado_em ON sigap_audit_logs(criado_em DESC);
+        CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_criado_em ON sigap_alegacoes(criado_em DESC);
+        CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_item_id ON sigap_alegacoes(item_id);
       `);
 
       const seedCheck = await client.query<{ valor: string }>(
@@ -483,6 +510,7 @@ export class StoreSigap {
     const [
       usuariosRes,
       itensRes,
+      alegacoesRes,
       sessoesRes,
       resetsRes,
       auditRes,
@@ -494,6 +522,9 @@ export class StoreSigap {
       ),
       executor.query<Record<string, unknown>>(
         'SELECT * FROM sigap_itens ORDER BY criado_em DESC'
+      ),
+      executor.query<Record<string, unknown>>(
+        'SELECT * FROM sigap_alegacoes ORDER BY criado_em DESC LIMIT 1000'
       ),
       executor.query<Record<string, unknown>>('SELECT * FROM sigap_sessoes'),
       executor.query<Record<string, unknown>>('SELECT * FROM sigap_reset_tokens'),
@@ -637,9 +668,31 @@ export class StoreSigap {
       }
     }
 
+    const alegacoes: AlegacaoServidor[] = alegacoesRes.rows.map((r) => ({
+      id: String(r.id),
+      itemId: String(r.item_id),
+      codigoItem: String(r.codigo_item),
+      nomeItem: String(r.nome_item),
+      nome: String(r.nome),
+      matricula: String(r.matricula),
+      prova: String(r.prova),
+      criadoEm: String(r.criado_em),
+      situacao: (r.situacao as SituacaoAlegacaoServidor) || 'pendente',
+      ...(r.analisada_por != null
+        ? { analisadaPor: String(r.analisada_por) }
+        : {}),
+      ...(r.analisada_em != null
+        ? { analisadaEm: String(r.analisada_em) }
+        : {}),
+      ...(r.motivo_recusa != null
+        ? { motivoRecusa: String(r.motivo_recusa) }
+        : {}),
+    }));
+
     return {
       usuarios,
       itens,
+      alegacoes,
       contadorItens,
       resetTokens,
       sessoes,
@@ -939,6 +992,45 @@ export class StoreSigap {
       }
     }
 
+    const antesAlegMap = new Map(
+      antes.alegacoes.map((a) => [a.id, JSON.stringify(a)])
+    );
+    const depoisAlegSet = new Set(depois.alegacoes.map((a) => a.id));
+    for (const a of antes.alegacoes) {
+      if (!depoisAlegSet.has(a.id)) {
+        await client.query('DELETE FROM sigap_alegacoes WHERE id = $1', [a.id]);
+      }
+    }
+    for (const a of depois.alegacoes) {
+      if (antesAlegMap.get(a.id) !== JSON.stringify(a)) {
+        await client.query(
+          `INSERT INTO sigap_alegacoes (
+            id, item_id, codigo_item, nome_item, nome, matricula, prova,
+            criado_em, situacao, analisada_por, analisada_em, motivo_recusa
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ON CONFLICT (id) DO UPDATE SET
+            situacao = EXCLUDED.situacao,
+            analisada_por = EXCLUDED.analisada_por,
+            analisada_em = EXCLUDED.analisada_em,
+            motivo_recusa = EXCLUDED.motivo_recusa`,
+          [
+            a.id,
+            a.itemId,
+            a.codigoItem,
+            a.nomeItem,
+            a.nome,
+            a.matricula,
+            a.prova,
+            a.criadoEm,
+            a.situacao,
+            a.analisadaPor ?? null,
+            a.analisadaEm ?? null,
+            a.motivoRecusa ?? null,
+          ]
+        );
+      }
+    }
+
     if (antes.contadorItens !== depois.contadorItens) {
       await client.query(
         `INSERT INTO sigap_contadores (chave, valor)
@@ -970,6 +1062,7 @@ export class StoreSigap {
         return {
           usuarios: Array.isArray(parsed.usuarios) ? parsed.usuarios : [],
           itens: Array.isArray(parsed.itens) ? parsed.itens : criarItensIniciais(),
+          alegacoes: Array.isArray(parsed.alegacoes) ? parsed.alegacoes : [],
           contadorItens:
             typeof parsed.contadorItens === 'number' ? parsed.contadorItens : 3,
           resetTokens: Array.isArray(parsed.resetTokens) ? parsed.resetTokens : [],
@@ -987,6 +1080,7 @@ export class StoreSigap {
     const inicial: EstadoBancoSigap = {
       usuarios: [],
       itens: criarItensIniciais(),
+      alegacoes: [],
       contadorItens: 3,
       resetTokens: [],
       sessoes: [],

@@ -444,6 +444,44 @@ function projetarItemParaPerfil(item, perfil) {
     ...item.donoContato ? { donoContato: mascararContato(item.donoContato) } : {}
   };
 }
+function validarAlegacaoServidor(input) {
+  const nome = sanitizarTexto(input.nome, 100);
+  const palavrasNome = nome.split(/\s+/).filter(Boolean);
+  if (nome.length < 4 || palavrasNome.length < 2) {
+    return {
+      valido: false,
+      erro: "Informe seu nome completo (pelo menos nome e sobrenome)."
+    };
+  }
+  const matRes = validarMatricula(input.matricula);
+  if (!matRes.valido) {
+    return {
+      valido: false,
+      erro: matRes.erro || "Use apenas n\xFAmeros, de 5 a 15 d\xEDgitos."
+    };
+  }
+  const prova = sanitizarTexto(input.prova, 300);
+  if (prova.length < 10) {
+    return {
+      valido: false,
+      erro: "Descreva como prova que \xE9 o dono com pelo menos 10 caracteres."
+    };
+  }
+  if (input.declarouVerdade !== true) {
+    return {
+      valido: false,
+      erro: "Confirme a declara\xE7\xE3o de veracidade antes de enviar."
+    };
+  }
+  return {
+    valido: true,
+    dadosLimpos: {
+      nome,
+      matricula: matRes.matriculaLimpa,
+      prova
+    }
+  };
+}
 
 // server/store.ts
 var { Pool: PgPool } = pg;
@@ -547,6 +585,7 @@ function criarEstadoVazio() {
   return {
     usuarios: [],
     itens: [],
+    alegacoes: [],
     contadorItens: 0,
     resetTokens: [],
     sessoes: [],
@@ -564,6 +603,12 @@ function podarRetencaoEstado(estado) {
   estado.resetTokens = estado.resetTokens.filter((t) => !t.usado && t.expiraEm > agora);
   if (estado.auditLogs.length > 2e3) {
     estado.auditLogs = estado.auditLogs.slice(0, 2e3);
+  }
+  if (!Array.isArray(estado.alegacoes)) {
+    estado.alegacoes = [];
+  }
+  if (estado.alegacoes.length > 1e3) {
+    estado.alegacoes = estado.alegacoes.slice(0, 1e3);
   }
   if (!Array.isArray(estado.lgpdRequests)) {
     estado.lgpdRequests = [];
@@ -716,6 +761,21 @@ var StoreSigap = class {
           atualizado_em TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS sigap_alegacoes (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL,
+          codigo_item TEXT NOT NULL,
+          nome_item TEXT NOT NULL,
+          nome TEXT NOT NULL,
+          matricula TEXT NOT NULL,
+          prova TEXT NOT NULL,
+          criado_em TEXT NOT NULL,
+          situacao TEXT NOT NULL,
+          analisada_por TEXT,
+          analisada_em TEXT,
+          motivo_recusa TEXT
+        );
+
         CREATE TABLE IF NOT EXISTS sigap_contadores (
           chave TEXT PRIMARY KEY,
           valor BIGINT NOT NULL DEFAULT 0
@@ -730,6 +790,8 @@ var StoreSigap = class {
         CREATE INDEX IF NOT EXISTS idx_sigap_sessoes_uid ON sigap_sessoes(uid);
         CREATE INDEX IF NOT EXISTS idx_sigap_itens_criado_em ON sigap_itens(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_audit_criado_em ON sigap_audit_logs(criado_em DESC);
+        CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_criado_em ON sigap_alegacoes(criado_em DESC);
+        CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_item_id ON sigap_alegacoes(item_id);
       `);
       const seedCheck = await client.query(
         "SELECT valor FROM sigap_contadores WHERE chave = $1",
@@ -775,6 +837,7 @@ var StoreSigap = class {
     const [
       usuariosRes,
       itensRes,
+      alegacoesRes,
       sessoesRes,
       resetsRes,
       auditRes,
@@ -786,6 +849,9 @@ var StoreSigap = class {
       ),
       executor.query(
         "SELECT * FROM sigap_itens ORDER BY criado_em DESC"
+      ),
+      executor.query(
+        "SELECT * FROM sigap_alegacoes ORDER BY criado_em DESC LIMIT 1000"
       ),
       executor.query("SELECT * FROM sigap_sessoes"),
       executor.query("SELECT * FROM sigap_reset_tokens"),
@@ -899,9 +965,24 @@ var StoreSigap = class {
         contadorLgpd = Number.parseInt(String(row.valor), 10) || 0;
       }
     }
+    const alegacoes = alegacoesRes.rows.map((r) => ({
+      id: String(r.id),
+      itemId: String(r.item_id),
+      codigoItem: String(r.codigo_item),
+      nomeItem: String(r.nome_item),
+      nome: String(r.nome),
+      matricula: String(r.matricula),
+      prova: String(r.prova),
+      criadoEm: String(r.criado_em),
+      situacao: r.situacao || "pendente",
+      ...r.analisada_por != null ? { analisadaPor: String(r.analisada_por) } : {},
+      ...r.analisada_em != null ? { analisadaEm: String(r.analisada_em) } : {},
+      ...r.motivo_recusa != null ? { motivoRecusa: String(r.motivo_recusa) } : {}
+    }));
     return {
       usuarios,
       itens,
+      alegacoes,
       contadorItens,
       resetTokens,
       sessoes,
@@ -1182,6 +1263,44 @@ var StoreSigap = class {
         );
       }
     }
+    const antesAlegMap = new Map(
+      antes.alegacoes.map((a) => [a.id, JSON.stringify(a)])
+    );
+    const depoisAlegSet = new Set(depois.alegacoes.map((a) => a.id));
+    for (const a of antes.alegacoes) {
+      if (!depoisAlegSet.has(a.id)) {
+        await client.query("DELETE FROM sigap_alegacoes WHERE id = $1", [a.id]);
+      }
+    }
+    for (const a of depois.alegacoes) {
+      if (antesAlegMap.get(a.id) !== JSON.stringify(a)) {
+        await client.query(
+          `INSERT INTO sigap_alegacoes (
+            id, item_id, codigo_item, nome_item, nome, matricula, prova,
+            criado_em, situacao, analisada_por, analisada_em, motivo_recusa
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ON CONFLICT (id) DO UPDATE SET
+            situacao = EXCLUDED.situacao,
+            analisada_por = EXCLUDED.analisada_por,
+            analisada_em = EXCLUDED.analisada_em,
+            motivo_recusa = EXCLUDED.motivo_recusa`,
+          [
+            a.id,
+            a.itemId,
+            a.codigoItem,
+            a.nomeItem,
+            a.nome,
+            a.matricula,
+            a.prova,
+            a.criadoEm,
+            a.situacao,
+            a.analisadaPor ?? null,
+            a.analisadaEm ?? null,
+            a.motivoRecusa ?? null
+          ]
+        );
+      }
+    }
     if (antes.contadorItens !== depois.contadorItens) {
       await client.query(
         `INSERT INTO sigap_contadores (chave, valor)
@@ -1211,6 +1330,7 @@ var StoreSigap = class {
         return {
           usuarios: Array.isArray(parsed.usuarios) ? parsed.usuarios : [],
           itens: Array.isArray(parsed.itens) ? parsed.itens : criarItensIniciais(),
+          alegacoes: Array.isArray(parsed.alegacoes) ? parsed.alegacoes : [],
           contadorItens: typeof parsed.contadorItens === "number" ? parsed.contadorItens : 3,
           resetTokens: Array.isArray(parsed.resetTokens) ? parsed.resetTokens : [],
           sessoes: Array.isArray(parsed.sessoes) ? parsed.sessoes : [],
@@ -1224,6 +1344,7 @@ var StoreSigap = class {
     const inicial = {
       usuarios: [],
       itens: criarItensIniciais(),
+      alegacoes: [],
       contadorItens: 3,
       resetTokens: [],
       sessoes: [],
@@ -2180,6 +2301,13 @@ function criarAppSigap(opcoes) {
     prefixo: "item-del",
     desabilitarExterno: desabilitarRateLimitExterno
   });
+  const limitadorAlegacaoPublica = criarRateLimiter({
+    janelaMs: 15 * 60 * 1e3,
+    maxTentativas: 30,
+    mensagem: "Muitos envios de alega\xE7\xE3o em sequ\xEAncia. Aguarde alguns minutos antes de tentar novamente.",
+    prefixo: "alegacao-pub",
+    desabilitarExterno: desabilitarRateLimitExterno
+  });
   const exigirAutenticacao = asyncHandler(
     async (req, res, next) => {
       const authHeader = String(req.headers.authorization || "");
@@ -2973,6 +3101,12 @@ function criarAppSigap(opcoes) {
     "/api/public/acervo",
     asyncHandler(async (_req, res) => {
       const snapshot = await store.obterSnapshotAsync();
+      const itensComPendencia = /* @__PURE__ */ new Set();
+      for (const aleg of snapshot.alegacoes || []) {
+        if (aleg.situacao === "pendente") {
+          itensComPendencia.add(aleg.itemId);
+        }
+      }
       const itens = snapshot.itens.filter((item) => item.status === "aguardando").sort((a, b) => {
         const numA = extrairNumeroCodigo(a.codigo);
         const numB = extrairNumeroCodigo(b.codigo);
@@ -2991,9 +3125,109 @@ function criarAppSigap(opcoes) {
         turno: item.turno,
         dataAchado: item.dataAchado,
         ...item.fotoUrl ? { fotoUrl: item.fotoUrl } : {},
-        criadoEm: item.criadoEm
+        criadoEm: item.criadoEm,
+        temAlegacaoPendente: itensComPendencia.has(item.id)
       }));
       res.json({ itens });
+    })
+  );
+  app.post(
+    "/api/public/alegacoes",
+    limitadorAlegacaoPublica,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const itemId = limparParametroId(req.body.itemId);
+      if (!itemId || !/^[a-zA-Z0-9_\-]+$/.test(itemId)) {
+        res.status(400).json({ erro: "Identificador do objeto inv\xE1lido." });
+        return;
+      }
+      const validacao = validarAlegacaoServidor({
+        nome: req.body.nome,
+        matricula: req.body.matricula,
+        prova: req.body.prova,
+        declarouVerdade: req.body.declarouVerdade
+      });
+      if (!validacao.valido || !validacao.dadosLimpos) {
+        res.status(400).json({ erro: validacao.erro || "Dados da alega\xE7\xE3o inv\xE1lidos." });
+        return;
+      }
+      const { nome, matricula, prova } = validacao.dadosLimpos;
+      const clientId = sanitizarTexto(req.body.alegacaoId || "", 120);
+      const alegacaoId = clientId && /^[a-zA-Z0-9_\-]+$/.test(clientId) ? clientId : `aleg_${Date.now()}_${gerarTokenAleatorioHex(4)}`;
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const item = estado.itens.find((i) => i.id === itemId);
+        if (!item) {
+          return { status: 404, erro: "Objeto n\xE3o encontrado no acervo." };
+        }
+        if (item.status !== "aguardando") {
+          return {
+            status: 409,
+            erro: "Este objeto j\xE1 foi devolvido e n\xE3o aceita novas alega\xE7\xF5es."
+          };
+        }
+        const jaExisteMesmaMatricula = estado.alegacoes.some(
+          (a) => a.itemId === itemId && a.matricula === matricula
+        );
+        if (jaExisteMesmaMatricula) {
+          return {
+            status: 409,
+            erro: "Esta matr\xEDcula j\xE1 registrou uma alega\xE7\xE3o para este objeto."
+          };
+        }
+        const agora = /* @__PURE__ */ new Date();
+        const chaveHoraUtc = `${agora.getUTCFullYear()}-${agora.getUTCMonth()}-${agora.getUTCDate()}-${agora.getUTCHours()}`;
+        let enviosNaHora = 0;
+        for (const a of estado.alegacoes) {
+          if (a.matricula !== matricula) continue;
+          const dt = new Date(a.criadoEm);
+          if (Number.isNaN(dt.getTime())) continue;
+          const h = `${dt.getUTCFullYear()}-${dt.getUTCMonth()}-${dt.getUTCDate()}-${dt.getUTCHours()}`;
+          if (h === chaveHoraUtc) {
+            enviosNaHora += 1;
+          }
+        }
+        if (enviosNaHora >= 3) {
+          return {
+            status: 429,
+            erro: "Limite de 3 alega\xE7\xF5es por matr\xEDcula por hora atingido. Tente novamente mais tarde."
+          };
+        }
+        const nova = {
+          id: alegacaoId,
+          itemId: item.id,
+          codigoItem: item.codigo,
+          nomeItem: sanitizarTexto(item.nome, 80) || "Objeto",
+          nome,
+          matricula,
+          prova,
+          criadoEm: agora.toISOString(),
+          situacao: "pendente"
+        };
+        estado.alegacoes.unshift(nova);
+        store.registrarAuditoria(estado, {
+          acao: "ALEGACAO_PUBLICA_REGISTRADA",
+          atorUid: "estudante-publico",
+          atorEmail: `mat-${matricula.slice(-4)}`,
+          atorPerfil: "publico",
+          alvoTipo: "item",
+          alvoId: item.codigo,
+          detalhes: `Nova alega\xE7\xE3o p\xFAblica recebida para ${item.codigo} (${item.nome}).`
+        });
+        return { status: 201, alegacao: nova };
+      });
+      if (resultado.status !== 201) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.status(201).json({
+        alegacaoId: resultado.alegacao.id,
+        itemId: resultado.alegacao.itemId,
+        codigoItem: resultado.alegacao.codigoItem,
+        temAlegacaoPendente: true
+      });
     })
   );
   app.get(
@@ -3183,6 +3417,7 @@ function criarAppSigap(opcoes) {
           usuario.nome || obterIdentificadorConta(usuario),
           120
         );
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
         const atualizado = {
           ...alvo,
           status: "devolvido",
@@ -3191,11 +3426,18 @@ function criarAppSigap(opcoes) {
           ...donoMatricula ? { donoMatricula } : {},
           ...donoCpf ? { donoCpf } : {},
           ...donoContato ? { donoContato } : {},
-          devolvidoEm: (/* @__PURE__ */ new Date()).toISOString(),
+          devolvidoEm: agoraIso,
           devolvidoPor: responsavel,
           devolvidoPorUid: usuario.uid
         };
         estado.itens[idx] = atualizado;
+        for (const aleg of estado.alegacoes) {
+          if (aleg.itemId === atualizado.id && aleg.situacao === "pendente") {
+            aleg.situacao = "encerrada";
+            aleg.analisadaPor = responsavel;
+            aleg.analisadaEm = agoraIso;
+          }
+        }
         store.registrarAuditoria(estado, {
           acao: "ITEM_DEVOLVIDO",
           atorUid: usuario.uid,
@@ -3283,6 +3525,18 @@ function criarAppSigap(opcoes) {
           };
         }
         estado.itens.splice(idx, 1);
+        const agoraExclusaoIso = (/* @__PURE__ */ new Date()).toISOString();
+        const responsavelExclusao = sanitizarTexto(
+          conta.nome || obterIdentificadorConta(conta),
+          120
+        );
+        for (const aleg of estado.alegacoes) {
+          if (aleg.itemId === alvo.id && aleg.situacao === "pendente") {
+            aleg.situacao = "encerrada";
+            aleg.analisadaPor = responsavelExclusao;
+            aleg.analisadaEm = agoraExclusaoIso;
+          }
+        }
         store.registrarAuditoria(estado, {
           acao: "ITEM_EXCLUIDO",
           atorUid: conta.uid,
@@ -3754,6 +4008,174 @@ function criarAppSigap(opcoes) {
     asyncHandler(async (_req, res) => {
       const snapshot = await store.obterSnapshotAsync();
       res.json({ eventos: snapshot.auditLogs.slice(0, 200) });
+    })
+  );
+  app.get(
+    "/api/alegacoes",
+    exigirAutenticacao,
+    exigirAdmin,
+    asyncHandler(async (_req, res) => {
+      const snapshot = await store.obterSnapshotAsync();
+      const lista = [...snapshot.alegacoes || []].sort(
+        (a, b) => String(b.criadoEm || "").localeCompare(String(a.criadoEm || ""))
+      ).slice(0, 200);
+      res.json({ alegacoes: lista });
+    })
+  );
+  app.post(
+    "/api/alegacoes/:id/aprovar",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      const ator = req.usuario;
+      const alegacaoId = limparParametroId(req.params.id);
+      if (!alegacaoId) {
+        res.status(400).json({ erro: "Identificador da alega\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const aleg = estado.alegacoes.find((a) => a.id === alegacaoId);
+        if (!aleg) {
+          return { status: 404, erro: "Alega\xE7\xE3o n\xE3o encontrada." };
+        }
+        if (aleg.situacao !== "pendente") {
+          return {
+            status: 409,
+            erro: "Esta alega\xE7\xE3o j\xE1 foi analisada anteriormente."
+          };
+        }
+        const idxItem = estado.itens.findIndex((i) => i.id === aleg.itemId);
+        if (idxItem === -1) {
+          return {
+            status: 404,
+            erro: "O objeto vinculado a esta alega\xE7\xE3o n\xE3o existe mais."
+          };
+        }
+        const alvo = estado.itens[idxItem];
+        if (alvo.status === "devolvido") {
+          return {
+            status: 409,
+            erro: "Este objeto j\xE1 foi devolvido anteriormente."
+          };
+        }
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+        const itemAtualizado = {
+          ...alvo,
+          status: "devolvido",
+          donoTipo: "Aluno",
+          donoNome: aleg.nome,
+          donoMatricula: aleg.matricula,
+          devolvidoEm: agoraIso,
+          devolvidoPor: responsavel,
+          devolvidoPorUid: ator.uid
+        };
+        estado.itens[idxItem] = itemAtualizado;
+        aleg.situacao = "aprovada";
+        aleg.analisadaPor = responsavel;
+        aleg.analisadaEm = agoraIso;
+        for (const outra of estado.alegacoes) {
+          if (outra.itemId === aleg.itemId && outra.id !== aleg.id && outra.situacao === "pendente") {
+            outra.situacao = "encerrada";
+            outra.analisadaPor = responsavel;
+            outra.analisadaEm = agoraIso;
+          }
+        }
+        store.registrarAuditoria(estado, {
+          acao: "ALEGACAO_APROVADA",
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: "item",
+          alvoId: itemAtualizado.codigo,
+          detalhes: `Alega\xE7\xE3o de ${aleg.nome} aprovada; objeto ${itemAtualizado.codigo} devolvido.`
+        });
+        return {
+          status: 200,
+          alegacao: aleg,
+          alegacoes: [...estado.alegacoes].sort(
+            (a, b) => String(b.criadoEm || "").localeCompare(String(a.criadoEm || ""))
+          ).slice(0, 200),
+          item: projetarItemParaPerfil(itemAtualizado, ator.perfil)
+        };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({
+        alegacao: resultado.alegacao,
+        alegacoes: resultado.alegacoes,
+        item: resultado.item
+      });
+    })
+  );
+  app.post(
+    "/api/alegacoes/:id/recusar",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const ator = req.usuario;
+      const alegacaoId = limparParametroId(req.params.id);
+      if (!alegacaoId) {
+        res.status(400).json({ erro: "Identificador da alega\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const motivoLimpo = sanitizarTexto(req.body.motivoRecusa, 200);
+      if (motivoLimpo.length < 3) {
+        res.status(400).json({
+          erro: "Informe um motivo curto para a recusa (m\xEDnimo 3 caracteres)."
+        });
+        return;
+      }
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const aleg = estado.alegacoes.find((a) => a.id === alegacaoId);
+        if (!aleg) {
+          return { status: 404, erro: "Alega\xE7\xE3o n\xE3o encontrada." };
+        }
+        if (aleg.situacao !== "pendente") {
+          return {
+            status: 409,
+            erro: "Esta alega\xE7\xE3o j\xE1 foi analisada anteriormente."
+          };
+        }
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+        aleg.situacao = "recusada";
+        aleg.motivoRecusa = motivoLimpo;
+        aleg.analisadaPor = responsavel;
+        aleg.analisadaEm = agoraIso;
+        store.registrarAuditoria(estado, {
+          acao: "ALEGACAO_RECUSADA",
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: "item",
+          alvoId: aleg.codigoItem,
+          detalhes: `Alega\xE7\xE3o de ${aleg.nome} para ${aleg.codigoItem} recusada (${motivoLimpo}).`
+        });
+        return {
+          status: 200,
+          alegacao: aleg,
+          alegacoes: [...estado.alegacoes].sort(
+            (a, b) => String(b.criadoEm || "").localeCompare(String(a.criadoEm || ""))
+          ).slice(0, 200)
+        };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({
+        alegacao: resultado.alegacao,
+        alegacoes: resultado.alegacoes
+      });
     })
   );
   app.post(

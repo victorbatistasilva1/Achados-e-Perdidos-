@@ -42,6 +42,27 @@ export const VINCULOS_DONO: readonly TipoDono[] = [
   'Público externo',
 ];
 
+export type SituacaoAlegacaoServidor =
+  | 'pendente'
+  | 'aprovada'
+  | 'recusada'
+  | 'encerrada';
+
+export interface AlegacaoServidor {
+  id: string;
+  itemId: string;
+  codigoItem: string;
+  nomeItem: string;
+  nome: string;
+  matricula: string;
+  prova: string;
+  criadoEm: string;
+  situacao: SituacaoAlegacaoServidor;
+  analisadaPor?: string;
+  analisadaEm?: string;
+  motivoRecusa?: string;
+}
+
 export interface ItemAchadoServidor {
   id: string;
   codigo: string;
@@ -565,5 +586,61 @@ export function projetarItemParaPerfil(
       : {}),
     ...(item.donoCpf ? { donoCpf: mascararCpf(item.donoCpf) } : {}),
     ...(item.donoContato ? { donoContato: mascararContato(item.donoContato) } : {}),
+  };
+}
+
+export function validarAlegacaoServidor(input: {
+  nome: unknown;
+  matricula: unknown;
+  prova: unknown;
+  declarouVerdade: unknown;
+}): {
+  valido: boolean;
+  erro?: string;
+  dadosLimpos?: {
+    nome: string;
+    matricula: string;
+    prova: string;
+  };
+} {
+  const nome = sanitizarTexto(input.nome, 100);
+  const palavrasNome = nome.split(/\s+/).filter(Boolean);
+  if (nome.length < 4 || palavrasNome.length < 2) {
+    return {
+      valido: false,
+      erro: 'Informe seu nome completo (pelo menos nome e sobrenome).',
+    };
+  }
+
+  const matRes = validarMatricula(input.matricula);
+  if (!matRes.valido) {
+    return {
+      valido: false,
+      erro: matRes.erro || 'Use apenas números, de 5 a 15 dígitos.',
+    };
+  }
+
+  const prova = sanitizarTexto(input.prova, 300);
+  if (prova.length < 10) {
+    return {
+      valido: false,
+      erro: 'Descreva como prova que é o dono com pelo menos 10 caracteres.',
+    };
+  }
+
+  if (input.declarouVerdade !== true) {
+    return {
+      valido: false,
+      erro: 'Confirme a declaração de veracidade antes de enviar.',
+    };
+  }
+
+  return {
+    valido: true,
+    dadosLimpos: {
+      nome,
+      matricula: matRes.matriculaLimpa,
+      prova,
+    },
   };
 }

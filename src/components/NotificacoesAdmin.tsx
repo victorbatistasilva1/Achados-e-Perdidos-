@@ -1,44 +1,42 @@
 import {
   AlertCircle,
   AlertTriangle,
-  Bell,
   CheckCircle2,
   Clock,
-  LogIn,
-  LogOut,
   PackageCheck,
+  RefreshCw,
+  ShieldCheck,
   User,
   X,
   XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { User as FirebaseUser } from 'firebase/auth';
 import {
-  aprovarEDevolverAlegacao,
-  recusarAlegacao,
+  aprovarEDevolverAlegacaoApi,
+  recusarAlegacaoApi,
 } from '../services/alegacoesService';
-import {
-  entrarComGoogleFirebase,
-  sairFirebase,
-} from '../services/firebaseClient';
 import type { AlegacaoItem, ItemAchado, UsuarioSessao } from '../types/sigap';
 import {
   calcularDiasNoAcervo,
   formatarDataBR,
   formatarLocalItem,
+  rotuloPerfil,
 } from '../utils/sigapLogic';
 
 interface NotificacoesAdminProps {
   aberto: boolean;
   aoFechar: () => void;
   alegacoes: AlegacaoItem[];
+  carregandoAlegacoes: boolean;
+  erroAlegacoes: string | null;
+  aoRecarregarAlegacoes: () => Promise<void>;
   itensMaisDe60Dias: ItemAchado[];
-  firebaseUser: FirebaseUser | null;
-  firebaseAuthReady: boolean;
-  erroFirestore: string | null;
   usuarioSessao: UsuarioSessao;
-  aoConcluirDevolucaoAlegacao: (itemAtualizado: ItemAchado) => void;
+  aoAtualizarAposAcao: (params: {
+    alegacoes: AlegacaoItem[];
+    itemDevolvido?: ItemAchado;
+  }) => void;
   aoNotificar: (mensagem: string) => void;
 }
 
@@ -71,19 +69,18 @@ export function NotificacoesAdmin({
   aberto,
   aoFechar,
   alegacoes,
+  carregandoAlegacoes,
+  erroAlegacoes,
+  aoRecarregarAlegacoes,
   itensMaisDe60Dias,
-  firebaseUser,
-  firebaseAuthReady,
-  erroFirestore,
   usuarioSessao,
-  aoConcluirDevolucaoAlegacao,
+  aoAtualizarAposAcao,
   aoNotificar,
 }: NotificacoesAdminProps) {
   const [processandoId, setProcessandoId] = useState<string | null>(null);
   const [recusandoId, setRecusandoId] = useState<string | null>(null);
   const [motivoRecusa, setMotivoRecusa] = useState('');
   const [erroAcao, setErroAcao] = useState<string | null>(null);
-  const [conectandoGoogle, setConectandoGoogle] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const btnFecharRef = useRef<HTMLButtonElement | null>(null);
@@ -134,33 +131,16 @@ export function NotificacoesAdmin({
 
   if (!aberto) return null;
 
-  async function aoConectarGoogle() {
-    setErroAcao(null);
-    setConectandoGoogle(true);
-    try {
-      await entrarComGoogleFirebase();
-    } catch (err) {
-      setErroAcao(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível conectar com o Google.'
-      );
-    } finally {
-      setConectandoGoogle(false);
-    }
-  }
-
   async function aoAprovarEDevolver(alegacao: AlegacaoItem) {
     if (processandoId) return;
     setErroAcao(null);
     setProcessandoId(alegacao.id);
     try {
-      const { itemAtualizado } = await aprovarEDevolverAlegacao({
-        alegacao,
-        todasAlegacoes: alegacoes,
-        analisadaPor: usuarioSessao.nome || usuarioSessao.email,
+      const res = await aprovarEDevolverAlegacaoApi(alegacao.id);
+      aoAtualizarAposAcao({
+        alegacoes: res.alegacoes,
+        itemDevolvido: res.item,
       });
-      aoConcluirDevolucaoAlegacao(itemAtualizado);
       aoNotificar(
         `Alegação de ${alegacao.nome} aprovada e ${alegacao.codigoItem} devolvido.`
       );
@@ -180,14 +160,12 @@ export function NotificacoesAdmin({
     setErroAcao(null);
     setProcessandoId(alegacao.id);
     try {
-      await recusarAlegacao({
-        alegacao,
-        todasAlegacoes: alegacoes,
-        motivoRecusa,
-        analisadaPor: usuarioSessao.nome || usuarioSessao.email,
-      });
+      const res = await recusarAlegacaoApi(alegacao.id, motivoRecusa);
       setRecusandoId(null);
       setMotivoRecusa('');
+      aoAtualizarAposAcao({
+        alegacoes: res.alegacoes,
+      });
       aoNotificar(`Alegação de ${alegacao.nome} marcada como recusada.`);
     } catch (err) {
       setErroAcao(
@@ -224,7 +202,7 @@ export function NotificacoesAdmin({
               Alegações recebidas
             </h2>
             <p className="modal-subtitulo">
-              Confira em tempo real as reivindicações dos estudantes e avisos de prazo do acervo.
+              Confira automaticamente as reivindicações dos estudantes e avisos de prazo do acervo.
             </p>
           </div>
           <button
@@ -236,6 +214,25 @@ export function NotificacoesAdmin({
             aria-label="Fechar painel de alegações recebidas"
           >
             <X size={17} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="notif-sessao-google">
+          <span className="notif-sessao-status">
+            <ShieldCheck size={15} aria-hidden="true" />
+            <span>
+              Conectado como <strong>{usuarioSessao.nome}</strong> (
+              {rotuloPerfil(usuarioSessao.perfil)})
+            </span>
+          </span>
+          <button
+            type="button"
+            className="btn-link-inline btn-com-icone"
+            disabled={carregandoAlegacoes || Boolean(processandoId)}
+            onClick={() => void aoRecarregarAlegacoes()}
+          >
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>{carregandoAlegacoes ? 'Atualizando...' : 'Atualizar'}</span>
           </button>
         </div>
 
@@ -274,215 +271,164 @@ export function NotificacoesAdmin({
           </section>
         )}
 
-        {!firebaseAuthReady ? (
-          <p className="notif-estado-vazio">Verificando conexão em tempo real...</p>
-        ) : !firebaseUser ? (
-          <div className="notif-google-box">
-            <div className="notif-google-texto">
-              <Bell size={18} aria-hidden="true" />
-              <div>
-                <strong>Ativar leitura em tempo real das alegações</strong>
-                <p>
-                  Conecte a conta Google administrativa autorizada para visualizar dados dos
-                  alunos e aprovar ou recusar alegações diretamente aqui.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn-primario btn-com-icone"
-              onClick={() => void aoConectarGoogle()}
-              disabled={conectandoGoogle}
-            >
-              <LogIn size={15} aria-hidden="true" />
-              <span>
-                {conectandoGoogle
-                  ? 'Conectando...'
-                  : 'Conectar Google (tempo real)'}
-              </span>
-            </button>
-          </div>
-        ) : erroFirestore ? (
+        {erroAlegacoes ? (
           <div className="notif-google-box notif-google-erro">
             <div className="notif-google-texto">
               <AlertCircle size={18} aria-hidden="true" />
               <div>
-                <strong>Conta Google sem permissão administrativa no Firestore</strong>
-                <p>
-                  Conectado como {firebaseUser.email || firebaseUser.uid}. Entre com a conta
-                  Google do Administrador Geral ou solicite liberação do seu UID nas regras
-                  administrativas.
-                </p>
+                <strong>Não foi possível carregar as alegações</strong>
+                <p>{erroAlegacoes}</p>
               </div>
             </div>
             <div className="notif-google-acoes">
               <button
                 type="button"
                 className="btn-secundario btn-com-icone"
-                onClick={() => void aoConectarGoogle()}
+                disabled={carregandoAlegacoes}
+                onClick={() => void aoRecarregarAlegacoes()}
               >
-                <LogIn size={15} aria-hidden="true" />
-                <span>Trocar conta Google</span>
-              </button>
-              <button
-                type="button"
-                className="btn-secundario btn-com-icone"
-                onClick={() => void sairFirebase()}
-              >
-                <LogOut size={15} aria-hidden="true" />
-                <span>Desconectar</span>
+                <RefreshCw size={15} aria-hidden="true" />
+                <span>Tentar novamente</span>
               </button>
             </div>
           </div>
+        ) : carregandoAlegacoes && alegacoes.length === 0 ? (
+          <div className="notif-estado-vazio">
+            <Clock size={22} aria-hidden="true" />
+            <p>Carregando alegações registradas...</p>
+          </div>
+        ) : pendentes.length === 0 ? (
+          <div className="notif-estado-vazio">
+            <CheckCircle2 size={22} aria-hidden="true" />
+            <p>Nenhuma alegação pendente de análise no momento.</p>
+          </div>
         ) : (
-          <>
-            <div className="notif-sessao-google">
-              <span>
-                Tempo real ativo via <strong>{firebaseUser.email}</strong>
-              </span>
-              <button
-                type="button"
-                className="btn-link-inline"
-                onClick={() => void sairFirebase()}
-              >
-                Desconectar Google
-              </button>
-            </div>
+          <div className="notif-alegacoes-lista" data-testid="lista-alegacoes-pendentes">
+            {pendentes.map((aleg) => {
+              const emProcessamento = processandoId === aleg.id;
+              const exibindoRecusa = recusandoId === aleg.id;
+              return (
+                <article key={aleg.id} className="notif-alegacao-card">
+                  <div className="notif-alegacao-topo">
+                    <div className="notif-alegacao-item">
+                      <span className="modal-item-codigo">{aleg.codigoItem}</span>
+                      <strong>{aleg.nomeItem}</strong>
+                    </div>
+                    <span className="notif-alegacao-data">
+                      <Clock size={13} aria-hidden="true" />
+                      <span>{formatarDataHoraBR(aleg.criadoEm)}</span>
+                    </span>
+                  </div>
 
-            {pendentes.length === 0 ? (
-              <div className="notif-estado-vazio">
-                <CheckCircle2 size={22} aria-hidden="true" />
-                <p>Nenhuma alegação pendente de análise no momento.</p>
-              </div>
-            ) : (
-              <div className="notif-alegacoes-lista" data-testid="lista-alegacoes-pendentes">
-                {pendentes.map((aleg) => {
-                  const emProcessamento = processandoId === aleg.id;
-                  const exibindoRecusa = recusandoId === aleg.id;
-                  return (
-                    <article key={aleg.id} className="notif-alegacao-card">
-                      <div className="notif-alegacao-topo">
-                        <div className="notif-alegacao-item">
-                          <span className="modal-item-codigo">{aleg.codigoItem}</span>
-                          <strong>{aleg.nomeItem}</strong>
-                        </div>
-                        <span className="notif-alegacao-data">
-                          <Clock size={13} aria-hidden="true" />
-                          <span>{formatarDataHoraBR(aleg.criadoEm)}</span>
-                        </span>
+                  <div className="notif-alegacao-aluno">
+                    <User size={14} aria-hidden="true" />
+                    <span>
+                      <strong>{aleg.nome}</strong> · Matrícula{' '}
+                      <span className="notif-matricula-mono">{aleg.matricula}</span>
+                    </span>
+                  </div>
+
+                  <div className="notif-alegacao-prova">
+                    <span className="notif-prova-rotulo">Prova informada pelo aluno:</span>
+                    <p>{aleg.prova}</p>
+                  </div>
+
+                  {exibindoRecusa ? (
+                    <div className="notif-recusa-box">
+                      <label
+                        htmlFor={`motivo-recusa-${aleg.id}`}
+                        className="form-label"
+                      >
+                        Motivo curto da recusa
+                      </label>
+                      <input
+                        id={`motivo-recusa-${aleg.id}`}
+                        type="text"
+                        className="form-input"
+                        maxLength={200}
+                        value={motivoRecusa}
+                        onChange={(e) => setMotivoRecusa(e.target.value)}
+                        placeholder="Ex.: Características não conferem com o objeto guardado."
+                      />
+                      <div className="notif-alegacao-acoes">
+                        <button
+                          type="button"
+                          className="btn-secundario"
+                          disabled={emProcessamento}
+                          onClick={() => {
+                            setRecusandoId(null);
+                            setMotivoRecusa('');
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-perigo btn-com-icone"
+                          disabled={emProcessamento}
+                          onClick={() => void aoConfirmarRecusa(aleg)}
+                        >
+                          <XCircle size={15} aria-hidden="true" />
+                          <span>
+                            {emProcessamento ? 'Recusando...' : 'Confirmar recusa'}
+                          </span>
+                        </button>
                       </div>
-
-                      <div className="notif-alegacao-aluno">
-                        <User size={14} aria-hidden="true" />
+                    </div>
+                  ) : (
+                    <div className="notif-alegacao-acoes">
+                      <button
+                        type="button"
+                        className="btn-secundario btn-com-icone"
+                        disabled={Boolean(processandoId)}
+                        onClick={() => {
+                          setRecusandoId(aleg.id);
+                          setMotivoRecusa('');
+                          setErroAcao(null);
+                        }}
+                      >
+                        <XCircle size={15} aria-hidden="true" />
+                        <span>Recusar</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-primario btn-com-icone"
+                        disabled={Boolean(processandoId)}
+                        onClick={() => void aoAprovarEDevolver(aleg)}
+                      >
+                        <PackageCheck size={15} aria-hidden="true" />
                         <span>
-                          <strong>{aleg.nome}</strong> · Matrícula{' '}
-                          <span className="notif-matricula-mono">{aleg.matricula}</span>
+                          {emProcessamento
+                            ? 'Processando...'
+                            : 'Aprovar e devolver'}
                         </span>
-                      </div>
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
 
-                      <div className="notif-alegacao-prova">
-                        <span className="notif-prova-rotulo">Prova informada pelo aluno:</span>
-                        <p>{aleg.prova}</p>
-                      </div>
-
-                      {exibindoRecusa ? (
-                        <div className="notif-recusa-box">
-                          <label
-                            htmlFor={`motivo-recusa-${aleg.id}`}
-                            className="form-label"
-                          >
-                            Motivo curto da recusa
-                          </label>
-                          <input
-                            id={`motivo-recusa-${aleg.id}`}
-                            type="text"
-                            className="form-input"
-                            maxLength={200}
-                            value={motivoRecusa}
-                            onChange={(e) => setMotivoRecusa(e.target.value)}
-                            placeholder="Ex.: Características não conferem com o objeto guardado."
-                          />
-                          <div className="notif-alegacao-acoes">
-                            <button
-                              type="button"
-                              className="btn-secundario"
-                              disabled={emProcessamento}
-                              onClick={() => {
-                                setRecusandoId(null);
-                                setMotivoRecusa('');
-                              }}
-                            >
-                              Cancelar
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-perigo btn-com-icone"
-                              disabled={emProcessamento}
-                              onClick={() => void aoConfirmarRecusa(aleg)}
-                            >
-                              <XCircle size={15} aria-hidden="true" />
-                              <span>
-                                {emProcessamento ? 'Recusando...' : 'Confirmar recusa'}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="notif-alegacao-acoes">
-                          <button
-                            type="button"
-                            className="btn-secundario btn-com-icone"
-                            disabled={Boolean(processandoId)}
-                            onClick={() => {
-                              setRecusandoId(aleg.id);
-                              setMotivoRecusa('');
-                              setErroAcao(null);
-                            }}
-                          >
-                            <XCircle size={15} aria-hidden="true" />
-                            <span>Recusar</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-primario btn-com-icone"
-                            disabled={Boolean(processandoId)}
-                            onClick={() => void aoAprovarEDevolver(aleg)}
-                          >
-                            <PackageCheck size={15} aria-hidden="true" />
-                            <span>
-                              {emProcessamento
-                                ? 'Processando...'
-                                : 'Aprovar e devolver'}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-
-            {historico.length > 0 && (
-              <details className="notif-historico-bloco">
-                <summary>Últimas alegações analisadas ({historico.length})</summary>
-                <ul className="notif-historico-lista">
-                  {historico.map((aleg) => (
-                    <li key={aleg.id}>
-                      <div>
-                        <span className="modal-item-codigo">{aleg.codigoItem}</span>{' '}
-                        <strong>{aleg.nomeItem}</strong> — {aleg.nome} ({aleg.matricula})
-                      </div>
-                      <span className={`notif-hist-status notif-hist-${aleg.situacao}`}>
-                        {rotuloSituacaoAlegacao(aleg.situacao)}
-                        {aleg.motivoRecusa ? `: ${aleg.motivoRecusa}` : ''}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </>
+        {historico.length > 0 && (
+          <details className="notif-historico-bloco">
+            <summary>Últimas alegações analisadas ({historico.length})</summary>
+            <ul className="notif-historico-lista">
+              {historico.map((aleg) => (
+                <li key={aleg.id}>
+                  <div>
+                    <span className="modal-item-codigo">{aleg.codigoItem}</span>{' '}
+                    <strong>{aleg.nomeItem}</strong> — {aleg.nome} ({aleg.matricula})
+                  </div>
+                  <span className={`notif-hist-status notif-hist-${aleg.situacao}`}>
+                    {rotuloSituacaoAlegacao(aleg.situacao)}
+                    {aleg.motivoRecusa ? `: ${aleg.motivoRecusa}` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
     </div>,
