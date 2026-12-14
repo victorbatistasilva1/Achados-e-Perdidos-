@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "Alegacao": {
+      "title": "Alegacao",
+      "description": "Alegação de posse enviada por um estudante para um objeto aguardando devolução no SIGAP.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "codigoItem": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "nomeItem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "nome": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 100
+        },
+        "matricula": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 15,
+          "pattern": "^[0-9]{5,15}$"
+        },
+        "prova": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300
+        },
+        "criadoEm": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "situacao": {
+          "type": "string",
+          "enum": ["pendente", "aprovada", "recusada", "encerrada"]
+        },
+        "analisadaPor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "analisadaEm": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "motivoRecusa": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "itemId",
+        "codigoItem",
+        "nomeItem",
+        "nome",
+        "matricula",
+        "prova",
+        "criadoEm",
+        "situacao"
+      ]
+    },
+    "AlegacaoLock": {
+      "title": "AlegacaoLock",
+      "description": "Trava determinística para impedir duas alegações da mesma matrícula para o mesmo objeto.",
+      "type": "object",
+      "properties": {
+        "alegacaoId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matricula": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 15,
+          "pattern": "^[0-9]{5,15}$"
+        },
+        "criadoEm": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["alegacaoId", "itemId", "matricula", "criadoEm"]
+    },
+    "AlegacaoSlot": {
+      "title": "AlegacaoSlot",
+      "description": "Cota horária por matrícula (máximo 3 alegações por matrícula por hora) contra spam.",
+      "type": "object",
+      "properties": {
+        "alegacaoId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matricula": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 15,
+          "pattern": "^[0-9]{5,15}$"
+        },
+        "hourKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "slot": {
+          "type": "integer"
+        },
+        "criadoEm": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["alegacaoId", "matricula", "hourKey", "slot", "criadoEm"]
+    },
+    "ItemStatusAlegacao": {
+      "title": "ItemStatusAlegacao",
+      "description": "Indicador público sem dados pessoais informando se há alegação em análise para um objeto.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "temAlegacaoPendente": {
+          "type": "boolean"
+        },
+        "ultimaAlegacaoId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "atualizadoEm": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["itemId", "temAlegacaoPendente", "ultimaAlegacaoId", "atualizadoEm"]
+    },
+    "AdminWhitelist": {
+      "title": "AdminWhitelist",
+      "description": "Administradores autenticados via Firebase Auth autorizados a ler e analisar alegações.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "nome": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "ativo": {
+          "type": "boolean"
+        },
+        "criadoEm": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "nome", "ativo", "criadoEm"]
+    }
+  },
+  "firestore": {
+    "/alegacoes/{alegacaoId}": {
+      "schema": { "$ref": "#/entities/Alegacao" },
+      "description": "Alegações de posse enviadas pelos estudantes (criação pública limitada; leitura/edição/exclusão apenas por administradores autenticados)."
+    },
+    "/alegacoes_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/AlegacaoLock" },
+      "description": "Trava única por par itemId + matricula sem leitura pública."
+    },
+    "/alegacoes_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/AlegacaoSlot" },
+      "description": "Slots de limite de envio (1 a 3 por matrícula por hora UTC) sem leitura pública."
+    },
+    "/itens_status_alegacao/{itemId}": {
+      "schema": { "$ref": "#/entities/ItemStatusAlegacao" },
+      "description": "Indicador público anônimo ('Alegação em análise') por itemId, sem nomes ou matrículas."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminWhitelist" },
+      "description": "Lista de administradores autorizados a acessar notificações em tempo real no Firestore."
+    }
+  }
+}

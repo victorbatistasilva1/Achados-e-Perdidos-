@@ -2025,11 +2025,27 @@ function criarAppSigap(opcoes) {
         useDefaults: false,
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ehProducao ? ["'self'"] : ["'self'", "'unsafe-inline'"],
+          scriptSrc: ehProducao ? ["'self'", "https://apis.google.com"] : ["'self'", "'unsafe-inline'", "https://apis.google.com"],
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
           imgSrc: ["'self'", "data:", "https:", "blob:"],
-          connectSrc: ehProducao ? ["'self'"] : ["'self'", "ws:", "wss:"],
+          frameSrc: [
+            "'self'",
+            "https://*.firebaseapp.com",
+            "https://accounts.google.com",
+            "https://apis.google.com"
+          ],
+          connectSrc: [
+            "'self'",
+            "https://*.googleapis.com",
+            "https://firestore.googleapis.com",
+            "https://identitytoolkit.googleapis.com",
+            "https://securetoken.googleapis.com",
+            "https://*.firebaseio.com",
+            "wss://*.firestore.googleapis.com",
+            "https://apis.google.com",
+            ...ehProducao ? [] : ["ws:", "wss:"]
+          ],
           objectSrc: ["'none'"],
           baseUri: ["'self'"],
           frameAncestors: [
@@ -2951,6 +2967,33 @@ function criarAppSigap(opcoes) {
         ok: true,
         mensagem: "Sua conta e seus dados pessoais foram exclu\xEDdos com sucesso."
       });
+    })
+  );
+  app.get(
+    "/api/public/acervo",
+    asyncHandler(async (_req, res) => {
+      const snapshot = await store.obterSnapshotAsync();
+      const itens = snapshot.itens.filter((item) => item.status === "aguardando").sort((a, b) => {
+        const numA = extrairNumeroCodigo(a.codigo);
+        const numB = extrairNumeroCodigo(b.codigo);
+        if (numA !== numB) {
+          return numB - numA;
+        }
+        return String(b.criadoEm || "").localeCompare(String(a.criadoEm || ""));
+      }).map((item) => ({
+        id: item.id,
+        codigo: item.codigo,
+        nome: item.nome,
+        descricao: item.descricao,
+        local: item.local,
+        ...item.localOutro ? { localOutro: item.localOutro } : {},
+        sala: item.sala,
+        turno: item.turno,
+        dataAchado: item.dataAchado,
+        ...item.fotoUrl ? { fotoUrl: item.fotoUrl } : {},
+        criadoEm: item.criadoEm
+      }));
+      res.json({ itens });
     })
   );
   app.get(

@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  calcularDiasNoAcervo,
   caminhoPorAba,
   determinarPerfilInicial,
   deveExibirAnimacaoEntrada,
   filtrarItens,
+  filtrarItensMaisDe60Dias,
   formatarCpf,
   formatarDataBR,
   formatarDonoItem,
@@ -17,6 +19,7 @@ import {
   mascararCpf,
   mascararMatricula,
   obterAtualizacaoAtual,
+  obterChaveHoraAtualUtc,
   obterDuracaoAnimacaoEntradaMs,
   obterStatusVisualBolsista,
   podeCriarPerfil,
@@ -27,6 +30,7 @@ import {
   rotuloFuncaoUsuario,
   sanitizarTexto,
   sanitizarUrlImagem,
+  validarAlegacaoCompleta,
   validarAlteracaoSenha,
   validarCadastroUsuarioAdmin,
   validarContatoExterno,
@@ -35,7 +39,9 @@ import {
   validarEmail,
   validarIdentificadorLogin,
   validarMatricula,
+  validarNomeSobrenomeAlegacao,
   validarNovoItem,
+  validarProvaAlegacao,
   verificarExpiracaoUsuario,
 } from './sigapLogic';
 import type { ItemAchado } from '../types/sigap';
@@ -707,5 +713,64 @@ test('rotuloFuncaoUsuario prioriza função personalizada e usa perfil como fall
   assert.equal(rotuloFuncaoUsuario({ perfil: 'bolsista' }), 'Bolsista');
 });
 
+test('resolverAbaPorCaminho e caminhoPorAba mapeiam /acervo corretamente', () => {
+  assert.equal(resolverAbaPorCaminho('/acervo'), 'acervo');
+  assert.equal(resolverAbaPorCaminho('/ACERVO/'), 'acervo');
+  assert.equal(caminhoPorAba('acervo'), '/acervo');
+});
 
+test('validação de alegação pública exige nome completo, matrícula numérica, prova de 10-300 caracteres e declaração', () => {
+  assert.equal(validarNomeSobrenomeAlegacao('Maria').valido, false);
+  assert.equal(validarNomeSobrenomeAlegacao('A B').valido, false);
+  assert.equal(validarNomeSobrenomeAlegacao('  <b>Maria</b>   Silva ').nomeLimpo, 'Maria Silva');
 
+  assert.equal(validarProvaAlegacao('curta').valido, false);
+  assert.equal(validarProvaAlegacao('a'.repeat(301)).valido, false);
+  assert.equal(
+    validarProvaAlegacao('Tem um adesivo do curso de Informática atrás da capa.').valido,
+    true
+  );
+
+  const invalida = validarAlegacaoCompleta({
+    nome: 'João',
+    matricula: '12AB',
+    prova: 'oi',
+    declarouVerdade: false,
+  });
+  assert.equal(invalida.valido, false);
+  assert.equal(invalida.erros.length, 4);
+
+  const valida = validarAlegacaoCompleta({
+    nome: 'João Pedro Souza',
+    matricula: '20241012345',
+    prova: 'Possui chaveiro vermelho com meu nome gravado.',
+    declarouVerdade: true,
+  });
+  assert.equal(valida.valido, true);
+  assert.deepEqual(valida.dadosLimpos, {
+    nome: 'João Pedro Souza',
+    matricula: '20241012345',
+    prova: 'Possui chaveiro vermelho com meu nome gravado.',
+  });
+});
+
+test('obterChaveHoraAtualUtc e filtrarItensMaisDe60Dias calculam janela UTC e itens antigos em espera', () => {
+  const ref = new Date(Date.UTC(2026, 6, 15, 14, 22, 0));
+  assert.equal(obterChaveHoraAtualUtc(ref), '2026_7_15_14');
+
+  assert.equal(calcularDiasNoAcervo('2026-01-01', '2026-03-03'), 61);
+  assert.equal(calcularDiasNoAcervo('2026-03-01', '2026-03-03'), 2);
+
+  const antigos = filtrarItensMaisDe60Dias(
+    [
+      { ...itensBase[0], id: 'antigo', status: 'aguardando', dataAchado: '2026-01-01' },
+      { ...itensBase[0], id: 'recente', status: 'aguardando', dataAchado: '2026-02-15' },
+      { ...itensBase[0], id: 'devolvido', status: 'devolvido', dataAchado: '2025-10-01' },
+    ],
+    '2026-03-05'
+  );
+  assert.deepEqual(
+    antigos.map((i) => i.id),
+    ['antigo']
+  );
+});

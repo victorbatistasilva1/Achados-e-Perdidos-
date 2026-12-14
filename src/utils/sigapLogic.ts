@@ -1290,6 +1290,7 @@ export function obterDuracaoAnimacaoEntradaMs(
 
 export type RotaAbaSigap =
   | 'objetos'
+  | 'acervo'
   | 'admin'
   | 'conta'
   | 'sobre'
@@ -1307,6 +1308,8 @@ export function resolverAbaPorCaminho(pathname: string): RotaAbaSigap {
     .replace(/\/+$/, '') || '/';
 
   switch (normalizado) {
+    case '/acervo':
+      return 'acervo';
     case '/privacidade':
       return 'privacidade';
     case '/termos':
@@ -1329,6 +1332,8 @@ export function resolverAbaPorCaminho(pathname: string): RotaAbaSigap {
  */
 export function caminhoPorAba(aba: RotaAbaSigap): string {
   switch (aba) {
+    case 'acervo':
+      return '/acervo';
     case 'privacidade':
       return '/privacidade';
     case 'termos':
@@ -1346,3 +1351,114 @@ export function caminhoPorAba(aba: RotaAbaSigap): string {
   }
 }
 
+export function validarNomeSobrenomeAlegacao(nomeBruto: string): {
+  valido: boolean;
+  nomeLimpo: string;
+  erro?: string;
+} {
+  const nomeLimpo = sanitizarTexto(nomeBruto, 100).replace(/\s+/g, ' ');
+  const partes = nomeLimpo.split(' ').filter((p) => p.length >= 2);
+  if (!nomeLimpo || partes.length < 2 || nomeLimpo.length < 4) {
+    return {
+      valido: false,
+      nomeLimpo,
+      erro: 'Informe seu nome completo (pelo menos nome e sobrenome).',
+    };
+  }
+  return { valido: true, nomeLimpo };
+}
+
+export function validarProvaAlegacao(provaBruta: string): {
+  valido: boolean;
+  provaLimpa: string;
+  erro?: string;
+} {
+  const textoSemTags = sanitizarTexto(provaBruta);
+  if (textoSemTags.length > 300) {
+    return {
+      valido: false,
+      provaLimpa: textoSemTags.slice(0, 300),
+      erro: 'A descrição da prova deve ter no máximo 300 caracteres.',
+    };
+  }
+  if (textoSemTags.length < 10) {
+    return {
+      valido: false,
+      provaLimpa: textoSemTags,
+      erro: 'Explique como você prova que é o dono com pelo menos 10 caracteres.',
+    };
+  }
+  return { valido: true, provaLimpa: textoSemTags };
+}
+
+export function validarAlegacaoCompleta(input: {
+  nome: string;
+  matricula: string;
+  prova: string;
+  declarouVerdade: boolean;
+}): {
+  valido: boolean;
+  erros: string[];
+  dadosLimpos: { nome: string; matricula: string; prova: string } | null;
+} {
+  const erros: string[] = [];
+  const nomeRes = validarNomeSobrenomeAlegacao(input.nome);
+  if (!nomeRes.valido && nomeRes.erro) {
+    erros.push(nomeRes.erro);
+  }
+
+  const matBruta = sanitizarTexto(input.matricula, 30);
+  const matRes = validarMatricula(matBruta);
+  if (!matRes.valido) {
+    erros.push('Matrícula inválida: use apenas números, de 5 a 15 dígitos.');
+  }
+
+  const provaRes = validarProvaAlegacao(input.prova);
+  if (!provaRes.valido && provaRes.erro) {
+    erros.push(provaRes.erro);
+  }
+
+  if (!input.declarouVerdade) {
+    erros.push(
+      'Marque a declaração confirmando que as informações são verdadeiras e que levará documento com foto.'
+    );
+  }
+
+  if (erros.length > 0) {
+    return { valido: false, erros, dadosLimpos: null };
+  }
+
+  return {
+    valido: true,
+    erros: [],
+    dadosLimpos: {
+      nome: nomeRes.nomeLimpo,
+      matricula: matRes.matriculaLimpa,
+      prova: provaRes.provaLimpa,
+    },
+  };
+}
+
+export function obterChaveHoraAtualUtc(agora: Date = new Date()): string {
+  return `${agora.getUTCFullYear()}_${agora.getUTCMonth() + 1}_${agora.getUTCDate()}_${agora.getUTCHours()}`;
+}
+
+export function calcularDiasNoAcervo(
+  dataAchadoISO: string,
+  hojeISO: string = obterDataHojeISO()
+): number {
+  const diff = calcularDiferencaDias(dataAchadoISO, hojeISO);
+  if (diff === null) return 0;
+  return Math.max(0, -diff);
+}
+
+export function filtrarItensMaisDe60Dias(
+  itens: ItemAchado[],
+  hojeISO: string = obterDataHojeISO()
+): ItemAchado[] {
+  return itens.filter(
+    (item) =>
+      item.status === 'aguardando' &&
+      calcularDiasNoAcervo(item.dataAchado, hojeISO) > 60
+  );
+}

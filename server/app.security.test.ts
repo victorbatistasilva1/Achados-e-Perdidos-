@@ -1001,3 +1001,107 @@ test('Perfil próprio e sincronização: PATCH /api/auth/perfil atualiza nome e 
   assert.equal(superUser?.funcao, 'Desenvolvedor e Administrador Geral');
 });
 
+test('Acervo público: GET /api/public/acervo é acessível sem login, omite itens devolvidos e remove PII', async (t) => {
+  const srv = await iniciarServidorTeste();
+  t.after(() => srv.fechar());
+
+  const boot = await reqJson(srv.baseUrl, '/api/auth/bootstrap-superadmin', {
+    method: 'POST',
+    body: {
+      nome: 'Erick Santana',
+      email: 'erick@ifrn.edu.br',
+      senha: 'SuperSenha123',
+    },
+  });
+  assert.equal(boot.status, 201);
+  const superToken = String(boot.json.token);
+
+  const cria1 = await reqJson(srv.baseUrl, '/api/itens', {
+    method: 'POST',
+    token: superToken,
+    body: {
+      nome: 'Caderno universitário',
+      descricao: 'Capa verde com espiral preto',
+      local: 'Biblioteca',
+      sala: 'Mesa 4',
+      turno: 'Matutino',
+      dataAchado: '2026-03-01',
+      encontradoPor: 'Maria Encontradora',
+      encontradoPorTipo: 'Aluno',
+      encontradoPorMatricula: '20241099999',
+    },
+  });
+  assert.equal(cria1.status, 201);
+  const item1 = cria1.json.item as { id: string; codigo: string };
+
+  const cria2 = await reqJson(srv.baseUrl, '/api/itens', {
+    method: 'POST',
+    token: superToken,
+    body: {
+      nome: 'Chaveiro prata',
+      descricao: 'Com duas chaves pequenas',
+      local: 'Pátio',
+      sala: 'Bancos',
+      turno: 'Vespertino',
+      dataAchado: '2026-03-02',
+      encontradoPor: 'Servidor João',
+      encontradoPorTipo: 'Servidor',
+    },
+  });
+  assert.equal(cria2.status, 201);
+  const item2 = cria2.json.item as { id: string; codigo: string };
+
+  // Devolve o item1 -> não pode aparecer no acervo público
+  const dev = await reqJson(srv.baseUrl, `/api/itens/${item1.id}/devolver`, {
+    method: 'POST',
+    token: superToken,
+    body: {
+      donoTipo: 'Público externo',
+      donoNome: 'Carlos Dono',
+      donoCpf: '52998224725',
+      donoContato: 'carlos@example.com',
+    },
+  });
+  assert.equal(dev.status, 200);
+
+  // Consulta pública sem token
+  const pub = await reqJson(srv.baseUrl, '/api/public/acervo');
+  assert.equal(pub.status, 200);
+  const itens = pub.json.itens as Array<Record<string, unknown>>;
+  assert.ok(itens.length >= 1);
+  assert.equal(itens[0].id, item2.id);
+  assert.equal(itens[0].codigo, item2.codigo);
+  assert.equal(itens[0].nome, 'Chaveiro prata');
+  assert.equal(
+    itens.some((i) => i.id === item1.id),
+    false,
+    'Item devolvido não pode aparecer no acervo público'
+  );
+
+  // Campos sensíveis/PII jamais podem ser expostos em nenhum item
+  const camposProibidos = [
+    'encontradoPor',
+    'encontradoPorTipo',
+    'encontradoPorMatricula',
+    'registradoPor',
+    'registradoPorUid',
+    'donoNome',
+    'donoCpf',
+    'donoMatricula',
+    'donoContato',
+    'devolvidoPor',
+    'devolvidoPorUid',
+    'status',
+  ];
+  for (const itemPub of itens) {
+    for (const campo of camposProibidos) {
+      assert.equal(
+        campo in itemPub,
+        false,
+        `Campo sensível vazou no acervo público: ${campo}`
+      );
+    }
+  }
+});
+
+

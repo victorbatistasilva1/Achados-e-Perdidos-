@@ -1,4 +1,4 @@
-import { Menu, X } from 'lucide-react';
+import { Bell, Menu, X } from 'lucide-react';
 import type { RefObject } from 'react';
 import {
   CAMPUS_NOME,
@@ -14,19 +14,43 @@ interface CabecalhoProps {
   menuAberto?: boolean;
   aoAlternarMenuMobile?: () => void;
   btnMenuMobileRef?: RefObject<HTMLButtonElement | null>;
+  exibirNotificacoesAdmin?: boolean;
+  totalAlegacoesPendentes?: number;
+  totalItensMais60Dias?: number;
+  painelNotificacoesAberto?: boolean;
+  aoAbrirNotificacoes?: () => void;
+  btnNotificacoesRef?: RefObject<HTMLButtonElement | null>;
 }
 
 /**
  * Cabeçalho institucional do SIGAP: combina identidade oficial do campus,
- * filete cromático institucional, acionador móvel integrado e placa oficial da marca SIGAP.
+ * filete cromático institucional, acionador móvel integrado, sino administrativo e placa oficial da marca SIGAP.
  */
 export function Cabecalho({
   tema,
   menuAberto = false,
   aoAlternarMenuMobile,
   btnMenuMobileRef,
+  exibirNotificacoesAdmin = false,
+  totalAlegacoesPendentes = 0,
+  totalItensMais60Dias = 0,
+  painelNotificacoesAberto = false,
+  aoAbrirNotificacoes,
+  btnNotificacoesRef,
 }: CabecalhoProps) {
   const escuro = tema === 'escuro';
+
+  const labelSino = [
+    'Alegações recebidas',
+    totalAlegacoesPendentes > 0
+      ? `${totalAlegacoesPendentes} pendente(s)`
+      : 'nenhuma pendente',
+    totalItensMais60Dias > 0
+      ? `${totalItensMais60Dias} objeto(s) há mais de 60 dias`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' — ');
 
   return (
     <header className="cabecalho-visual" aria-label="Identidade visual institucional do SIGAP">
@@ -89,6 +113,37 @@ export function Cabecalho({
         </div>
 
         <div className="cabecalho-visual-direita">
+          {exibirNotificacoesAdmin && aoAbrirNotificacoes && (
+            <button
+              ref={btnNotificacoesRef}
+              type="button"
+              className="cabecalho-btn-sino"
+              onClick={aoAbrirNotificacoes}
+              aria-expanded={painelNotificacoesAberto}
+              aria-label={labelSino}
+              title={labelSino}
+              data-testid="btn-notificacoes-admin"
+            >
+              <Bell size={19} aria-hidden="true" />
+              {totalAlegacoesPendentes > 0 && (
+                <span
+                  className="cabecalho-sino-badge"
+                  data-testid="badge-alegacoes-pendentes"
+                >
+                  {totalAlegacoesPendentes > 99 ? '99+' : totalAlegacoesPendentes}
+                </span>
+              )}
+              {totalItensMais60Dias > 0 && (
+                <span
+                  className="cabecalho-sino-alerta-60d"
+                  title={`${totalItensMais60Dias} objeto(s) há mais de 60 dias`}
+                >
+                  +60d
+                </span>
+              )}
+            </button>
+          )}
+
           <div className="cabecalho-visual-sigap">
             <LogoSigap
               modo="horizontal"
@@ -102,3 +157,4 @@ export function Cabecalho({
     </header>
   );
 }
+

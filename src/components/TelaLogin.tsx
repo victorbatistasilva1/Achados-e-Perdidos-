@@ -7,6 +7,7 @@ import {
   FolderKanban,
   MapPin,
   PackageCheck,
+  Search,
   ShieldCheck,
   Tag,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ interface TelaLoginProps {
   mensagemBloqueio?: string | null;
   tema?: 'claro' | 'escuro';
   aoAbrirSobre?: () => void;
+  aoAbrirAcervo?: () => void;
   aoAbrirPrivacidade?: () => void;
   aoAbrirTermos?: () => void;
   aoAbrirTitular?: () => void;
@@ -57,6 +59,7 @@ export function TelaLogin({
   mensagemBloqueio,
   tema = 'claro',
   aoAbrirSobre,
+  aoAbrirAcervo,
   aoAbrirPrivacidade,
   aoAbrirTermos,
   aoAbrirTitular,
@@ -722,6 +725,24 @@ export function TelaLogin({
                 </div>
               )}
             </>
+          )}
+
+          {aoAbrirAcervo && (
+            <div className="login-atalho-estudante">
+              <p>Perdeu algo no campus? Não precisa de senha para consultar.</p>
+              <a
+                href="/acervo"
+                className="btn-secundario btn-com-icone"
+                onClick={(e) => {
+                  e.preventDefault();
+                  aoAbrirAcervo();
+                }}
+                data-testid="login-link-acervo"
+              >
+                <Search size={15} aria-hidden="true" />
+                <span>Ver acervo público (/acervo)</span>
+              </a>
+            </div>
           )}
 
           {(aoAbrirSobre || aoAbrirPrivacidade || aoAbrirTermos || aoAbrirTitular) && (

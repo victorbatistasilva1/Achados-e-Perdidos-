@@ -194,3 +194,33 @@ export interface SolicitacaoLgpd {
   atualizadoEm: string;
 }
 
+export type SituacaoAlegacao = 'pendente' | 'aprovada' | 'recusada' | 'encerrada';
+
+export interface ItemAcervoPublico {
+  id: string;
+  codigo: string;
+  nome: string;
+  descricao: string;
+  local: LocalAchado;
+  localOutro?: string;
+  sala: string;
+  turno: Turno;
+  dataAchado: string;
+  fotoUrl?: string;
+  criadoEm: string;
+}
+
+export interface AlegacaoItem {
+  id: string;
+  itemId: string;
+  codigoItem: string;
+  nomeItem: string;
+  nome: string;
+  matricula: string;
+  prova: string;
+  criadoEm: string;
+  situacao: SituacaoAlegacao;
+  analisadaPor?: string;
+  analisadaEm?: string;
+  motivoRecusa?: string;
+}

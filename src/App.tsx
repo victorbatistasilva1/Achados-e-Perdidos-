@@ -38,6 +38,7 @@ import {
 } from './services/sigapRepo';
 import {
   TURNOS_OPCOES,
+  type AlegacaoItem,
   type DevolucaoInput,
   type ItemAchado,
   type NovoItemInput,
@@ -46,7 +47,18 @@ import {
   type UsuarioSessao,
 } from './types/sigap';
 import type { FormatoExportacao } from './utils/exportRelatorios';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { observarAuthFirebase } from './services/firebaseClient';
+import { observarAlegacoesAdmin } from './services/alegacoesService';
 
+const AcervoPublico = lazy(() =>
+  import('./components/AcervoPublico').then((m) => ({ default: m.AcervoPublico }))
+);
+const NotificacoesAdmin = lazy(() =>
+  import('./components/NotificacoesAdmin').then((m) => ({
+    default: m.NotificacoesAdmin,
+  }))
+);
 const MinhaConta = lazy(() =>
   import('./components/MinhaConta').then((m) => ({ default: m.MinhaConta }))
 );
@@ -92,6 +104,7 @@ import {
   caminhoPorAba,
   deveExibirAnimacaoEntrada,
   filtrarItens,
+  filtrarItensMaisDe60Dias,
   gerarCsvItens,
   obterDataHojeISO,
   precisaExibirAtualizacao,
@@ -172,6 +185,7 @@ function lerTemaInicial(): TemaSigap {
 
 function ehRotaPublicaDireta(aba: AbaSigap): boolean {
   return (
+    aba === 'acervo' ||
     aba === 'privacidade' ||
     aba === 'termos' ||
     aba === 'titular' ||
@@ -251,11 +265,19 @@ function ConteudoSigap() {
 
   // Estado do modal de ampliação de foto (Lightbox)
   const [fotoAmpliada, setFotoAmpliada] = useState<{
-    item: ItemAchado;
+    item: Pick<ItemAchado, 'codigo' | 'nome'>;
     url: string;
   } | null>(null);
   const botaoOrigemFotoRef = useRef<HTMLButtonElement | null>(null);
   const btnFecharFotoRef = useRef<HTMLButtonElement | null>(null);
+
+  // Estado de notificações administrativas em tempo real (Firestore + >60 dias)
+  const [firebaseAuthReady, setFirebaseAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [alegacoesAdmin, setAlegacoesAdmin] = useState<AlegacaoItem[]>([]);
+  const [erroFirestoreAdmin, setErroFirestoreAdmin] = useState<string | null>(null);
+  const [notificacoesAberto, setNotificacoesAberto] = useState(false);
+  const btnNotificacoesRef = useRef<HTMLButtonElement | null>(null);
 
   // Estado de exportação
   const [exportandoFormato, setExportandoFormato] =
@@ -291,9 +313,18 @@ function ConteudoSigap() {
       setUsuario(sessaoAtual);
       setAuthCarregando(false);
     });
+    const cancelarFirebaseAuth = observarAuthFirebase(({ authReady, user }) => {
+      setFirebaseAuthReady(authReady);
+      setFirebaseUser(user);
+      if (!user) {
+        setAlegacoesAdmin([]);
+        setErroFirestoreAdmin(null);
+      }
+    });
     return () => {
       mq.removeEventListener('change', aoMudarLargura);
       cancelar();
+      cancelarFirebaseAuth();
       if (timerStatusRef.current) {
         window.clearTimeout(timerStatusRef.current);
       }
@@ -563,6 +594,37 @@ function ConteudoSigap() {
   const podeVerDadosSensiveis =
     usuario?.perfil === 'superadmin' || usuario?.perfil === 'admin';
 
+  const firebaseUid = firebaseUser?.uid ?? null;
+  useEffect(() => {
+    if (!podeVerDadosSensiveis || !firebaseAuthReady || !firebaseUid) {
+      setAlegacoesAdmin([]);
+      setErroFirestoreAdmin(null);
+      return;
+    }
+
+    setErroFirestoreAdmin(null);
+    const cancelar = observarAlegacoesAdmin(
+      (lista) => {
+        setAlegacoesAdmin(lista);
+        setErroFirestoreAdmin(null);
+      },
+      (erroMsg) => {
+        setErroFirestoreAdmin(erroMsg);
+      }
+    );
+    return cancelar;
+  }, [podeVerDadosSensiveis, firebaseAuthReady, firebaseUid]);
+
+  const totalAlegacoesPendentes = useMemo(
+    () => alegacoesAdmin.filter((a) => a.situacao === 'pendente').length,
+    [alegacoesAdmin]
+  );
+
+  const itensMaisDe60Dias = useMemo(
+    () => (podeVerDadosSensiveis ? filtrarItensMaisDe60Dias(itens) : []),
+    [podeVerDadosSensiveis, itens]
+  );
+
   const itensFiltrados = useMemo(
     () =>
       filtrarItens(
@@ -693,7 +755,11 @@ function ConteudoSigap() {
   );
 
   const aoAmpliarFoto = useCallback(
-    (item: ItemAchado, url: string, origem: HTMLButtonElement) => {
+    (
+      item: Pick<ItemAchado, 'codigo' | 'nome'>,
+      url: string,
+      origem: HTMLButtonElement
+    ) => {
       botaoOrigemFotoRef.current = origem;
       setFotoAmpliada({ item, url });
     },
@@ -898,23 +964,27 @@ function ConteudoSigap() {
   }, [atualizarUrlParaAba]);
 
   const tituloAbaAtual =
-    abaAtiva === 'admin'
-      ? 'Painel administrativo'
-      : abaAtiva === 'conta'
-        ? 'Minha conta'
-        : abaAtiva === 'sobre'
-          ? 'Sobre o SIGAP'
-          : abaAtiva === 'privacidade'
-            ? 'Política de Privacidade'
-            : abaAtiva === 'termos'
-              ? 'Termos de Uso'
-              : abaAtiva === 'titular'
-                ? 'Canal do Titular (LGPD)'
-                : 'Gestão de Achados & Perdidos';
+    abaAtiva === 'acervo'
+      ? 'Acervo Público'
+      : abaAtiva === 'admin'
+        ? 'Painel administrativo'
+        : abaAtiva === 'conta'
+          ? 'Minha conta'
+          : abaAtiva === 'sobre'
+            ? 'Sobre o SIGAP'
+            : abaAtiva === 'privacidade'
+              ? 'Política de Privacidade'
+              : abaAtiva === 'termos'
+                ? 'Termos de Uso'
+                : abaAtiva === 'titular'
+                  ? 'Canal do Titular (LGPD)'
+                  : 'Gestão de Achados & Perdidos';
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    if (abaAtiva === 'privacidade') {
+    if (abaAtiva === 'acervo') {
+      document.title = 'SIGAP – Acervo de Achados & Perdidos | IFRN';
+    } else if (abaAtiva === 'privacidade') {
       document.title = 'Política de Privacidade — SIGAP | IFRN';
     } else if (abaAtiva === 'termos') {
       document.title = 'Termos de Uso — SIGAP | IFRN';
@@ -930,11 +1000,17 @@ function ConteudoSigap() {
   const exibirBreadcrumb =
     !temLinkRedefinicao &&
     !authCarregando &&
+    abaAtiva !== 'acervo' &&
     (Boolean(usuario) ||
       abaAtiva === 'sobre' ||
       abaAtiva === 'privacidade' ||
       abaAtiva === 'termos' ||
       abaAtiva === 'titular');
+
+  const exibirCabecalhoInstitucional =
+    !temLinkRedefinicao &&
+    !authCarregando &&
+    (abaAtiva !== 'acervo' || Boolean(usuario));
 
   return (
     <div className="sigap-app sigap-com-lateral">
@@ -955,12 +1031,18 @@ function ConteudoSigap() {
       )}
 
       <div className="sigap-palco-conteudo">
-        {!temLinkRedefinicao && !authCarregando && (
+        {exibirCabecalhoInstitucional && (
           <Cabecalho
             tema={tema}
             menuAberto={menuAberto}
             aoAlternarMenuMobile={() => setMenuAberto((prev) => !prev)}
             btnMenuMobileRef={btnMenuMobileRef}
+            exibirNotificacoesAdmin={podeVerDadosSensiveis}
+            totalAlegacoesPendentes={totalAlegacoesPendentes}
+            totalItensMais60Dias={itensMaisDe60Dias.length}
+            painelNotificacoesAberto={notificacoesAberto}
+            aoAbrirNotificacoes={() => setNotificacoesAberto(true)}
+            btnNotificacoesRef={btnNotificacoesRef}
           />
         )}
 
@@ -1020,6 +1102,22 @@ function ConteudoSigap() {
             <IndicadorCarregamento mensagem="Carregando sessão..." />
           </div>
         </main>
+      ) : abaAtiva === 'acervo' ? (
+        <div key="visao-acervo" className="sigap-visao-transicao">
+          <Suspense
+            fallback={
+              <main className="conteudo-secao">
+                <IndicadorCarregamento mensagem="Carregando acervo público..." />
+              </main>
+            }
+          >
+            <AcervoPublico
+              autenticado={Boolean(usuario)}
+              aoVoltarSistema={voltarParaInicio}
+              aoAmpliarFoto={aoAmpliarFoto}
+            />
+          </Suspense>
+        </div>
       ) : abaAtiva === 'privacidade' ? (
         <div key="visao-privacidade" className="sigap-visao-transicao">
           <Suspense
@@ -1096,6 +1194,11 @@ function ConteudoSigap() {
             aoAutenticar={aoAutenticar}
             mensagemBloqueio={mensagemBloqueio}
             tema={tema}
+            aoAbrirAcervo={() => {
+              setAbaAtiva('acervo');
+              atualizarUrlParaAba('acervo');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             aoAbrirSobre={() => abrirSecaoLegal('sobre')}
             aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
             aoAbrirTermos={() => abrirSecaoLegal('termos')}
@@ -1428,6 +1531,32 @@ function ConteudoSigap() {
             item={itemParaExcluir}
             aoFechar={fecharModalExclusao}
             aoConfirmar={aoConfirmarExclusao}
+          />
+        </Suspense>
+      )}
+
+      {usuario && podeVerDadosSensiveis && notificacoesAberto && (
+        <Suspense fallback={null}>
+          <NotificacoesAdmin
+            aberto={notificacoesAberto}
+            aoFechar={() => {
+              setNotificacoesAberto(false);
+              window.setTimeout(() => {
+                btnNotificacoesRef.current?.focus();
+              }, 0);
+            }}
+            alegacoes={alegacoesAdmin}
+            itensMaisDe60Dias={itensMaisDe60Dias}
+            firebaseUser={firebaseUser}
+            firebaseAuthReady={firebaseAuthReady}
+            erroFirestore={erroFirestoreAdmin}
+            usuarioSessao={usuario}
+            aoConcluirDevolucaoAlegacao={(itemAtualizado) => {
+              setItens((prev) =>
+                prev.map((it) => (it.id === itemAtualizado.id ? itemAtualizado : it))
+              );
+            }}
+            aoNotificar={exibirMensagemStatus}
           />
         </Suspense>
       )}

@@ -10,6 +10,33 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.14.0',
+    data: '2026-12-13',
+    titulo: 'Acervo Público para Estudantes (/acervo) e Notificações em Tempo Real',
+    resumo:
+      'Estudantes agora podem consultar objetos aguardando retirada em /acervo sem login e enviar alegações com proteção de privacidade, enquanto administradores acompanham os pedidos e prazos acima de 60 dias em tempo real no cabeçalho.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Página pública do estudante (/acervo) sem necessidade de login',
+        descricao:
+          'Exibe apenas objetos aguardando dono do mais recente ao mais antigo, com busca, filtro por local, passo a passo para retirada na sala D3 e selo anônimo "Alegação em análise" sem expor nomes ou matrículas.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Janela acessível "Este objeto é meu" com proteção contra spam',
+        descricao:
+          'Permite enviar nome completo, matrícula numérica e prova de posse protegida por regras do Firestore, bloqueando duplicidades da mesma matrícula para o mesmo objeto e limitando até 3 envios por hora.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Sino administrativo em tempo real e alerta de objetos com mais de 60 dias',
+        descricao:
+          'Administradores recebem um contador em tempo real no cabeçalho para abrir "Alegações recebidas", aprovar e concluir devoluções (encerrando outras alegações do item) ou recusar com justificativa, além de revisar itens há mais de 60 dias no acervo.',
+      },
+    ],
+  },
+  {
     versao: '3.13.0',
     data: '2026-12-08',
     titulo: 'Exclusão de Objetos com Senha e Fotos nas Exportações',

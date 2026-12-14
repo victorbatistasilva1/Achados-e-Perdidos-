@@ -11,6 +11,7 @@ import {
   Menu,
   Moon,
   Package,
+  Search,
   Shield,
   ShieldCheck,
   Sun,
@@ -31,6 +32,7 @@ import { LogoSigap } from './LogoSigap';
 
 export type AbaSigap =
   | 'objetos'
+  | 'acervo'
   | 'admin'
   | 'conta'
   | 'sobre'
@@ -275,6 +277,22 @@ export function MenuLateral({
                   <button
                     type="button"
                     className={`painel-lateral-item ${
+                      abaAtiva === 'acervo' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    aria-current={abaAtiva === 'acervo' ? 'page' : undefined}
+                    onClick={() => navegarPara('acervo')}
+                    data-testid="nav-acervo-publico"
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <Search size={17} aria-hidden="true" />
+                      <span>Acervo público</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
                       abaAtiva === 'sobre' ? 'painel-lateral-item-ativo' : ''
                     }`}
                     aria-current={abaAtiva === 'sobre' ? 'page' : undefined}
@@ -290,6 +308,22 @@ export function MenuLateral({
                 </>
               ) : (
                 <>
+                  <button
+                    type="button"
+                    className={`painel-lateral-item ${
+                      abaAtiva === 'acervo' ? 'painel-lateral-item-ativo' : ''
+                    }`}
+                    aria-current={abaAtiva === 'acervo' ? 'page' : undefined}
+                    onClick={() => navegarPara('acervo')}
+                    data-testid="nav-acervo-publico"
+                  >
+                    <span className="painel-lateral-item-esq">
+                      <Search size={17} aria-hidden="true" />
+                      <span>Acervo público</span>
+                    </span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+
                   <button
                     type="button"
                     className={`painel-lateral-item ${
