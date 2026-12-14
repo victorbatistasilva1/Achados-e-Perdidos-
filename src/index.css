@@ -9044,3 +9044,137 @@ body {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   PWA — Botão de Instalação, Guia iOS Safari e Indicador Offline
+   ========================================================================== */
+.cabecalho-btn-instalar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--verde-claro-borda);
+  background-color: var(--verde-suave);
+  color: var(--verde-texto-forte);
+  font-family: var(--fonte-corpo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), transform 0.16s var(--curva-padrao);
+}
+
+.cabecalho-btn-instalar:hover {
+  background-color: var(--verde);
+  border-color: var(--verde);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.cabecalho-btn-instalar:active {
+  transform: scale(0.985);
+}
+
+.pwa-ios-modal {
+  max-width: 440px;
+}
+
+.pwa-ios-cabecalho-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pwa-ios-icone-previa {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  border: 1px solid var(--borda-forte);
+  box-shadow: var(--sombra-cartao);
+}
+
+.pwa-ios-subtitulo {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.pwa-ios-texto {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--texto-secundario);
+}
+
+.pwa-ios-passos {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pwa-ios-passos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  font-size: 0.875rem;
+  line-height: 1.48;
+  color: var(--texto);
+}
+
+.pwa-ios-passo-icone {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  color: var(--verde-texto-forte);
+}
+
+.pwa-offline-aviso {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  z-index: 85;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background-color: var(--amber);
+  color: #ffffff;
+  font-family: var(--fonte-corpo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  box-shadow: var(--sombra-elevada);
+}
+
+@media (max-width: 560px) {
+  .cabecalho-btn-instalar {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+
+  .pwa-offline-aviso {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    justify-content: center;
+  }
+}
+

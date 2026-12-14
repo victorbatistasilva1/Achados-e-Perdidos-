@@ -570,6 +570,8 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             ...(ehProducao ? [] : ['ws:', 'wss:']),
           ],
           objectSrc: ["'none'"],
+          manifestSrc: ["'self'"],
+          workerSrc: ["'self'"],
           baseUri: ["'self'"],
           frameAncestors: [
             "'self'",

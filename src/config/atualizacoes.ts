@@ -10,6 +10,27 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '3.17.0',
+    data: '2026-12-13',
+    titulo: 'Ícone Oficial na Tela Inicial e Instalação como Aplicativo (PWA)',
+    resumo:
+      'Ao adicionar o SIGAP como atalho na tela inicial do celular ou instalar no computador, o sistema agora exibe o novo ícone oficial da marca e funciona como aplicativo dedicado.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Novo ícone oficial do SIGAP para atalhos em Android, iPhone e iPad',
+        descricao:
+          'Configuração completa de manifesto e ícones em alta resolução (192x192, 512x512, maskable e Apple Touch Icon) com o símbolo oficial Entre Trilhos e Memórias em fundo verde institucional.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Botão de instalação direta e guia rápido para Safari (iOS)',
+        descricao:
+          'Inclusão do atalho "Instalar app" no cabeçalho e no menu lateral para instalar o SIGAP com um toque no Android/Chrome ou seguir o passo a passo no iPhone/iPad.',
+      },
+    ],
+  },
+  {
     versao: '3.16.0',
     data: '2026-12-13',
     titulo: 'Notificações Automáticas de Alegações Diretamente no Login do SIGAP',

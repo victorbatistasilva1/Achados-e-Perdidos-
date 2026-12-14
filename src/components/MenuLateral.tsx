@@ -29,6 +29,7 @@ import {
 import type { UsuarioSessao } from '../types/sigap';
 import { formatarDataBR, rotuloFuncaoUsuario } from '../utils/sigapLogic';
 import { LogoSigap } from './LogoSigap';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type AbaSigap =
   | 'objetos'
@@ -448,6 +449,8 @@ export function MenuLateral({
                 </button>
               )}
 
+              <PWAInstallButton variante="menu" />
+
               <a
                 className="painel-lateral-item"
                 href={PORTAL_CAMPUS_URL}
@@ -513,6 +516,8 @@ export function MenuLateral({
                 {obterIniciais(usuario.nome || usuario.identificadorLogin || usuario.email)}
               </span>
             )}
+
+            <PWAInstallButton variante="icone" />
 
             <button
               type="button"

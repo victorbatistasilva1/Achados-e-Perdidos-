@@ -15,6 +15,7 @@ import { EtiquetaObjeto } from './components/EtiquetaObjeto';
 import { FormularioObjeto } from './components/FormularioObjeto';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './components/Ilustracoes3D';
 import { Rodape } from './components/Rodape';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { TelaLogin } from './components/TelaLogin';
 import { VERSAO_ATUAL_SIGAP } from './config/atualizacoes';
 import {
@@ -1698,6 +1699,8 @@ function ConteudoSigap() {
           <span>{mensagemStatus}</span>
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

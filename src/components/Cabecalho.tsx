@@ -8,6 +8,7 @@ import {
 } from '../config/instituicao';
 import { LogoSigap } from './LogoSigap';
 import type { TemaSigap } from './MenuLateral';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface CabecalhoProps {
   tema: TemaSigap;
@@ -113,6 +114,8 @@ export function Cabecalho({
         </div>
 
         <div className="cabecalho-visual-direita">
+          <PWAInstallButton variante="cabecalho" />
+
           {exibirNotificacoesAdmin && aoAbrirNotificacoes && (
             <button
               ref={btnNotificacoesRef}

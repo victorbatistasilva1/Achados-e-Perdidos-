@@ -17,10 +17,16 @@ async function iniciarServidor() {
       app.use(
         express.static(distDir, {
           setHeaders(res, filePath) {
-            if (filePath.includes(`${path.sep}assets${path.sep}`) && !filePath.includes(`${path.sep}aistudio${path.sep}`) && !filePath.includes(`${path.sep}logos${path.sep}`)) {
-              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-            } else if (filePath.endsWith('.html')) {
+            const base = path.basename(filePath);
+            if (
+              base === 'sw.js' ||
+              base === 'registerSW.js' ||
+              base === 'manifest.webmanifest' ||
+              filePath.endsWith('.html')
+            ) {
               res.setHeader('Cache-Control', 'no-cache');
+            } else if (filePath.includes(`${path.sep}assets${path.sep}`) && !filePath.includes(`${path.sep}aistudio${path.sep}`) && !filePath.includes(`${path.sep}logos${path.sep}`)) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
             } else {
               res.setHeader('Cache-Control', 'public, max-age=86400');
             }
