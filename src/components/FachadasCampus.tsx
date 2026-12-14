@@ -175,7 +175,7 @@ export function EmblemaRotundaRadial({ className = '' }: { className?: string })
 
       {/* Ponto de localização (vermelho IFRN) e núcleo de recuperação (verde) */}
       <circle cx="80" cy="96" r="7.5" fill="var(--verde-principal)" />
-      <circle cx="80" cy="96" r="3" fill="#ffffff" />
+      <circle cx="80" cy="96" r="3" fill="var(--branco-puro)" />
       <circle cx="106" cy="48" r="4.5" fill="var(--vermelho)" />
       <circle cx="106" cy="48" r="8.5" stroke="var(--vermelho)" strokeWidth="1.2" strokeOpacity="0.45" />
     </svg>
@@ -294,13 +294,13 @@ export function ComposicaoFachadasCampus({ className = '' }: { className?: strin
             />
             <path
               d="M22 31C36 15 76 15 90 31"
-              stroke="#34d399"
+              stroke="var(--superficie-escura-destaque)"
               strokeWidth="1.2"
               strokeOpacity="0.7"
             />
             {/* Trilho duplo com dormentes */}
             <line x1="2" y1="33" x2="110" y2="33" stroke="currentColor" strokeWidth="1.8" />
-            <line x1="8" y1="38" x2="104" y2="38" stroke="#60a5fa" strokeWidth="1.25" strokeOpacity="0.85" />
+            <line x1="8" y1="38" x2="104" y2="38" stroke="var(--superficie-escura-info)" strokeWidth="1.25" strokeOpacity="0.85" />
             <path
               d="M14 31.5V40M28 31.5V40M42 31.5V40M56 31.5V40M70 31.5V40M84 31.5V40M98 31.5V40"
               stroke="currentColor"
@@ -312,9 +312,9 @@ export function ComposicaoFachadasCampus({ className = '' }: { className?: strin
               fillRule="evenodd"
               clipRule="evenodd"
               d="M56 4C51.58 4 48 7.58 48 12C48 17.6 56 24.5 56 24.5C56 24.5 64 17.6 64 12C64 7.58 60.42 4 56 4ZM56 9.2A2.8 2.8 0 1 0 56 14.8A2.8 2.8 0 1 0 56 9.2Z"
-              fill="#34d399"
+              fill="var(--superficie-escura-destaque)"
             />
-            <circle cx="56" cy="12" r="1.4" fill="#ef4444" />
+            <circle cx="56" cy="12" r="1.4" fill="var(--superficie-escura-erro)" />
           </svg>
 
           <div className="fachada-bloco">
@@ -364,7 +364,7 @@ export function PainelFachadasPatrimonio() {
             <SilhuetaCasaraoIFRN className="patrimonio-fachada-svg-casarao" />
           </div>
           <div className="patrimonio-fachada-legenda">
-            <strong>01. Prédio Histórico do Campus</strong>
+            <strong>Prancha 01 · Prédio Histórico do Campus</strong>
             <p>
               Frontão central em destaque, entrada em arco pleno, cornijas horizontais e
               ritmo simétrico de janelas em dois pavimentos.
@@ -383,7 +383,7 @@ export function PainelFachadasPatrimonio() {
             <SilhuetaRotundaIFRN className="patrimonio-fachada-svg-rotunda" />
           </div>
           <div className="patrimonio-fachada-legenda">
-            <strong>02. Rotunda Ferroviária das Rocas</strong>
+            <strong>Prancha 02 · Rotunda Ferroviária das Rocas</strong>
             <p>
               Sequência curva de arcos plenos, empenas laterais escalonadas e herança da
               antiga oficina ferroviária do bairro das Rocas.
@@ -394,4 +394,105 @@ export function PainelFachadasPatrimonio() {
     </div>
   );
 }
+
+/**
+ * Grafismo arquitetônico inspirado em plantas técnicas ferroviárias e na
+ * geometria radial da Rotunda das Rocas (uso sutil em fundos escuros de destaque).
+ */
+export function GrafismoPlantaFerroviaria({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 420 220"
+      className={className}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* Arcos concêntricos da planta radial da Rotunda */}
+      <path
+        d="M112 178A168 168 0 0 1 404 70"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeDasharray="4 4"
+        strokeOpacity="0.65"
+      />
+      <path
+        d="M156 178A124 124 0 0 1 384 94"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeOpacity="0.8"
+      />
+      <path
+        d="M200 178A80 80 0 0 1 354 146"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.55"
+      />
+
+      {/* Eixos radiais de prancheta */}
+      <path
+        d="M280 178L130 92M280 178L178 46M280 178L244 18M280 178L318 22M280 178L378 60"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.5"
+      />
+
+      {/* Linha férrea paralela com dormentes técnicos */}
+      <line x1="16" y1="178" x2="404" y2="178" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.85" />
+      <line x1="36" y1="186" x2="396" y2="186" stroke="currentColor" strokeWidth="1" strokeOpacity="0.55" />
+      <path
+        d="M32 175V189M56 175V189M80 175V189M104 175V189M128 175V189M152 175V189M176 175V189M200 175V189M224 175V189M248 175V189M272 175V189M296 175V189M320 175V189M344 175V189M368 175V189M392 175V189"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.5"
+      />
+
+      {/* Cotas e marcas de alinhamento técnico */}
+      <circle cx="280" cy="178" r="5" stroke="currentColor" strokeWidth="1.2" />
+      <circle cx="280" cy="178" r="1.8" fill="currentColor" />
+      <path d="M160 172V184M154 178H166" stroke="currentColor" strokeWidth="1" strokeOpacity="0.7" />
+      <circle cx="244" cy="54" r="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.7" />
+    </svg>
+  );
+}
+
+/**
+ * Linha de horizonte técnica ferroviária para ancorar o rodapé institucional.
+ */
+export function HorizonteFerroviarioRodape({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 1200 38"
+      className={className}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+    >
+      {/* Linha férrea paralela e dormentes */}
+      <line x1="0" y1="25" x2="1200" y2="25" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.72" />
+      <line x1="40" y1="30" x2="1160" y2="30" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.42" />
+      <path
+        d="M60 22V33M120 22V33M180 22V33M240 22V33M300 22V33M360 22V33M420 22V33M480 22V33M540 22V33M660 22V33M720 22V33M780 22V33M840 22V33M900 22V33M960 22V33M1020 22V33M1080 22V33M1140 22V33"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.45"
+      />
+      {/* Perfil arquitetônico simplificado do frontão do campus à esquerda */}
+      <path d="M180 25V15H224V25M194 15L202 8L210 15" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.58" />
+      <path d="M187 25V19H193V25M199 25V19H205V25M211 25V19H217V25" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.45" />
+      {/* Arcada central evocando a Rotunda Ferroviária das Rocas */}
+      <path d="M554 25V18C554 14 558 11 563 11C568 11 572 14 572 18V25" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.6" />
+      <path d="M572 25A28 28 0 0 1 628 25" stroke="currentColor" strokeWidth="1.3" strokeOpacity="0.88" />
+      <path d="M584 25A16 16 0 0 1 616 25" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.7" />
+      <path d="M628 25V18C628 14 632 11 637 11C642 11 646 14 646 18V25" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.6" />
+      <circle cx="600" cy="25" r="3" fill="currentColor" fillOpacity="0.88" />
+      {/* Perfil modular de cobertura histórica à direita */}
+      <path d="M976 25V16H1020V25M980 16L998 9L1016 16" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.58" />
+      {/* Marcos de alinhamento quilométrico */}
+      <path d="M360 19V31M354 25H366M840 19V31M834 25H846" stroke="currentColor" strokeWidth="1" strokeOpacity="0.65" />
+    </svg>
+  );
+}
+
 

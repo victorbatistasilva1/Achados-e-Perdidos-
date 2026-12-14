@@ -12,7 +12,9 @@ import { MenuLateral, type AbaSigap, type TemaSigap } from './components/MenuLat
 import { MenuExportacao } from './components/MenuExportacao';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EtiquetaObjeto } from './components/EtiquetaObjeto';
+import { GrafismoPlantaFerroviaria } from './components/FachadasCampus';
 import { FormularioObjeto } from './components/FormularioObjeto';
+import { SinalFerroviarioSucesso } from './components/GrafismosSigap';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './components/Ilustracoes3D';
 import { Rodape } from './components/Rodape';
 import { OfflineIndicator } from './components/PWAInstallButton';
@@ -239,6 +241,10 @@ function ConteudoSigap() {
     const escuro = tema === 'escuro';
     root.classList.toggle('dark', escuro);
     root.style.colorScheme = escuro ? 'dark' : 'light';
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', escuro ? '#0A1B15' : '#102C22');
+    }
     try {
       window.localStorage.setItem('sigap_tema', tema);
     } catch {
@@ -1304,6 +1310,7 @@ function ConteudoSigap() {
       ) : (
         <div key="visao-objetos" className="sigap-visao-transicao">
           <section className="objetos-hero-faixa" aria-labelledby="titulo-workspace-objetos">
+            <GrafismoPlantaFerroviaria className="grafismo-planta-hero" />
             <div className="objetos-hero-interno">
               <div className="objetos-hero-identidade">
                 <p className="objetos-hero-kicker">
@@ -1695,7 +1702,7 @@ function ConteudoSigap() {
           role="status"
           aria-live="polite"
         >
-          <CheckCircle2 size={16} aria-hidden="true" />
+          <SinalFerroviarioSucesso tamanho={19} variante="clara" />
           <span>{mensagemStatus}</span>
         </div>
       )}

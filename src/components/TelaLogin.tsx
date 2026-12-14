@@ -1,6 +1,5 @@
 import {
   AlertCircle,
-  CheckCircle2,
   Compass,
   Eye,
   EyeOff,
@@ -36,7 +35,8 @@ import {
   validarIdentificadorLogin,
 } from '../utils/sigapLogic';
 import { baixarGuiaIdentidadeVisualPdf } from '../utils/exportLogoSigap';
-import { ComposicaoFachadasCampus } from './FachadasCampus';
+import { ComposicaoFachadasCampus, GrafismoPlantaFerroviaria } from './FachadasCampus';
+import { SinalFerroviarioSucesso } from './GrafismosSigap';
 import { IlustracaoLogin3D, IndicadorCarregamento } from './Ilustracoes3D';
 
 interface TelaLoginProps {
@@ -287,6 +287,7 @@ export function TelaLogin({
     <main className="login-conteudo">
       <div className="login-palco">
         <aside className="login-vitrine" aria-label="Apresentação do SIGAP">
+          <GrafismoPlantaFerroviaria className="grafismo-planta-vitrine" />
           <div className="login-vitrine-conteudo">
             <p className="login-vitrine-kicker">
               <MapPin size={14} aria-hidden="true" />
@@ -542,7 +543,7 @@ export function TelaLogin({
                   role="status"
                   data-testid="alerta-sucesso-recuperacao"
                 >
-                  <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+                  <SinalFerroviarioSucesso tamanho={20} className="alerta-icone" />
                   <span>{avisoSucesso}</span>
                 </div>
               )}

@@ -8,6 +8,8 @@
     if (escuro) {
       document.documentElement.classList.add('dark');
       document.documentElement.style.colorScheme = 'dark';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', '#0A1B15');
     }
   } catch (e) {}
 })();

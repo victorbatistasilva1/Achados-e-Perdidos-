@@ -37,17 +37,17 @@ export function MarcaGeometricaIFRN({ className = '' }: { className?: string }) 
       aria-hidden="true"
     >
       {/* Círculo superior esquerdo — referência institucional IFRN */}
-      <circle cx="22" cy="22" r="14" fill="#EF4444" />
-      {/* Blocos modulares em verde esmeralda */}
-      <rect x="48" y="8" width="28" height="28" rx="6" fill="#4ADE80" />
-      <rect x="88" y="8" width="28" height="28" rx="6" fill="#86EFAC" />
+      <circle cx="22" cy="22" r="14" fill="var(--logo-sigap-vermelho)" />
+      {/* Blocos modulares em verde institucional */}
+      <rect x="48" y="8" width="28" height="28" rx="6" fill="var(--superficie-escura-destaque)" />
+      <rect x="88" y="8" width="28" height="28" rx="6" fill="var(--verde-claro-marca)" />
 
-      <rect x="8" y="48" width="28" height="28" rx="6" fill="#4ADE80" />
-      <rect x="48" y="48" width="28" height="28" rx="6" fill="#86EFAC" />
-      <rect x="88" y="48" width="28" height="28" rx="6" fill="#22C55E" />
+      <rect x="8" y="48" width="28" height="28" rx="6" fill="var(--superficie-escura-destaque)" />
+      <rect x="48" y="48" width="28" height="28" rx="6" fill="var(--verde-claro-marca)" />
+      <rect x="88" y="48" width="28" height="28" rx="6" fill="var(--verde-acao)" />
 
-      <rect x="8" y="88" width="28" height="28" rx="6" fill="#86EFAC" />
-      <rect x="48" y="88" width="28" height="28" rx="6" fill="#22C55E" />
+      <rect x="8" y="88" width="28" height="28" rx="6" fill="var(--verde-claro-marca)" />
+      <rect x="48" y="88" width="28" height="28" rx="6" fill="var(--verde-acao)" />
     </svg>
   );
 }
@@ -67,28 +67,28 @@ export function IlustracaoLogin3D() {
     >
       <defs>
         <linearGradient id="sigapBoxTop" x1="115" y1="92" x2="245" y2="165" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F2FBF5" />
-          <stop offset="100%" stopColor="#BDE8CB" />
+          <stop offset="0%" stopColor="var(--papel-fundo)" />
+          <stop offset="100%" stopColor="var(--verde-claro-marca)" />
         </linearGradient>
         <linearGradient id="sigapBoxLeft" x1="92" y1="126" x2="180" y2="232" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#147D3F" />
-          <stop offset="100%" stopColor="#07381B" />
+          <stop offset="0%" stopColor="var(--verde-acao)" />
+          <stop offset="100%" stopColor="var(--verde-profundo)" />
         </linearGradient>
         <linearGradient id="sigapBoxRight" x1="180" y1="140" x2="268" y2="232" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#22A858" />
-          <stop offset="100%" stopColor="#0E6330" />
+          <stop offset="0%" stopColor="var(--verde-acao)" />
+          <stop offset="100%" stopColor="var(--verde-historico)" />
         </linearGradient>
         <linearGradient id="sigapPinGrad" x1="252" y1="34" x2="296" y2="114" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#EF4444" />
-          <stop offset="100%" stopColor="#B91C1C" />
+          <stop offset="0%" stopColor="var(--logo-sigap-vermelho)" />
+          <stop offset="100%" stopColor="var(--cor-erro-escuro)" />
         </linearGradient>
         <linearGradient id="sigapTagGrad" x1="56" y1="68" x2="132" y2="112" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#DCFCE7" />
+          <stop offset="0%" stopColor="var(--branco-puro)" />
+          <stop offset="100%" stopColor="var(--verde-claro-marca)" />
         </linearGradient>
         <linearGradient id="sigapKeyGrad" x1="230" y1="158" x2="314" y2="206" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FDE68A" />
-          <stop offset="100%" stopColor="#D97706" />
+          <stop offset="0%" stopColor="var(--areia-arquitetonica)" />
+          <stop offset="100%" stopColor="var(--terracota-ferroviaria)" />
         </linearGradient>
       </defs>
 
@@ -127,35 +127,35 @@ export function IlustracaoLogin3D() {
       <g>
         <path
           d="M126 68C126 53 138 42 153 42H179C194 42 206 53 206 68V134H126V68Z"
-          fill="#0B4F27"
+          fill="var(--verde-historico)"
         />
         <path
           d="M148 42C148 31 157 24 166 24C175 24 184 31 184 42"
-          stroke="#A7F3D0"
+          stroke="var(--superficie-escura-destaque)"
           strokeWidth="5"
           strokeLinecap="round"
         />
-        <rect x="137" y="76" width="58" height="44" rx="10" fill="#169349" />
-        <rect x="147" y="84" width="38" height="6" rx="3" fill="#DCFCE7" />
-        <circle cx="166" cy="104" r="5" fill="#DC2626" />
+        <rect x="137" y="76" width="58" height="44" rx="10" fill="var(--verde-acao)" />
+        <rect x="147" y="84" width="38" height="6" rx="3" fill="var(--verde-claro-marca)" />
+        <circle cx="166" cy="104" r="5" fill="var(--logo-sigap-vermelho)" />
       </g>
 
       <g>
         <path d="M92 132L180 174V232L92 190V132Z" fill="url(#sigapBoxLeft)" />
         <path d="M268 132L180 174V232L268 190V132Z" fill="url(#sigapBoxRight)" />
         <path d="M180 90L268 132L180 174L92 132L180 90Z" fill="url(#sigapBoxTop)" />
-        <path d="M180 104L244 132L180 160L116 132L180 104Z" fill="#063318" opacity="0.22" />
+        <path d="M180 104L244 132L180 160L116 132L180 104Z" fill="var(--verde-profundo)" opacity="0.22" />
         <path d="M122 162L152 176V188L122 174V162Z" fill="rgba(255, 255, 255, 0.24)" />
         <path d="M204 176L238 160V172L204 188V176Z" fill="rgba(255, 255, 255, 0.28)" />
-        <path d="M210 194L248 176V194L210 212V194Z" fill="#C81E2B" />
-        <path d="M217 198L240 187" stroke="#FEE2E2" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M210 194L248 176V194L210 212V194Z" fill="var(--logo-sigap-vermelho)" />
+        <path d="M217 198L240 187" stroke="var(--terracota-suave)" strokeWidth="2.5" strokeLinecap="round" />
       </g>
 
       <g>
         <rect x="44" y="74" width="94" height="46" rx="11" fill="url(#sigapTagGrad)" />
-        <circle cx="59" cy="97" r="5" fill="#C81E2B" />
-        <rect x="72" y="87" width="52" height="7" rx="3.5" fill="#0A4522" />
-        <rect x="72" y="100" width="36" height="5" rx="2.5" fill="#2C699A" />
+        <circle cx="59" cy="97" r="5" fill="var(--logo-sigap-vermelho)" />
+        <rect x="72" y="87" width="52" height="7" rx="3.5" fill="var(--verde-profundo)" />
+        <rect x="72" y="100" width="36" height="5" rx="2.5" fill="var(--cor-info)" />
       </g>
 
       <g>
@@ -163,13 +163,13 @@ export function IlustracaoLogin3D() {
           d="M276 34C258.327 34 244 48.327 244 66C244 89.2 276 116 276 116C276 116 308 89.2 308 66C308 48.327 293.673 34 276 34Z"
           fill="url(#sigapPinGrad)"
         />
-        <circle cx="276" cy="65" r="12" fill="#FFF5F5" />
-        <circle cx="276" cy="65" r="5.5" fill="#15803D" />
+        <circle cx="276" cy="65" r="12" fill="var(--branco-puro)" />
+        <circle cx="276" cy="65" r="5.5" fill="var(--verde-acao)" />
       </g>
 
       <g>
         <circle cx="250" cy="196" r="14" fill="url(#sigapKeyGrad)" />
-        <circle cx="250" cy="196" r="6" fill="#07381B" />
+        <circle cx="250" cy="196" r="6" fill="var(--verde-profundo)" />
         <path
           d="M262 192H304C307.314 192 310 194.686 310 198C310 201.314 307.314 204 304 204H296V211H289V204H281V209H274V204H262V192Z"
           fill="url(#sigapKeyGrad)"
@@ -195,12 +195,12 @@ export function IlustracaoConceitualSigap3D() {
     >
       <defs>
         <linearGradient id="sobreCardFront" x1="64" y1="60" x2="240" y2="190" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#E6F8EC" />
+          <stop offset="0%" stopColor="var(--branco-puro)" />
+          <stop offset="100%" stopColor="var(--papel-suave)" />
         </linearGradient>
         <linearGradient id="sobreBaseGrad" x1="40" y1="150" x2="300" y2="215" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#16A34A" stopOpacity="0.34" />
-          <stop offset="100%" stopColor="#0A4322" stopOpacity="0.16" />
+          <stop offset="0%" stopColor="var(--verde-acao)" stopOpacity="0.34" />
+          <stop offset="100%" stopColor="var(--verde-profundo)" stopOpacity="0.16" />
         </linearGradient>
       </defs>
 
@@ -259,45 +259,45 @@ export function IlustracaoConceitualSigap3D() {
           stroke="rgba(22, 163, 74, 0.35)"
           strokeWidth="1.5"
         />
-        <path d="M74 58C74 49.163 81.163 42 90 42H230C238.837 42 246 49.163 246 58V68H74V58Z" fill="#075234" />
-        <circle cx="92" cy="55" r="4.5" fill="#C52B40" />
-        <rect x="104" y="51.5" width="52" height="7" rx="3.5" fill="#D5E9DC" />
-        <rect x="196" y="51.5" width="34" height="7" rx="3.5" fill="#159957" />
+        <path d="M74 58C74 49.163 81.163 42 90 42H230C238.837 42 246 49.163 246 58V68H74V58Z" fill="var(--verde-historico)" />
+        <circle cx="92" cy="55" r="4.5" fill="var(--logo-sigap-vermelho)" />
+        <rect x="104" y="51.5" width="52" height="7" rx="3.5" fill="var(--verde-claro-marca)" />
+        <rect x="196" y="51.5" width="34" height="7" rx="3.5" fill="var(--verde-acao)" />
 
         {/* Conteúdo esquemático do item */}
-        <rect x="92" y="84" width="52" height="52" rx="10" fill="#D5E9DC" stroke="#86EFAC" strokeWidth="1" />
-        <path d="M108 110L116 118L130 101" stroke="#087B49" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="92" y="84" width="52" height="52" rx="10" fill="var(--verde-claro-marca)" stroke="var(--papel-borda-forte)" strokeWidth="1" />
+        <path d="M108 110L116 118L130 101" stroke="var(--verde-acao)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
 
-        <rect x="156" y="88" width="72" height="9" rx="4.5" fill="#075234" />
-        <rect x="156" y="104" width="56" height="6" rx="3" fill="#2C699A" />
-        <rect x="156" y="116" width="64" height="6" rx="3" fill="#6F8C7B" />
-        <rect x="156" y="130" width="52" height="10" rx="5" fill="#D97706" />
+        <rect x="156" y="88" width="72" height="9" rx="4.5" fill="var(--verde-historico)" />
+        <rect x="156" y="104" width="56" height="6" rx="3" fill="var(--cor-info)" />
+        <rect x="156" y="116" width="64" height="6" rx="3" fill="var(--papel-texto-secundario)" />
+        <rect x="156" y="130" width="52" height="10" rx="5" fill="var(--terracota-ferroviaria)" />
       </g>
 
       {/* Selo flutuante de código SIGAP */}
       <g>
-        <rect x="206" y="24" width="96" height="38" rx="10" fill="#07351B" stroke="#7CC0F5" strokeWidth="1.4" />
-        <circle cx="223" cy="43" r="5" fill="#C52B40" />
-        <rect x="235" y="39" width="54" height="8" rx="4" fill="#FFFFFF" />
+        <rect x="206" y="24" width="96" height="38" rx="10" fill="var(--verde-profundo)" stroke="var(--superficie-escura-info)" strokeWidth="1.4" />
+        <circle cx="223" cy="43" r="5" fill="var(--logo-sigap-vermelho)" />
+        <rect x="235" y="39" width="54" height="8" rx="4" fill="var(--branco-puro)" />
       </g>
 
       {/* Marcador de localização do achado */}
       <g>
         <path
           d="M276 92C264.95 92 256 100.95 256 112C256 126.5 276 144 276 144C276 144 296 126.5 296 112C296 100.95 287.05 92 276 92Z"
-          fill="#159957"
-          stroke="#D5E9DC"
+          fill="var(--verde-acao)"
+          stroke="var(--verde-claro-marca)"
           strokeWidth="1.3"
         />
-        <circle cx="276" cy="112" r="5" fill="#F5F5EF" />
-        <circle cx="276" cy="112" r="2.3" fill="#C52B40" />
+        <circle cx="276" cy="112" r="5" fill="var(--papel-fundo)" />
+        <circle cx="276" cy="112" r="2.3" fill="var(--logo-sigap-vermelho)" />
       </g>
 
       {/* Bloco de conferência Sala D3 */}
       <g>
-        <rect x="40" y="130" width="88" height="44" rx="10" fill="#075234" stroke="#4ADE80" strokeWidth="1.4" />
-        <rect x="53" y="143" width="34" height="6" rx="3" fill="#86EFAC" />
-        <rect x="53" y="154" width="60" height="7" rx="3.5" fill="#F5F5EF" />
+        <rect x="40" y="130" width="88" height="44" rx="10" fill="var(--verde-historico)" stroke="var(--superficie-escura-destaque)" strokeWidth="1.4" />
+        <rect x="53" y="143" width="34" height="6" rx="3" fill="var(--superficie-escura-destaque)" />
+        <rect x="53" y="154" width="60" height="7" rx="3.5" fill="var(--papel-fundo)" />
       </g>
     </svg>
   );
@@ -318,16 +318,25 @@ export function IlustracaoVazia3D() {
     >
       <defs>
         <linearGradient id="vaziaBoxLeft" x1="46" y1="54" x2="94" y2="112" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#147D3F" />
-          <stop offset="100%" stopColor="#07381B" />
+          <stop offset="0%" stopColor="var(--verde-acao)" />
+          <stop offset="100%" stopColor="var(--verde-profundo)" />
         </linearGradient>
         <linearGradient id="vaziaBoxRight" x1="94" y1="60" x2="142" y2="112" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#22A858" />
-          <stop offset="100%" stopColor="#0F6B35" />
+          <stop offset="0%" stopColor="var(--verde-acao)" />
+          <stop offset="100%" stopColor="var(--verde-historico)" />
         </linearGradient>
       </defs>
 
-      <ellipse cx="94" cy="116" rx="64" ry="9" fill="var(--sombra-vazia-3d)" />
+      <ellipse cx="94" cy="118" rx="64" ry="8" fill="var(--sombra-vazia-3d)" />
+
+      {/* Silhueta discreta de frontão e cornija do campus */}
+      <path
+        d="M54 22L95 6L136 22M42 26H148"
+        stroke="var(--borda-forte)"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
 
       {/* Arco duplo da Rotunda Ferroviária das Rocas */}
       <path
@@ -344,9 +353,16 @@ export function IlustracaoVazia3D() {
         opacity="0.7"
       />
 
+      {/* Poste de sinalização ferroviária histórica à esquerda */}
+      <g opacity="0.72">
+        <line x1="22" y1="74" x2="22" y2="110" stroke="var(--borda-forte)" strokeWidth="1.4" />
+        <line x1="22" y1="80" x2="31" y2="76" stroke="var(--vermelho)" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="22" cy="73" r="3" fill="var(--cartao-branco)" stroke="var(--azul-patrimonio)" strokeWidth="1.3" />
+      </g>
+
       {/* Base ferroviária discreta em trilhos e dormentes */}
-      <line x1="18" y1="110" x2="172" y2="110" stroke="var(--borda-forte)" strokeWidth="1.6" />
-      <line x1="26" y1="115" x2="164" y2="115" stroke="var(--azul-patrimonio)" strokeWidth="1" opacity="0.5" />
+      <line x1="16" y1="110" x2="174" y2="110" stroke="var(--borda-forte)" strokeWidth="1.6" />
+      <line x1="24" y1="115" x2="166" y2="115" stroke="var(--azul-patrimonio)" strokeWidth="1" opacity="0.55" />
       <path
         d="M32 108V117M52 108V117M72 108V117M118 108V117M138 108V117M158 108V117"
         stroke="var(--borda-forte)"
@@ -357,26 +373,26 @@ export function IlustracaoVazia3D() {
       {/* Caixa catalográfica da Sala D3 */}
       <path d="M48 56L94 77V108L48 87V56Z" fill="url(#vaziaBoxLeft)" />
       <path d="M140 56L94 77V108L140 87V56Z" fill="url(#vaziaBoxRight)" />
-      <path d="M94 35L140 56L94 77L48 56L94 35Z" fill="#DCFCE7" />
-      <path d="M94 43L126 56L94 69L62 56L94 43Z" fill="#07381B" opacity="0.22" />
+      <path d="M94 35L140 56L94 77L48 56L94 35Z" fill="var(--verde-claro-marca)" />
+      <path d="M94 43L126 56L94 69L62 56L94 43Z" fill="var(--verde-profundo)" opacity="0.22" />
 
-      <path d="M48 56L30 45L76 24L94 35L48 56Z" fill="#F2FBF5" stroke="#86EFAC" strokeWidth="1" />
-      <path d="M140 56L158 45L112 24L94 35L140 56Z" fill="#DCFCE7" stroke="#86EFAC" strokeWidth="1" />
+      <path d="M48 56L30 45L76 24L94 35L48 56Z" fill="var(--papel-fundo)" stroke="var(--papel-borda-forte)" strokeWidth="1" />
+      <path d="M140 56L158 45L112 24L94 35L140 56Z" fill="var(--verde-claro-marca)" stroke="var(--papel-borda-forte)" strokeWidth="1" />
 
-      {/* Lupa de busca em vermelho IFRN */}
+      {/* Lupa de busca com acento institucional */}
       <g>
         <circle
           cx="132"
           cy="78"
           r="18"
           fill="var(--cartao-branco)"
-          stroke="#C81E2B"
+          stroke="var(--logo-sigap-vermelho)"
           strokeWidth="4.2"
         />
         <circle cx="132" cy="78" r="9.5" fill="var(--azul-patrimonio-suave)" />
         <path
           d="M145 91L158 104"
-          stroke="#07381B"
+          stroke="var(--verde-profundo)"
           strokeWidth="5.5"
           strokeLinecap="round"
         />
@@ -386,7 +402,7 @@ export function IlustracaoVazia3D() {
 }
 
 /**
- * Indicador de carregamento radial inspirado nos arcos e raios da Rotunda das Rocas.
+ * Indicador de carregamento radial inspirado nos arcos, raios e dormentes da Rotunda das Rocas.
  */
 export function IndicadorCarregamento({
   mensagem = 'Carregando dados...',
@@ -404,6 +420,16 @@ export function IndicadorCarregamento({
             r="26"
             stroke="var(--verde-claro-borda)"
             strokeWidth="2.5"
+          />
+          {/* Dormentes radiais em trilho circular */}
+          <circle
+            cx="32"
+            cy="32"
+            r="22"
+            stroke="var(--borda-forte)"
+            strokeWidth="2"
+            strokeDasharray="1.8 6.8"
+            strokeOpacity="0.65"
           />
           {/* Eixos radiais estáticos da Rotunda */}
           <path
@@ -442,6 +468,7 @@ export function EsqueletoObjetos() {
     <div className="grade-etiquetas" aria-hidden="true">
       {[0, 1, 2].map((idx) => (
         <div key={idx} className="etiqueta esqueleto-cartao">
+          <div className="esqueleto-trilho-topo" />
           <div className="esqueleto-linha esqueleto-topo" />
           <div className="esqueleto-foto" />
           <div className="esqueleto-linha esqueleto-titulo" />

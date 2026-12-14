@@ -6,6 +6,7 @@ import {
   SALA_ENTREGA,
   SETORES_SIGLA,
 } from '../config/instituicao';
+import { TrilhaCabecalhoFerroviaria } from './GrafismosSigap';
 import { LogoSigap } from './LogoSigap';
 import type { TemaSigap } from './MenuLateral';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -157,6 +158,8 @@ export function Cabecalho({
           </div>
         </div>
       </div>
+
+      <TrilhaCabecalhoFerroviaria />
     </header>
   );
 }

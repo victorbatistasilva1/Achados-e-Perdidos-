@@ -36,8 +36,9 @@ export interface LogoSigapProps {
 
 /**
  * Logomarca oficial do SIGAP ("Entre Trilhos e Memórias"):
- * une a fachada histórica estilizada do campus, o arco segmentado da Rotunda
- * Ferroviária das Rocas, o marcador de localização integrado e os trilhos de retorno.
+ * sintetiza em geometria modular a arcada de 3 vãos do Campus e da Rotunda
+ * Ferroviária das Rocas, a coroa radial de 4 módulos, os trilhos convergentes
+ * e o marcador de localização integrado ao fecho superior.
  */
 export function LogoSigap({
   modo = 'emblema',

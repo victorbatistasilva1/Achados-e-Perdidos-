@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  PATHS_ARCO_COMPLETO,
+  PATHS_ARCO_SIMPLIFICADO,
+  PATHS_TRILHOS_COMPLETO,
+  PATHS_TRILHOS_SIMPLIFICADO,
   PATH_FACHADA_COMPLETA,
+  PATH_FACHADA_SIMPLIFICADA,
   PATH_PINO_SIGAP,
   obterCamadasEmblemaSigap,
 } from '../config/marcaSigapVetores';
@@ -37,6 +42,38 @@ test('analisarPathSvg converte todos os comandos e arcos da fachada e pino sem N
       }
     }
   }
+});
+
+test('todas as camadas redesenhadas (coroa, arcada e trilhos completos e simplificados) convertem sem NaN', () => {
+  const todosOsPaths = [
+    PATH_FACHADA_SIMPLIFICADA,
+    ...PATHS_ARCO_COMPLETO.map((p) => p.d),
+    ...PATHS_ARCO_SIMPLIFICADO.map((p) => p.d),
+    ...PATHS_TRILHOS_COMPLETO.map((p) => p.d),
+    ...PATHS_TRILHOS_SIMPLIFICADO.map((p) => p.d),
+  ];
+
+  for (const d of todosOsPaths) {
+    const segmentos = analisarPathSvg(d);
+    assert.ok(segmentos.length >= 4);
+    for (const seg of segmentos) {
+      if (seg.tipo === 'M' || seg.tipo === 'L') {
+        assert.ok(Number.isFinite(seg.x) && Number.isFinite(seg.y));
+      } else if (seg.tipo === 'C') {
+        assert.ok(
+          Number.isFinite(seg.x1) &&
+            Number.isFinite(seg.y1) &&
+            Number.isFinite(seg.x2) &&
+            Number.isFinite(seg.y2) &&
+            Number.isFinite(seg.x) &&
+            Number.isFinite(seg.y)
+        );
+      }
+    }
+  }
+
+  assert.equal(PATHS_ARCO_COMPLETO.length, 4);
+  assert.equal(PATHS_ARCO_SIMPLIFICADO.length, 2);
 });
 
 test('arcoSvgParaCubicas converge exatamente para o ponto final do arco', () => {

@@ -17,6 +17,7 @@ import {
   SETORES_COMPLETOS,
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
+import { TrilhaEtapasFerroviaria } from './GrafismosSigap';
 
 interface TutorialSigapProps {
   usuario: UsuarioSessao;
@@ -318,22 +319,29 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
           </p>
         </div>
 
-        <div className="tutorial-etapas-atalho" role="tablist" aria-label="Etapas do tutorial">
-          {passos.map((p, idx) => (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              aria-selected={idx === passoAtual}
-              className={`tutorial-etapa-btn ${
-                idx === passoAtual ? 'tutorial-etapa-ativa' : ''
-              }`}
-              onClick={() => setPassoAtual(idx)}
-            >
-              0{idx + 1}
-            </button>
-          ))}
-        </div>
+        <TrilhaEtapasFerroviaria
+          etapas={passos.map((p, idx) => ({
+            id: p.id,
+            numero: `0${idx + 1}`,
+            rotulo:
+              idx === 0
+                ? 'Início'
+                : idx === 1
+                  ? 'Registrar'
+                  : idx === 2
+                    ? 'Buscar'
+                    : idx === 3
+                      ? 'Devolver'
+                      : ehGestor
+                        ? 'Painel'
+                        : 'Conta',
+          }))}
+          etapaAtualIndex={passoAtual}
+          aoSelecionarEtapa={setPassoAtual}
+          compacto
+          ariaLabel="Etapas do tutorial"
+          className="tutorial-trilha-etapas"
+        />
 
         <div className="tutorial-rodape">
           <button

@@ -23,6 +23,7 @@ import {
   sanitizarUrlImagem,
 } from '../utils/sigapLogic';
 import { SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
+import { GrafismoPlantaFerroviaria } from './FachadasCampus';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './Ilustracoes3D';
 import { ModalAlegarObjeto } from './ModalAlegarObjeto';
 
@@ -182,6 +183,7 @@ export function AcervoPublico({
   return (
     <div className="acervo-pagina" data-testid="acervo-publico">
       <section className="objetos-hero-faixa" aria-labelledby="titulo-acervo-publico">
+        <GrafismoPlantaFerroviaria className="grafismo-planta-hero" />
         <div className="objetos-hero-interno">
           <div className="objetos-hero-identidade">
             <p className="objetos-hero-kicker">
@@ -227,8 +229,11 @@ export function AcervoPublico({
 
       <main className="conteudo-secao acervo-conteudo-secao">
         <ol className="acervo-passos-grade" aria-label="Como recuperar seu objeto">
-          {PASSOS_ACERVO.map((passo) => (
+          {PASSOS_ACERVO.map((passo, indice) => (
             <li key={passo.numero} className="acervo-passo-cartao">
+              {indice > 0 && (
+                <span className="acervo-passo-conector" aria-hidden="true" />
+              )}
               <span className="acervo-passo-numero" aria-hidden="true">
                 {passo.numero}
               </span>

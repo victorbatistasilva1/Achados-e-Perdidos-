@@ -1,7 +1,5 @@
 import {
   AlertCircle,
-  Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ImagePlus,
@@ -27,6 +25,10 @@ import {
   obterDataHojeISO,
   validarNovoItem,
 } from '../utils/sigapLogic';
+import {
+  SinalFerroviarioSucesso,
+  TrilhaEtapasFerroviaria,
+} from './GrafismosSigap';
 
 interface FormularioObjetoProps {
   servidorPadrao: string;
@@ -224,10 +226,10 @@ export function FormularioObjeto({
   const etapa4Completa = Boolean(encontradoPorTipo);
 
   const etapasTrilho = [
-    { num: '01', nome: 'Objeto', ativa: etapa1Completa },
-    { num: '02', nome: 'Detalhes', ativa: etapa2Completa },
-    { num: '03', nome: 'Local', ativa: etapa3Completa },
-    { num: '04', nome: 'Registro', ativa: etapa4Completa },
+    { id: 'obj', numero: '01', rotulo: 'Objeto', concluida: etapa1Completa, ativa: etapa1Completa && !etapa2Completa },
+    { id: 'det', numero: '02', rotulo: 'Detalhes', concluida: etapa2Completa, ativa: etapa1Completa && etapa2Completa && !etapa3Completa },
+    { id: 'loc', numero: '03', rotulo: 'Local', concluida: etapa3Completa, ativa: etapa3Completa && !etapa4Completa },
+    { id: 'reg', numero: '04', rotulo: 'Registro', concluida: etapa4Completa, ativa: etapa4Completa },
   ];
 
   return (
@@ -270,29 +272,15 @@ export function FormularioObjeto({
       </div>
 
       <div id="form-objeto-corpo" className="form-mobile-corpo">
-        <div className="form-trilho-etapas" aria-hidden="true">
-          {etapasTrilho.map((etapa) => (
-            <div
-              key={etapa.num}
-              className={`form-trilho-passo ${
-                etapa.ativa ? 'form-trilho-passo-ativo' : ''
-              }`}
-            >
-              <span className="form-trilho-marco">
-                {etapa.ativa ? (
-                  <Check size={12} strokeWidth={2.8} aria-hidden="true" />
-                ) : (
-                  etapa.num
-                )}
-              </span>
-              <span className="form-trilho-nome">{etapa.nome}</span>
-            </div>
-          ))}
-        </div>
+        <TrilhaEtapasFerroviaria
+          etapas={etapasTrilho}
+          compacto
+          className="form-trilho-etapas-sigap"
+        />
 
         {mensagemSucesso && (
           <div className="form-sucesso-inline" role="status" aria-live="polite">
-            <CheckCircle2 size={16} aria-hidden="true" />
+            <SinalFerroviarioSucesso tamanho={19} />
             <span>{mensagemSucesso}</span>
           </div>
         )}

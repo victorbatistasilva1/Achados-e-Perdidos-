@@ -1,4 +1,5 @@
-import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { SinalFerroviarioSucesso } from './GrafismosSigap';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   concluirRedefinicaoSenha,
@@ -148,7 +149,7 @@ export function TelaRedefinirSenha({
         ) : concluido ? (
           <>
             <div className="alerta-aviso" role="status">
-              <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+              <SinalFerroviarioSucesso tamanho={20} className="alerta-icone" />
               <span>
                 Senha redefinida com sucesso para <strong>{emailMascarado}</strong>.
                 Você já pode entrar com a nova senha.

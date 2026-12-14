@@ -6,6 +6,7 @@ import {
   SilhuetaCasaraoIFRN,
   SilhuetaRotundaIFRN,
 } from './FachadasCampus';
+import { TrilhoHorizonteAnimacao } from './GrafismosSigap';
 import { LogoSigap } from './LogoSigap';
 
 interface AnimacaoEntradaSigapProps {
@@ -85,9 +86,21 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
         <SilhuetaCasaraoIFRN className="entrada-fachada-silhueta" />
         <SilhuetaRotundaIFRN className="entrada-fachada-silhueta entrada-fachada-rotunda" />
       </div>
-      <div className="entrada-trilho-horizonte" aria-hidden="true" />
+      <div className="entrada-trilho-horizonte" aria-hidden="true">
+        <TrilhoHorizonteAnimacao className="entrada-trilho-horizonte-svg" />
+      </div>
       <div className="entrada-sigap-palco">
         <div className="entrada-emblema-envoltorio" aria-hidden="true">
+          <svg
+            className="entrada-rotunda-compasso"
+            viewBox="0 0 138 138"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <circle cx="69" cy="69" r="65" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" strokeOpacity="0.65" />
+            <circle cx="69" cy="69" r="57" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.4" />
+            <path d="M69 2V12M69 126V136M2 69H12M126 69H136" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.7" />
+          </svg>
           <div className="entrada-emblema-anel" />
           <div className="entrada-emblema-caixa">
             <LogoSigap modo="emblema" variante="clara" tamanho="xl" animado />

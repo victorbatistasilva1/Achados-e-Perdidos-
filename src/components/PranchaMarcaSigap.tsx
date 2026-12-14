@@ -17,7 +17,15 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CAMPUS_NOME, SALA_ENTREGA } from '../config/instituicao';
-import type { ModoLogoSigap, VarianteLogoSigap } from '../config/marcaSigapVetores';
+import {
+  PALETA_EXPORTACAO_SIGAP,
+  PATHS_ARCO_COMPLETO,
+  PATHS_TRILHOS_COMPLETO,
+  PATH_FACHADA_COMPLETA,
+  PATH_PINO_SIGAP,
+  type ModoLogoSigap,
+  type VarianteLogoSigap,
+} from '../config/marcaSigapVetores';
 import {
   FORMATOS_LOGO_META,
   type FormatoLogo,
@@ -56,60 +64,83 @@ const CAPITULOS_MANUAL = [
 
 const CORES_NUCLEO_MARCA = [
   {
-    nome: 'Verde-floresta',
-    hex: '#075234',
-    papel: 'Estrutura principal e fundos escuros',
+    nome: 'Verde profundo',
+    hex: '#102C22',
+    fundo: 'var(--verde-profundo)',
+    papel: 'Barra lateral, superfícies escuras e texto principal',
     escuro: true,
   },
   {
-    nome: 'Verde institucional',
-    hex: '#087B49',
-    papel: 'Versão monocromática e trilhos',
+    nome: 'Verde histórico',
+    hex: '#174C36',
+    fundo: 'var(--verde-historico)',
+    papel: 'Estrutura da marca, cabeçalhos e destaque institucional',
     escuro: true,
   },
   {
-    nome: 'Verde-esmeralda',
-    hex: '#159957',
-    papel: 'Marcador de localização e acento',
+    nome: 'Verde de ação',
+    hex: '#2E8B3C',
+    fundo: 'var(--verde-acao)',
+    papel: 'Ações primárias, seleções, ícones e sinalização',
     escuro: true,
   },
   {
-    nome: 'Verde-claro',
-    hex: '#D5E9DC',
-    papel: 'Superfícies claras e apoio suave',
+    nome: 'Branco',
+    hex: '#FFFFFF',
+    fundo: 'var(--branco-puro)',
+    papel: 'Cartões, formulários e contraste limpo',
     escuro: false,
   },
   {
-    nome: 'Branco arquitetônico',
-    hex: '#F5F5EF',
-    papel: 'Pranchas expositivas e contraste limpo',
+    nome: 'Cinza neutro',
+    hex: '#F4F6F8',
+    fundo: 'var(--cinza-neutro)',
+    papel: 'Fundo base da interface no tema claro',
     escuro: false,
   },
   {
-    nome: 'Vermelho institucional',
-    hex: '#C52B40',
-    papel: 'Detalhe pontual no núcleo do pino',
+    nome: 'Areia arquitetônica',
+    hex: '#D9D3BD',
+    fundo: 'var(--areia-arquitetonica)',
+    papel: 'Apoio complementar em papéis e selos editoriais',
+    escuro: false,
+  },
+  {
+    nome: 'Terracota ferroviária',
+    hex: '#A65D45',
+    fundo: 'var(--terracota-ferroviaria)',
+    papel: 'Acento complementar ferroviário de uso pontual',
     escuro: true,
   },
 ] as const;
 
 const CORES_SISTEMA_APOIO = [
   {
-    nome: 'Azul Patrimonial',
-    hex: '#2C699A',
-    papel: 'Apoio arquitetônico discreto em bordas e estudos',
+    nome: 'Sucesso (Via Livre)',
+    hex: '#2E8B3C',
+    fundo: 'var(--verde-acao)',
+    papel: 'Confirmações, entregas concluídas e estados positivos',
     escuro: true,
   },
   {
-    nome: 'Verde SUAP',
-    hex: '#2E7D32',
-    papel: 'Botões primários, ações de devolução e foco',
+    nome: 'Alerta (Atenção)',
+    hex: '#B45309',
+    fundo: '#B45309',
+    papel: 'Avisos operacionais e prazos próximos ao vencimento',
     escuro: true,
   },
   {
-    nome: 'Grafite Tipográfico',
-    hex: '#1E293B',
-    papel: 'Leitura editorial e painéis laterais',
+    nome: 'Erro & Sinalizador',
+    hex: '#C52B40',
+    fundo: '#C52B40',
+    papel: 'Erros críticos, exclusões e detalhe pontual da marca',
+    escuro: true,
+  },
+  {
+    nome: 'Informação Patrimonial',
+    hex: '#25638D',
+    fundo: '#25638D',
+    papel: 'Estados informativos, conferência e trilhas auxiliares',
     escuro: true,
   },
 ] as const;
@@ -140,11 +171,11 @@ const VARIANTES_ESTUDIO: ReadonlyArray<{
   rotulo: string;
   amostra: string;
 }> = [
-  { id: 'padrao', rotulo: 'Padrão oficial', amostra: '#075234' },
-  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: '#34D399' },
-  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: '#087B49' },
-  { id: 'branca', rotulo: 'Branca pura', amostra: '#FFFFFF' },
-  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: '#111827' },
+  { id: 'padrao', rotulo: 'Padrão oficial', amostra: 'var(--verde-historico)' },
+  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: 'var(--superficie-escura-destaque)' },
+  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: 'var(--verde-acao)' },
+  { id: 'branca', rotulo: 'Branca pura', amostra: 'var(--branco-puro)' },
+  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: 'var(--preto-tinta)' },
 ];
 
 const FUNDOS_ESTUDIO: ReadonlyArray<{
@@ -235,18 +266,22 @@ function renderizarPalcoVersaoCard(id: string) {
       return (
         <div className="prancha-versao-palco prancha-papel-arquitetonico prancha-simplificada-palco">
           <div className="prancha-escala-chip">
-            <LogoSigap modo="emblema" variante="padrao" tamanho="sm" simplificado />
-            <span>38 px</span>
+            <div className="prancha-micro-64">
+              <LogoSigap modo="emblema" variante="padrao" tamanho="md" />
+            </div>
+            <span>64 px</span>
           </div>
           <div className="prancha-escala-chip">
-            <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
-            <span>28 px</span>
-          </div>
-          <div className="prancha-escala-chip">
-            <div className="prancha-micro-18">
+            <div className="prancha-micro-32">
               <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
             </div>
-            <span>18 px</span>
+            <span>32 px</span>
+          </div>
+          <div className="prancha-escala-chip">
+            <div className="prancha-micro-16">
+              <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+            </div>
+            <span>16 px</span>
           </div>
         </div>
       );
@@ -628,9 +663,9 @@ export function PranchaMarcaSigap({
               Assinatura Oficial &amp; Anatomia do Símbolo
             </h3>
             <p className="manual-capitulo-desc">
-              A marca sintetiza em cores chapadas a fachada simétrica do campus, o arco
-              segmentado da Rotunda das Rocas, o marcador de localização integrado ao
-              fecho superior e os trilhos com dormentes que conduzem ao retorno.
+              A marca sintetiza em geometria modular e cores chapadas a arcada de 3 vãos
+              do Campus, a coroa radial de 4 módulos da Rotunda das Rocas, o marcador de
+              localização integrado ao fecho superior e os trilhos convergentes de retorno.
             </p>
           </div>
         </header>
@@ -651,66 +686,67 @@ export function PranchaMarcaSigap({
           <div className="prancha-equacao" role="list" aria-label="Etapas de construção do símbolo SIGAP">
             <div className="prancha-equacao-item prancha-papel-arquitetonico" role="listitem">
               <div className="prancha-equacao-figura">
-                <svg viewBox="0 0 100 54" className="prancha-peca-svg" fill="none" aria-hidden="true">
+                <svg viewBox="24 34 72 42" className="prancha-peca-svg" fill="none" aria-hidden="true">
                   <path
                     fillRule="evenodd"
                     clipRule="evenodd"
-                    d="M42.2 13.5 C43.3 9.9 46.4 8 50 8 C53.6 8 56.7 9.9 57.8 13.5 H63 V16.4 H90 V18.8 H88 V42 H90.6 V45 H9.4 V42 H12 V18.8 H10 V16.4 H37 V13.5 Z M44 45 V30.5 A6 6 0 0 1 56 30.5 V45 Z M46.4 24.8 V18.8 A3.6 3.6 0 0 1 53.6 18.8 V24.8 Z M16 20.4 H19.8 V27 H16 Z M23 20.4 H26.8 V27 H23 Z M30 20.4 H33.8 V27 H30 Z M16 30.6 H19.8 V39.2 H16 Z M23 30.6 H26.8 V39.2 H23 Z M30 30.6 H33.8 V39.2 H30 Z M66.2 20.4 H70 V27 H66.2 Z M73.2 20.4 H77 V27 H73.2 Z M80.2 20.4 H84 V27 H80.2 Z M66.2 30.6 H70 V39.2 H66.2 Z M73.2 30.6 H77 V39.2 H73.2 Z M80.2 30.6 H84 V39.2 H80.2 Z"
-                    fill="#075234"
+                    d={PATH_FACHADA_COMPLETA}
+                    fill={PALETA_EXPORTACAO_SIGAP.padrao.primaria}
                   />
                 </svg>
               </div>
-              <strong>Arquitetura do Campus</strong>
-              <span>Fachada simétrica com vãos negativos</span>
+              <strong>Arquitetura &amp; Rotunda</strong>
+              <span>Arcada simétrica com 3 vãos</span>
             </div>
 
             <span className="prancha-operador" aria-hidden="true">+</span>
 
             <div className="prancha-equacao-item prancha-papel-arquitetonico" role="listitem">
               <div className="prancha-equacao-figura">
-                <svg viewBox="0 0 100 54" className="prancha-peca-svg" fill="none" aria-hidden="true">
-                  <path d="M12.2 46.8 A38 38 0 0 1 16.4 33.4 L24.2 37.3 A29 29 0 0 0 21 47.6 Z" fill="#075234" />
-                  <path d="M17.5 31.6 A38 38 0 0 1 26.8 21 L32.2 27.6 A29 29 0 0 0 25 35.8 Z" fill="#159957" />
-                  <path d="M28.6 19.7 A38 38 0 0 1 39.4 14.2 L42 22.3 A29 29 0 0 0 33.6 26.6 Z" fill="#087B49" />
-                  <path d="M60.6 14.2 A38 38 0 0 1 71.4 19.7 L66.4 26.6 A29 29 0 0 0 58 22.3 Z" fill="#075234" />
-                  <path d="M73.2 21 A38 38 0 0 1 82.5 31.6 L75 35.8 A29 29 0 0 0 67.8 27.6 Z" fill="#075234" />
-                  <path d="M83.6 33.4 A38 38 0 0 1 87.8 46.8 L79 47.6 A29 29 0 0 0 75.8 37.3 Z" fill="#087B49" />
+                <svg viewBox="10 12 100 44" className="prancha-peca-svg" fill="none" aria-hidden="true">
+                  {PATHS_ARCO_COMPLETO.map((seg, idx) => (
+                    <path
+                      key={idx}
+                      d={seg.d}
+                      fill={PALETA_EXPORTACAO_SIGAP.padrao[seg.cor]}
+                    />
+                  ))}
                 </svg>
               </div>
-              <strong>Rotunda das Rocas</strong>
-              <span>Arco ferroviário segmentado</span>
+              <strong>Coroa das Rocas</strong>
+              <span>4 módulos radiais concêntricos</span>
             </div>
 
             <span className="prancha-operador" aria-hidden="true">+</span>
 
             <div className="prancha-equacao-item prancha-papel-arquitetonico" role="listitem">
               <div className="prancha-equacao-figura">
-                <svg viewBox="0 0 100 54" className="prancha-peca-svg" fill="none" aria-hidden="true">
-                  <path d="M40 10 C35 22 21 35 6 44 L10.5 46 C25.5 36.8 38.2 23.6 43.2 10 Z" fill="#087B49" />
-                  <path d="M51 10 C47.2 22.4 37.8 35.8 28.5 47 L33.4 47.6 C42.8 36.2 50.8 23 54.4 10 Z" fill="#087B49" />
-                  <path d="M35.5 14.5 H48.8 L47.6 16.8 H33.6 Z" fill="#075234" />
-                  <path d="M29.2 21.2 H45.8 L44.3 23.8 H26.8 Z" fill="#075234" />
-                  <path d="M21.4 29 H41.8 L39.8 32.1 H18.2 Z" fill="#075234" />
-                  <path d="M12.2 38 H36.8 L34.4 41.6 H8.2 Z" fill="#075234" />
-                  <path d="M58.4 10 H91.2 C85.2 23 73 36.4 58.2 47.2 H38 C47.8 36.4 54.6 23.8 58.4 10 Z" fill="#075234" />
+                <svg viewBox="10 66 86 44" className="prancha-peca-svg" fill="none" aria-hidden="true">
+                  {PATHS_TRILHOS_COMPLETO.map((tr, idx) => (
+                    <path
+                      key={idx}
+                      d={tr.d}
+                      fill={PALETA_EXPORTACAO_SIGAP.padrao[tr.cor]}
+                    />
+                  ))}
                 </svg>
               </div>
               <strong>Ferrovia e Conexão</strong>
-              <span>Trilhos, dormentes e retorno</span>
+              <span>Trilhos convergentes e retorno</span>
             </div>
 
             <span className="prancha-operador" aria-hidden="true">+</span>
 
             <div className="prancha-equacao-item prancha-papel-arquitetonico" role="listitem">
               <div className="prancha-equacao-figura">
-                <svg viewBox="0 0 64 54" className="prancha-peca-svg prancha-peca-pino" fill="none" aria-hidden="true">
+                <svg viewBox="40 2 40 38" className="prancha-peca-svg prancha-peca-pino" fill="none" aria-hidden="true">
                   <path
                     fillRule="evenodd"
                     clipRule="evenodd"
-                    d="M32 6C24.27 6 18 12.27 18 20C18 29.5 32 45 32 45C32 45 46 29.5 46 20C46 12.27 39.73 6 32 6ZM32 14.5A5.5 5.5 0 1 0 32 25.5A5.5 5.5 0 1 0 32 14.5Z"
-                    fill="#159957"
+                    d={PATH_PINO_SIGAP}
+                    fill={PALETA_EXPORTACAO_SIGAP.padrao.destaque}
                   />
-                  <circle cx="32" cy="20" r="2.4" fill="#C52B40" />
+                  <circle cx="60" cy="18" r="2.2" fill={PALETA_EXPORTACAO_SIGAP.padrao.detalheVermelho} />
                 </svg>
               </div>
               <strong>Localização</strong>
@@ -771,9 +807,9 @@ export function PranchaMarcaSigap({
               <strong>Redução mínima recomendada</strong>
             </div>
             <p className="manual-norma-texto">
-              Abaixo de <strong>28 px</strong> no digital (ou <strong>10 mm</strong> no
-              impresso), substitua o emblema detalhado pela versão simplificada para evitar
-              fechamento das janelas e dormentes.
+              A partir de <strong>64 px</strong> (ou <strong>20 mm</strong> no impresso), aplica-se
+              o emblema completo. Entre <strong>16 px e 32 px</strong> (ou <strong>6–12 mm</strong>),
+              utilize a versão simplificada para garantir leitura nítida em favicons e menu lateral recolhido.
             </p>
             <div className="manual-reducao-lista">
               <div className="manual-reducao-item prancha-papel-arquitetonico">
@@ -784,19 +820,26 @@ export function PranchaMarcaSigap({
                 </div>
               </div>
               <div className="manual-reducao-item prancha-papel-arquitetonico">
-                <LogoSigap modo="emblema" variante="padrao" tamanho="xs" />
+                <div className="prancha-micro-64">
+                  <LogoSigap modo="emblema" variante="padrao" tamanho="md" />
+                </div>
                 <div>
-                  <strong>Símbolo completo</strong>
-                  <span className="celula-mono">Digital: 28 px · Impresso: 10 mm</span>
+                  <strong>Símbolo completo (64 px+)</strong>
+                  <span className="celula-mono">Digital: 64 px · Impresso: 20 mm</span>
                 </div>
               </div>
               <div className="manual-reducao-item prancha-papel-arquitetonico">
-                <div className="prancha-micro-18">
-                  <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+                <div className="prancha-reducao-micro-par">
+                  <div className="prancha-micro-32">
+                    <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+                  </div>
+                  <div className="prancha-micro-16">
+                    <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+                  </div>
                 </div>
                 <div>
-                  <strong>Símbolo simplificado (micro)</strong>
-                  <span className="celula-mono">Digital: 18 px · Impresso: 7 mm</span>
+                  <strong>Símbolo simplificado (32 px / 16 px)</strong>
+                  <span className="celula-mono">Digital: 32 px &amp; 16 px · Impresso: 10–6 mm</span>
                 </div>
               </div>
             </div>
@@ -810,8 +853,8 @@ export function PranchaMarcaSigap({
               <strong>Usar com fundo limpo e contraste direto</strong>
             </div>
             <p>
-              Aplique a versão padrão sobre branco arquitetônico (#F5F5EF) ou a versão
-              clara/branca sobre verde-floresta (#075234), mantendo leitura imediata.
+              Aplique a versão padrão sobre branco (#FFFFFF) ou cinza neutro (#F4F6F8) e a versão
+              clara/branca sobre verde profundo (#102C22) ou histórico (#174C36), garantindo contraste AA.
             </p>
           </div>
 
@@ -1140,13 +1183,13 @@ export function PranchaMarcaSigap({
             </div>
           </header>
 
-          <p className="manual-subgrupo-rotulo">Núcleo da logomarca</p>
+          <p className="manual-subgrupo-rotulo">Paleta dominante e complementos</p>
           <div className="prancha-paleta-grade">
             {CORES_NUCLEO_MARCA.map((cor) => (
-              <div key={cor.hex} className="prancha-cor-cartao">
+              <div key={cor.nome} className="prancha-cor-cartao">
                 <span
                   className={`prancha-cor-amostra ${cor.escuro ? 'prancha-cor-amostra-escura' : 'prancha-cor-amostra-clara'}`}
-                  style={{ backgroundColor: cor.hex }}
+                  style={{ backgroundColor: cor.fundo }}
                   aria-hidden="true"
                 >
                   <code>{cor.hex}</code>
@@ -1158,14 +1201,14 @@ export function PranchaMarcaSigap({
           </div>
 
           <p className="manual-subgrupo-rotulo manual-subgrupo-espacado">
-            Apoio arquitetônico e interface do sistema
+            Cores semânticas de interface (WCAG 2.2 AA)
           </p>
           <div className="prancha-paleta-grade">
             {CORES_SISTEMA_APOIO.map((cor) => (
-              <div key={cor.hex} className="prancha-cor-cartao">
+              <div key={cor.nome} className="prancha-cor-cartao">
                 <span
                   className={`prancha-cor-amostra ${cor.escuro ? 'prancha-cor-amostra-escura' : 'prancha-cor-amostra-clara'}`}
-                  style={{ backgroundColor: cor.hex }}
+                  style={{ backgroundColor: cor.fundo }}
                   aria-hidden="true"
                 >
                   <code>{cor.hex}</code>
@@ -1182,30 +1225,49 @@ export function PranchaMarcaSigap({
             <span className="manual-capitulo-num">{numeroPorId('manual-tipografia')}</span>
             <div>
               <h3 className="manual-capitulo-titulo manual-titulo-escuro">
-                Tipografia e Hierarquia Nominal
+                Tipografia e Hierarquia (8 níveis)
               </h3>
               <p className="manual-capitulo-desc manual-desc-escuro">
-                Famílias tipográficas geométricas e humanistas para marca, títulos, leitura e dados.
+                Manrope e Plus Jakarta Sans para títulos e marca, Inter para leitura funcional,
+                JetBrains Mono para identificadores e Fraunces para a assinatura editorial.
               </p>
             </div>
           </header>
 
           <div className="prancha-tipografia-amostra">
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Logomarca · Plus Jakarta Sans ExtraBold</span>
+              <span className="prancha-tipo-meta">Marca &amp; Títulos Principais · Plus Jakarta Sans / Manrope ExtraBold</span>
               <p className="prancha-tipo-sigap">SIGAP</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Títulos de Interface · Manrope Bold / ExtraBold</span>
+              <span className="prancha-tipo-meta">Assinatura Editorial · Fraunces Medium Italic</span>
+              <p className="prancha-tipo-editorial">Entre Trilhos e Memórias</p>
+            </div>
+            <div className="prancha-tipo-linha">
+              <span className="prancha-tipo-meta">Títulos de Seção &amp; Subtítulos · Manrope Bold</span>
               <p className="prancha-tipo-sub">SISTEMA DE GESTÃO DE ACHADOS &amp; PERDIDOS</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Corpo e Leitura · Inter Regular / Medium / SemiBold</span>
+              <span className="prancha-tipo-meta">Descrições, Metadados &amp; Controles · Inter Regular / Medium / SemiBold</span>
               <p className="prancha-tipo-campus">IFRN • CAMPUS NATAL – CENTRO HISTÓRICO</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Etiquetas e dados · JetBrains Mono</span>
-              <p className="prancha-tipo-mono">SIG-0001 · SALA D3 · #075234</p>
+              <span className="prancha-tipo-meta">Identificadores &amp; Status · JetBrains Mono Bold</span>
+              <p className="prancha-tipo-mono">SIG-0001 · SALA D3 · #102C22</p>
+            </div>
+          </div>
+
+          <div className="prancha-hierarquia-lista" aria-label="Escala dos 8 níveis tipográficos do SIGAP">
+            <span className="prancha-hierarquia-rotulo">Escala padronizada em tokens CSS</span>
+            <div className="prancha-hierarquia-grade">
+              <span>1. Títulos principais</span>
+              <span>2. Títulos de seção</span>
+              <span>3. Subtítulos</span>
+              <span>4. Textos de descrição</span>
+              <span>5. Metadados</span>
+              <span>6. Identificadores (SIG-XXXX)</span>
+              <span>7. Informações de status</span>
+              <span>8. Botões e formulários</span>
             </div>
           </div>
         </article>
@@ -1220,19 +1282,19 @@ export function PranchaMarcaSigap({
               Aplicações em Fundos e Sistema Digital
             </h3>
             <p className="manual-capitulo-desc">
-              Exemplos oficiais sobre verde-floresta, branco arquitetônico e barra superior do aplicativo.
+              Exemplos oficiais sobre verde histórico, papel claro e barra superior do aplicativo.
             </p>
           </div>
         </header>
 
         <div className="prancha-aplicacoes-grade">
           <div className="prancha-aplicacao-cartao prancha-fundo-verde-floresta">
-            <span className="prancha-aplicacao-rotulo prancha-rotulo-claro">Sobre fundo verde (#075234)</span>
+            <span className="prancha-aplicacao-rotulo prancha-rotulo-claro">Sobre verde histórico (#174C36)</span>
             <LogoSigap modo="completo" variante="clara" tamanho="md" />
           </div>
 
           <div className="prancha-aplicacao-cartao prancha-papel-arquitetonico">
-            <span className="prancha-aplicacao-rotulo">Sobre branco arquitetônico (#F5F5EF)</span>
+            <span className="prancha-aplicacao-rotulo">Sobre papel claro (#F7F5EE)</span>
             <LogoSigap modo="completo" variante="padrao" tamanho="md" />
           </div>
 
@@ -1267,10 +1329,16 @@ export function PranchaMarcaSigap({
                 <LogoSigap modo="emblema" variante="padrao" tamanho="sm" />
               </div>
               <div className="prancha-escala-chip">
-                <div className="prancha-micro-18">
+                <div className="prancha-micro-32">
                   <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
                 </div>
-                <span>18 px</span>
+                <span>32 px</span>
+              </div>
+              <div className="prancha-escala-chip">
+                <div className="prancha-micro-16">
+                  <LogoSigap modo="emblema" variante="padrao" tamanho="xs" simplificado />
+                </div>
+                <span>16 px</span>
               </div>
             </div>
           </div>

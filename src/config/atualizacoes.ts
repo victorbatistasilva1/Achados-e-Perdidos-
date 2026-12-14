@@ -10,6 +10,39 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '4.0.0',
+    data: '2026-12-13',
+    titulo: 'Evolução da Identidade Visual v4.0 — Entre Trilhos e Memórias',
+    resumo:
+      'Linguagem visual autoral inspirada na história ferroviária das Rocas, na arquitetura do Campus Natal – Centro Histórico e no design editorial contemporâneo, preservando integralmente os fluxos do sistema e a marca oficial do IFRN.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Tipografia editorial e superfícies em papel arquitetônico',
+        descricao:
+          'Adoção de Manrope e Plus Jakarta Sans para títulos, Inter para textos funcionais, JetBrains Mono para códigos e Fraunces em itálico editorial para a assinatura "Entre Trilhos e Memórias", com tokens globais nos temas claro e escuro.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Grafismos de planta técnica ferroviária e horizonte no rodapé',
+        descricao:
+          'Inclusão de arcos radiais da Rotunda das Rocas, cotas de prancheta e trilhos técnicos nas faixas hero, na vitrine de acesso, na animação de entrada e na linha de horizonte do rodapé.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Fichas catalográficas refinadas sem cápsulas genéricas',
+        descricao:
+          'Cartões de objetos com aba lateral catalográfica, divisor tracejado inspirado em bilhetes ferroviários e estados semânticos em tipografia monoespaçada limpa.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Redesenho geométrico do símbolo oficial do SIGAP',
+        descricao:
+          'Novo emblema modular unificando a arcada de 3 vãos da Rotunda das Rocas, coroa radial, trilhos convergentes e marcador de localização, com escalas dedicadas para 16 px, 32 px e 64 px+, favicon e ícones PWA atualizados.',
+      },
+    ],
+  },
+  {
     versao: '3.17.0',
     data: '2026-12-13',
     titulo: 'Ícone Oficial na Tela Inicial e Instalação como Aplicativo (PWA)',

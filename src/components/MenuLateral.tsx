@@ -5,6 +5,7 @@ import {
   ExternalLink,
   FileText,
   Info,
+  Loader2,
   LogIn,
   LogOut,
   Mail,
@@ -27,6 +28,7 @@ import {
   SETORES_SIGLA,
 } from '../config/instituicao';
 import type { UsuarioSessao } from '../types/sigap';
+import { baixarGuiaIdentidadeVisualPdf } from '../utils/exportLogoSigap';
 import { formatarDataBR, rotuloFuncaoUsuario } from '../utils/sigapLogic';
 import { LogoSigap } from './LogoSigap';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -81,6 +83,7 @@ export function MenuLateral({
   btnMobileRef,
 }: MenuLateralProps) {
   const [menuAbertoInterno, setMenuAbertoInterno] = useState(false);
+  const [baixandoGuiaPdf, setBaixandoGuiaPdf] = useState(false);
   const btnMenuRef = useRef<HTMLButtonElement | null>(null);
 
   const menuAberto = menuAbertoProp ?? menuAbertoInterno;
@@ -448,6 +451,35 @@ export function MenuLateral({
                   <ChevronRight size={14} aria-hidden="true" />
                 </button>
               )}
+
+              <button
+                type="button"
+                className="painel-lateral-item"
+                disabled={baixandoGuiaPdf}
+                data-testid="menu-btn-identidade-visual-pdf"
+                onClick={async () => {
+                  setBaixandoGuiaPdf(true);
+                  try {
+                    await baixarGuiaIdentidadeVisualPdf();
+                  } finally {
+                    setBaixandoGuiaPdf(false);
+                  }
+                }}
+              >
+                <span className="painel-lateral-item-esq">
+                  {baixandoGuiaPdf ? (
+                    <Loader2 size={17} className="girando" aria-hidden="true" />
+                  ) : (
+                    <FileText size={17} aria-hidden="true" />
+                  )}
+                  <span>
+                    {baixandoGuiaPdf
+                      ? 'Baixando identidade (PDF)…'
+                      : 'Identidade Visual (PDF)'}
+                  </span>
+                </span>
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
 
               <PWAInstallButton variante="menu" />
 

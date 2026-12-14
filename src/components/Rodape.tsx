@@ -1,5 +1,5 @@
 import { ExternalLink, MapPin } from 'lucide-react';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import {
   CAMPUS_ENDERECO,
   CAMPUS_NOME,
@@ -11,6 +11,9 @@ import {
   SETORES_SIGLA,
 } from '../config/instituicao';
 import { VERSAO_ATUAL_SIGAP } from '../config/atualizacoes';
+import { baixarGuiaIdentidadeVisualPdf } from '../utils/exportLogoSigap';
+import { HorizonteFerroviarioRodape } from './FachadasCampus';
+import { TrilhoDivisor } from './GrafismosSigap';
 import type { TemaSigap } from './MenuLateral';
 
 interface RodapeProps {
@@ -36,6 +39,8 @@ export function Rodape({
   aoAbrirTermos,
   aoAbrirTitular,
 }: RodapeProps) {
+  const [baixandoGuiaPdf, setBaixandoGuiaPdf] = useState(false);
+
   return (
     <footer className="rodape" data-tema={tema}>
       <div className="rodape-borda-institucional" aria-hidden="true" />
@@ -149,6 +154,26 @@ export function Rodape({
                   </button>
                 </li>
               )}
+              <li>
+                <button
+                  type="button"
+                  className="rodape-link-btn"
+                  disabled={baixandoGuiaPdf}
+                  data-testid="rodape-btn-identidade-visual-pdf"
+                  onClick={async () => {
+                    setBaixandoGuiaPdf(true);
+                    try {
+                      await baixarGuiaIdentidadeVisualPdf();
+                    } finally {
+                      setBaixandoGuiaPdf(false);
+                    }
+                  }}
+                >
+                  {baixandoGuiaPdf
+                    ? 'Baixando Identidade Visual (PDF)…'
+                    : 'Manual de Identidade Visual (PDF)'}
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -232,6 +257,8 @@ export function Rodape({
           </div>
         </div>
 
+        <TrilhoDivisor variante="simples" className="sigap-trilho-divisor-escuro" />
+
         <div className="rodape-base">
           <p className="rodape-copyright">
             © 2026 SIGAP v{VERSAO_ATUAL_SIGAP} · {CAMPUS_NOME} · Licença Apache-2.0
@@ -239,6 +266,10 @@ export function Rodape({
           <p className="rodape-creditos">
             Desenvolvido por <strong>Victor Batista e Erick Santana</strong>
           </p>
+        </div>
+
+        <div className="rodape-horizonte-wrap" aria-hidden="true">
+          <HorizonteFerroviarioRodape className="rodape-horizonte-svg" />
         </div>
       </div>
     </footer>

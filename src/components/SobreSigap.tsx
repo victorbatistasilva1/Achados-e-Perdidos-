@@ -38,6 +38,11 @@ import {
   IlustracaoFachadaLinear,
   PainelFachadasPatrimonio,
 } from './FachadasCampus';
+import {
+  MapaCirculacaoFerroviaria,
+  SeloInstitucionalArquitetonico,
+  TrilhoDivisor,
+} from './GrafismosSigap';
 import { IlustracaoConceitualSigap3D } from './Ilustracoes3D';
 import { LogoSigap } from './LogoSigap';
 import { PranchaMarcaSigap } from './PranchaMarcaSigap';
@@ -97,13 +102,16 @@ export function SobreSigap({
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-sobre-sigap">
       <div className="secao-cabecalho">
-        <div>
-          <h1 id="titulo-sobre-sigap" className="lista-titulo">
-            Sobre o projeto SIGAP
-          </h1>
-          <p className="secao-subtitulo">
-            Sistema de Gestão de Achados &amp; Perdidos da {SETORES_COMPLETOS} — {CAMPUS_NOME}.
-          </p>
+        <div className="secao-cabecalho-identidade">
+          <SeloInstitucionalArquitetonico />
+          <div>
+            <h1 id="titulo-sobre-sigap" className="lista-titulo">
+              Sobre o projeto SIGAP
+            </h1>
+            <p className="secao-subtitulo">
+              Sistema de Gestão de Achados &amp; Perdidos da {SETORES_COMPLETOS} — {CAMPUS_NOME}.
+            </p>
+          </div>
         </div>
 
         <div className="admin-acoes-topo">
@@ -236,6 +244,8 @@ export function SobreSigap({
 
           <PainelFachadasPatrimonio />
 
+          <MapaCirculacaoFerroviaria />
+
           <div className="sobre-patrimonio-galeria">
             <article className="sobre-patrimonio-cartao">
               <div className="sobre-patrimonio-ilustra">
@@ -273,6 +283,8 @@ export function SobreSigap({
             </article>
           </div>
         </section>
+
+        <TrilhoDivisor variante="rotunda" rotulo="Operação no Campus" />
 
         {/* 3. Funcionamento do Sistema */}
         <section
@@ -381,6 +393,7 @@ export function SobreSigap({
         </section>
 
         {/* 4. Manual da Marca SIGAP & Downloads */}
+        <TrilhoDivisor variante="marco" rotulo="Manual da Marca" />
         <div id="sobre-marca" className="sobre-secao-ancora">
           <PranchaMarcaSigap ocultarCapituloPatrimonio />
         </div>
@@ -513,7 +526,7 @@ export function SobreSigap({
               </div>
               <div className="conta-linha">
                 <dt>Tipografia</dt>
-                <dd>Manrope · Inter · Plus Jakarta Sans · JetBrains Mono</dd>
+                <dd>Manrope · Plus Jakarta Sans · Inter · JetBrains Mono · Fraunces</dd>
               </div>
               <div className="conta-linha">
                 <dt>Temas e acessibilidade</dt>
@@ -530,6 +543,8 @@ export function SobreSigap({
             </dl>
           </section>
         </div>
+
+        <TrilhoDivisor variante="simples" />
 
         {/* 7. Histórico de Versões */}
         <section

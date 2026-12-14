@@ -1,4 +1,5 @@
-import { AlertCircle, CheckCircle2, HandHeart, ShieldAlert, X } from 'lucide-react';
+import { AlertCircle, HandHeart, ShieldAlert, X } from 'lucide-react';
+import { SinalFerroviarioSucesso } from './GrafismosSigap';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -163,7 +164,7 @@ export function ModalAlegarObjeto({
         {enviadoSucesso ? (
           <div className="alegacao-sucesso-bloco" role="status" data-testid="alegacao-sucesso">
             <div className="alegacao-sucesso-icone" aria-hidden="true">
-              <CheckCircle2 size={24} />
+              <SinalFerroviarioSucesso tamanho={26} />
             </div>
             <p className="alegacao-sucesso-texto">
               Alegação enviada. A equipe do SIGAP foi avisada e vai conferir seus dados.

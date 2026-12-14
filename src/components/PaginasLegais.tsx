@@ -2,7 +2,6 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
   Clock,
   Database,
   FileText,
@@ -18,6 +17,11 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { Fragment, useRef, useState, type FormEvent } from 'react';
+import {
+  SeloInstitucionalArquitetonico,
+  SinalFerroviarioSucesso,
+  TrilhoDivisor,
+} from './GrafismosSigap';
 import {
   CAMPUS_ENDERECO,
   CAMPUS_NOME,
@@ -86,14 +90,17 @@ export function PoliticaPrivacidade({
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-privacidade">
       <div className="secao-cabecalho">
-        <div>
-          <h1 id="titulo-privacidade" className="lista-titulo">
-            Política de Privacidade
-          </h1>
-          <p className="secao-subtitulo">
-            {CAMPUS_NOME} · {SETORES_SIGLA} · Versão {VERSAO_DOCUMENTOS_LEGAIS} (atualizada em{' '}
-            {formatarDataBR(DATA_ATUALIZACAO_LEGAL)})
-          </p>
+        <div className="secao-cabecalho-identidade">
+          <SeloInstitucionalArquitetonico />
+          <div>
+            <h1 id="titulo-privacidade" className="lista-titulo">
+              Política de Privacidade
+            </h1>
+            <p className="secao-subtitulo">
+              {CAMPUS_NOME} · {SETORES_SIGLA} · Versão {VERSAO_DOCUMENTOS_LEGAIS} (atualizada em{' '}
+              {formatarDataBR(DATA_ATUALIZACAO_LEGAL)})
+            </p>
+          </div>
         </div>
 
         <div className="admin-acoes-topo">
@@ -174,6 +181,8 @@ export function PoliticaPrivacidade({
             ))}
           </dl>
         </section>
+
+        <TrilhoDivisor variante="rotunda" rotulo="Dados e Finalidades" />
 
         <section className="painel-cartao legal-cartao" aria-labelledby="priv-dados">
           <div className="painel-titulo-linha">
@@ -289,6 +298,8 @@ export function PoliticaPrivacidade({
           </div>
         </section>
 
+        <TrilhoDivisor variante="marco" rotulo="Direitos e Navegador" />
+
         <section className="painel-cartao legal-cartao" aria-labelledby="priv-cookies-direitos">
           <div className="painel-titulo-linha">
             <span className="painel-titulo-icone" aria-hidden="true">
@@ -386,14 +397,17 @@ export function TermosUso({
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-termos">
       <div className="secao-cabecalho">
-        <div>
-          <h1 id="titulo-termos" className="lista-titulo">
-            Termos de Uso
-          </h1>
-          <p className="secao-subtitulo">
-            Regras de acesso e utilização do SIGAP · Versão {VERSAO_DOCUMENTOS_LEGAIS} (
-            {formatarDataBR(DATA_ATUALIZACAO_LEGAL)})
-          </p>
+        <div className="secao-cabecalho-identidade">
+          <SeloInstitucionalArquitetonico />
+          <div>
+            <h1 id="titulo-termos" className="lista-titulo">
+              Termos de Uso
+            </h1>
+            <p className="secao-subtitulo">
+              Regras de acesso e utilização do SIGAP · Versão {VERSAO_DOCUMENTOS_LEGAIS} (
+              {formatarDataBR(DATA_ATUALIZACAO_LEGAL)})
+            </p>
+          </div>
         </div>
 
         <div className="admin-acoes-topo">
@@ -499,6 +513,8 @@ export function TermosUso({
                 </li>
               </ul>
             </article>
+
+            <TrilhoDivisor variante="simples" />
 
             <article className="legal-bloco-item">
               <h3 className="legal-bloco-titulo">3. Cuidados com senha e dados de terceiros</h3>
@@ -647,14 +663,17 @@ export function CanalTitularDados({
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-canal-titular">
       <div className="secao-cabecalho">
-        <div>
-          <h1 id="titulo-canal-titular" className="lista-titulo">
-            Canal do Titular de Dados
-          </h1>
-          <p className="secao-subtitulo">
-            Atendimento para dúvidas, acesso, correção ou exclusão de dados · {SETORES_SIGLA} ·{' '}
-            {CAMPUS_NOME}
-          </p>
+        <div className="secao-cabecalho-identidade">
+          <SeloInstitucionalArquitetonico />
+          <div>
+            <h1 id="titulo-canal-titular" className="lista-titulo">
+              Canal do Titular de Dados
+            </h1>
+            <p className="secao-subtitulo">
+              Atendimento para dúvidas, acesso, correção ou exclusão de dados · {SETORES_SIGLA} ·{' '}
+              {CAMPUS_NOME}
+            </p>
+          </div>
         </div>
 
         <div className="admin-acoes-topo">
@@ -686,6 +705,8 @@ export function CanalTitularDados({
           </a>
         </div>
       </div>
+
+      <TrilhoDivisor variante="rotunda" rotulo="Atendimento LGPD" />
 
       <div className="minha-conta-grade">
         <section className="painel-cartao" aria-labelledby="titulo-canais-diretos">
@@ -821,7 +842,7 @@ export function CanalTitularDados({
 
           {protocoloGerado && (
             <div className="alerta-aviso" role="status" data-testid="alerta-sucesso-lgpd">
-              <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+              <SinalFerroviarioSucesso tamanho={20} className="alerta-icone" />
               <div>
                 <strong>Protocolo {protocoloGerado.protocolo}</strong>
                 <p className="legal-alerta-texto">{protocoloGerado.mensagem}</p>

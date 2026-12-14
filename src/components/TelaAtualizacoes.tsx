@@ -14,6 +14,10 @@ import { createPortal } from 'react-dom';
 import { HISTORICO_ATUALIZACOES } from '../config/atualizacoes';
 import type { RegistroAtualizacao, TipoAtualizacao } from '../types/sigap';
 import { formatarDataBR, obterAtualizacaoAtual } from '../utils/sigapLogic';
+import {
+  SeloInstitucionalArquitetonico,
+  TrilhaCabecalhoFerroviaria,
+} from './GrafismosSigap';
 
 interface TelaAtualizacoesProps {
   aoConcluir: () => void;
@@ -123,12 +127,18 @@ export function TelaAtualizacoes({
             </button>
           </div>
 
-          <h2 id="atualizacoes-titulo" className="atualizacoes-titulo">
-            O que há de novo no SIGAP
-          </h2>
-          <p className="atualizacoes-subtitulo">
-            <strong>{atual.titulo}:</strong> {atual.resumo}
-          </p>
+          <div className="atualizacoes-cabecalho-conteudo">
+            <SeloInstitucionalArquitetonico tamanho="sm" className="sigap-selo-claro" />
+            <div>
+              <h2 id="atualizacoes-titulo" className="atualizacoes-titulo">
+                O que há de novo no SIGAP
+              </h2>
+              <p className="atualizacoes-subtitulo">
+                <strong>{atual.titulo}:</strong> {atual.resumo}
+              </p>
+            </div>
+          </div>
+          <TrilhaCabecalhoFerroviaria className="sigap-cabecalho-trilha-clara" />
         </div>
 
         <div className="atualizacoes-corpo">

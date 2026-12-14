@@ -2,7 +2,6 @@ import {
   AlertCircle,
   AlertTriangle,
   Check,
-  CheckCircle2,
   Circle,
   Eye,
   EyeOff,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { SinalFerroviarioSucesso } from './GrafismosSigap';
 import {
   SALA_ENTREGA,
   SETORES_SIGLA,
@@ -342,7 +342,7 @@ export function MinhaConta({
 
             {sucessoPerfil && (
               <div className="alerta-aviso" role="status">
-                <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+                <SinalFerroviarioSucesso tamanho={20} className="alerta-icone" />
                 <span>{sucessoPerfil}</span>
               </div>
             )}
@@ -415,7 +415,7 @@ export function MinhaConta({
 
           {sucesso && (
             <div className="alerta-aviso" role="status">
-              <CheckCircle2 className="alerta-icone" size={17} aria-hidden="true" />
+              <SinalFerroviarioSucesso tamanho={20} className="alerta-icone" />
               <span>{sucesso}</span>
             </div>
           )}

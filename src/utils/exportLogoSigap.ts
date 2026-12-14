@@ -140,7 +140,7 @@ export const PRESETS_VERSOES_OFICIAIS: ReadonlyArray<PresetVersaoLogo> = [
     id: '08-versao-simplificada',
     numero: '08',
     titulo: 'Versão simplificada',
-    subtitulo: 'Leitura nítida entre 16 px e 38 px',
+    subtitulo: 'Leitura nítida em 16 px e 32 px',
     arquivoBase: 'sigap-08-simbolo-simplificado',
     opcoes: { modo: 'emblema', variante: 'padrao', simplificado: true },
   },

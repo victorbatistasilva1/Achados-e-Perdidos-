@@ -1,7 +1,9 @@
 // server/app.ts
 import express from "express";
 import helmet from "helmet";
+import fs2 from "node:fs";
 import net from "node:net";
+import path2 from "node:path";
 import { gzipSync } from "node:zlib";
 
 // server/crypto.ts
@@ -2168,6 +2170,8 @@ function criarAppSigap(opcoes) {
             ...ehProducao ? [] : ["ws:", "wss:"]
           ],
           objectSrc: ["'none'"],
+          manifestSrc: ["'self'"],
+          workerSrc: ["'self'"],
           baseUri: ["'self'"],
           frameAncestors: [
             "'self'",
@@ -2395,6 +2399,24 @@ function criarAppSigap(opcoes) {
       });
     })
   );
+  app.get("/api/identidade-visual.pdf", (_req, res) => {
+    const candidatos = [
+      path2.resolve(process.cwd(), "public/SIGAP-Identidade-Visual-v3.17.0.pdf"),
+      path2.resolve(process.cwd(), "dist/SIGAP-Identidade-Visual-v3.17.0.pdf")
+    ];
+    const caminhoPdf = candidatos.find((c) => fs2.existsSync(c));
+    if (!caminhoPdf) {
+      res.status(404).json({ erro: "Guia da Identidade Visual n\xE3o encontrado." });
+      return;
+    }
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="SIGAP-Identidade-Visual-v3.17.0.pdf"'
+    );
+    res.setHeader("Cache-Control", "no-store");
+    res.sendFile(caminhoPdf);
+  });
   app.get(
     "/api/auth/bootstrap-status",
     asyncHandler(async (_req, res) => {
