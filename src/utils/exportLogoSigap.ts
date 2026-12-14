@@ -1521,3 +1521,34 @@ export function dispararDownloadArquivo(blob: Blob, nomeArquivo: string) {
   document.body.removeChild(link);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/**
+ * Baixa o PDF oficial da Identidade Visual do SIGAP via Blob,
+ * evitando bloqueios de navegação em iframe ou interceptação por Service Worker.
+ */
+export async function baixarGuiaIdentidadeVisualPdf(): Promise<void> {
+  const nomeArquivo = 'SIGAP-Identidade-Visual-v3.17.0.pdf';
+  const fontes = [
+    '/api/identidade-visual.pdf',
+    `/${nomeArquivo}`,
+  ];
+
+  for (const url of fontes) {
+    try {
+      const resp = await fetch(url, { cache: 'no-store' });
+      if (!resp.ok) continue;
+      const bytes = await resp.arrayBuffer();
+      const cabecalho = new TextDecoder('ascii').decode(bytes.slice(0, 5));
+      if (cabecalho !== '%PDF-') continue;
+
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      dispararDownloadArquivo(blob, nomeArquivo);
+      return;
+    } catch {
+      // tenta a próxima fonte
+    }
+  }
+
+  throw new Error('Não foi possível baixar o PDF da Identidade Visual.');
+}
+

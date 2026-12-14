@@ -4244,9 +4244,17 @@ body {
   margin-bottom: 0;
 }
 
+.prancha-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .prancha-btn-kit {
   white-space: nowrap;
   flex-shrink: 0;
+  text-decoration: none;
 }
 
 .prancha-status-download {
@@ -7862,8 +7870,13 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .prancha-topo-acoes {
+    width: 100%;
+  }
+
   .prancha-btn-kit {
     width: 100%;
+    justify-content: center;
   }
 
   .logo-sigap-completo {

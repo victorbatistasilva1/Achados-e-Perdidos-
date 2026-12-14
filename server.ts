@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { criarAppSigap } from './server/app.ts';
@@ -10,6 +11,7 @@ async function iniciarServidor() {
   await store.sincronizarSuperAdminDeEnv();
 
   const ehProducao = process.env.NODE_ENV === 'production';
+  const httpServer = http.createServer(app);
 
   if (ehProducao) {
     const distDir = path.resolve(process.cwd(), 'dist');
@@ -41,14 +43,17 @@ async function iniciarServidor() {
   } else {
     const { createServer } = await import('vite');
     const vite = await createServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   }
 
   const porta = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-  app.listen(porta, '0.0.0.0', () => {
+  httpServer.listen(porta, '0.0.0.0', () => {
     console.log(`SIGAP servidor em execução na porta ${porta}`);
   });
 }

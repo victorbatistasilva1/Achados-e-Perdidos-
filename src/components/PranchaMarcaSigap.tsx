@@ -24,6 +24,7 @@ import {
   type FundoExportacaoLogo,
   PRESETS_VERSOES_OFICIAIS,
   type PresetVersaoLogo,
+  baixarGuiaIdentidadeVisualPdf,
   criarPacoteZip,
   dispararDownloadArquivo,
   gerarArquivoLogo,
@@ -421,6 +422,20 @@ export function PranchaMarcaSigap({
     }
   }
 
+  async function baixarGuiaVisualPdf() {
+    setBaixandoItem('guia-visual-pdf');
+    try {
+      await baixarGuiaIdentidadeVisualPdf();
+      setMensagemStatus('Guia da Identidade Visual (SIGAP-Identidade-Visual-v3.17.0.pdf) baixado com sucesso.');
+    } catch (err) {
+      setMensagemStatus(
+        err instanceof Error ? err.message : 'Não foi possível baixar o Guia da Identidade Visual.'
+      );
+    } finally {
+      setBaixandoItem(null);
+    }
+  }
+
   function rolarParaCapitulo(id: string) {
     const el = document.getElementById(id);
     if (el) {
@@ -478,24 +493,45 @@ export function PranchaMarcaSigap({
           </div>
         </div>
 
-        <button
-          type="button"
-          className="btn-primario btn-primario-auto prancha-btn-kit"
-          onClick={baixarKitCompleto}
-          disabled={baixandoItem === 'kit-completo'}
-          data-testid="btn-baixar-kit-completo"
-        >
-          {baixandoItem === 'kit-completo' ? (
-            <Loader2 size={16} className="girando" aria-hidden="true" />
-          ) : (
-            <Archive size={16} aria-hidden="true" />
-          )}
-          <span>
-            {progressoKit
-              ? `Gerando pacote (${progressoKit.atual}/${progressoKit.total})…`
-              : 'Baixar kit completo (.zip)'}
-          </span>
-        </button>
+        <div className="prancha-topo-acoes">
+          <button
+            type="button"
+            className="btn-secundario prancha-btn-kit"
+            onClick={baixarGuiaVisualPdf}
+            disabled={baixandoItem === 'guia-visual-pdf'}
+            data-testid="btn-baixar-guia-identidade-pdf"
+          >
+            {baixandoItem === 'guia-visual-pdf' ? (
+              <Loader2 size={16} className="girando" aria-hidden="true" />
+            ) : (
+              <FileText size={16} aria-hidden="true" />
+            )}
+            <span>
+              {baixandoItem === 'guia-visual-pdf'
+                ? 'Baixando PDF…'
+                : 'Guia Visual (PDF)'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-primario btn-primario-auto prancha-btn-kit"
+            onClick={baixarKitCompleto}
+            disabled={baixandoItem === 'kit-completo'}
+            data-testid="btn-baixar-kit-completo"
+          >
+            {baixandoItem === 'kit-completo' ? (
+              <Loader2 size={16} className="girando" aria-hidden="true" />
+            ) : (
+              <Archive size={16} aria-hidden="true" />
+            )}
+            <span>
+              {progressoKit
+                ? `Gerando pacote (${progressoKit.atual}/${progressoKit.total})…`
+                : 'Baixar kit completo (.zip)'}
+            </span>
+          </button>
+        </div>
       </div>
 
       <p className="sobre-texto">

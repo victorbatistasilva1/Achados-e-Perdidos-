@@ -35,6 +35,7 @@ import {
   validarForcaSenha,
   validarIdentificadorLogin,
 } from '../utils/sigapLogic';
+import { baixarGuiaIdentidadeVisualPdf } from '../utils/exportLogoSigap';
 import { ComposicaoFachadasCampus } from './FachadasCampus';
 import { IlustracaoLogin3D, IndicadorCarregamento } from './Ilustracoes3D';
 
@@ -760,6 +761,16 @@ export function TelaLogin({
                     Sobre o SIGAP
                   </a>
                 )}
+                <button
+                  type="button"
+                  className="btn-link-inline"
+                  onClick={() => {
+                    void baixarGuiaIdentidadeVisualPdf();
+                  }}
+                  data-testid="login-btn-guia-visual-pdf"
+                >
+                  Guia Visual (PDF)
+                </button>
                 {aoAbrirPrivacidade && (
                   <a
                     href="/privacidade"

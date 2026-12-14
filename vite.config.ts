@@ -61,7 +61,10 @@ export default defineConfig(() => {
             '**/assets/aistudio/*Screenshot*',
             '**/assets/aistudio/image_*',
           ],
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /\.(?:pdf|zip|png|svg|ico|webmanifest)$/i,
+          ],
           runtimeCaching: [
             {
               urlPattern: /^\/api\/.*/i,

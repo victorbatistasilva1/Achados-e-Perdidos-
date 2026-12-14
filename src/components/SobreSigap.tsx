@@ -8,8 +8,10 @@ import {
   Code2,
   Compass,
   FileSpreadsheet,
+  FileText,
   History,
   Landmark,
+  Loader2,
   MapPin,
   PackageCheck,
   Search,
@@ -28,6 +30,7 @@ import {
   SETORES_COMPLETOS,
   SETORES_SIGLA,
 } from '../config/instituicao';
+import { baixarGuiaIdentidadeVisualPdf } from '../utils/exportLogoSigap';
 import { formatarDataBR } from '../utils/sigapLogic';
 import {
   EmblemaRotundaRadial,
@@ -66,6 +69,7 @@ export function SobreSigap({
   aoAbrirTutorial,
   aoAbrirAtualizacoes,
 }: SobreSigapProps) {
+  const [baixandoGuiaPdf, setBaixandoGuiaPdf] = useState(false);
   const [mostrarTodasVersoes, setMostrarTodasVersoes] = useState(false);
   const [versoesExpandidas, setVersoesExpandidas] = useState<Record<string, boolean>>(() => {
     const primeira = HISTORICO_ATUALIZACOES[0]?.versao;
@@ -103,6 +107,27 @@ export function SobreSigap({
         </div>
 
         <div className="admin-acoes-topo">
+          <button
+            type="button"
+            className="btn-secundario"
+            disabled={baixandoGuiaPdf}
+            onClick={async () => {
+              setBaixandoGuiaPdf(true);
+              try {
+                await baixarGuiaIdentidadeVisualPdf();
+              } finally {
+                setBaixandoGuiaPdf(false);
+              }
+            }}
+            data-testid="btn-sobre-guia-visual-pdf"
+          >
+            {baixandoGuiaPdf ? (
+              <Loader2 size={16} className="girando" aria-hidden="true" />
+            ) : (
+              <FileText size={16} aria-hidden="true" />
+            )}
+            <span>{baixandoGuiaPdf ? 'Baixando PDF…' : 'Guia Visual (PDF)'}</span>
+          </button>
           {aoAbrirAtualizacoes && (
             <button
               type="button"
