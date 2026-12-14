@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Code2,
   Compass,
+  ExternalLink,
   FileSpreadsheet,
   FileText,
   History,
@@ -25,6 +26,7 @@ import {
   CAMPUS_ENDERECO,
   CAMPUS_NOME,
   CONTATOS_SETORES,
+  DESENVOLVEDORES_SIGAP,
   HORARIO_ATENDIMENTO,
   SALA_ENTREGA,
   SETORES_COMPLETOS,
@@ -659,7 +661,23 @@ export function SobreSigap({
           <div className="sobre-credito-faixa">
             <div>
               <span className="sobre-autores-rotulo">Criadores e desenvolvedores</span>
-              <p className="sobre-autores-nomes">Victor Batista e Erick Santana</p>
+              <p className="sobre-autores-nomes">
+                {DESENVOLVEDORES_SIGAP.map((dev, idx) => (
+                  <Fragment key={dev.nome}>
+                    {idx > 0 && <span className="sobre-autores-sep"> e </span>}
+                    <a
+                      className="sobre-autor-link"
+                      href={dev.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Instagram de ${dev.nome} (abre em nova aba)`}
+                    >
+                      <span>{dev.nome}</span>
+                      <ExternalLink size={14} aria-hidden="true" />
+                    </a>
+                  </Fragment>
+                ))}
+              </p>
               <p className="sobre-texto sobre-texto-compacto">
                 Idealização, identidade visual, arquitetura de interface, regras de negócio
                 e implementação completa para atendimento da {SETORES_COMPLETOS} no{' '}

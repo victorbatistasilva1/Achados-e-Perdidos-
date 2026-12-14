@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  Check,
   ChevronDown,
   ChevronUp,
   ImagePlus,
@@ -219,7 +220,7 @@ export function FormularioObjeto({
   }
 
   const etapa1Completa = nome.trim().length >= 2;
-  const etapa2Completa = descricao.trim().length > 0;
+  const etapa2Completa = descricao.trim().length > 0 || Boolean(arquivoFoto);
   const etapa3Completa = Boolean(
     local && dataAchado && turno && (local !== 'Outro' || localOutro.trim().length > 0)
   );
@@ -287,11 +288,28 @@ export function FormularioObjeto({
 
         <form onSubmit={aoEnviar} noValidate>
         {/* Seção 1 — Identificação do objeto */}
-        <div className="form-secao">
-          <h3 className="form-secao-titulo">
-            <Tag size={14} aria-hidden="true" />
-            <span>01. Identificação do objeto</span>
-          </h3>
+        <div className={`form-secao ${etapa1Completa ? 'form-secao-completa' : ''}`}>
+          <div className="form-secao-cabecalho">
+            <h3 className="form-secao-titulo">
+              <span className="form-secao-passo" aria-hidden="true">01</span>
+              <Tag size={14} aria-hidden="true" />
+              <span>Identificação do objeto</span>
+            </h3>
+            <span
+              className={`form-secao-status ${
+                etapa1Completa ? 'form-secao-status-ok' : ''
+              }`}
+            >
+              {etapa1Completa ? (
+                <>
+                  <Check size={11} aria-hidden="true" />
+                  <span>Concluída</span>
+                </>
+              ) : (
+                'Obrigatória'
+              )}
+            </span>
+          </div>
 
           <div className="form-grupo">
             <label htmlFor="campo-objeto" className="form-label">
@@ -300,7 +318,9 @@ export function FormularioObjeto({
             <input
               id="campo-objeto"
               type="text"
-              className="form-input"
+              className={`form-input ${
+                nome.trim().length >= 2 && !erros.nome ? 'form-campo-valido' : ''
+              }`}
               maxLength={60}
               value={nome}
               onChange={(e) => {
@@ -311,7 +331,13 @@ export function FormularioObjeto({
               aria-invalid={Boolean(erros.nome)}
               required
             />
-            <span className="form-contador-chars">{nome.length}/60</span>
+            <span
+              className={`form-contador-chars ${
+                nome.length >= 50 ? 'form-contador-alerta' : ''
+              }`}
+            >
+              {nome.length}/60
+            </span>
             {erros.nome && (
               <p className="form-erro" role="alert">
                 <AlertCircle size={14} aria-hidden="true" />
@@ -377,11 +403,28 @@ export function FormularioObjeto({
         </div>
 
         {/* Seção 2 — Características */}
-        <div className="form-secao">
-          <h3 className="form-secao-titulo">
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            <span>02. Características</span>
-          </h3>
+        <div className={`form-secao ${etapa2Completa ? 'form-secao-completa' : ''}`}>
+          <div className="form-secao-cabecalho">
+            <h3 className="form-secao-titulo">
+              <span className="form-secao-passo" aria-hidden="true">02</span>
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              <span>Características</span>
+            </h3>
+            <span
+              className={`form-secao-status ${
+                etapa2Completa ? 'form-secao-status-ok' : ''
+              }`}
+            >
+              {etapa2Completa ? (
+                <>
+                  <Check size={11} aria-hidden="true" />
+                  <span>Preenchida</span>
+                </>
+              ) : (
+                'Opcional'
+              )}
+            </span>
+          </div>
 
           <div className="form-grupo">
             <label htmlFor="campo-descricao" className="form-label">
@@ -396,16 +439,39 @@ export function FormularioObjeto({
               onChange={(e) => setDescricao(e.target.value)}
               placeholder="Cor, marca, adesivos ou detalhes que ajudem a identificar o pertence"
             />
-            <span className="form-contador-chars">{descricao.length}/200</span>
+            <span
+              className={`form-contador-chars ${
+                descricao.length >= 175 ? 'form-contador-alerta' : ''
+              }`}
+            >
+              {descricao.length}/200
+            </span>
           </div>
         </div>
 
         {/* Seção 3 — Localização */}
-        <div className="form-secao">
-          <h3 className="form-secao-titulo">
-            <MapPin size={14} aria-hidden="true" />
-            <span>03. Localização e data</span>
-          </h3>
+        <div className={`form-secao ${etapa3Completa ? 'form-secao-completa' : ''}`}>
+          <div className="form-secao-cabecalho">
+            <h3 className="form-secao-titulo">
+              <span className="form-secao-passo" aria-hidden="true">03</span>
+              <MapPin size={14} aria-hidden="true" />
+              <span>Localização e data</span>
+            </h3>
+            <span
+              className={`form-secao-status ${
+                etapa3Completa ? 'form-secao-status-ok' : ''
+              }`}
+            >
+              {etapa3Completa ? (
+                <>
+                  <Check size={11} aria-hidden="true" />
+                  <span>Concluída</span>
+                </>
+              ) : (
+                'Obrigatória'
+              )}
+            </span>
+          </div>
 
           <div className="form-grupo">
             <label htmlFor="campo-local" className="form-label">
@@ -413,7 +479,9 @@ export function FormularioObjeto({
             </label>
             <select
               id="campo-local"
-              className="form-select"
+              className={`form-select ${
+                Boolean(local) && !erros.local ? 'form-campo-valido' : ''
+              }`}
               value={local}
               onChange={(e) => {
                 const novoLocal = e.target.value as LocalAchado | '';
@@ -450,7 +518,11 @@ export function FormularioObjeto({
                 <input
                   id="campo-local-outro"
                   type="text"
-                  className="form-input"
+                  className={`form-input ${
+                    localOutro.trim().length > 0 && !erros.localOutro
+                      ? 'form-campo-valido'
+                      : ''
+                  }`}
                   maxLength={80}
                   value={localOutro}
                   onChange={(e) => {
@@ -481,7 +553,9 @@ export function FormularioObjeto({
               <input
                 id="campo-data"
                 type="date"
-                className="form-input"
+                className={`form-input ${
+                  Boolean(dataAchado) && !erros.dataAchado ? 'form-campo-valido' : ''
+                }`}
                 value={dataAchado}
                 onChange={(e) => {
                   setDataAchado(e.target.value);
@@ -553,11 +627,28 @@ export function FormularioObjeto({
         </div>
 
         {/* Seção 4 — Registro e situação */}
-        <div className="form-secao">
-          <h3 className="form-secao-titulo">
-            <UserCheck size={14} aria-hidden="true" />
-            <span>04. Registro e situação</span>
-          </h3>
+        <div className={`form-secao ${etapa4Completa ? 'form-secao-completa' : ''}`}>
+          <div className="form-secao-cabecalho">
+            <h3 className="form-secao-titulo">
+              <span className="form-secao-passo" aria-hidden="true">04</span>
+              <UserCheck size={14} aria-hidden="true" />
+              <span>Registro e situação</span>
+            </h3>
+            <span
+              className={`form-secao-status ${
+                etapa4Completa ? 'form-secao-status-ok' : ''
+              }`}
+            >
+              {etapa4Completa ? (
+                <>
+                  <Check size={11} aria-hidden="true" />
+                  <span>Concluída</span>
+                </>
+              ) : (
+                'Obrigatória'
+              )}
+            </span>
+          </div>
 
           <div className="form-grupo">
             <label htmlFor="campo-encontrado-por" className="form-label">

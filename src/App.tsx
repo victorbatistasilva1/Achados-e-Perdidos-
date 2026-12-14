@@ -847,7 +847,7 @@ function ConteudoSigap() {
       }
       setErroCarregamentoItens(null);
       fecharModalDevolucao();
-      exibirMensagemStatus('Objeto devolvido');
+      exibirMensagemStatus(`Objeto devolvido · ${atualizado.codigo}`);
     } catch (err) {
       exibirMensagemStatus(
         err instanceof Error
@@ -1127,7 +1127,7 @@ function ConteudoSigap() {
                 <li aria-hidden="true" className="suap-breadcrumb-sep">
                   /
                 </li>
-                <li aria-current="page" className="suap-breadcrumb-atual">
+                <li key={abaAtiva} aria-current="page" className="suap-breadcrumb-atual">
                   {tituloAbaAtual}
                 </li>
               </ol>
@@ -1232,33 +1232,37 @@ function ConteudoSigap() {
         </div>
       ) : !usuario ? (
         abaAtiva === 'sobre' ? (
-          <Suspense
-            fallback={
-              <main className="conteudo-secao">
-                <IndicadorCarregamento mensagem="Carregando informações do SIGAP..." />
-              </main>
-            }
-          >
-            <SobreSigap
-              aoVoltarLogin={voltarParaInicio}
-              aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
-            />
-          </Suspense>
+          <div key="visao-sobre-publico" className="sigap-visao-transicao">
+            <Suspense
+              fallback={
+                <main className="conteudo-secao">
+                  <IndicadorCarregamento mensagem="Carregando informações do SIGAP..." />
+                </main>
+              }
+            >
+              <SobreSigap
+                aoVoltarLogin={voltarParaInicio}
+                aoAbrirAtualizacoes={() => setAtualizacoesAberto(true)}
+              />
+            </Suspense>
+          </div>
         ) : (
-          <TelaLogin
-            aoAutenticar={aoAutenticar}
-            mensagemBloqueio={mensagemBloqueio}
-            tema={tema}
-            aoAbrirAcervo={() => {
-              setAbaAtiva('acervo');
-              atualizarUrlParaAba('acervo');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            aoAbrirSobre={() => abrirSecaoLegal('sobre')}
-            aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
-            aoAbrirTermos={() => abrirSecaoLegal('termos')}
-            aoAbrirTitular={() => abrirSecaoLegal('titular')}
-          />
+          <div key="visao-login" className="sigap-visao-transicao">
+            <TelaLogin
+              aoAutenticar={aoAutenticar}
+              mensagemBloqueio={mensagemBloqueio}
+              tema={tema}
+              aoAbrirAcervo={() => {
+                setAbaAtiva('acervo');
+                atualizarUrlParaAba('acervo');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              aoAbrirSobre={() => abrirSecaoLegal('sobre')}
+              aoAbrirPrivacidade={() => abrirSecaoLegal('privacidade')}
+              aoAbrirTermos={() => abrirSecaoLegal('termos')}
+              aoAbrirTitular={() => abrirSecaoLegal('titular')}
+            />
+          </div>
         )
       ) : abaAtiva === 'sobre' ? (
         <div key="visao-sobre" className="sigap-visao-transicao">

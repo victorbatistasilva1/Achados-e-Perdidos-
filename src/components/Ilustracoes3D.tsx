@@ -329,13 +329,14 @@ export function IlustracaoVazia3D() {
 
       <ellipse cx="94" cy="118" rx="64" ry="8" fill="var(--sombra-vazia-3d)" />
 
-      {/* Silhueta discreta de frontão e cornija do campus */}
+      {/* Silhueta discreta do frontão neoclássico fiel do campus */}
       <path
-        d="M54 22L95 6L136 22M42 26H148"
+        d="M54 23H77L81.5 17.5C84.8 13.5 90.6 10.2 95 8.5C99.4 10.2 105.2 13.5 108.5 17.5L113 23H136M42 26H148"
         stroke="var(--borda-forte)"
-        strokeWidth="1.1"
+        strokeWidth="1"
         strokeLinecap="round"
-        opacity="0.45"
+        strokeLinejoin="round"
+        opacity="0.4"
       />
 
       {/* Arco duplo da Rotunda Ferroviária das Rocas */}
@@ -402,7 +403,8 @@ export function IlustracaoVazia3D() {
 }
 
 /**
- * Indicador de carregamento radial inspirado nos arcos, raios e dormentes da Rotunda das Rocas.
+ * Indicador de carregamento autoral inspirado em trilhos ferroviários:
+ * uma linha percorre o trajeto com dormentes e desvio suave até alcançar o ponto de localização.
  */
 export function IndicadorCarregamento({
   mensagem = 'Carregando dados...',
@@ -411,48 +413,71 @@ export function IndicadorCarregamento({
 }) {
   return (
     <div className="carregamento-caixa" role="status" aria-live="polite">
-      <div className="carregamento-cubo" aria-hidden="true">
-        <svg viewBox="0 0 64 64" className="carregamento-rotunda-svg" fill="none">
-          {/* Anel externo de arcada */}
-          <circle
-            cx="32"
-            cy="32"
-            r="26"
-            stroke="var(--verde-claro-borda)"
-            strokeWidth="2.5"
-          />
-          {/* Dormentes radiais em trilho circular */}
-          <circle
-            cx="32"
-            cy="32"
-            r="22"
-            stroke="var(--borda-forte)"
-            strokeWidth="2"
-            strokeDasharray="1.8 6.8"
-            strokeOpacity="0.65"
-          />
-          {/* Eixos radiais estáticos da Rotunda */}
+      <div className="carregamento-trilho-palco" aria-hidden="true">
+        <svg
+          viewBox="0 0 240 58"
+          className="carregamento-trilho-svg"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          {/* Base ferroviária paralela discreta */}
           <path
-            d="M32 10V18M32 46V54M10 32H18M46 32H54M16.5 16.5L22 22M42 42L47.5 47.5M47.5 16.5L42 22M22 42L16.5 47.5"
-            stroke="var(--azul-patrimonio)"
+            d="M22 42H122C138 42 148 34 164 34H202"
+            className="carregamento-trilho-secundario"
+            strokeWidth="1"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+
+          {/* Dormentes discretos ao longo do percurso */}
+          <path
+            d="M34 35.5V43.5M50 35.5V43.5M66 35.5V43.5M82 35.5V43.5M98 35.5V43.5M114 35.5V43.5M131 34V42M148 30V38M165 27.5V35.5M181 27.5V35.5M195 27.5V35.5"
+            className="carregamento-trilho-dormentes"
+            strokeWidth="1"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+
+          {/* Via-guia estática do trajeto */}
+          <path
+            d="M22 38H122C138 38 148 30 164 30H202"
+            className="carregamento-trilho-guia"
             strokeWidth="1.6"
             strokeLinecap="round"
-            strokeOpacity="0.55"
+            vectorEffect="non-scaling-stroke"
           />
-          {/* Arco giratório principal */}
-          <circle
-            cx="32"
-            cy="32"
-            r="26"
-            stroke="var(--verde-principal)"
-            strokeWidth="3"
+
+          {/* Marco de partida (origem do trajeto) */}
+          <circle cx="22" cy="38" r="3" className="carregamento-origem-ponto" />
+
+          {/* Linha animada percorrendo o trajeto até o destino */}
+          <path
+            d="M22 38H122C138 38 148 30 164 30H202"
+            pathLength={100}
+            className="carregamento-trilho-percurso"
+            strokeWidth="2.5"
             strokeLinecap="round"
-            strokeDasharray="48 116"
-            className="carregamento-arco-rotunda"
+            vectorEffect="non-scaling-stroke"
           />
-          {/* Ponto central institucional */}
-          <circle cx="32" cy="32" r="8" fill="var(--verde-principal)" />
-          <circle cx="32" cy="32" r="3.2" fill="var(--vermelho)" />
+
+          {/* Ponto de chegada / localização na plataforma */}
+          <g className="carregamento-pino-grupo">
+            <circle
+              cx="208"
+              cy="30"
+              r="11"
+              className="carregamento-pino-onda"
+              strokeWidth="1.25"
+            />
+            <path
+              d="M208 11.5C202.7 11.5 198.5 15.7 198.5 21C198.5 27.8 208 37 208 37C208 37 217.5 27.8 217.5 21C217.5 15.7 213.3 11.5 208 11.5Z"
+              className="carregamento-pino-corpo"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+            <circle cx="208" cy="20.8" r="3.4" className="carregamento-pino-centro" />
+            <circle cx="208" cy="30" r="2.2" className="carregamento-destino-base" />
+          </g>
         </svg>
       </div>
       <p className="carregamento-texto">{mensagem}</p>

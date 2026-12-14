@@ -7,6 +7,7 @@ import {
   EyeOff,
   FileText,
   GraduationCap,
+  RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -583,7 +584,11 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       </div>
 
       {abaPainel === 'lgpd' ? (
-        <section className="cartao-tabela" aria-label="Solicitações de titulares de dados (LGPD)">
+        <section
+          key="aba-lgpd"
+          className="cartao-tabela sigap-aba-conteudo"
+          aria-label="Solicitações de titulares de dados (LGPD)"
+        >
           {carregandoLgpd ? (
             <div className="lista-vazia">
               <IndicadorCarregamento mensagem="Carregando pedidos de titulares..." />
@@ -625,7 +630,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                     return (
                       <tr key={sol.id}>
                         <td data-label="Protocolo" className="celula-mono">
-                          <div>
+                          <div className="validade-celula">
                             <strong>{sol.protocolo}</strong>
                             <span className="validade-sub">
                               {formatarDataBR(sol.criadoEm.slice(0, 10))}
@@ -659,11 +664,20 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                                   : 'tag-status-inativo'
                             }`}
                           >
-                            {sol.status === 'atendida'
-                              ? 'Atendida'
-                              : sol.status === 'em_analise'
-                                ? 'Em análise'
-                                : 'Pendente'}
+                            {sol.status === 'atendida' ? (
+                              <CheckCircle2 size={14} aria-hidden="true" />
+                            ) : sol.status === 'em_analise' ? (
+                              <Clock size={14} aria-hidden="true" />
+                            ) : (
+                              <AlertCircle size={14} aria-hidden="true" />
+                            )}
+                            <span>
+                              {sol.status === 'atendida'
+                                ? 'Atendida'
+                                : sol.status === 'em_analise'
+                                  ? 'Em análise'
+                                  : 'Pendente'}
+                            </span>
                           </span>
                         </td>
                         <td data-label="Ações">
@@ -703,7 +717,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           )}
         </section>
       ) : (
-        <>
+        <div key="aba-usuarios" className="sigap-aba-conteudo">
 
       {!carregando && (
         <section className="admin-resumo-grade" aria-label="Resumo de contas cadastradas">
@@ -711,6 +725,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             <div>
               <span className="admin-resumo-rotulo">Total de usuários</span>
               <strong className="admin-resumo-valor">{resumo.total}</strong>
+              <span className="admin-resumo-sub">Contas cadastradas</span>
             </div>
             <span className="admin-resumo-icone" aria-hidden="true">
               <Users size={18} />
@@ -721,6 +736,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             <div>
               <span className="admin-resumo-rotulo">Administradores</span>
               <strong className="admin-resumo-valor">{resumo.totalAdmins}</strong>
+              <span className="admin-resumo-sub">SEAC e COAPAC</span>
             </div>
             <span className="admin-resumo-icone" aria-hidden="true">
               <ShieldCheck size={18} />
@@ -731,16 +747,32 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             <div>
               <span className="admin-resumo-rotulo">Bolsistas regulares</span>
               <strong className="admin-resumo-valor">{resumo.bolsistasAtivos}</strong>
+              <span className="admin-resumo-sub">Acesso ativo</span>
             </div>
             <span className="admin-resumo-icone" aria-hidden="true">
               <GraduationCap size={18} />
             </span>
           </article>
 
-          <article className="admin-resumo-cartao">
+          <article
+            className={`admin-resumo-cartao ${
+              resumo.expirados > 0
+                ? 'admin-resumo-cartao-perigo'
+                : resumo.perto > 0
+                  ? 'admin-resumo-cartao-alerta'
+                  : ''
+            }`}
+          >
             <div>
               <span className="admin-resumo-rotulo">Prazos em atenção</span>
               <strong className="admin-resumo-valor">{resumo.alertas}</strong>
+              <span className="admin-resumo-sub">
+                {resumo.expirados > 0
+                  ? `${resumo.expirados} expirado(s)`
+                  : resumo.perto > 0
+                    ? 'Próx. do vencimento'
+                    : 'Tudo em dia'}
+              </span>
             </div>
             <span
               className={`admin-resumo-icone ${
@@ -818,6 +850,20 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               </button>
             ))}
           </div>
+
+          {(buscaUsuario.trim() !== '' || filtroPerfil !== 'todos') && (
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={() => {
+                setBuscaUsuario('');
+                setFiltroPerfil('todos');
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Limpar</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -852,6 +898,17 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             <IlustracaoVazia3D />
             <h2 className="lista-vazia-titulo">Nenhum usuário encontrado</h2>
             <p>Limpe a busca ou troque o filtro de perfil para ver todas as contas.</p>
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={() => {
+                setBuscaUsuario('');
+                setFiltroPerfil('todos');
+              }}
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              <span>Limpar filtros</span>
+            </button>
           </div>
         ) : (
           <div className="tabela-scroll">
@@ -1035,7 +1092,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           </div>
         )}
       </section>
-        </>
+        </div>
       )}
 
       {algumModalAberto &&

@@ -1,7 +1,10 @@
 /**
- * Silhuetas vetoriais oficiais das duas fachadas do IFRN Campus Natal – Centro Histórico:
- * - Prédio Histórico (fachada simétrica com frontão e entrada em arco pleno)
- * - Rotunda das Rocas (antiga oficina ferroviária em arcada curva com empenas escalonadas)
+ * Identidade Arquitetônica — Fachadas Históricas do IFRN Campus Natal – Centro Histórico:
+ * - Prédio Histórico (fachada simétrica com frontão neoclássico escalonado e portal em arco pleno)
+ * - Rotunda das Rocas (antiga oficina ferroviária com empenas escalonadas e arcada curva)
+ *
+ * Todos os traços são derivados diretamente das elevações vetoriais oficiais do projeto
+ * (Fachadas-1_9e1dcfc2.pdf), em desenho técnico linear contemporâneo.
  */
 
 export const CASARAO_VIEWBOX = "0 0 178.68 66.74";
@@ -24,310 +27,677 @@ export const CASARAO_PATHS: readonly string[] = [
 export const ROTUNDA_VIEWBOX = "0 0 222.02 52.01";
 export const ROTUNDA_PATH = "M8.42 19.22L5.84 20.20L5.68 23.37L3.13 23.91L3.19 25.19L8.42 24.23ZM8.42 15.12L8.42 18.38L5.07 19.65L4.93 22.72L2.31 23.28L2.42 25.34L0.39 25.71L0.39 26.38L8.42 24.91L8.42 31.12C7.56 31.63 6.93 32.60 6.83 33.71C6.83 33.75 6.80 33.78 6.77 33.82C6.61 38.02 6.47 42.23 6.38 46.43C7.01 46.48 7.34 46.51 7.98 46.56C8.08 42.30 8.23 38.04 8.40 33.78C8.40 33.76 8.41 33.73 8.42 33.71L8.42 47.01L7.97 46.98C7.33 46.92 7.01 46.90 6.37 46.85C6.14 46.83 6.03 46.82 5.80 46.80C4.75 46.72 4.07 46.67 3.23 46.61L0.00 46.48L0.00 25.04L1.84 24.66C1.83 24.05 1.82 23.43 1.80 22.82C1.80 22.75 1.95 22.66 1.95 22.66C1.95 22.66 1.95 22.66 4.40 22.21C4.41 21.40 4.42 20.33 4.43 19.51C4.43 19.45 4.48 19.39 4.57 19.35C5.98 18.78 6.68 18.50 8.08 17.94C8.09 16.92 8.09 16.41 8.09 15.37C8.09 15.30 8.14 15.24 8.23 15.20ZM9.51 31.49L9.51 32.33C9.48 32.37 9.46 32.40 9.43 32.44C9.39 32.53 9.35 32.61 9.32 32.70C9.29 32.75 9.26 32.81 9.24 32.86C9.21 32.96 9.18 33.07 9.15 33.17C9.14 33.22 9.12 33.26 9.11 33.32C9.07 33.47 9.05 33.63 9.03 33.79C9.03 33.83 9.01 33.86 8.97 33.89C8.80 38.13 8.65 42.37 8.55 46.61L9.51 46.69L9.51 47.11L8.54 47.03L8.42 47.01L8.42 33.71C8.43 33.69 8.44 33.67 8.47 33.66C8.48 33.50 8.51 33.33 8.55 33.17C8.57 33.12 8.59 33.07 8.61 33.01C8.64 32.91 8.67 32.80 8.71 32.70C8.73 32.64 8.76 32.59 8.79 32.53C8.83 32.44 8.88 32.35 8.92 32.26C8.95 32.21 8.99 32.15 9.02 32.10C9.07 32.01 9.13 31.94 9.19 31.86C9.23 31.81 9.27 31.76 9.31 31.71C9.37 31.63 9.44 31.56 9.51 31.49ZM9.51 24.71L9.51 30.73C9.12 30.78 8.75 30.91 8.42 31.12L8.42 24.91ZM9.51 16.04L9.36 16.10L9.42 18.84L8.42 19.22L8.42 24.23L9.51 24.03ZM9.51 14.68L9.51 15.19L8.56 15.57L8.62 18.30L8.42 18.38L8.42 15.12ZM10.56 46.79L10.56 47.21L9.51 47.11L9.51 46.69C9.88 46.73 10.22 46.76 10.56 46.79ZM10.56 24.51L10.56 31.23L10.47 31.29C10.42 31.33 10.36 31.37 10.30 31.41C10.24 31.46 10.18 31.51 10.12 31.57C10.07 31.62 10.02 31.66 9.97 31.71C9.91 31.77 9.86 31.84 9.80 31.90C9.76 31.95 9.72 32.00 9.68 32.05C9.63 32.12 9.58 32.20 9.54 32.28L9.51 32.33L9.51 31.49C9.55 31.45 9.60 31.40 9.64 31.36C9.72 31.29 9.80 31.23 9.88 31.17C9.93 31.13 9.97 31.09 10.02 31.05C10.11 30.99 10.21 30.94 10.31 30.88C10.35 30.86 10.39 30.83 10.44 30.80C10.44 30.80 10.45 30.80 10.46 30.79C10.26 30.74 10.05 30.71 9.84 30.71C9.72 30.71 9.61 30.71 9.51 30.73L9.51 24.71ZM10.56 15.61L10.56 23.84L9.51 24.03L9.51 16.04ZM10.56 14.25L10.56 14.76L9.51 15.19L9.51 14.68ZM25.99 21.68L25.99 48.83C21.54 48.33 17.09 47.84 12.63 47.40C12.40 47.38 12.29 47.37 12.06 47.34C11.47 47.29 11.01 47.25 10.56 47.21L10.56 46.79C11.01 46.83 11.48 46.88 12.07 46.93C12.18 42.78 12.33 38.63 12.51 34.48C12.55 34.27 12.57 34.09 12.58 33.92C12.63 32.67 12.01 31.53 11.01 31.00C10.96 31.02 10.91 31.05 10.86 31.07C10.80 31.10 10.73 31.13 10.68 31.16C10.64 31.18 10.60 31.21 10.56 31.23L10.56 24.51ZM25.99 5.41L22.98 6.68L22.80 2.17L16.98 4.70L17.06 8.98L13.01 10.55L12.94 14.64L10.56 15.61L10.56 23.84L25.99 21.01ZM25.99 0.01L25.99 0.44C25.49 0.44 24.99 0.43 24.32 0.42C24.39 2.05 24.43 2.84 24.47 4.41L25.99 3.74L25.99 4.55L23.72 5.51L23.54 0.99L16.19 4.18L16.26 8.44L12.24 10.01L12.16 14.10L10.56 14.76L10.56 14.25L11.76 13.75C11.76 12.20 11.75 11.41 11.72 9.82C11.72 9.75 11.76 9.68 11.85 9.65C13.32 9.03 14.04 8.71 15.48 8.10C15.44 6.48 15.57 5.51 15.50 3.84C15.49 3.76 15.54 3.70 15.63 3.66C18.43 2.41 21.08 1.30 23.87 0.03C23.88 0.03 23.88 0.03 23.88 0.02C23.92 0.01 23.96 0.00 24.00 0.00C24.01 0.00 24.01 0.00 24.01 0.00C24.01 0.00 24.01 0.00 24.01 0.00C24.81 0.00 25.40 0.01 25.99 0.01ZM30.23 20.91L30.23 49.31C28.82 49.14 27.40 48.99 25.99 48.83L25.99 21.68ZM30.23 8.75L29.42 9.06L29.16 4.07L25.99 5.41L25.99 21.01L30.23 20.23ZM30.23 1.88L30.23 7.91L30.15 7.94L29.89 2.91L25.99 4.55L25.99 3.74L27.67 3.00C27.63 2.00 27.62 1.49 27.57 0.46L25.99 0.44L25.99 0.01C26.55 0.02 27.10 0.03 27.83 0.04C27.99 0.04 28.12 0.14 28.12 0.26C28.17 1.27 28.19 1.77 28.22 2.76C28.99 2.42 29.38 2.25 30.14 1.91C30.17 1.89 30.20 1.89 30.23 1.88ZM32.44 20.50L32.44 49.56L30.23 49.31L30.23 20.91ZM32.44 7.93L32.44 19.82L30.23 20.23L30.23 8.75ZM32.44 1.86L32.44 2.28L30.79 2.25C30.86 4.24 30.88 5.21 30.91 7.12L32.44 6.55L32.44 7.09L30.23 7.91L30.23 1.88C30.26 1.88 30.29 1.88 30.31 1.88C30.36 1.85 30.43 1.83 30.50 1.83ZM38.93 19.30L38.93 50.28C36.76 50.05 34.61 49.80 32.44 49.56L32.44 20.50ZM38.93 10.23L35.89 11.13L35.63 6.74L32.44 7.93L32.44 19.82L38.93 18.63ZM38.93 4.89L38.93 5.30L37.21 5.27C37.24 6.98 37.25 7.81 37.26 9.47C37.93 9.23 38.43 9.04 38.93 8.86L38.93 9.41L36.62 10.09L36.35 5.62L32.44 7.09L32.44 6.55L34.09 5.92C34.07 4.50 34.05 3.78 34.00 2.31L32.44 2.28L32.44 1.86L34.26 1.89C34.42 1.90 34.55 2.00 34.55 2.11C34.60 3.57 34.62 4.29 34.64 5.72C35.47 5.41 35.88 5.25 36.71 4.93C36.76 4.89 36.83 4.85 36.92 4.85ZM46.19 17.97L46.19 51.06C43.77 50.81 41.35 50.55 38.93 50.28L38.93 19.30ZM46.19 13.23L42.26 14.59L42.26 9.24L38.93 10.23L38.93 18.63L46.19 17.30ZM46.19 7.04L46.19 7.45C45.57 7.44 44.96 7.43 44.14 7.41C44.14 7.66 44.14 7.89 44.14 8.11C44.14 8.76 44.13 9.31 44.13 9.85C44.12 10.62 44.11 11.38 44.09 12.40C44.93 12.09 45.56 11.86 46.19 11.63L46.19 12.40L43.04 13.48L43.04 8.18L38.93 9.41L38.93 8.86C39.44 8.67 39.96 8.47 40.65 8.21C40.65 8.01 40.65 7.84 40.65 7.66C40.64 7.50 40.64 7.34 40.64 7.20C40.64 6.61 40.63 6.10 40.62 5.33L38.93 5.30L38.93 4.89L40.89 4.92C41.04 4.92 41.17 5.02 41.17 5.14C41.19 6.05 41.19 6.60 41.20 7.34C41.20 7.55 41.21 7.76 41.21 8.01C41.62 7.85 41.94 7.73 42.25 7.62C42.67 7.46 43.07 7.31 43.63 7.09C43.64 7.08 43.65 7.07 43.66 7.05C43.72 7.02 43.80 7.00 43.86 7.00C44.79 7.02 45.49 7.03 46.19 7.04ZM46.19 17.30L50.43 16.52L50.27 11.82L46.19 13.23ZM54.26 16.49L54.26 51.85C51.57 51.60 48.88 51.34 46.19 51.06L46.19 17.97ZM54.26 9.64L54.26 10.04C53.57 10.04 52.89 10.04 51.97 10.03C51.97 10.08 51.97 10.11 51.97 10.15C51.97 11.82 51.96 13.49 51.94 15.16L54.26 14.51L54.26 15.82L51.22 16.38L51.02 10.73L46.19 12.40L46.19 11.63L46.68 11.45C47.14 11.28 47.64 11.09 48.25 10.86C48.26 10.19 48.27 9.69 48.27 9.19C48.28 8.67 48.29 8.16 48.29 7.48C47.44 7.47 46.82 7.46 46.19 7.45L46.19 7.04C46.90 7.05 47.62 7.06 48.57 7.07C48.73 7.08 48.85 7.17 48.85 7.28C48.85 8.12 48.84 8.70 48.84 9.34C48.83 9.73 48.83 10.14 48.82 10.65C49.67 10.34 50.19 10.14 50.89 9.87C51.09 9.79 51.31 9.71 51.55 9.62C51.64 9.59 51.75 9.59 51.83 9.62C51.84 9.62 51.84 9.63 51.84 9.63C52.81 9.64 53.54 9.64 54.26 9.64ZM127.84 30.19L117.05 29.71L104.38 28.51L90.96 26.82L78.10 24.56L60.63 20.74L60.63 19.99L78.10 23.81L90.96 26.07L104.38 27.76L117.05 28.96L127.84 29.43L127.84 19.42L122.26 19.17L105.95 17.92L88.14 15.91L69.69 13.15L57.16 11.34L57.15 9.82C57.15 9.71 57.03 9.62 56.87 9.62C55.82 9.63 55.05 9.64 54.26 9.64L54.26 10.04C54.96 10.04 55.65 10.03 56.58 10.03C56.59 11.30 56.59 12.58 56.59 13.86L54.26 14.51L54.26 15.82L56.36 15.43L56.38 14.55C56.51 14.51 57.15 14.25 57.17 14.25C58.40 14.22 58.81 14.20 60.06 14.16C60.06 16.06 60.05 17.96 60.05 19.86C60.01 30.30 59.92 40.74 60.05 51.18C58.59 51.34 57.86 51.41 56.39 51.55L56.39 51.55C56.22 40.22 56.33 28.89 56.33 17.55C56.33 17.54 56.33 17.54 56.33 17.53L56.35 16.11L54.26 16.49L54.26 51.85C54.88 51.90 55.48 51.96 56.09 52.01C56.09 52.01 56.11 52.01 56.11 52.01C56.12 52.01 56.12 52.01 56.12 52.01C56.12 52.01 56.13 52.01 56.13 52.01C56.14 52.01 56.14 52.01 56.15 52.01C57.84 51.84 58.69 51.76 60.38 51.57C60.52 51.56 60.62 51.47 60.62 51.36C60.54 44.53 60.55 37.71 60.58 30.88C61.18 27.78 63.40 25.54 65.76 25.54C68.57 25.54 70.86 28.71 70.86 32.62C70.86 32.70 70.90 32.78 70.95 32.85L70.95 50.41C72.47 50.25 74.02 50.09 75.59 49.94L75.59 33.21C76.10 30.03 78.13 27.73 80.46 27.73C83.09 27.73 85.27 30.64 85.44 34.28L85.44 49.11C86.91 49.00 88.39 48.89 89.89 48.78L89.89 33.97C90.63 31.22 92.54 29.36 94.71 29.36C97.34 29.36 99.53 32.08 99.80 35.61L99.80 48.19C100.97 48.12 102.15 48.07 103.34 48.01L103.34 36.18L103.34 36.18L103.36 36.08C103.92 32.90 106.00 30.68 108.41 30.68C110.84 30.68 112.91 32.90 113.47 36.09L113.48 36.16L113.48 47.60C114.63 47.56 115.79 47.53 116.95 47.49L116.95 36.01C117.73 33.35 119.77 31.56 122.05 31.56C124.44 31.56 126.51 33.45 127.23 36.27L127.23 47.26L127.84 47.25ZM195.05 30.67L182.04 30.71L168.68 30.96L155.88 31.21L142.77 30.84L129.79 30.27L127.84 30.19L127.84 47.25C128.68 47.24 129.51 47.23 130.35 47.22L130.35 36.18C131.15 33.72 133.21 32.09 135.55 32.09C137.94 32.09 140.09 33.85 140.83 36.38L140.83 47.16C141.82 47.16 142.82 47.16 143.82 47.17L143.82 36.46C144.64 34.14 146.69 32.59 148.98 32.59C151.30 32.59 153.35 34.16 154.16 36.52L154.16 47.28C155.14 47.29 156.12 47.31 157.09 47.33L157.09 36.62C157.86 34.04 159.96 32.31 162.34 32.31C164.73 32.31 166.85 34.07 167.61 36.68L167.63 36.76L167.63 47.62C168.51 47.65 169.39 47.68 170.27 47.71L170.27 36.66C171.06 34.06 173.28 32.31 175.80 32.31C178.09 32.31 180.18 33.79 181.13 36.09L181.16 36.17L181.16 48.21C182.27 48.26 183.37 48.33 184.46 48.39L184.46 36.21L184.47 36.21L184.50 36.12C185.38 33.71 187.46 32.16 189.80 32.16C192.04 32.16 194.06 33.64 194.98 35.85L194.82 49.16C194.82 49.32 194.94 49.46 195.10 49.48L196.97 49.76L197.02 49.76L198.08 49.67L198.08 27.41L196.96 27.12L196.96 27.78L196.71 49.08L195.69 48.93L195.76 25.87L196.97 25.88L196.96 26.45L198.08 26.75L198.08 25.62L197.26 25.30L197.28 23.20L198.08 23.19L198.08 19.39L189.13 19.55L171.56 19.80L155.13 20.30L138.69 19.92L127.84 19.42L127.84 29.43L129.79 29.52L142.77 30.09L155.88 30.46L168.68 30.21L182.04 29.96L195.06 29.91ZM201.66 28.33L201.66 49.35C200.46 49.46 199.27 49.56 198.08 49.67L198.08 27.41ZM201.66 25.15L200.14 24.46L200.14 27.27L201.66 27.67ZM201.66 19.32L201.66 21.40L200.72 21.41L200.74 23.51L201.66 24.01L201.66 24.52L199.54 23.57L199.54 27.13L198.08 26.75L198.08 25.62L198.90 25.94L198.90 23.19L198.08 23.19L198.08 19.39ZM204.91 29.16L204.91 49.09C203.83 49.17 202.75 49.26 201.66 49.35L201.66 28.33ZM204.91 23.55L203.59 22.88L203.53 25.98L201.66 25.15L201.66 27.67L204.91 28.53ZM204.91 19.27L204.91 20.34L204.34 20.34L204.34 21.80L204.91 22.11L204.91 22.91L203.00 21.95L202.94 25.09L201.66 24.52L201.66 24.01L202.60 24.51L202.57 21.39L201.66 21.40L201.66 19.32ZM207.86 29.91L207.86 48.84L204.91 49.09L204.91 29.16ZM207.86 22.23L206.68 21.62L206.68 24.43L204.91 23.55L204.91 28.53L207.86 29.32ZM207.86 17.94L207.86 18.61L207.29 18.58L207.29 20.46L207.86 20.77L207.86 21.59L206.08 20.67L206.08 23.50L204.91 22.91L204.91 22.11L205.48 22.42L205.48 20.34L204.91 20.34L204.91 19.27L206.64 19.24L206.64 18.26C206.64 18.08 206.79 17.94 206.97 17.94ZM208.50 30.08L208.50 48.78L207.86 48.84L207.86 29.91ZM208.50 22.56L208.50 29.49L207.86 29.32L207.86 22.23ZM208.50 17.94L208.50 21.29L208.47 21.32L208.50 21.34L208.50 21.91L207.86 21.59L207.86 20.77L208.43 21.08L208.43 18.64L207.86 18.61L207.86 17.94ZM210.67 30.63L210.67 48.60C209.94 48.66 209.23 48.72 208.50 48.78L208.50 30.08ZM210.67 20.41L209.57 19.78L209.47 23.05L208.50 22.56L208.50 29.49L210.67 30.06ZM210.67 16.91L210.67 17.55L210.14 17.55L210.14 18.76L210.67 19.07L210.67 19.75L209.01 18.81L208.90 22.12L208.50 21.91L208.50 21.34L208.54 21.36L208.54 21.25L208.50 21.29L208.50 17.94L208.66 17.94C208.71 17.94 208.77 17.95 208.82 17.98C208.86 17.98 208.89 18.00 208.93 18.01L209.50 18.37L209.50 17.23C209.50 17.05 209.64 16.90 209.82 16.90ZM217.21 32.30L217.21 37.54L217.17 37.50C216.85 37.89 216.66 38.38 216.63 39.01C216.63 41.78 216.63 44.55 216.63 47.33L217.21 47.28L217.21 47.98C215.04 48.21 212.85 48.41 210.67 48.60L210.67 30.63ZM217.21 26.97L216.02 26.26L216.11 23.73L214.35 22.76L214.38 20.01L212.39 18.85L212.31 21.33L210.67 20.41L210.67 30.06L217.21 31.79ZM217.21 25.54L217.21 26.31L216.62 25.96L216.71 23.40L214.93 22.44L214.97 19.69L211.82 17.86L211.74 20.35L210.67 19.75L210.67 19.07L211.19 19.39L211.19 17.55L210.67 17.55L210.67 16.91L211.58 16.91C211.60 16.91 211.62 16.92 211.64 16.93L211.68 16.95L215.41 19.21C215.51 19.26 215.57 19.37 215.57 19.48L215.57 21.92L217.05 22.82C217.14 22.88 217.20 22.98 217.20 23.09L217.20 25.53ZM218.30 32.58L218.30 37.71C218.17 37.50 218.02 37.37 217.86 37.37C217.99 37.59 218.18 37.96 218.30 38.37L218.30 47.87C217.94 47.91 217.57 47.95 217.21 47.98L217.21 47.28L217.79 47.22C217.77 44.49 217.77 41.76 217.75 39.02C217.71 38.40 217.55 37.88 217.21 37.54L217.21 32.30ZM218.30 29.50L217.61 29.15L217.58 27.20L217.21 26.97L217.21 31.79L218.30 32.08ZM218.30 26.23L218.30 28.86L218.19 28.80L218.16 26.88L217.21 26.31L217.21 25.54ZM218.30 32.08L220.32 32.61L220.34 32.05L219.16 31.36L219.18 29.93L218.30 29.50ZM218.30 47.87L218.30 38.37C218.39 38.63 218.44 38.91 218.43 39.16C218.43 41.94 218.43 44.39 218.43 47.16C218.82 47.13 218.36 47.19 218.75 47.15C218.73 44.42 218.73 41.69 218.71 38.95C218.69 38.55 218.52 38.04 218.30 37.71L218.30 32.58L221.80 33.48L221.80 33.03L220.89 32.79L220.94 31.73L219.75 31.04L219.77 29.59L218.30 28.86L218.30 26.23L218.77 26.52L218.77 28.28L220.15 29.12C220.25 29.17 220.30 29.28 220.30 29.39L220.30 30.67L221.38 31.31C221.47 31.38 221.54 31.48 221.53 31.60L221.51 32.41L221.98 32.69L221.98 32.70L221.98 34.21L222.02 47.45C220.79 47.60 219.55 47.74 218.30 47.87";
 
-export function SilhuetaCasaraoIFRN({ className = '' }: { className?: string }) {
+/**
+ * Grupos geométricos puros de desenho técnico para reutilização em elevações individuais
+ * e composições panorâmicas (sem detalhes inventados).
+ */
+export function CasaraoLineArtGeometria() {
   return (
-    <svg
-      viewBox={CASARAO_VIEWBOX}
-      className={className}
-      fill="currentColor"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+    <g
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
-      {CASARAO_PATHS.map((d, idx) => (
-        <path key={idx} d={d} />
-      ))}
-    </svg>
+      {/* Contorno externo fiel da elevação do Prédio Histórico */}
+      <path
+        className="fachada-traco-principal"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        vectorEffect="non-scaling-stroke"
+        d="M0.66 67.2H79.9V49.9C80.6 45 85 41.4 90 41.4C95 41.4 99.4 45 100.1 49.9V67.2H179.34V17.1H142.84V10.3H101.65V14.2L97.75 11.6L98.18 7.1L97.24 6.6C96.84 5.7 96 5.4 95.35 5.3C94.82 4.9 94.43 4.5 94.18 4.2C93.90 3.8 93.93 3.6 94.14 3.5C94.37 3.3 94.86 3.1 94.67 2.4L94.38 2.2C93.22 2.1 92.47 1.6 91.81 1.2C91.26 0.8 90.74 0.5 90 0.5C89.26 0.5 88.74 0.8 88.19 1.2C87.53 1.6 86.78 2.1 85.62 2.2L85.33 2.4C85.14 3.1 85.63 3.3 85.86 3.5C86.07 3.6 86.10 3.8 85.84 4.2C85.58 4.5 85.18 4.9 84.65 5.3C84.00 5.4 83.16 5.7 82.76 6.6L81.82 7.1L82.25 11.6L78.36 14.2V10.3H37.16V17.1H0.66Z"
+      />
+
+      {/* Cornijas horizontais e frisos estruturais */}
+      <g
+        className="fachada-traco-secundario"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.82"
+        vectorEffect="non-scaling-stroke"
+      >
+        {/* Alas laterais térreas (cornijas e divisória) */}
+        <path d="M0.66 22.4H37.16M0.66 41.6H37.16M142.84 22.4H179.34M142.84 41.6H179.34" />
+        {/* Alas centrais de dois pavimentos (cornija e piso intermediário) */}
+        <path d="M37.16 16.6H78.36M101.65 16.6H142.84M37.16 38.6H142.84M39.47 40.6H76.01M103.99 40.6H140.54" />
+        {/* Moldura do frontão e loggia superior central */}
+        <path d="M84.67 32.7V23.7M86.82 32.7V23.7M88.12 32.7V23.7M92.40 32.7V23.7M93.69 32.7V23.7M95.84 32.7V23.7" />
+        <path d="M84.67 22.3C84.9 20.6 85.6 19.4 86.82 18.7V22.3ZM88.12 22.3V18.0C89.2 17.3 91.4 17.4 92.40 18.0V22.3ZM93.69 22.3V18.7C94.9 19.4 95.6 20.6 95.84 22.3Z" />
+        <line x1="78.36" y1="32.7" x2="101.65" y2="32.7" />
+        {/* Portal central em arco pleno */}
+        <path d="M84.95 67.2V50.3C84.95 47.2 87.45 44.8 90.52 44.8C93.60 44.8 96.09 47.2 96.09 50.3V67.2" />
+      </g>
+
+      {/* Ritmo modular de janelas, pilastras e balaustrada */}
+      <g
+        className="fachada-traco-detalhe"
+        stroke="currentColor"
+        strokeWidth="0.72"
+        strokeOpacity="0.68"
+        vectorEffect="non-scaling-stroke"
+      >
+        {/* Balaustrada central (10 balaústres) */}
+        <path d="M80.5 33.4V37.9M82.4 33.4V37.9M84.2 33.4V37.9M86.1 33.4V37.9M87.9 33.4V37.9M89.8 33.4V37.9M91.6 33.4V37.9M93.5 33.4V37.9M95.3 33.4V37.9M97.2 33.4V37.9M99.0 33.4V37.9" />
+
+        {/* Janelas superiores e pilastras — Ala externa esquerda */}
+        <rect x="5.99" y="24.5" width="5.39" height="11.4" />
+        <rect x="16.20" y="24.5" width="5.38" height="11.4" />
+        <rect x="26.41" y="24.5" width="5.38" height="11.4" />
+        <path d="M3.57 25.0V34.6M13.78 25.0V34.6M23.99 25.0V34.6M33.99 25.0V34.6" />
+
+        {/* Janelas térreas — Ala externa esquerda */}
+        <rect x="5.00" y="45.8" width="6.35" height="15.8" />
+        <rect x="15.72" y="45.8" width="6.35" height="15.8" />
+        <rect x="26.43" y="45.8" width="6.35" height="15.8" />
+        <path d="M2.70 43.8H35.08" />
+
+        {/* Janelas superiores e pilastras — Ala interna esquerda */}
+        <rect x="43.17" y="19.0" width="6.08" height="12.8" />
+        <rect x="54.70" y="19.0" width="6.08" height="12.8" />
+        <rect x="66.22" y="19.0" width="6.08" height="12.8" />
+        <path d="M40.45 19.6V30.4M51.97 19.6V30.4M63.50 19.6V30.4M74.78 19.6V30.4" />
+
+        {/* Janelas térreas — Ala interna esquerda */}
+        <rect x="42.06" y="43.0" width="7.16" height="17.9" />
+        <rect x="54.15" y="43.0" width="7.17" height="17.9" />
+        <rect x="66.25" y="43.0" width="7.17" height="17.9" />
+
+        {/* Aberturas laterais da loggia central */}
+        <path d="M81.71 20.6V30.5M98.65 20.6V30.5" />
+
+        {/* Janelas superiores e pilastras — Ala interna direita */}
+        <rect x="107.70" y="19.0" width="6.08" height="12.8" />
+        <rect x="119.23" y="19.0" width="6.08" height="12.8" />
+        <rect x="130.75" y="19.0" width="6.08" height="12.8" />
+        <path d="M105.22 19.6V30.4M116.50 19.6V30.4M128.03 19.6V30.4M139.55 19.6V30.4" />
+
+        {/* Janelas térreas — Ala interna direita */}
+        <rect x="106.58" y="43.0" width="7.17" height="17.9" />
+        <rect x="118.68" y="43.0" width="7.17" height="17.9" />
+        <rect x="130.78" y="43.0" width="7.17" height="17.9" />
+
+        {/* Janelas superiores e pilastras — Ala externa direita */}
+        <rect x="148.21" y="24.5" width="5.39" height="11.4" />
+        <rect x="158.42" y="24.5" width="5.39" height="11.4" />
+        <rect x="168.63" y="24.5" width="5.38" height="11.4" />
+        <path d="M146.01 25.0V34.6M156.01 25.0V34.6M166.22 25.0V34.6M176.43 25.0V34.6" />
+
+        {/* Janelas térreas — Ala externa direita */}
+        <rect x="147.22" y="45.8" width="6.35" height="15.8" />
+        <rect x="157.94" y="45.8" width="6.35" height="15.8" />
+        <rect x="168.65" y="45.8" width="6.35" height="15.8" />
+        <path d="M144.92 43.8H177.30" />
+      </g>
+    </g>
   );
 }
 
-export function SilhuetaRotundaIFRN({ className = '' }: { className?: string }) {
+/**
+ * Grupos geométricos puros de desenho técnico da Rotunda Ferroviária das Rocas
+ * (empenas laterais escalonadas, cobertura côncava e os 10 arcos em perspectiva).
+ */
+export function RotundaLineArtGeometria() {
+  return (
+    <g
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* Silhueta estrutural principal da Rotunda das Rocas */}
+      <path
+        className="fachada-traco-principal"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        vectorEffect="non-scaling-stroke"
+        d="M1 47.4V26.0L2.8 25.6V23.8L5.4 23.2L5.5 20.4L9.1 19.0V16.0L12.7 14.7V10.6L16.5 9.1V4.7L24.9 1.0H28.8V3.2L31.4 2.8V7.0L35.0 5.9V10.0L41.8 8.0V12.2L49.4 9.7V14.0L57.5 10.6V12.2L70.7 14.1L89.1 16.9L106.9 18.9L123.3 20.2L139.7 20.9L156.1 21.3L172.6 20.8L190.1 20.5L199.1 20.4L207.6 20.2V18.9H210.8L216.4 20.3V23.6L218.2 24.8V27.1L221.2 29.8V32.6L223 33.7V48.4L198 50.7L171.3 48.7L144.8 48.2L118 48.5L90.9 49.8L57.1 53.0L1 47.4Z"
+      />
+
+      {/* Cornijas, empenas escalonadas internas e arquivoltas dos 10 vãos em arco */}
+      <g
+        className="fachada-traco-secundario"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.82"
+        vectorEffect="non-scaling-stroke"
+      >
+        {/* Cornija longitudinal superior e inferior da arcada curva */}
+        <path d="M61.6 21.0L79.1 24.8L92.0 27.1L105.4 28.8L118.0 30.0L128.8 30.4L143.8 31.1L156.9 31.4L169.7 31.2L183.0 30.9L196.0 30.9" />
+        <path d="M61.6 22.1L79.1 25.9L92.0 28.2L105.4 29.9L118.0 31.0L128.8 31.5L143.8 32.1L156.9 32.4L169.7 32.2L183.0 31.9L196.0 31.9" />
+
+        {/* Os 10 arcos plenos em perspectiva da Rotunda */}
+        <path d="M61.6 52.3V31.9C62.2 28.8 64.4 26.5 66.8 26.5C69.6 26.5 71.9 29.7 71.9 33.6V51.4" />
+        <path d="M76.6 50.9V34.2C77.1 31.0 79.1 28.7 81.5 28.7C84.1 28.7 86.3 31.6 86.4 35.3V50.1" />
+        <path d="M90.9 49.8V35.0C91.6 32.2 93.5 30.4 95.7 30.4C98.3 30.4 100.5 33.1 100.8 36.6V49.2" />
+        <path d="M104.3 49.0V37.1C104.9 33.9 107.0 31.7 109.4 31.7C111.8 31.7 113.9 33.9 114.5 37.1V48.6" />
+        <path d="M117.9 48.5V37.0C118.7 34.4 120.8 32.6 123.0 32.6C125.4 32.6 127.5 34.4 128.2 37.3V48.3" />
+        <path d="M131.3 48.2V37.2C132.1 34.7 134.2 33.1 136.5 33.1C138.9 33.1 141.1 34.8 141.8 37.4V48.2" />
+        <path d="M144.8 48.2V37.5C145.6 35.1 147.7 33.6 150.0 33.6C152.3 33.6 154.3 35.2 155.2 37.5V48.3" />
+        <path d="M158.1 48.3V37.6C158.9 35.0 161.0 33.3 163.3 33.3C165.7 33.3 167.8 35.1 168.6 37.7V48.6" />
+        <path d="M171.3 48.7V37.7C172.1 35.1 174.3 33.3 176.8 33.3C179.1 33.3 181.2 34.8 182.1 37.1V49.2" />
+        <path d="M185.5 49.4V37.2C186.4 34.7 188.5 33.2 190.8 33.2C193.0 33.2 195.1 34.6 196.0 36.8V50.2" />
+      </g>
+
+      {/* Detalhes finos das empenas laterais e acessos */}
+      <g
+        className="fachada-traco-detalhe"
+        stroke="currentColor"
+        strokeWidth="0.72"
+        strokeOpacity="0.68"
+        vectorEffect="non-scaling-stroke"
+      >
+        {/* Friso diagonal e claraboias escalonadas da empena esquerda */}
+        <path d="M1 26.8L57.5 16.4M1 25.8L57.5 15.4" />
+        <path d="M11.6 24.4V16.6L14.0 15.6V11.5L18.0 9.9V5.7L24.0 3.1V7.7L27.0 6.4" />
+        <path d="M27.0 21.8V6.4L30.4 5.0V10.0L33.4 8.9" />
+        <path d="M33.4 20.6V8.9L36.8 7.6V12.0L40.0 11.1" />
+        <path d="M40.0 19.4V11.1L43.2 10.2V15.5L47.2 14.1" />
+        <path d="M47.2 18.0V14.1L51.3 12.8V17.4" />
+        {/* Porta lateral esquerda em arco */}
+        <path d="M7.4 47.6L7.8 34.7C7.9 33.4 8.7 32.3 9.7 32.1C10.9 32.0 11.9 33.2 11.9 34.7L11.5 47.9" />
+        {/* Pilares estruturais verticais da transição */}
+        <path d="M57.1 17.5V52.8M60.6 15.2V52.5M196.8 27.8V50.4" />
+        {/* Friso diagonal, claraboias e porta da empena direita */}
+        <path d="M198.8 27.6L223 33.7M198.8 28.4L223 34.5" />
+        <path d="M202.6 28.5V25.5L205.9 26.8V23.8L208.9 25.3V22.2L211.7 23.6V19.9L215.4 21.8V24.6L217.2 25.8V27.9L220.2 29.8V32.1" />
+        <path d="M217.6 48.8V39.9C217.6 39.0 218.0 38.4 218.5 38.4C219.1 38.4 219.5 39.0 219.5 39.9V48.6" />
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Desenho técnico em line art do Prédio Histórico do IFRN Campus Natal – Centro Histórico.
+ */
+export function SilhuetaCasaraoIFRN({ className = '' }: { className?: string }) {
   return (
     <svg
-      viewBox={ROTUNDA_VIEWBOX}
+      viewBox="0 0 180 68"
       className={className}
-      fill="currentColor"
+      fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <path d={ROTUNDA_PATH} />
+      <CasaraoLineArtGeometria />
     </svg>
   );
 }
 
 /**
- * Estudo gráfico linear das duas fachadas do campus (janelas modulares e entrada
- * central do Prédio Histórico + arcada radial da Rotunda das Rocas) sobre linha de trilho.
+ * Desenho técnico em line art da Rotunda Ferroviária das Rocas.
+ */
+export function SilhuetaRotundaIFRN({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 224 54"
+      className={className}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <RotundaLineArtGeometria />
+    </svg>
+  );
+}
+
+/**
+ * Composição horizontal oficial posicionando o Prédio Histórico (esquerda) e a
+ * Rotunda das Rocas (direita) em extremidades opostas, conectados por linhas de
+ * trilhos discretas e preservando o espaço central para informações institucionais.
+ */
+export function PanoramicaFachadasCampus({
+  className = '',
+  rotuloCentro,
+  subrotuloCentro,
+  compacta = false,
+}: {
+  className?: string;
+  rotuloCentro?: string;
+  subrotuloCentro?: string;
+  compacta?: boolean;
+}) {
+  const altura = compacta ? 88 : 112;
+  const trilhoY1 = compacta ? 74 : 94;
+  const trilhoY2 = compacta ? 79 : 99;
+  const casaraoY = compacta ? 9 : 16;
+  const casaraoEscala = compacta ? 0.96 : 1.15;
+  const rotundaX = compacta ? 980 : 942;
+  const rotundaY = compacta ? 22 : 30;
+  const rotundaEscala = compacta ? 0.96 : 1.12;
+
+  return (
+    <svg
+      viewBox={`0 0 1200 ${altura}`}
+      className={className}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true"
+    >
+      {/* Prédio Histórico na extremidade esquerda */}
+      <g transform={`translate(18 ${casaraoY}) scale(${casaraoEscala})`}>
+        <CasaraoLineArtGeometria />
+      </g>
+
+      {/* Rotunda Ferroviária das Rocas na extremidade direita */}
+      <g transform={`translate(${rotundaX} ${rotundaY}) scale(${rotundaEscala})`}>
+        <RotundaLineArtGeometria />
+      </g>
+
+      {/* Linhas de trilhos discretas conectando as duas edificações ao longo da base */}
+      <g className="fachada-trilho-conexao-grupo">
+        <line
+          x1="0"
+          y1={trilhoY1}
+          x2="1200"
+          y2={trilhoY1}
+          className="fachada-trilho-primario"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          strokeOpacity="0.58"
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="28"
+          y1={trilhoY2}
+          x2="1172"
+          y2={trilhoY2}
+          className="fachada-trilho-secundario"
+          stroke="currentColor"
+          strokeWidth="0.8"
+          strokeOpacity="0.34"
+          vectorEffect="non-scaling-stroke"
+        />
+        {/* Dormentes discretos ao longo do eixo central de conexão */}
+        <path
+          d={`M250 ${trilhoY1 - 2}V${trilhoY2 + 2}M290 ${trilhoY1 - 2}V${trilhoY2 + 2}M330 ${trilhoY1 - 2}V${trilhoY2 + 2}M370 ${trilhoY1 - 2}V${trilhoY2 + 2}M410 ${trilhoY1 - 2}V${trilhoY2 + 2}M450 ${trilhoY1 - 2}V${trilhoY2 + 2}M490 ${trilhoY1 - 2}V${trilhoY2 + 2}M530 ${trilhoY1 - 2}V${trilhoY2 + 2}M570 ${trilhoY1 - 2}V${trilhoY2 + 2}M610 ${trilhoY1 - 2}V${trilhoY2 + 2}M650 ${trilhoY1 - 2}V${trilhoY2 + 2}M690 ${trilhoY1 - 2}V${trilhoY2 + 2}M730 ${trilhoY1 - 2}V${trilhoY2 + 2}M770 ${trilhoY1 - 2}V${trilhoY2 + 2}M810 ${trilhoY1 - 2}V${trilhoY2 + 2}M850 ${trilhoY1 - 2}V${trilhoY2 + 2}M890 ${trilhoY1 - 2}V${trilhoY2 + 2}`}
+          className="fachada-trilho-dormentes"
+          stroke="currentColor"
+          strokeWidth="0.9"
+          strokeOpacity="0.3"
+          vectorEffect="non-scaling-stroke"
+        />
+        {/* Cotas discretas de prancheta técnica nos limites do espaço central */}
+        <path
+          d={`M232 ${trilhoY1 - 6}V${trilhoY1 + 2}M926 ${trilhoY1 - 6}V${trilhoY1 + 2}`}
+          className="fachada-trilho-secundario"
+          stroke="currentColor"
+          strokeWidth="0.8"
+          strokeOpacity="0.4"
+          vectorEffect="non-scaling-stroke"
+        />
+      </g>
+
+      {/* Informação institucional opcional no espaço central aberto */}
+      {rotuloCentro && (
+        <text
+          x="580"
+          y={compacta ? 54 : 62}
+          textAnchor="middle"
+          className="fachada-panoramica-rotulo"
+          fill="currentColor"
+        >
+          {rotuloCentro}
+        </text>
+      )}
+      {subrotuloCentro && (
+        <text
+          x="580"
+          y={compacta ? 67 : 78}
+          textAnchor="middle"
+          className="fachada-panoramica-subrotulo"
+          fill="currentColor"
+        >
+          {subrotuloCentro}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * Estudo gráfico linear das duas fachadas históricas reais em extremidades opostas,
+ * conectadas por linhas de trilhos discretas e eixo central aberto.
  */
 export function IlustracaoFachadaLinear({ className = '' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 320 96"
-      className={className}
+      viewBox="0 0 360 96"
+      className={`fachada-estudo-linear ${className}`.trim()}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* Linha de horizonte e trilho duplo com dormentes */}
-      <line x1="12" y1="80" x2="308" y2="80" stroke="var(--verde-principal)" strokeWidth="1.5" />
-      <line x1="18" y1="84" x2="302" y2="84" stroke="var(--azul-patrimonio)" strokeWidth="1" strokeOpacity="0.6" />
-      <path
-        d="M28 78V86M46 78V86M64 78V86M82 78V86M100 78V86M118 78V86M136 78V86M154 78V86M172 78V86M190 78V86M208 78V86M226 78V86M244 78V86M262 78V86M280 78V86M298 78V86"
-        stroke="var(--texto-suave)"
-        strokeWidth="1.1"
-        strokeOpacity="0.45"
+      {/* Prédio Histórico à esquerda */}
+      <g transform="translate(8 24) scale(0.72)">
+        <CasaraoLineArtGeometria />
+      </g>
+
+      {/* Rotunda das Rocas à direita */}
+      <g transform="translate(194 34) scale(0.71)">
+        <RotundaLineArtGeometria />
+      </g>
+
+      {/* Trilhos paralelos conectando as duas construções */}
+      <line
+        x1="4"
+        y1="73"
+        x2="356"
+        y2="73"
+        className="fachada-trilho-primario"
+        stroke="currentColor"
+        strokeWidth="1.15"
+        strokeOpacity="0.65"
+        vectorEffect="non-scaling-stroke"
       />
-
-      {/* Prédio Histórico em desenho linear modular (esquerda) */}
-      <g stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="20" y="34" width="114" height="46" rx="1" />
-        {/* Cornija horizontal e frontão central */}
-        <line x1="18" y1="34" x2="136" y2="34" strokeWidth="1.7" />
-        <line x1="20" y1="54" x2="134" y2="54" strokeOpacity="0.7" />
-        <path d="M67 34V24C67 19.5 72 16 77 16C82 16 87 19.5 87 24V34" />
-        {/* Entrada central em arco */}
-        <path d="M68 80V62C68 57 72 54 77 54C82 54 86 57 86 62V80" stroke="var(--verde-principal)" strokeWidth="1.6" />
-        {/* Ritmo vertical das janelas superiores e inferiores */}
-        <rect x="28" y="39" width="7" height="10" rx="1" strokeOpacity="0.75" />
-        <rect x="41" y="39" width="7" height="10" rx="1" strokeOpacity="0.75" />
-        <rect x="54" y="39" width="7" height="10" rx="1" strokeOpacity="0.75" />
-        <rect x="93" y="39" width="7" height="10" rx="1" strokeOpacity="0.75" />
-        <rect x="106" y="39" width="7" height="10" rx="1" strokeOpacity="0.75" />
-        <rect x="119" y="39" width="7" height="10" rx="1" strokeOpacity="0.75" />
-
-        <rect x="28" y="60" width="7" height="13" rx="1" stroke="var(--azul-patrimonio)" strokeOpacity="0.8" />
-        <rect x="41" y="60" width="7" height="13" rx="1" stroke="var(--azul-patrimonio)" strokeOpacity="0.8" />
-        <rect x="54" y="60" width="7" height="13" rx="1" stroke="var(--azul-patrimonio)" strokeOpacity="0.8" />
-        <rect x="93" y="60" width="7" height="13" rx="1" stroke="var(--azul-patrimonio)" strokeOpacity="0.8" />
-        <rect x="106" y="60" width="7" height="13" rx="1" stroke="var(--azul-patrimonio)" strokeOpacity="0.8" />
-        <rect x="119" y="60" width="7" height="13" rx="1" stroke="var(--azul-patrimonio)" strokeOpacity="0.8" />
-      </g>
-
-      {/* Rotunda Ferroviária das Rocas em desenho linear (direita) */}
-      <g stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">
-        {/* Empenas escalonadas laterais e cobertura em arco suave */}
-        <path d="M158 80V44H164V38H170V32H178V40C208 46 246 47 282 40V32H290V38H296V44H302V80" />
-        <path d="M178 48C210 53 246 53 282 48" stroke="var(--azul-patrimonio)" strokeOpacity="0.75" />
-        {/* Arcada rítmica da Rotunda */}
-        <path d="M184 80V63C184 58.5 187.5 55.5 191.5 55.5C195.5 55.5 199 58.5 199 63V80" />
-        <path d="M204 80V63C204 58.5 207.5 55.5 211.5 55.5C215.5 55.5 219 58.5 219 63V80" />
-        <path d="M224 80V63C224 58.5 227.5 55.5 231.5 55.5C235.5 55.5 239 58.5 239 63V80" stroke="var(--verde-principal)" strokeWidth="1.6" />
-        <path d="M244 80V63C244 58.5 247.5 55.5 251.5 55.5C255.5 55.5 259 58.5 259 63V80" />
-        <path d="M264 80V63C264 58.5 267.5 55.5 271.5 55.5C275.5 55.5 279 58.5 279 63V80" />
-      </g>
-
-      {/* Marcador de convergência na conexão entre fachadas */}
-      <circle cx="146" cy="80" r="3" fill="var(--vermelho)" />
+      <line
+        x1="12"
+        y1="77.5"
+        x2="348"
+        y2="77.5"
+        className="fachada-trilho-secundario"
+        stroke="currentColor"
+        strokeWidth="0.85"
+        strokeOpacity="0.38"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M142 71.5V79.5M154 71.5V79.5M166 71.5V79.5M178 71.5V79.5M190 71.5V79.5"
+        className="fachada-trilho-dormentes"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.36"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }
 
 /**
- * Símbolo abstrato da Rotunda Ferroviária das Rocas unido ao conceito de localização:
- * arcos concêntricos em organização radial e trilhos convergentes para o ponto de recuperação.
+ * Símbolo técnico da Rotunda Ferroviária das Rocas unido ao conceito de localização:
+ * arcos concêntricos em desenho linear fino e trilhos convergentes.
  */
 export function EmblemaRotundaRadial({ className = '' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 160 120"
-      className={className}
+      viewBox="0 0 160 110"
+      className={`fachada-emblema-radial ${className}`.trim()}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* Arcos concêntricos evocando a planta curva e os vãos da Rotunda */}
+      {/* Arcos concêntricos em desenho técnico */}
       <path
-        d="M16 96A64 64 0 0 1 144 96"
+        d="M16 88A64 64 0 0 1 144 88"
+        className="fachada-traco-detalhe"
         stroke="currentColor"
-        strokeWidth="1.4"
-        strokeOpacity="0.28"
+        strokeWidth="0.9"
+        strokeOpacity="0.34"
+        vectorEffect="non-scaling-stroke"
       />
       <path
-        d="M28 96A52 52 0 0 1 132 96"
-        stroke="var(--azul-patrimonio)"
-        strokeWidth="1.5"
-        strokeOpacity="0.65"
-        strokeDasharray="6 4"
+        d="M28 88A52 52 0 0 1 132 88"
+        className="fachada-traco-secundario"
+        stroke="currentColor"
+        strokeWidth="1.05"
+        strokeOpacity="0.58"
+        strokeDasharray="4 3"
+        vectorEffect="non-scaling-stroke"
       />
       <path
-        d="M44 96A36 36 0 0 1 116 96"
-        stroke="var(--verde-principal)"
-        strokeWidth="2"
+        d="M44 88A36 36 0 0 1 116 88"
+        className="fachada-traco-principal"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        vectorEffect="non-scaling-stroke"
       />
 
-      {/* Eixos radiais dos vãos convergindo para o ponto central */}
+      {/* Eixos radiais dos vãos convergindo para o eixo central */}
       <path
-        d="M80 96L30 46M80 96L54 34M80 96V26M80 96L106 34M80 96L130 46"
+        d="M80 88L30 42M80 88L54 30M80 88V22M80 88L106 30M80 88L130 42"
+        className="fachada-traco-detalhe"
         stroke="currentColor"
-        strokeWidth="1.15"
-        strokeOpacity="0.34"
+        strokeWidth="0.8"
+        strokeOpacity="0.4"
         strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
       />
 
       {/* Base em trilhos paralelos e dormentes */}
-      <line x1="12" y1="96" x2="148" y2="96" stroke="currentColor" strokeWidth="1.8" />
-      <line x1="22" y1="102" x2="138" y2="102" stroke="var(--azul-patrimonio)" strokeWidth="1.2" strokeOpacity="0.55" />
-      <path
-        d="M28 94V104M48 94V104M68 94V104M92 94V104M112 94V104M132 94V104"
+      <line
+        x1="12"
+        y1="88"
+        x2="148"
+        y2="88"
+        className="fachada-trilho-primario"
         stroke="currentColor"
         strokeWidth="1.2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <line
+        x1="20"
+        y1="93"
+        x2="140"
+        y2="93"
+        className="fachada-trilho-secundario"
+        stroke="currentColor"
+        strokeWidth="0.85"
+        strokeOpacity="0.48"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M28 86.5V94.5M48 86.5V94.5M68 86.5V94.5M92 86.5V94.5M112 86.5V94.5M132 86.5V94.5"
+        className="fachada-trilho-dormentes"
+        stroke="currentColor"
+        strokeWidth="0.85"
         strokeOpacity="0.4"
+        vectorEffect="non-scaling-stroke"
       />
 
-      {/* Ponto de localização (vermelho IFRN) e núcleo de recuperação (verde) */}
-      <circle cx="80" cy="96" r="7.5" fill="var(--verde-principal)" />
-      <circle cx="80" cy="96" r="3" fill="var(--branco-puro)" />
-      <circle cx="106" cy="48" r="4.5" fill="var(--vermelho)" />
-      <circle cx="106" cy="48" r="8.5" stroke="var(--vermelho)" strokeWidth="1.2" strokeOpacity="0.45" />
+      {/* Ponto de convergência em desenho linear técnico */}
+      <circle
+        cx="80"
+        cy="88"
+        r="5.5"
+        fill="var(--sobre-ilustra-fundo, var(--cartao-branco))"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        className="fachada-traco-principal"
+        vectorEffect="non-scaling-stroke"
+      />
+      <circle cx="80" cy="88" r="2.1" fill="currentColor" className="fachada-traco-principal" />
+      <circle
+        cx="106"
+        cy="44"
+        r="6.5"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.45"
+        className="fachada-traco-secundario"
+        vectorEffect="non-scaling-stroke"
+      />
+      <circle cx="106" cy="44" r="2.8" fill="var(--terracota-ferroviaria)" />
     </svg>
   );
 }
 
 /**
- * Ilustração exclusiva: objeto pessoal identificado com etiqueta SIGAP sob um arco
- * inspirado na Rotunda Ferroviária das Rocas sobre linha contínua de trilhos e dormentes.
+ * Ilustração linear: objeto catalogado com etiqueta SIGAP sob um vão em arco
+ * inspirado na Rotunda Ferroviária das Rocas sobre trilhos paralelos.
  */
 export function IlustracaoAcervoRocas({ className = '' }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 220 150"
-      className={className}
+      viewBox="0 0 220 140"
+      className={`fachada-acervo-rocas ${className}`.trim()}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* Arco duplo da Rotunda com pilares verticais */}
+      {/* Arco duplo da Rotunda em desenho técnico */}
       <path
-        d="M34 122V68C34 32.65 68.03 14 110 14C151.97 14 186 32.65 186 68V122"
-        stroke="var(--azul-patrimonio)"
-        strokeWidth="1.5"
-        strokeOpacity="0.45"
+        d="M34 114V64C34 31 68 13 110 13C152 13 186 31 186 64V114"
+        className="fachada-traco-detalhe"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeOpacity="0.42"
         strokeDasharray="4 4"
+        vectorEffect="non-scaling-stroke"
       />
       <path
-        d="M46 122V70C46 41.28 74.65 24 110 24C145.35 24 174 41.28 174 70V122"
-        stroke="var(--verde-principal)"
-        strokeWidth="2"
-      />
-      {/* Chaves de pilar */}
-      <line x1="40" y1="122" x2="52" y2="122" stroke="currentColor" strokeWidth="2.2" />
-      <line x1="168" y1="122" x2="180" y2="122" stroke="currentColor" strokeWidth="2.2" />
-
-      {/* Trilhos paralelos de conexão */}
-      <line x1="16" y1="122" x2="204" y2="122" stroke="currentColor" strokeWidth="1.8" />
-      <line x1="24" y1="128" x2="196" y2="128" stroke="var(--azul-patrimonio)" strokeWidth="1.2" strokeOpacity="0.65" />
-      <path
-        d="M32 120V130M54 120V130M76 120V130M98 120V130M122 120V130M144 120V130M166 120V130M188 120V130"
+        d="M46 114V66C46 39 75 23 110 23C145 23 174 39 174 66V114"
+        className="fachada-traco-principal"
         stroke="currentColor"
         strokeWidth="1.3"
-        strokeOpacity="0.45"
+        vectorEffect="non-scaling-stroke"
+      />
+      {/* Bases de pilar */}
+      <line x1="40" y1="114" x2="52" y2="114" stroke="currentColor" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+      <line x1="168" y1="114" x2="180" y2="114" stroke="currentColor" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+
+      {/* Trilhos paralelos de conexão */}
+      <line
+        x1="16"
+        y1="114"
+        x2="204"
+        y2="114"
+        className="fachada-trilho-primario"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <line
+        x1="24"
+        y1="119"
+        x2="196"
+        y2="119"
+        className="fachada-trilho-secundario"
+        stroke="currentColor"
+        strokeWidth="0.85"
+        strokeOpacity="0.48"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d="M32 112V121M54 112V121M76 112V121M98 112V121M122 112V121M144 112V121M166 112V121M188 112V121"
+        className="fachada-trilho-dormentes"
+        stroke="currentColor"
+        strokeWidth="0.9"
+        strokeOpacity="0.4"
+        vectorEffect="non-scaling-stroke"
       />
 
-      {/* Caderno / pertence catalogado no interior do arco */}
+      {/* Caderno / pertence catalogado em traço técnico */}
       <rect
         x="68"
-        y="58"
-        width="56"
-        height="64"
-        rx="6"
-        fill="var(--verde-suave)"
-        stroke="var(--verde-principal)"
-        strokeWidth="1.8"
+        y="54"
+        width="54"
+        height="60"
+        rx="4"
+        fill="var(--sobre-ilustra-fundo, var(--cartao-branco))"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        className="fachada-traco-principal"
+        vectorEffect="non-scaling-stroke"
       />
-      <line x1="78" y1="58" x2="78" y2="122" stroke="var(--verde-principal)" strokeWidth="1.5" />
-      <rect x="86" y="72" width="28" height="5" rx="2.5" fill="var(--verde-texto)" />
-      <rect x="86" y="82" width="20" height="4" rx="2" fill="var(--azul-patrimonio)" fillOpacity="0.6" />
+      <line x1="78" y1="54" x2="78" y2="114" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.6" vectorEffect="non-scaling-stroke" />
+      <line x1="86" y1="70" x2="112" y2="70" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.72" vectorEffect="non-scaling-stroke" />
+      <line x1="86" y1="78" x2="104" y2="78" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.45" vectorEffect="non-scaling-stroke" />
 
-      {/* Chave metálica catalogada */}
-      <circle cx="144" cy="96" r="10" fill="var(--cartao-branco)" stroke="var(--azul-patrimonio)" strokeWidth="2.2" />
-      <circle cx="144" cy="96" r="3.5" fill="var(--azul-patrimonio)" />
-      <path d="M144 106V122M144 114H151M144 119H149" stroke="var(--azul-patrimonio)" strokeWidth="2.2" strokeLinecap="round" />
+      {/* Chave catalogada em traço técnico */}
+      <circle cx="144" cy="90" r="9" fill="var(--sobre-ilustra-fundo, var(--cartao-branco))" stroke="currentColor" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+      <circle cx="144" cy="90" r="3" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <path d="M144 99V114M144 106H150M144 111H149" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
 
-      {/* Etiqueta de identificação SIGAP conectada ao item */}
+      {/* Etiqueta de identificação SIGAP */}
       <g>
         <rect
           x="104"
-          y="40"
-          width="68"
-          height="28"
-          rx="6"
-          fill="var(--cartao-branco)"
-          stroke="var(--verde-principal)"
-          strokeWidth="1.6"
+          y="38"
+          width="66"
+          height="26"
+          rx="4"
+          fill="var(--sobre-ilustra-fundo, var(--cartao-branco))"
+          stroke="currentColor"
+          strokeWidth="1.15"
+          className="fachada-traco-principal"
+          vectorEffect="non-scaling-stroke"
         />
-        <circle cx="115" cy="54" r="3.5" fill="var(--vermelho)" />
-        <rect x="123" y="49" width="38" height="4.5" rx="2.25" fill="var(--verde-texto-forte)" />
-        <rect x="123" y="56.5" width="24" height="3.5" rx="1.75" fill="var(--azul-patrimonio)" fillOpacity="0.7" />
+        <circle cx="115" cy="51" r="2.8" fill="var(--terracota-ferroviaria)" />
+        <line x1="123" y1="48" x2="158" y2="48" stroke="currentColor" strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
+        <line x1="123" y1="55" x2="145" y2="55" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.55" vectorEffect="non-scaling-stroke" />
       </g>
     </svg>
   );
 }
 
 /**
- * Composição patrimonial panorâmica unindo as duas fachadas históricas do campus
- * através da trilha ferroviária em perspectiva do SIGAP (trajeto até a Sala D3).
+ * Composição horizontal patrimonial na Vitrine de Login:
+ * coloca Prédio Histórico (esquerda) e Rotunda das Rocas (direita) em extremidades opostas,
+ * preservando o centro aberto para a legenda institucional e conectados por trilhos discretos.
  */
 export function ComposicaoFachadasCampus({ className = '' }: { className?: string }) {
   return (
     <div className={`fachadas-composicao ${className}`.trim()} aria-hidden="true">
       <div className="fachadas-horizonte-palco">
-        <div className="fachadas-arcos-fundo" />
-        <div className="fachadas-arquitetura-linha">
-          <div className="fachada-bloco">
-            <SilhuetaCasaraoIFRN className="fachada-silhueta fachada-casarao" />
-            <span className="fachada-etiqueta">Prédio Histórico</span>
-          </div>
-
+        <div className="fachadas-panoramica-wrap">
           <svg
-            viewBox="0 0 112 44"
-            className="fachadas-trilha-conexao"
+            viewBox="0 0 640 100"
+            className="fachadas-panoramica-svg"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
+            preserveAspectRatio="xMidYMax meet"
           >
-            {/* Arcos concêntricos de conexão patrimonial */}
-            <path
-              d="M8 31C28 7 84 7 104 31"
+            {/* Prédio Histórico na extremidade esquerda */}
+            <g transform="translate(6 18) scale(0.88)">
+              <CasaraoLineArtGeometria />
+            </g>
+
+            {/* Rotunda das Rocas na extremidade direita */}
+            <g transform="translate(437 29) scale(0.88)">
+              <RotundaLineArtGeometria />
+            </g>
+
+            {/* Linhas de trilhos discretas conectando os dois edifícios */}
+            <line
+              x1="0"
+              y1="80"
+              x2="640"
+              y2="80"
+              className="fachada-trilho-primario"
               stroke="currentColor"
-              strokeWidth="1.7"
-              strokeDasharray="4 3"
-              strokeLinecap="round"
-            />
-            <path
-              d="M22 31C36 15 76 15 90 31"
-              stroke="var(--superficie-escura-destaque)"
-              strokeWidth="1.2"
-              strokeOpacity="0.7"
-            />
-            {/* Trilho duplo com dormentes */}
-            <line x1="2" y1="33" x2="110" y2="33" stroke="currentColor" strokeWidth="1.8" />
-            <line x1="8" y1="38" x2="104" y2="38" stroke="var(--superficie-escura-info)" strokeWidth="1.25" strokeOpacity="0.85" />
-            <path
-              d="M14 31.5V40M28 31.5V40M42 31.5V40M56 31.5V40M70 31.5V40M84 31.5V40M98 31.5V40"
-              stroke="currentColor"
-              strokeWidth="1.3"
+              strokeWidth="1.1"
               strokeOpacity="0.6"
+              vectorEffect="non-scaling-stroke"
             />
-            {/* Pino de localização no ponto médio do percurso */}
+            <line
+              x1="12"
+              y1="85"
+              x2="628"
+              y2="85"
+              className="fachada-trilho-secundario"
+              stroke="currentColor"
+              strokeWidth="0.8"
+              strokeOpacity="0.34"
+              vectorEffect="non-scaling-stroke"
+            />
             <path
-              fillRule="evenodd"
-              clipRule="evenodd"
-              d="M56 4C51.58 4 48 7.58 48 12C48 17.6 56 24.5 56 24.5C56 24.5 64 17.6 64 12C64 7.58 60.42 4 56 4ZM56 9.2A2.8 2.8 0 1 0 56 14.8A2.8 2.8 0 1 0 56 9.2Z"
-              fill="var(--superficie-escura-destaque)"
+              d="M180 78.5V86.5M204 78.5V86.5M228 78.5V86.5M252 78.5V86.5M276 78.5V86.5M300 78.5V86.5M324 78.5V86.5M348 78.5V86.5M372 78.5V86.5M396 78.5V86.5M420 78.5V86.5"
+              className="fachada-trilho-dormentes"
+              stroke="currentColor"
+              strokeWidth="0.85"
+              strokeOpacity="0.32"
+              vectorEffect="non-scaling-stroke"
             />
-            <circle cx="56" cy="12" r="1.4" fill="var(--superficie-escura-erro)" />
           </svg>
 
-          <div className="fachada-bloco">
-            <SilhuetaRotundaIFRN className="fachada-silhueta fachada-rotunda" />
-            <span className="fachada-etiqueta">Rotunda das Rocas</span>
+          <div className="fachadas-centro-info">
+            <span className="fachadas-centro-conceito">Entre Trilhos e Memórias</span>
+            <span className="fachadas-centro-eixo">Sala D3 · SEAC &amp; COAPAC</span>
           </div>
         </div>
-      </div>
 
-      <div className="fachadas-legenda-arquitetonica">
-        <span className="fachadas-conceito-destaque">Entre Trilhos e Memórias</span>
-        <span aria-hidden="true">·</span>
-        <span>Conexão arquitetônica até a Sala D3</span>
+        <div className="fachadas-extremidades-rodape">
+          <span className="fachada-etiqueta">Prédio Histórico</span>
+          <span className="fachada-etiqueta">Rotunda das Rocas</span>
+        </div>
       </div>
     </div>
   );
@@ -335,7 +705,8 @@ export function ComposicaoFachadasCampus({ className = '' }: { className?: strin
 
 /**
  * Prancha panorâmica em destaque das duas fachadas oficiais do campus
- * (inspirada no estudo azul patrimonial e verde institucional), exibida na aba Sobre.
+ * (desenho técnico horizontal em extremidades opostas + leitura arquitetônica),
+ * adaptada para tema claro (verde profundo em baixa intensidade) e tema escuro (verde suave + areia).
  */
 export function PainelFachadasPatrimonio() {
   return (
@@ -358,6 +729,14 @@ export function PainelFachadasPatrimonio() {
         </span>
       </div>
 
+      <div className="patrimonio-prancha-horizonte">
+        <PanoramicaFachadasCampus
+          className="patrimonio-panoramica-svg"
+          rotuloCentro="EIXO PATRIMONIAL · CAMPUS NATAL – CENTRO HISTÓRICO"
+          subrotuloCentro="Prédio Histórico ← Trilhos das Rocas · Sala D3 → Rotunda Ferroviária"
+        />
+      </div>
+
       <div className="patrimonio-prancha-palco">
         <div className="patrimonio-fachada-exposicao">
           <div className="patrimonio-fachada-moldura">
@@ -366,8 +745,8 @@ export function PainelFachadasPatrimonio() {
           <div className="patrimonio-fachada-legenda">
             <strong>Prancha 01 · Prédio Histórico do Campus</strong>
             <p>
-              Frontão central em destaque, entrada em arco pleno, cornijas horizontais e
-              ritmo simétrico de janelas em dois pavimentos.
+              Fachada simétrica em dois níveis com alas térreas externas, frontão
+              neoclássico central escalonado, balaustrada e portal em arco pleno.
             </p>
           </div>
         </div>
@@ -385,8 +764,8 @@ export function PainelFachadasPatrimonio() {
           <div className="patrimonio-fachada-legenda">
             <strong>Prancha 02 · Rotunda Ferroviária das Rocas</strong>
             <p>
-              Sequência curva de arcos plenos, empenas laterais escalonadas e herança da
-              antiga oficina ferroviária do bairro das Rocas.
+              Arcada curva contínua de dez vãos em perspectiva ladeada por empenas
+              escalonadas originais da antiga oficina ferroviária das Rocas.
             </p>
           </div>
         </div>
@@ -396,8 +775,8 @@ export function PainelFachadasPatrimonio() {
 }
 
 /**
- * Grafismo arquitetônico inspirado em plantas técnicas ferroviárias e na
- * geometria radial da Rotunda das Rocas (uso sutil em fundos escuros de destaque).
+ * Grafismo arquitetônico discreto de prancheta técnica (plantas ferroviárias e
+ * arcos concêntricos da Rotunda das Rocas) para fundos de destaque.
  */
 export function GrafismoPlantaFerroviaria({ className = '' }: { className?: string }) {
   return (
@@ -408,91 +787,63 @@ export function GrafismoPlantaFerroviaria({ className = '' }: { className?: stri
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      {/* Arcos concêntricos da planta radial da Rotunda */}
+      {/* Arcos concêntricos de prancheta técnica da Rotunda */}
       <path
         d="M112 178A168 168 0 0 1 404 70"
         stroke="currentColor"
-        strokeWidth="1"
+        strokeWidth="0.9"
         strokeDasharray="4 4"
-        strokeOpacity="0.65"
+        strokeOpacity="0.45"
+        vectorEffect="non-scaling-stroke"
       />
       <path
         d="M156 178A124 124 0 0 1 384 94"
         stroke="currentColor"
-        strokeWidth="1.2"
-        strokeOpacity="0.8"
+        strokeWidth="1.05"
+        strokeOpacity="0.62"
+        vectorEffect="non-scaling-stroke"
       />
       <path
         d="M200 178A80 80 0 0 1 354 146"
         stroke="currentColor"
-        strokeWidth="1"
-        strokeOpacity="0.55"
+        strokeWidth="0.85"
+        strokeOpacity="0.42"
+        vectorEffect="non-scaling-stroke"
       />
 
       {/* Eixos radiais de prancheta */}
       <path
         d="M280 178L130 92M280 178L178 46M280 178L244 18M280 178L318 22M280 178L378 60"
         stroke="currentColor"
-        strokeWidth="0.9"
-        strokeOpacity="0.5"
+        strokeWidth="0.8"
+        strokeOpacity="0.38"
+        vectorEffect="non-scaling-stroke"
       />
 
-      {/* Linha férrea paralela com dormentes técnicos */}
-      <line x1="16" y1="178" x2="404" y2="178" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.85" />
-      <line x1="36" y1="186" x2="396" y2="186" stroke="currentColor" strokeWidth="1" strokeOpacity="0.55" />
+      {/* Linha férrea paralela discreta com dormentes */}
+      <line x1="16" y1="178" x2="404" y2="178" stroke="currentColor" strokeWidth="1.15" strokeOpacity="0.7" vectorEffect="non-scaling-stroke" />
+      <line x1="36" y1="185" x2="396" y2="185" stroke="currentColor" strokeWidth="0.85" strokeOpacity="0.42" vectorEffect="non-scaling-stroke" />
       <path
-        d="M32 175V189M56 175V189M80 175V189M104 175V189M128 175V189M152 175V189M176 175V189M200 175V189M224 175V189M248 175V189M272 175V189M296 175V189M320 175V189M344 175V189M368 175V189M392 175V189"
+        d="M32 175V188M64 175V188M96 175V188M128 175V188M160 175V188M192 175V188M224 175V188M256 175V188M288 175V188M320 175V188M352 175V188M384 175V188"
         stroke="currentColor"
-        strokeWidth="1"
-        strokeOpacity="0.5"
+        strokeWidth="0.85"
+        strokeOpacity="0.36"
+        vectorEffect="non-scaling-stroke"
       />
 
-      {/* Cotas e marcas de alinhamento técnico */}
-      <circle cx="280" cy="178" r="5" stroke="currentColor" strokeWidth="1.2" />
-      <circle cx="280" cy="178" r="1.8" fill="currentColor" />
-      <path d="M160 172V184M154 178H166" stroke="currentColor" strokeWidth="1" strokeOpacity="0.7" />
-      <circle cx="244" cy="54" r="3" stroke="currentColor" strokeWidth="1" strokeOpacity="0.7" />
+      {/* Cotas de alinhamento técnico */}
+      <circle cx="280" cy="178" r="4.5" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <circle cx="280" cy="178" r="1.5" fill="currentColor" />
+      <path d="M160 172V184M154 178H166" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.55" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
 /**
- * Linha de horizonte técnica ferroviária para ancorar o rodapé institucional.
+ * Linha de horizonte arquitetônica do rodapé institucional:
+ * Prédio Histórico à esquerda e Rotunda das Rocas à direita em traço técnico fino,
+ * conectados por trilhos discretos e preservando o espaço central aberto.
  */
 export function HorizonteFerroviarioRodape({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 1200 38"
-      className={className}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      preserveAspectRatio="xMidYMid meet"
-      aria-hidden="true"
-    >
-      {/* Linha férrea paralela e dormentes */}
-      <line x1="0" y1="25" x2="1200" y2="25" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.72" />
-      <line x1="40" y1="30" x2="1160" y2="30" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.42" />
-      <path
-        d="M60 22V33M120 22V33M180 22V33M240 22V33M300 22V33M360 22V33M420 22V33M480 22V33M540 22V33M660 22V33M720 22V33M780 22V33M840 22V33M900 22V33M960 22V33M1020 22V33M1080 22V33M1140 22V33"
-        stroke="currentColor"
-        strokeWidth="1"
-        strokeOpacity="0.45"
-      />
-      {/* Perfil arquitetônico simplificado do frontão do campus à esquerda */}
-      <path d="M180 25V15H224V25M194 15L202 8L210 15" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.58" />
-      <path d="M187 25V19H193V25M199 25V19H205V25M211 25V19H217V25" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.45" />
-      {/* Arcada central evocando a Rotunda Ferroviária das Rocas */}
-      <path d="M554 25V18C554 14 558 11 563 11C568 11 572 14 572 18V25" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.6" />
-      <path d="M572 25A28 28 0 0 1 628 25" stroke="currentColor" strokeWidth="1.3" strokeOpacity="0.88" />
-      <path d="M584 25A16 16 0 0 1 616 25" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" strokeOpacity="0.7" />
-      <path d="M628 25V18C628 14 632 11 637 11C642 11 646 14 646 18V25" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.6" />
-      <circle cx="600" cy="25" r="3" fill="currentColor" fillOpacity="0.88" />
-      {/* Perfil modular de cobertura histórica à direita */}
-      <path d="M976 25V16H1020V25M980 16L998 9L1016 16" stroke="currentColor" strokeWidth="1.05" strokeOpacity="0.58" />
-      {/* Marcos de alinhamento quilométrico */}
-      <path d="M360 19V31M354 25H366M840 19V31M834 25H846" stroke="currentColor" strokeWidth="1" strokeOpacity="0.65" />
-    </svg>
-  );
+  return <PanoramicaFachadasCampus className={className} compacta />;
 }
-
-

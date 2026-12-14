@@ -305,7 +305,10 @@ export function MinhaConta({
             </div>
             <div className="conta-linha">
               <dt>Situação do acesso</dt>
-              <dd className="tag-status tag-status-ativo">Ativa · acesso regular</dd>
+              <dd className="tag-status tag-status-ativo">
+                <Check size={13} aria-hidden="true" />
+                <span>Ativa · acesso regular</span>
+              </dd>
             </div>
             <div className="conta-linha">
               <dt>Unidade</dt>

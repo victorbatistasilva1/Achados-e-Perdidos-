@@ -121,14 +121,16 @@ export function Cabecalho({
             <button
               ref={btnNotificacoesRef}
               type="button"
-              className="cabecalho-btn-sino"
+              className={`cabecalho-btn-sino ${
+                totalAlegacoesPendentes > 0 ? 'cabecalho-btn-sino-pendente' : ''
+              }`.trim()}
               onClick={aoAbrirNotificacoes}
               aria-expanded={painelNotificacoesAberto}
               aria-label={labelSino}
               title={labelSino}
               data-testid="btn-notificacoes-admin"
             >
-              <Bell size={19} aria-hidden="true" />
+              <Bell size={19} className="cabecalho-sino-icone" aria-hidden="true" />
               {totalAlegacoesPendentes > 0 && (
                 <span
                   className="cabecalho-sino-badge"

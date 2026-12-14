@@ -1,7 +1,6 @@
 import {
   ArrowUpRight,
   Calendar,
-  CheckCircle2,
   Clock,
   ImageOff,
   MapPin,
@@ -10,7 +9,7 @@ import {
   UserCheck,
   ZoomIn,
 } from 'lucide-react';
-import { memo, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
 import {
   formatarDataBR,
@@ -47,7 +46,24 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
   aoAmpliarFoto,
 }: EtiquetaObjetoProps) {
   const [falhaFoto, setFalhaFoto] = useState(false);
+  const [recemDevolvido, setRecemDevolvido] = useState(false);
+  const statusAnteriorRef = useRef(item.status);
   const devolvido = item.status === 'devolvido';
+
+  useEffect(() => {
+    const statusAnterior = statusAnteriorRef.current;
+    statusAnteriorRef.current = item.status;
+
+    if (statusAnterior !== 'devolvido' && item.status === 'devolvido') {
+      setRecemDevolvido(true);
+      const timer = window.setTimeout(() => {
+        setRecemDevolvido(false);
+      }, 1250);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [item.status]);
+
   const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
   const localExibido = formatarLocalItem(item, true);
   const encontradoPorExibido = formatarEncontradoPorItem(item);
@@ -58,7 +74,9 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
 
   return (
     <article
-      className={`etiqueta ${devolvido ? 'etiqueta-devolvido' : 'etiqueta-aguardando'}`}
+      className={`etiqueta ${devolvido ? 'etiqueta-devolvido' : 'etiqueta-aguardando'} ${
+        recemDevolvido ? 'etiqueta-recem-devolvida' : ''
+      }`.trim()}
       aria-label={`${item.codigo} - ${item.nome}`}
     >
       <div className="etiqueta-topo">
@@ -83,11 +101,7 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
             devolvido ? 'etiqueta-status-devolvido' : 'etiqueta-status-aguardando'
           }`}
         >
-          {devolvido ? (
-            <CheckCircle2 size={14} aria-hidden="true" />
-          ) : (
-            <Clock size={14} aria-hidden="true" />
-          )}
+          <span className="etiqueta-status-ponto" aria-hidden="true" />
           <span>
             {devolvido
               ? `Devolvido em ${formatarDataBR(item.devolvidoEm)}`
@@ -144,9 +158,11 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
         </div>
       )}
 
-      <h3 className="etiqueta-nome">{item.nome}</h3>
+      <div className="etiqueta-identificacao">
+        <h3 className="etiqueta-nome">{item.nome}</h3>
 
-      {item.descricao && <p className="etiqueta-descricao">{item.descricao}</p>}
+        {item.descricao && <p className="etiqueta-descricao">{item.descricao}</p>}
+      </div>
 
       <div className="etiqueta-meta-bloco">
         <div className="etiqueta-meta-item etiqueta-meta-item-largo">

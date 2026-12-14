@@ -1094,12 +1094,13 @@ export function gerarHtmlRelatorioItens(
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f7f5; color: #0d1f15; }
-    header { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: linear-gradient(132deg, #16271e, #244735); color: #fff; padding: 24px 32px; border-bottom: 3px solid #c62828; }
+    header { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #102C22; color: #fff; padding: 24px 32px; border-bottom: 3px solid #2E8B3C; }
     header .cabecalho-texto { position: relative; z-index: 1; }
-    header .cabecalho-fachadas { display: flex; align-items: flex-end; gap: 12px; opacity: 0.22; flex-shrink: 0; color: #d1fae5; }
+    header .cabecalho-fachadas { display: flex; align-items: flex-end; gap: 0; opacity: 0.42; flex-shrink: 0; color: #D9D3BD; }
     header .cabecalho-fachadas svg { height: 42px; width: auto; display: block; fill: currentColor; }
+    header .cabecalho-trilho-elo { width: 42px; height: 8px; border-top: 1.2px solid rgba(126, 227, 168, 0.7); border-bottom: 1px solid rgba(126, 227, 168, 0.38); margin-bottom: 4px; }
     header h1 { margin: 0 0 6px; font-size: 1.45rem; }
-    header p { margin: 0; color: #d1fae5; font-size: 0.9rem; }
+    header p { margin: 0; color: #C8D6CE; font-size: 0.9rem; }
     main { max-width: 1180px; margin: 24px auto; padding: 0 20px 36px; }
     .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
     .card { background: #fff; border: 1px solid #d8e3dc; border-radius: 12px; padding: 14px 18px; }
@@ -1130,6 +1131,7 @@ export function gerarHtmlRelatorioItens(
     </div>
     <div class="cabecalho-fachadas" aria-hidden="true">
       <svg viewBox="${CASARAO_VIEWBOX}" xmlns="http://www.w3.org/2000/svg">${CASARAO_PATHS.map((d) => `<path d="${d}" />`).join('')}</svg>
+      <span class="cabecalho-trilho-elo"></span>
       <svg viewBox="${ROTUNDA_VIEWBOX}" xmlns="http://www.w3.org/2000/svg"><path d="${ROTUNDA_PATH}" /></svg>
     </div>
   </header>

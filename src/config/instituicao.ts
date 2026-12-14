@@ -56,3 +56,14 @@ export const CONTATO_EMAIL = 'seac.ch@ifrn.edu.br';
 export const PORTAL_IFRN_URL = 'https://portal.ifrn.edu.br/';
 export const PORTAL_CAMPUS_URL =
   'https://portal.ifrn.edu.br/campus/natalcentrohistorico/';
+
+export const DESENVOLVEDORES_SIGAP = [
+  {
+    nome: 'Victor Batista',
+    instagramUrl: 'https://www.instagram.com/viquitorbatista/',
+  },
+  {
+    nome: 'Erick Santana',
+    instagramUrl: 'https://www.instagram.com/wthlv.byerickitto/',
+  },
+] as const;

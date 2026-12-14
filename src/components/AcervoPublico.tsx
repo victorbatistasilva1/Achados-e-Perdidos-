@@ -385,12 +385,12 @@ export function AcervoPublico({
                           className="etiqueta-status acervo-status-analise"
                           data-testid={`badge-analise-${item.codigo}`}
                         >
-                          <Clock size={14} aria-hidden="true" />
+                          <span className="etiqueta-status-ponto" aria-hidden="true" />
                           <span>Alegação em análise</span>
                         </span>
                       ) : (
                         <span className="etiqueta-status etiqueta-status-aguardando">
-                          <Clock size={14} aria-hidden="true" />
+                          <span className="etiqueta-status-ponto" aria-hidden="true" />
                           <span>Aguardando dono</span>
                         </span>
                       )}
@@ -450,11 +450,13 @@ export function AcervoPublico({
                       </div>
                     )}
 
-                    <h3 className="etiqueta-nome">{item.nome}</h3>
+                    <div className="etiqueta-identificacao">
+                      <h3 className="etiqueta-nome">{item.nome}</h3>
 
-                    {item.descricao && (
-                      <p className="etiqueta-descricao">{item.descricao}</p>
-                    )}
+                      {item.descricao && (
+                        <p className="etiqueta-descricao">{item.descricao}</p>
+                      )}
+                    </div>
 
                     <div className="etiqueta-meta-bloco">
                       <div className="etiqueta-meta-item etiqueta-meta-item-largo">

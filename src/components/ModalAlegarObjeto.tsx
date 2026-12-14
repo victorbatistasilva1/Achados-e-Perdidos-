@@ -193,7 +193,7 @@ export function ModalAlegarObjeto({
                 ref={nomeInputRef}
                 id="alegacao-nome"
                 type="text"
-                className="form-input"
+                className={`form-input ${nome.trim().length >= 3 ? 'form-campo-valido' : ''}`.trim()}
                 maxLength={100}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
@@ -212,7 +212,7 @@ export function ModalAlegarObjeto({
                 id="alegacao-matricula"
                 type="text"
                 inputMode="numeric"
-                className="form-input"
+                className={`form-input ${matricula.length >= 5 ? 'form-campo-valido' : ''}`.trim()}
                 maxLength={15}
                 value={matricula}
                 onChange={(e) => setMatricula(e.target.value.replace(/\D/g, ''))}
@@ -228,13 +228,19 @@ export function ModalAlegarObjeto({
                   Como você prova que é o dono?
                   <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
-                <span className="alegacao-contador-chars">
+                <span
+                  className={`alegacao-contador-chars ${
+                    prova.length >= 260 ? 'form-contador-alerta' : ''
+                  }`.trim()}
+                >
                   {prova.length}/300
                 </span>
               </div>
               <textarea
                 id="alegacao-prova"
-                className="form-input alegacao-textarea"
+                className={`form-input alegacao-textarea ${
+                  prova.trim().length >= 10 ? 'form-campo-valido' : ''
+                }`.trim()}
                 rows={4}
                 maxLength={300}
                 value={prova}

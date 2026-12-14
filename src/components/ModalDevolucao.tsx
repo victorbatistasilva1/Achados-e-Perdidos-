@@ -1,4 +1,4 @@
-import { AlertCircle, PackageCheck, X } from 'lucide-react';
+import { AlertCircle, Loader2, PackageCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -216,7 +216,9 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
             <input
               id="campo-dono-nome"
               type="text"
-              className="form-input"
+              className={`form-input ${
+                donoNome.trim().length >= 2 && !erros.donoNome ? 'form-campo-valido' : ''
+              }`.trim()}
               maxLength={80}
               value={donoNome}
               onChange={(e) => {
@@ -236,7 +238,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
           </div>
 
           {donoTipo === 'Aluno' && (
-            <div className="form-grupo">
+            <div className="form-grupo form-subcampo-animado">
               <label htmlFor="campo-dono-matricula" className="form-label">
                 Matrícula<span className="form-obrigatorio" aria-hidden="true">*</span>
               </label>
@@ -244,7 +246,11 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
                 id="campo-dono-matricula"
                 type="text"
                 inputMode="numeric"
-                className="form-input"
+                className={`form-input ${
+                  donoMatricula.trim().length >= 5 && !erros.donoMatricula
+                    ? 'form-campo-valido'
+                    : ''
+                }`.trim()}
                 maxLength={15}
                 value={donoMatricula}
                 onChange={(e) => {
@@ -267,7 +273,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
           )}
 
           {donoTipo === 'Público externo' && (
-            <>
+            <div className="form-subcampo-animado">
               <div className="form-grupo">
                 <label htmlFor="campo-dono-cpf" className="form-label">
                   CPF<span className="form-obrigatorio" aria-hidden="true">*</span>
@@ -276,7 +282,11 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
                   id="campo-dono-cpf"
                   type="text"
                   inputMode="numeric"
-                  className="form-input"
+                  className={`form-input ${
+                    donoCpf.replace(/\D/g, '').length === 11 && !erros.donoCpf
+                      ? 'form-campo-valido'
+                      : ''
+                  }`.trim()}
                   maxLength={14}
                   value={donoCpf}
                   onChange={(e) => {
@@ -305,7 +315,11 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
                 <input
                   id="campo-dono-contato"
                   type="text"
-                  className="form-input"
+                  className={`form-input ${
+                    donoContato.trim().length >= 5 && !erros.donoContato
+                      ? 'form-campo-valido'
+                      : ''
+                  }`.trim()}
                   maxLength={160}
                   value={donoContato}
                   onChange={(e) => {
@@ -325,11 +339,11 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
                   </p>
                 )}
               </div>
-            </>
+            </div>
           )}
 
           {(donoTipo === 'Servidor' || donoTipo === 'Terceirizado') && (
-            <p className="form-situacao-inicial">
+            <p className="form-situacao-inicial form-subcampo-animado">
               Confira um documento oficial com foto ou crachá funcional antes de confirmar a entrega na Sala D3.
             </p>
           )}
@@ -348,7 +362,11 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
               className="btn-primario btn-com-icone"
               disabled={enviando}
             >
-              <PackageCheck size={16} aria-hidden="true" />
+              {enviando ? (
+                <Loader2 size={16} className="girar-icone" aria-hidden="true" />
+              ) : (
+                <PackageCheck size={16} aria-hidden="true" />
+              )}
               <span>{enviando ? 'Confirmando...' : 'Confirmar devolução'}</span>
             </button>
           </div>

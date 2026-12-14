@@ -2,11 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMPUS_NOME, SALA_ENTREGA, SETORES_SIGLA } from '../config/instituicao';
 import { obterDuracaoAnimacaoEntradaMs } from '../utils/sigapLogic';
-import {
-  SilhuetaCasaraoIFRN,
-  SilhuetaRotundaIFRN,
-} from './FachadasCampus';
-import { TrilhoHorizonteAnimacao } from './GrafismosSigap';
+import { PanoramicaFachadasCampus } from './FachadasCampus';
 import { LogoSigap } from './LogoSigap';
 
 interface AnimacaoEntradaSigapProps {
@@ -18,7 +14,7 @@ const DURACAO_SAIDA_MS = 380;
 /**
  * Apresentação animada exibida toda vez que o usuário acessa o site,
  * destacando o emblema do SIGAP, a marca oficial do IFRN Campus Natal – Centro Histórico
- * e a transição suave para o sistema.
+ * e o panorama arquitetônico em extremidades opostas na linha do horizonte.
  */
 export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) {
   const [saindo, setSaindo] = useState(false);
@@ -83,11 +79,7 @@ export function AnimacaoEntradaSigap({ aoConcluir }: AnimacaoEntradaSigapProps) 
       data-estado={saindo ? 'saindo' : 'visivel'}
     >
       <div className="entrada-fachadas-horizonte" aria-hidden="true">
-        <SilhuetaCasaraoIFRN className="entrada-fachada-silhueta" />
-        <SilhuetaRotundaIFRN className="entrada-fachada-silhueta entrada-fachada-rotunda" />
-      </div>
-      <div className="entrada-trilho-horizonte" aria-hidden="true">
-        <TrilhoHorizonteAnimacao className="entrada-trilho-horizonte-svg" />
+        <PanoramicaFachadasCampus compacta className="entrada-panoramica-svg" />
       </div>
       <div className="entrada-sigap-palco">
         <div className="entrada-emblema-envoltorio" aria-hidden="true">

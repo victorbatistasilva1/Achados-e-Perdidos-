@@ -859,7 +859,7 @@ export function CanalTitularDados({
               <input
                 id="lgpd-nome"
                 type="text"
-                className="form-input"
+                className={`form-input ${nome.trim().length >= 3 ? 'form-campo-valido' : ''}`.trim()}
                 maxLength={80}
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
@@ -877,7 +877,9 @@ export function CanalTitularDados({
               <input
                 id="lgpd-email"
                 type="email"
-                className="form-input"
+                className={`form-input ${
+                  validarEmail(emailContato).valido ? 'form-campo-valido' : ''
+                }`.trim()}
                 maxLength={160}
                 value={emailContato}
                 onChange={(e) => setEmailContato(e.target.value)}
@@ -929,7 +931,9 @@ export function CanalTitularDados({
               </label>
               <textarea
                 id="lgpd-detalhes"
-                className="form-textarea"
+                className={`form-textarea ${
+                  detalhes.trim().length >= 10 ? 'form-campo-valido' : ''
+                }`.trim()}
                 rows={4}
                 maxLength={1000}
                 value={detalhes}
@@ -937,7 +941,13 @@ export function CanalTitularDados({
                 placeholder="Conte de forma simples quais informações deseja consultar, corrigir ou excluir..."
                 required
               />
-              <span className="form-contador-chars">{detalhes.length}/1000</span>
+              <span
+                className={`form-contador-chars ${
+                  detalhes.length >= 900 ? 'form-contador-alerta' : ''
+                }`.trim()}
+              >
+                {detalhes.length}/1000
+              </span>
             </div>
 
             <button

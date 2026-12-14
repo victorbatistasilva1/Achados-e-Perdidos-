@@ -4,6 +4,7 @@ import {
   CAMPUS_ENDERECO,
   CAMPUS_NOME,
   CONTATOS_SETORES,
+  DESENVOLVEDORES_SIGAP,
   HORARIO_ATENDIMENTO,
   PORTAL_CAMPUS_URL,
   PORTAL_IFRN_URL,
@@ -264,7 +265,23 @@ export function Rodape({
             © 2026 SIGAP v{VERSAO_ATUAL_SIGAP} · {CAMPUS_NOME} · Licença Apache-2.0
           </p>
           <p className="rodape-creditos">
-            Desenvolvido por <strong>Victor Batista e Erick Santana</strong>
+            Desenvolvido por{' '}
+            <strong>
+              {DESENVOLVEDORES_SIGAP.map((dev, idx) => (
+                <Fragment key={dev.nome}>
+                  {idx > 0 && ' e '}
+                  <a
+                    className="rodape-autor-link"
+                    href={dev.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Instagram de ${dev.nome} (abre em nova aba)`}
+                  >
+                    {dev.nome}
+                  </a>
+                </Fragment>
+              ))}
+            </strong>
           </p>
         </div>
 

@@ -36,29 +36,60 @@ export function TrilhoDivisor({
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <line x1="0" y1="6" x2="360" y2="6" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.65" />
-        <line x1="12" y1="10" x2="348" y2="10" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.38" />
-        <path
-          d="M24 3.5V12.5M60 3.5V12.5M96 3.5V12.5M132 3.5V12.5M168 3.5V12.5M204 3.5V12.5M240 3.5V12.5M276 3.5V12.5M312 3.5V12.5M336 3.5V12.5"
+        <line
+          x1="0"
+          y1="6.5"
+          x2="360"
+          y2="6.5"
           stroke="currentColor"
           strokeWidth="1"
-          strokeOpacity="0.42"
+          strokeOpacity="0.6"
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="12"
+          y1="10.5"
+          x2="348"
+          y2="10.5"
+          stroke="currentColor"
+          strokeWidth="0.75"
+          strokeOpacity="0.34"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M24 4.5V12.5M60 4.5V12.5M96 4.5V12.5M132 4.5V12.5M168 4.5V12.5M204 4.5V12.5M240 4.5V12.5M276 4.5V12.5M312 4.5V12.5M336 4.5V12.5"
+          stroke="currentColor"
+          strokeWidth="0.85"
+          strokeOpacity="0.36"
+          vectorEffect="non-scaling-stroke"
         />
       </svg>
 
       {variante === 'rotunda' && (
         <span className="sigap-trilho-divisor-centro">
           <svg
-            viewBox="0 0 48 20"
+            viewBox="0 0 64 20"
             className="sigap-trilho-rotunda-icone"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <path d="M4 17H44" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.7" />
-            <path d="M10 17V11.5C10 8.5 12.5 6.5 15 6.5C17.5 6.5 20 8.5 20 11.5V17" stroke="currentColor" strokeWidth="1.15" />
-            <path d="M19 17V9.5C19 5.5 21.5 3.5 24 3.5C26.5 3.5 29 5.5 29 9.5V17" stroke="currentColor" strokeWidth="1.35" />
-            <path d="M28 17V11.5C28 8.5 30.5 6.5 33 6.5C35.5 6.5 38 8.5 38 11.5V17" stroke="currentColor" strokeWidth="1.15" />
-            <circle cx="24" cy="11" r="1.6" fill="var(--vermelho)" />
+            {/* Silhueta linear fiel das empenas escalonadas e arcada curva da Rotunda */}
+            <path
+              d="M3 17.5V11L6.5 9.8V6.2L10.5 4.2V2.2H12.5L17.5 6.4C27 8.4 37 8.4 46.5 6.4L51.5 3.6H53.5V5.8L57.5 8V11L61 12.2V17.5"
+              stroke="currentColor"
+              strokeWidth="1.05"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d="M18.5 17.5V12.4C18.5 10.6 20 9.4 21.8 9.4C23.6 9.4 25 10.6 25 12.4V17.5M28.5 17.5V12.8C28.5 11.1 30 10 31.8 10C33.6 10 35 11.1 35 12.8V17.5M38.5 17.5V12.4C38.5 10.6 40 9.4 41.8 9.4C43.6 9.4 45 10.6 45 12.4V17.5"
+              stroke="currentColor"
+              strokeWidth="0.95"
+              strokeOpacity="0.82"
+              vectorEffect="non-scaling-stroke"
+            />
+            <line x1="2" y1="17.5" x2="62" y2="17.5" stroke="currentColor" strokeWidth="1" strokeOpacity="0.65" vectorEffect="non-scaling-stroke" />
           </svg>
           {rotulo && <span className="sigap-trilho-divisor-rotulo">{rotulo}</span>}
         </span>
@@ -73,9 +104,21 @@ export function TrilhoDivisor({
 
       {variante === 'simples' && (
         <span className="sigap-trilho-divisor-no">
-          <svg viewBox="0 0 24 14" width="24" height="14" fill="none">
-            <path d="M3 11A9 9 0 0 1 21 11" stroke="currentColor" strokeWidth="1.3" />
-            <circle cx="12" cy="11" r="2.2" fill="currentColor" />
+          <svg viewBox="0 0 28 14" width="28" height="14" fill="none">
+            <path
+              d="M3 11.5A11 11 0 0 1 25 11.5"
+              stroke="currentColor"
+              strokeWidth="1.05"
+              vectorEffect="non-scaling-stroke"
+            />
+            <path
+              d="M14 4.5V11.5M10.5 11.5H17.5"
+              stroke="currentColor"
+              strokeWidth="0.9"
+              strokeOpacity="0.65"
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx="14" cy="11.5" r="1.8" fill="currentColor" />
           </svg>
         </span>
       )}
@@ -87,13 +130,32 @@ export function TrilhoDivisor({
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <line x1="0" y1="6" x2="360" y2="6" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.65" />
-        <line x1="12" y1="10" x2="348" y2="10" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.38" />
-        <path
-          d="M24 3.5V12.5M60 3.5V12.5M96 3.5V12.5M132 3.5V12.5M168 3.5V12.5M204 3.5V12.5M240 3.5V12.5M276 3.5V12.5M312 3.5V12.5M336 3.5V12.5"
+        <line
+          x1="0"
+          y1="6.5"
+          x2="360"
+          y2="6.5"
           stroke="currentColor"
           strokeWidth="1"
-          strokeOpacity="0.42"
+          strokeOpacity="0.6"
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="12"
+          y1="10.5"
+          x2="348"
+          y2="10.5"
+          stroke="currentColor"
+          strokeWidth="0.75"
+          strokeOpacity="0.34"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M24 4.5V12.5M60 4.5V12.5M96 4.5V12.5M132 4.5V12.5M168 4.5V12.5M204 4.5V12.5M240 4.5V12.5M276 4.5V12.5M312 4.5V12.5M336 4.5V12.5"
+          stroke="currentColor"
+          strokeWidth="0.85"
+          strokeOpacity="0.36"
+          vectorEffect="non-scaling-stroke"
         />
       </svg>
     </div>
@@ -101,7 +163,8 @@ export function TrilhoDivisor({
 }
 
 /**
- * Filete arquitetônico e ferroviário para a borda inferior de cabeçalhos institucionais.
+ * Filete arquitetônico e ferroviário para a borda inferior de cabeçalhos institucionais,
+ * em desenho linear fino conectando o eixo horizontal sem ruído visual.
  */
 export function TrilhaCabecalhoFerroviaria({ className = '' }: { className?: string }) {
   return (
@@ -113,27 +176,64 @@ export function TrilhaCabecalhoFerroviaria({ className = '' }: { className?: str
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        <line x1="0" y1="7" x2="1200" y2="7" stroke="currentColor" strokeWidth="1.1" strokeOpacity="0.45" />
-        <line x1="0" y1="10" x2="1200" y2="10" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.25" />
+        <line
+          x1="0"
+          y1="7"
+          x2="1200"
+          y2="7"
+          stroke="currentColor"
+          strokeWidth="0.95"
+          strokeOpacity="0.45"
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="0"
+          y1="10"
+          x2="1200"
+          y2="10"
+          stroke="currentColor"
+          strokeWidth="0.7"
+          strokeOpacity="0.24"
+          vectorEffect="non-scaling-stroke"
+        />
         <path
           d="M40 5V11M80 5V11M120 5V11M160 5V11M200 5V11M240 5V11M280 5V11M320 5V11M360 5V11M400 5V11M440 5V11M480 5V11M520 5V11M680 5V11M720 5V11M760 5V11M800 5V11M840 5V11M880 5V11M920 5V11M960 5V11M1000 5V11M1040 5V11M1080 5V11M1120 5V11M1160 5V11"
           stroke="currentColor"
-          strokeWidth="1"
-          strokeOpacity="0.34"
+          strokeWidth="0.85"
+          strokeOpacity="0.32"
+          vectorEffect="non-scaling-stroke"
         />
-        {/* Três arcos simplificados da Rotunda no eixo central */}
-        <path d="M564 10V6.5C564 4.3 566.5 3 569 3C571.5 3 574 4.3 574 6.5V10" stroke="currentColor" strokeWidth="1.1" strokeOpacity="0.65" />
-        <path d="M593 10V5.2C593 2.5 596 1.2 600 1.2C604 1.2 607 2.5 607 5.2V10" stroke="currentColor" strokeWidth="1.2" strokeOpacity="0.8" />
-        <path d="M626 10V6.5C626 4.3 628.5 3 631 3C633.5 3 636 4.3 636 6.5V10" stroke="currentColor" strokeWidth="1.1" strokeOpacity="0.65" />
-        <circle cx="600" cy="7" r="1.8" fill="var(--vermelho)" />
+        {/* Três vãos da arcada da Rotunda no eixo central */}
+        <path
+          d="M564 10V6.5C564 4.3 566.5 3 569 3C571.5 3 574 4.3 574 6.5V10"
+          stroke="currentColor"
+          strokeWidth="0.95"
+          strokeOpacity="0.58"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M593 10V5.2C593 2.5 596 1.2 600 1.2C604 1.2 607 2.5 607 5.2V10"
+          stroke="currentColor"
+          strokeWidth="1.05"
+          strokeOpacity="0.76"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M626 10V6.5C626 4.3 628.5 3 631 3C633.5 3 636 4.3 636 6.5V10"
+          stroke="currentColor"
+          strokeWidth="0.95"
+          strokeOpacity="0.58"
+          vectorEffect="non-scaling-stroke"
+        />
+        <circle cx="600" cy="7" r="1.5" fill="currentColor" fillOpacity="0.82" />
       </svg>
     </div>
   );
 }
 
 /**
- * Selo vetorial simplificado unindo frontão do prédio histórico, três arcos da Rotunda
- * e base ferroviária em trilhos paralelos. Ideal para cabeçalhos de páginas institucionais.
+ * Selo vetorial linear unindo o frontão escalonado fiel do Prédio Histórico,
+ * três arcos da Rotunda e base ferroviária em trilhos paralelos.
  */
 export function SeloInstitucionalArquitetonico({
   tamanho = 'md',
@@ -153,38 +253,74 @@ export function SeloInstitucionalArquitetonico({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* Frontão triangular simplificado do campus */}
+        {/* Frontão neoclássico curvo/escalonado fiel ao Prédio Histórico do campus */}
         <path
-          d="M7 14L20 7.5L33 14"
+          d="M7 14.5H11.5L13 11.2C14.8 9.2 17.4 7.4 20 6.5C22.6 7.4 25.2 9.2 27 11.2L28.5 14.5H33"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="1.35"
           strokeLinecap="round"
           strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
         />
         {/* Cornija estrutural */}
-        <line x1="6" y1="15.5" x2="34" y2="15.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        {/* Três arcos plenos da Rotunda / janelas simétricas */}
-        <path
-          d="M9 28.5V22C9 20.2 10.3 19 12 19C13.7 19 15 20.2 15 22V28.5"
+        <line
+          x1="6"
+          y1="16.2"
+          x2="34"
+          y2="16.2"
           stroke="currentColor"
-          strokeWidth="1.4"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        {/* Três arcos plenos em ritmo simétrico */}
+        <path
+          d="M9 28.5V22.2C9 20.4 10.3 19.2 12 19.2C13.7 19.2 15 20.4 15 22.2V28.5"
+          stroke="currentColor"
+          strokeWidth="1.15"
+          vectorEffect="non-scaling-stroke"
         />
         <path
-          d="M16.5 28.5V20.5C16.5 18.2 18 16.8 20 16.8C22 16.8 23.5 18.2 23.5 20.5V28.5"
+          d="M16.5 28.5V20.8C16.5 18.5 18 17.2 20 17.2C22 17.2 23.5 18.5 23.5 20.8V28.5"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="1.3"
+          vectorEffect="non-scaling-stroke"
         />
         <path
-          d="M25 28.5V22C25 20.2 26.3 19 28 19C29.7 19 31 20.2 31 22V28.5"
+          d="M25 28.5V22.2C25 20.4 26.3 19.2 28 19.2C29.7 19.2 31 20.4 31 22.2V28.5"
           stroke="currentColor"
-          strokeWidth="1.4"
+          strokeWidth="1.15"
+          vectorEffect="non-scaling-stroke"
         />
-        {/* Ponto sinalizador em vermelho IFRN */}
-        <circle cx="20" cy="12.2" r="1.4" fill="var(--vermelho)" />
         {/* Trilhos paralelos de base */}
-        <line x1="5" y1="30.5" x2="35" y2="30.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        <line x1="7" y1="33.5" x2="33" y2="33.5" stroke="currentColor" strokeWidth="1.1" strokeOpacity="0.65" strokeLinecap="round" />
-        <path d="M11 29.5V34.5M17 29.5V34.5M23 29.5V34.5M29 29.5V34.5" stroke="currentColor" strokeWidth="1.1" strokeOpacity="0.6" />
+        <line
+          x1="5"
+          y1="30.5"
+          x2="35"
+          y2="30.5"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        <line
+          x1="7"
+          y1="33.5"
+          x2="33"
+          y2="33.5"
+          stroke="currentColor"
+          strokeWidth="0.9"
+          strokeOpacity="0.6"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M11 29.5V34.5M17 29.5V34.5M23 29.5V34.5M29 29.5V34.5"
+          stroke="currentColor"
+          strokeWidth="0.9"
+          strokeOpacity="0.52"
+          vectorEffect="non-scaling-stroke"
+        />
       </svg>
     </span>
   );
@@ -216,35 +352,39 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
         role="img"
         aria-label="Traçado ferroviário de três marcos: Prédio Histórico, Rotunda das Rocas e Sala D3"
       >
-        {/* Grade de prancheta técnica muito sutil */}
+        {/* Grade de prancheta técnica sutil */}
         <path
           d="M24 30H696M24 88H696M24 146H696M120 14V162M360 14V162M600 14V162"
           stroke="currentColor"
           strokeWidth="0.6"
           strokeDasharray="2 5"
-          strokeOpacity="0.18"
+          strokeOpacity="0.16"
+          vectorEffect="non-scaling-stroke"
         />
 
         {/* Via férrea principal: dois trilhos paralelos + dormentes */}
-        <line x1="94" y1="84" x2="624" y2="84" stroke="currentColor" strokeWidth="1.8" strokeOpacity="0.72" />
-        <line x1="94" y1="92" x2="624" y2="92" stroke="currentColor" strokeWidth="1.4" strokeOpacity="0.45" />
+        <line x1="94" y1="84" x2="624" y2="84" stroke="currentColor" strokeWidth="1.25" strokeOpacity="0.68" vectorEffect="non-scaling-stroke" />
+        <line x1="94" y1="91" x2="624" y2="91" stroke="currentColor" strokeWidth="0.95" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
         <path
-          d="M114 81V95M136 81V95M158 81V95M180 81V95M202 81V95M224 81V95M246 81V95M268 81V95M290 81V95M430 81V95M452 81V95M474 81V95M496 81V95M518 81V95M540 81V95M562 81V95M584 81V95M606 81V95"
+          d="M114 81V94M136 81V94M158 81V94M180 81V94M202 81V94M224 81V94M246 81V94M268 81V94M290 81V94M430 81V94M452 81V94M474 81V94M496 81V94M518 81V94M540 81V94M562 81V94M584 81V94M606 81V94"
           stroke="currentColor"
-          strokeWidth="1.2"
-          strokeOpacity="0.48"
+          strokeWidth="0.95"
+          strokeOpacity="0.4"
+          vectorEffect="non-scaling-stroke"
         />
 
         {/* Desvio ferroviário curvo para pátio de catalogação */}
         <path
           d="M180 84C224 84 246 42 294 42H426C474 42 496 84 540 84"
-          stroke="var(--azul-patrimonio)"
-          strokeWidth="1.35"
+          className="sigap-mapa-desvio"
+          stroke="currentColor"
+          strokeWidth="1.05"
           strokeDasharray="5 4"
-          strokeOpacity="0.82"
+          strokeOpacity="0.55"
+          vectorEffect="non-scaling-stroke"
         />
-        <circle cx="180" cy="84" r="3" fill="var(--azul-patrimonio)" />
-        <circle cx="540" cy="84" r="3" fill="var(--azul-patrimonio)" />
+        <circle cx="180" cy="84" r="2.6" fill="currentColor" fillOpacity="0.7" />
+        <circle cx="540" cy="84" r="2.6" fill="currentColor" fillOpacity="0.7" />
 
         {/* ESTAÇÃO 01: Prédio Histórico do Campus */}
         <g>
@@ -253,19 +393,26 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
             y="42"
             width="84"
             height="84"
-            rx="12"
-            fill="var(--mapa-cartao-fundo, rgba(7, 53, 27, 0.72))"
+            rx="10"
+            fill="var(--mapa-cartao-fundo)"
             stroke="currentColor"
-            strokeWidth="1.3"
-            strokeOpacity="0.65"
+            strokeWidth="1.05"
+            strokeOpacity="0.52"
+            vectorEffect="non-scaling-stroke"
           />
-          {/* Frontão e janelas simétricas simplificadas */}
-          <path d="M44 74L70 60L96 74" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          <line x1="42" y1="76" x2="98" y2="76" stroke="currentColor" strokeWidth="1.3" />
-          <path d="M48 96V82H56V96M66 96V82H74V96M84 96V82H92V96" stroke="currentColor" strokeWidth="1.25" strokeOpacity="0.88" />
-          <line x1="42" y1="98" x2="98" y2="98" stroke="currentColor" strokeWidth="1.3" />
-          <circle cx="70" cy="68.5" r="2.2" fill="var(--vermelho)" />
-          <text x="70" y="114" textAnchor="middle" fill="currentColor" fontSize="9.5" fontWeight="700" fontFamily="var(--fonte-mono)">
+          {/* Frontão curvo/escalonado fiel e alas simétricas */}
+          <path
+            d="M40 74H55L57.5 67C61.5 64 66 61.5 70 60C74 61.5 78.5 64 82.5 67L85 74H100"
+            stroke="currentColor"
+            strokeWidth="1.15"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+          <line x1="40" y1="76" x2="100" y2="76" stroke="currentColor" strokeWidth="0.95" strokeOpacity="0.75" vectorEffect="non-scaling-stroke" />
+          <path d="M47 96V82H54V96M66 96V85C66 82.6 67.8 81 70 81C72.2 81 74 82.6 74 85V96M86 96V82H93V96" stroke="currentColor" strokeWidth="1" strokeOpacity="0.85" vectorEffect="non-scaling-stroke" />
+          <line x1="38" y1="98" x2="102" y2="98" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          <text x="70" y="114" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="700" fontFamily="var(--fonte-mono)">
             KM 01 · CAMPUS
           </text>
         </g>
@@ -276,33 +423,36 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
             cx="360"
             cy="88"
             r="46"
-            fill="var(--mapa-rotunda-fundo, rgba(10, 40, 28, 0.92))"
+            fill="var(--mapa-rotunda-fundo)"
             stroke="currentColor"
-            strokeWidth="1.4"
-            strokeOpacity="0.72"
+            strokeWidth="1.15"
+            strokeOpacity="0.6"
+            vectorEffect="non-scaling-stroke"
           />
           <circle
             cx="360"
             cy="88"
             r="36"
-            stroke="var(--azul-patrimonio)"
-            strokeWidth="1.1"
+            stroke="currentColor"
+            strokeWidth="0.9"
             strokeDasharray="3 4"
-            strokeOpacity="0.85"
+            strokeOpacity="0.48"
+            vectorEffect="non-scaling-stroke"
           />
           {/* Baias radiais da rotunda */}
           <path
             d="M360 88L334 64M360 88L346 54M360 88L360 50M360 88L374 54M360 88L386 64"
             stroke="currentColor"
-            strokeWidth="1"
-            strokeOpacity="0.55"
+            strokeWidth="0.85"
+            strokeOpacity="0.45"
+            vectorEffect="non-scaling-stroke"
           />
-          {/* Arco arquitetônico da Rotunda no centro */}
-          <path d="M336 100H384" stroke="currentColor" strokeWidth="1.3" />
-          <path d="M342 100V88C342 81 350 75 360 75C370 75 378 81 378 88V100" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M350 100V90C350 85 354.5 82 360 82C365.5 82 370 85 370 90V100" stroke="var(--azul-patrimonio)" strokeWidth="1.2" />
-          <circle cx="360" cy="88" r="3.4" fill="var(--vermelho)" />
-          <text x="360" y="154" textAnchor="middle" fill="currentColor" fontSize="9.5" fontWeight="700" fontFamily="var(--fonte-mono)">
+          {/* Empenas escalonadas e arco da Rotunda */}
+          <path d="M336 100H384" stroke="currentColor" strokeWidth="1.05" vectorEffect="non-scaling-stroke" />
+          <path d="M342 100V88C342 81 350 75 360 75C370 75 378 81 378 88V100" stroke="currentColor" strokeWidth="1.15" vectorEffect="non-scaling-stroke" />
+          <path d="M350 100V90C350 85 354.5 82 360 82C365.5 82 370 85 370 90V100" stroke="currentColor" strokeWidth="0.95" strokeOpacity="0.72" vectorEffect="non-scaling-stroke" />
+          <circle cx="360" cy="88" r="2.6" fill="var(--terracota-ferroviaria)" />
+          <text x="360" y="154" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="700" fontFamily="var(--fonte-mono)">
             ROTUNDA DAS ROCAS · TRIAGEM
           </text>
         </g>
@@ -314,23 +464,25 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
             y="42"
             width="84"
             height="84"
-            rx="12"
-            fill="var(--mapa-cartao-fundo, rgba(7, 53, 27, 0.72))"
-            stroke="var(--verde-principal)"
-            strokeWidth="1.5"
+            rx="10"
+            fill="var(--mapa-cartao-fundo)"
+            stroke="currentColor"
+            strokeWidth="1.15"
+            strokeOpacity="0.64"
+            vectorEffect="non-scaling-stroke"
           />
-          {/* Sinal ferroviário de Via Livre + Arco de entrega */}
-          <path d="M626 98V78C626 67 636.5 60 650 60C663.5 60 674 67 674 78V98" stroke="currentColor" strokeWidth="1.4" />
-          <circle cx="650" cy="79" r="10" fill="var(--verde-principal)" />
-          <path d="M645.5 79L648.6 82.1L654.8 75.8" stroke="var(--branco-puro)" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-          <line x1="624" y1="98" x2="676" y2="98" stroke="currentColor" strokeWidth="1.3" />
-          <text x="650" y="114" textAnchor="middle" fill="currentColor" fontSize="9.5" fontWeight="700" fontFamily="var(--fonte-mono)">
+          {/* Arco de entrega */}
+          <path d="M626 98V78C626 67 636.5 60 650 60C663.5 60 674 67 674 78V98" stroke="currentColor" strokeWidth="1.1" vectorEffect="non-scaling-stroke" />
+          <circle cx="650" cy="79" r="9.5" fill="var(--verde-acao)" />
+          <path d="M645.5 79L648.6 82.1L654.8 75.8" stroke="var(--branco-puro)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="624" y1="98" x2="676" y2="98" stroke="currentColor" strokeWidth="1.05" vectorEffect="non-scaling-stroke" />
+          <text x="650" y="114" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="700" fontFamily="var(--fonte-mono)">
             SALA D3 · RETORNO
           </text>
         </g>
 
         {/* Legenda do desvio superior */}
-        <text x="360" y="31" textAnchor="middle" fill="var(--azul-patrimonio)" fontSize="9" fontWeight="600" fontFamily="var(--fonte-mono)">
+        <text x="360" y="31" textAnchor="middle" fill="currentColor" fillOpacity="0.78" fontSize="8.8" fontWeight="600" fontFamily="var(--fonte-mono)">
           ETIQUETA SIG-XXXX · CONFERÊNCIA DOCUMENTAL
         </text>
       </svg>
@@ -393,12 +545,22 @@ export function TrilhaEtapasFerroviaria({
           <>
             <span className="sigap-etapa-trilho-conector" aria-hidden="true">
               <span className="sigap-etapa-trilho-dormentes" />
+              <span className="sigap-etapa-trilho-progresso" />
             </span>
             <span className="sigap-etapa-marco">
               {ehConcluida ? (
-                <svg viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+                <svg
+                  viewBox="0 0 14 14"
+                  width="12"
+                  height="12"
+                  fill="none"
+                  className="sigap-etapa-check-svg"
+                  aria-hidden="true"
+                >
                   <path
                     d="M2.8 7.3L5.6 10.1L11.2 4.2"
+                    pathLength={10}
+                    className="sigap-etapa-check-traco"
                     stroke="currentColor"
                     strokeWidth="2.1"
                     strokeLinecap="round"
@@ -465,6 +627,7 @@ export function SinalFerroviarioSucesso({
       {/* Arco superior inspirado na Rotunda das Rocas */}
       <path
         d="M4.5 14V11C4.5 6.86 7.86 3.5 12 3.5C16.14 3.5 19.5 6.86 19.5 11V14"
+        className="sigap-sinal-arco"
         stroke="currentColor"
         strokeWidth="1.4"
         strokeOpacity="0.65"
@@ -475,11 +638,14 @@ export function SinalFerroviarioSucesso({
         cx="12"
         cy="12"
         r="6.8"
+        className="sigap-sinal-disco"
         fill={variante === 'clara' ? 'var(--branco-puro)' : 'var(--verde-principal)'}
       />
       {/* Marca de confirmação */}
       <path
         d="M9.1 12.1L11.1 14.1L15.1 9.9"
+        pathLength={10}
+        className="sigap-sinal-check"
         stroke={variante === 'clara' ? 'var(--verde-historico)' : 'var(--branco-puro)'}
         strokeWidth="1.9"
         strokeLinecap="round"
