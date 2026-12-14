@@ -88,7 +88,7 @@ export function IlustracaoLogin3D() {
         </linearGradient>
         <linearGradient id="sigapKeyGrad" x1="230" y1="158" x2="314" y2="206" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="var(--areia-arquitetonica)" />
-          <stop offset="100%" stopColor="var(--terracota-ferroviaria)" />
+          <stop offset="100%" stopColor="var(--vermelho-complementar)" />
         </linearGradient>
       </defs>
 
@@ -148,7 +148,7 @@ export function IlustracaoLogin3D() {
         <path d="M122 162L152 176V188L122 174V162Z" fill="rgba(255, 255, 255, 0.24)" />
         <path d="M204 176L238 160V172L204 188V176Z" fill="rgba(255, 255, 255, 0.28)" />
         <path d="M210 194L248 176V194L210 212V194Z" fill="var(--logo-sigap-vermelho)" />
-        <path d="M217 198L240 187" stroke="var(--terracota-suave)" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M217 198L240 187" stroke="var(--vermelho-identidade-suave)" strokeWidth="2.5" strokeLinecap="round" />
       </g>
 
       <g>
@@ -271,7 +271,7 @@ export function IlustracaoConceitualSigap3D() {
         <rect x="156" y="88" width="72" height="9" rx="4.5" fill="var(--verde-historico)" />
         <rect x="156" y="104" width="56" height="6" rx="3" fill="var(--cor-info)" />
         <rect x="156" y="116" width="64" height="6" rx="3" fill="var(--papel-texto-secundario)" />
-        <rect x="156" y="130" width="52" height="10" rx="5" fill="var(--terracota-ferroviaria)" />
+        <rect x="156" y="130" width="52" height="10" rx="5" fill="var(--vermelho-institucional)" />
       </g>
 
       {/* Selo flutuante de código SIGAP */}

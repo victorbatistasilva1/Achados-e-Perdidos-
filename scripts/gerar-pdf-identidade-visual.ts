@@ -27,36 +27,41 @@ const LARGURA_CONTEUDO = LARGURA_PAGINA - MARGEM_X * 2; // 182mm
 type RGB = [number, number, number];
 
 const CORES = {
-  verdeFloresta: [7, 82, 52] as RGB,
-  verdeInstitucional: [8, 123, 73] as RGB,
-  verdeEsmeralda: [21, 153, 87] as RGB,
-  verdeSuap: [46, 125, 50] as RGB,
-  verdeClaro: [213, 233, 220] as RGB,
-  verdeSuave: [237, 246, 240] as RGB,
-  verdeClaroBorda: [183, 220, 197] as RGB,
-  brancoArq: [245, 245, 239] as RGB,
+  verdeProfundo: [16, 44, 34] as RGB,
+  verdeHistorico: [23, 76, 54] as RGB,
+  verdeAcao: [46, 139, 60] as RGB,
+  verdeFloresta: [23, 76, 54] as RGB,
+  verdeInstitucional: [46, 139, 60] as RGB,
+  verdeEsmeralda: [46, 139, 60] as RGB,
+  verdePrincipal: [35, 116, 50] as RGB,
+  verdeClaro: [213, 232, 218] as RGB,
+  verdeSuave: [237, 246, 239] as RGB,
+  verdeClaroBorda: [180, 215, 188] as RGB,
+  areiaArq: [217, 211, 189] as RGB,
+  brancoArq: [247, 245, 238] as RGB,
   vermelho: [197, 43, 64] as RGB,
-  vermelhoSuave: [254, 242, 243] as RGB,
-  vermelhoBorda: [254, 205, 211] as RGB,
-  vermelhoTexto: [176, 32, 52] as RGB,
-  azulPatrimonio: [44, 105, 154] as RGB,
-  azulSuave: [238, 245, 250] as RGB,
-  ambar: [217, 119, 6] as RGB,
-  ambarSuave: [255, 251, 235] as RGB,
-  ambarBorda: [253, 230, 138] as RGB,
-  ambarTexto: [180, 83, 9] as RGB,
-  grafite: [30, 41, 59] as RGB,
-  textoSec: [71, 85, 105] as RGB,
-  textoSuave: [100, 116, 139] as RGB,
-  fundoPagina: [244, 246, 245] as RGB,
-  fundoSutil: [234, 239, 236] as RGB,
-  borda: [219, 226, 222] as RGB,
-  bordaForte: [191, 201, 196] as RGB,
-  sidebarEscura: [23, 32, 28] as RGB,
+  vermelhoSuave: [253, 242, 244] as RGB,
+  vermelhoBorda: [242, 188, 196] as RGB,
+  vermelhoTexto: [166, 27, 43] as RGB,
+  vermelhoClaro: [248, 113, 113] as RGB,
+  azulPatrimonio: [37, 99, 141] as RGB,
+  azulSuave: [239, 246, 251] as RGB,
+  ambar: [180, 83, 9] as RGB,
+  ambarSuave: [253, 247, 235] as RGB,
+  ambarBorda: [230, 201, 142] as RGB,
+  ambarTexto: [138, 61, 6] as RGB,
+  grafite: [16, 44, 34] as RGB,
+  textoSec: [44, 68, 58] as RGB,
+  textoSuave: [74, 96, 88] as RGB,
+  fundoPagina: [244, 246, 248] as RGB,
+  fundoSutil: [233, 237, 241] as RGB,
+  borda: [212, 220, 226] as RGB,
+  bordaForte: [174, 185, 194] as RGB,
+  sidebarEscura: [16, 44, 34] as RGB,
   fundoAppIcon: [8, 82, 51] as RGB,
   branco: [255, 255, 255] as RGB,
-  escuroFundo: [11, 16, 14] as RGB,
-  escuroCard: [18, 26, 22] as RGB,
+  escuroFundo: [10, 27, 21] as RGB,
+  escuroCard: [16, 44, 34] as RGB,
   pretoOficio: [17, 24, 39] as RGB,
 };
 
@@ -279,18 +284,18 @@ function setText(doc: jsPDF, rgb: RGB) {
 
 /**
  * Filete tricolor institucional fiel à classe CSS `.cabecalho-borda-institucional`:
- * 76% Verde Principal (#087B49) · 10% Azul Patrimonial (#2C699A) · 14% Vermelho (#C52B40)
+ * 78% Verde de Ação (#2E8B3C) · 12% Areia Arquitetônica (#D9D3BD) · 10% Vermelho (#C52B40)
  */
 function desenharFileteTricolor(doc: jsPDF, y = 0, x = 0, largura = LARGURA_PAGINA, altura = 1.5) {
-  const wVerde = largura * 0.76;
-  const wAzul = largura * 0.1;
-  const wVermelho = largura * 0.14;
-  setFill(doc, CORES.verdeInstitucional);
+  const wVerde = largura * 0.78;
+  const wAreia = largura * 0.12;
+  const wVermelho = largura * 0.1;
+  setFill(doc, CORES.verdeAcao);
   doc.rect(x, y, wVerde, altura, 'F');
-  setFill(doc, CORES.azulPatrimonio);
-  doc.rect(x + wVerde, y, wAzul, altura, 'F');
+  setFill(doc, CORES.areiaArq);
+  doc.rect(x + wVerde, y, wAreia, altura, 'F');
   setFill(doc, CORES.vermelho);
-  doc.rect(x + wVerde + wAzul, y, wVermelho, altura, 'F');
+  doc.rect(x + wVerde + wAreia, y, wVermelho, altura, 'F');
 }
 
 function desenharCabecalhoInterno(doc: jsPDF) {
@@ -405,17 +410,17 @@ function gerarPdfIdentidadeVisual() {
   // =========================================================================
   // PÁGINA 1 — CAPA + SEÇÃO 01 (CONCEITO) + SEÇÃO 02A (PALETA NÚCLEO)
   // =========================================================================
-  setFill(doc, CORES.verdeFloresta);
+  setFill(doc, CORES.verdeProfundo);
   doc.rect(0, 0, LARGURA_PAGINA, 56, 'F');
-  setFill(doc, [11, 66, 43]);
+  setFill(doc, CORES.verdeHistorico);
   doc.rect(128, 0, LARGURA_PAGINA - 128, 56, 'F');
   desenharFileteTricolor(doc, 0, 0, LARGURA_PAGINA, 1.8);
   setFill(doc, CORES.vermelho);
   doc.rect(0, 56, LARGURA_PAGINA, 1.3, 'F');
 
   // Emblema oficial claro dentro de placa sutil
-  setFill(doc, [12, 92, 59]);
-  setDraw(doc, [52, 211, 153]);
+  setFill(doc, CORES.verdeHistorico);
+  setDraw(doc, [126, 227, 168]);
   doc.setLineWidth(0.3);
   doc.roundedRect(MARGEM_X, 9.5, 34, 34, 3.5, 3.5, 'FD');
   desenharEmblemaSigap(doc, MARGEM_X + 3.8, 13.6, 26.4, 'clara', false);
@@ -537,8 +542,8 @@ function gerarPdfIdentidadeVisual() {
   y = desenharTituloSecao(
     doc,
     '02A',
-    'Paleta Cromática — Proporção 60/30/10, Filete Tricolor e Núcleo Normativo',
-    'Regra estrutural: 60% Canvas Neutro SUAP · 30% Superfícies & Bordas · 10% Verde SUAP & Carmim IFRN.',
+    'Paleta Cromática — Proporção 60/30/10, Filete Tricolor e Núcleo Oficial',
+    'Regra estrutural: 60% Base Neutra (#F4F6F8 / #FFFFFF) · 30% Verde Institucional · 10% Ação & Vermelho.',
     y
   );
 
@@ -546,26 +551,26 @@ function gerarPdfIdentidadeVisual() {
   const barraY = y;
   const w60 = LARGURA_CONTEUDO * 0.6;
   const w30 = LARGURA_CONTEUDO * 0.3;
-  const w10g = LARGURA_CONTEUDO * 0.07;
-  const w10r = LARGURA_CONTEUDO * 0.03;
+  const w10g = LARGURA_CONTEUDO * 0.065;
+  const w10r = LARGURA_CONTEUDO * 0.035;
 
   setFill(doc, CORES.fundoPagina);
   setDraw(doc, CORES.bordaForte);
   doc.setLineWidth(0.2);
   doc.rect(MARGEM_X, barraY, w60, 5.2, 'FD');
-  setFill(doc, CORES.fundoSutil);
+  setFill(doc, CORES.verdeProfundo);
   doc.rect(MARGEM_X + w60, barraY, w30, 5.2, 'FD');
-  setFill(doc, CORES.verdeInstitucional);
+  setFill(doc, CORES.verdeAcao);
   doc.rect(MARGEM_X + w60 + w30, barraY, w10g, 5.2, 'F');
   setFill(doc, CORES.vermelho);
   doc.rect(MARGEM_X + w60 + w30 + w10g, barraY, w10r, 5.2, 'F');
 
   doc.setFont('sigap-mono', 'bold');
-  doc.setFontSize(6.6);
+  doc.setFontSize(6.5);
   setText(doc, CORES.grafite);
-  doc.text('60% Canvas Neutro (#F4F6F5)', MARGEM_X + 2.5, barraY + 3.6);
-  doc.text('30% Superfícies & Bordas', MARGEM_X + w60 + 2.5, barraY + 3.6);
+  doc.text('60% Base Neutra (#F4F6F8 / #FFFFFF)', MARGEM_X + 2.5, barraY + 3.6);
   setText(doc, CORES.branco);
+  doc.text('30% Verde (#102C22 / #174C36)', MARGEM_X + w60 + 2.5, barraY + 3.6);
   doc.text('10%', MARGEM_X + w60 + w30 + 2, barraY + 3.6);
 
   // Filete tricolor do cabeçalho documentado
@@ -575,7 +580,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFontSize(6.1);
   setText(doc, CORES.textoSuave);
   doc.text(
-    'Filete tricolor do cabeçalho (.cabecalho-borda-institucional): 76% #087B49 · 10% #2C699A · 14% #C52B40',
+    'Filete tricolor do cabeçalho (.cabecalho-borda-institucional): 78% #2E8B3C · 12% #D9D3BD · 10% #C52B40',
     MARGEM_X,
     fileteY + 5.2
   );
@@ -592,42 +597,43 @@ function gerarPdfIdentidadeVisual() {
     bordaEscura?: boolean;
   }> = [
     {
-      nome: 'Verde-floresta',
-      token: '--verde-floresta',
-      hexClaro: '#075234',
-      papel: 'Estrutura principal, hero e fundos escuros',
-      rgb: [7, 82, 52],
+      nome: 'Verde profundo',
+      token: '--verde-profundo',
+      hexClaro: '#102C22',
+      hexEscuro: '#0A1B15',
+      papel: 'Barra lateral, superfícies escuras e texto principal',
+      rgb: [16, 44, 34],
     },
     {
-      nome: 'Verde institucional',
-      token: '--verde-institucional',
-      hexClaro: '#087B49',
-      hexEscuro: '#159957',
-      papel: 'Cor primária, botões e versão monocromática',
-      rgb: [8, 123, 73],
+      nome: 'Verde histórico',
+      token: '--verde-historico',
+      hexClaro: '#174C36',
+      papel: 'Estrutura da marca, cabeçalhos e destaque institucional',
+      rgb: [23, 76, 54],
     },
     {
-      nome: 'Verde-esmeralda',
-      token: '--verde-esmeralda',
-      hexClaro: '#159957',
-      hexEscuro: '#22C55E',
-      papel: 'Pino da marca, acento e status Devolvido',
-      rgb: [21, 153, 87],
+      nome: 'Verde de ação',
+      token: '--verde-acao',
+      hexClaro: '#2E8B3C',
+      hexEscuro: '#66D993',
+      papel: 'Ações primárias (#237432 em botões), seleções e ícones',
+      rgb: [46, 139, 60],
     },
     {
-      nome: 'Verde-claro',
-      token: '--verde-claro-marca',
-      hexClaro: '#D5E9DC',
-      papel: 'Superfícies suaves e variante clara da marca',
-      rgb: [213, 233, 220],
+      nome: 'Branco puro & Neutro',
+      token: '--branco-puro / --cinza-neutro',
+      hexClaro: '#FFFFFF / #F4F6F8',
+      papel: 'Cartões limpos (#FFFFFF) e canvas base (#F4F6F8)',
+      rgb: [244, 246, 248],
       bordaEscura: true,
     },
     {
-      nome: 'Branco arquitetônico',
-      token: '--branco-arquitetonico',
-      hexClaro: '#F5F5EF',
-      papel: 'Pranchas expositivas e fachada clara',
-      rgb: [245, 245, 239],
+      nome: 'Areia arquitetônica',
+      token: '--areia-arquitetonica',
+      hexClaro: '#D9D3BD',
+      hexEscuro: '#1A352A',
+      papel: 'Apoio complementar em papéis (#F7F5EE) e selos',
+      rgb: [217, 211, 189],
       bordaEscura: true,
     },
     {
@@ -635,32 +641,32 @@ function gerarPdfIdentidadeVisual() {
       token: '--vermelho-institucional',
       hexClaro: '#C52B40',
       hexEscuro: '#F87171',
-      papel: 'Centro do pino, filete IFRN, erros e sino',
+      papel: 'Acento complementar da marca, pino, filete e alertas',
       rgb: [197, 43, 64],
+    },
+    {
+      nome: 'Vermelho complementar',
+      token: '--vermelho-complementar',
+      hexClaro: '#A61B2B',
+      hexEscuro: '#FCA5A5',
+      papel: 'Contraste AA de textos, códigos e selos sobre claro',
+      rgb: [166, 27, 43],
     },
     {
       nome: 'Azul Patrimonial',
       token: '--azul-patrimonio',
-      hexClaro: '#2C699A',
-      hexEscuro: '#5AA3DB',
-      papel: 'Informação (--cor-info) e filete tricolor',
-      rgb: [44, 105, 154],
+      hexClaro: '#25638D',
+      hexEscuro: '#60A5FA',
+      papel: 'Estados informativos (--cor-info) e conferência',
+      rgb: [37, 99, 141],
     },
     {
-      nome: 'Grafite Tipográfico',
-      token: '--grafite-tipografico',
-      hexClaro: '#1E293B',
-      hexEscuro: '#EEF2F6',
-      papel: 'Texto principal e contraste editorial',
-      rgb: [30, 41, 59],
-    },
-    {
-      nome: 'Verde App Ícone (PWA)',
-      token: 'background_color / SUAP',
-      hexClaro: '#085233',
-      hexEscuro: '#2E7D32',
-      papel: 'Fundo sólido do ícone PWA (#085233) e Verde SUAP',
-      rgb: [8, 82, 51],
+      nome: 'Verde Exportação / PWA',
+      token: 'PALETA_EXPORTACAO_SIGAP',
+      hexClaro: '#075234 / #087B49',
+      hexEscuro: '#085233',
+      papel: 'Presets vetoriais exportáveis da logo e ícone PWA',
+      rgb: [7, 82, 52],
     },
   ];
 
@@ -727,106 +733,106 @@ function gerarPdfIdentidadeVisual() {
     {
       nome: 'Primária',
       token: '--cor-primaria',
-      claroHex: '#087B49 (hover #075234)',
-      escuroHex: '#159957 (hover #087B49)',
-      claroRgb: [8, 123, 73],
-      escuroRgb: [21, 153, 87],
-      uso: 'Botões principais, links ativos e foco',
+      claroHex: '#237432 (hover #174C36)',
+      escuroHex: '#247834 (hover #1B5E28)',
+      claroRgb: [35, 116, 50],
+      escuroRgb: [36, 120, 52],
+      uso: 'Botões principais, links ativos e foco AA',
     },
     {
       nome: 'Sucesso / Devolvido',
       token: '--cor-sucesso',
-      claroHex: '#159957 (card #F7FBF8)',
-      escuroHex: '#22C55E (card #111D16)',
-      claroRgb: [21, 153, 87],
-      escuroRgb: [34, 197, 94],
-      uso: 'Status "Devolvido", borda #C2E2CD / #244A32',
+      claroHex: '#2E8B3C (card #F2F8F4)',
+      escuroHex: '#4ADE80 (card #133326)',
+      claroRgb: [46, 139, 60],
+      escuroRgb: [74, 222, 128],
+      uso: 'Status "Devolvido", borda #B7D9C0 / #2C684E',
     },
     {
       nome: 'Atenção / Aguardando',
       token: '--cor-atencao',
-      claroHex: '#D97706 (bg #FFFBEB)',
-      escuroHex: '#F59E0B (txt #FBBF24)',
-      claroRgb: [217, 119, 6],
+      claroHex: '#B45309 (bg #FDF7EB)',
+      escuroHex: '#F59E0B (txt #FCD34D)',
+      claroRgb: [180, 83, 9],
       escuroRgb: [245, 158, 11],
       uso: 'Status "Aguardando dono", offline e +60d',
     },
     {
-      nome: 'Erro / Crítico',
-      token: '--cor-erro',
-      claroHex: '#C52B40 (bg #FEF2F3)',
-      escuroHex: '#EF4444 (txt #FCA5A5)',
+      nome: 'Vermelho Identidade / Erro',
+      token: '--vermelho-institucional',
+      claroHex: '#C52B40 (txt #A61B2B)',
+      escuroHex: '#F87171 (txt #FCA5A5)',
       claroRgb: [197, 43, 64],
-      escuroRgb: [239, 68, 68],
-      uso: 'Exclusões, erros de validação, badge do sino',
+      escuroRgb: [248, 113, 113],
+      uso: 'Acento complementar, erros, exclusões e sino',
     },
     {
       nome: 'Informação',
       token: '--cor-info',
-      claroHex: '#2C699A (txt #1E527C)',
-      escuroHex: '#5AA3DB (txt #8BC8F7)',
-      claroRgb: [44, 105, 154],
-      escuroRgb: [90, 163, 219],
-      uso: 'Apoio informacional e destaques patrimoniais',
+      claroHex: '#25638D (txt #1A4E73)',
+      escuroHex: '#60A5FA (txt #BAE6FD)',
+      claroRgb: [37, 99, 141],
+      escuroRgb: [96, 165, 250],
+      uso: 'Apoio informacional e conferências',
     },
     {
       nome: 'Marca em UI',
       token: '--logo-sigap-*',
-      claroHex: '#075234 / #087B49 / #C52B40',
-      escuroHex: '#86EFAC / #34D399 / #F87171',
-      claroRgb: [7, 82, 52],
-      escuroRgb: [134, 239, 172],
+      claroHex: '#174C36 / #2E8B3C / #C52B40',
+      escuroHex: '#9EEAB9 / #66D993 / #F87171',
+      claroRgb: [23, 76, 54],
+      escuroRgb: [158, 234, 185],
       uso: 'Adaptação automática da variante padrão no tema',
     },
   ];
 
-  setFill(doc, CORES.verdeFloresta);
-  doc.roundedRect(MARGEM_X, y, LARGURA_CONTEUDO, 6.4, 1.5, 1.5, 'F');
+  setFill(doc, CORES.verdeProfundo);
+  doc.roundedRect(MARGEM_X, y, LARGURA_CONTEUDO, 6.2, 1.5, 1.5, 'F');
   doc.setFont('sigap-sans', 'bold');
-  doc.setFontSize(7.2);
+  doc.setFontSize(7.1);
   setText(doc, CORES.branco);
-  doc.text('Papel Semântico / Token', MARGEM_X + 3, y + 4.3);
-  doc.text('Modo Claro', MARGEM_X + 52, y + 4.3);
-  doc.text('Modo Escuro', MARGEM_X + 98, y + 4.3);
-  doc.text('Aplicação', MARGEM_X + 143, y + 4.3);
-  y += 6.8;
+  doc.text('Papel Semântico / Token', MARGEM_X + 3, y + 4.2);
+  doc.text('Modo Claro', MARGEM_X + 52, y + 4.2);
+  doc.text('Modo Escuro', MARGEM_X + 98, y + 4.2);
+  doc.text('Aplicação', MARGEM_X + 143, y + 4.2);
+  y += 6.5;
 
   tokensSemanticos.forEach((t, i) => {
-    const rowH = 8.6;
+    const rowH = 7.9;
     setFill(doc, i % 2 === 0 ? CORES.branco : CORES.fundoPagina);
     setDraw(doc, CORES.borda);
     doc.setLineWidth(0.18);
     doc.rect(MARGEM_X, y, LARGURA_CONTEUDO, rowH, 'FD');
 
     doc.setFont('sigap-sans', 'bold');
-    doc.setFontSize(7.3);
+    doc.setFontSize(7.1);
     setText(doc, CORES.grafite);
-    doc.text(t.nome, MARGEM_X + 3, y + 3.7);
+    doc.text(t.nome, MARGEM_X + 3, y + 3.4);
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(6.1);
+    doc.setFontSize(5.9);
     setText(doc, CORES.textoSuave);
-    doc.text(t.token, MARGEM_X + 3, y + 6.9);
+    doc.text(t.token, MARGEM_X + 3, y + 6.4);
 
     setFill(doc, t.claroRgb);
-    doc.roundedRect(MARGEM_X + 52, y + 2.2, 3.8, 3.8, 0.7, 0.7, 'F');
+    doc.roundedRect(MARGEM_X + 52, y + 2.0, 3.6, 3.6, 0.7, 0.7, 'F');
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(6.0);
+    doc.setFontSize(5.8);
     setText(doc, CORES.grafite);
-    doc.text(t.claroHex, MARGEM_X + 57.0, y + 5.0);
+    doc.text(t.claroHex, MARGEM_X + 56.8, y + 4.7);
 
     setFill(doc, t.escuroRgb);
-    doc.roundedRect(MARGEM_X + 98, y + 2.2, 3.8, 3.8, 0.7, 0.7, 'F');
-    doc.text(t.escuroHex, MARGEM_X + 103.0, y + 5.0);
+    doc.roundedRect(MARGEM_X + 98, y + 2.0, 3.6, 3.6, 0.7, 0.7, 'F');
+    doc.text(t.escuroHex, MARGEM_X + 102.8, y + 4.7);
 
     doc.setFont('sigap-sans', 'normal');
-    doc.setFontSize(6.6);
+    doc.setFontSize(6.4);
     setText(doc, CORES.textoSec);
-    textoComQuebra(doc, t.uso, MARGEM_X + 143, y + 3.7, 37, 2.8);
+    textoComQuebra(doc, t.uso, MARGEM_X + 143, y + 3.4, 37, 2.7);
 
     y += rowH;
   });
 
-  y += 4.5;
+  y += 3.5;
 
   const superficies: Array<{
     nome: string;
@@ -839,192 +845,245 @@ function gerarPdfIdentidadeVisual() {
     {
       nome: 'Fundo da página',
       token: '--fundo-pagina',
-      claro: '#F4F6F5',
-      escuro: '#0B100E',
-      rgbClaro: [244, 246, 245],
-      rgbEscuro: [11, 16, 14],
+      claro: '#F4F6F8',
+      escuro: '#0A1B15',
+      rgbClaro: [244, 246, 248],
+      rgbEscuro: [10, 27, 21],
     },
     {
       nome: 'Cartões e cabeçalho',
       token: '--cartao-branco / --cabecalho-fundo',
       claro: '#FFFFFF',
-      escuro: '#121A16',
+      escuro: '#102C22 / #0E251D',
       rgbClaro: [255, 255, 255],
-      rgbEscuro: [18, 26, 22],
+      rgbEscuro: [16, 44, 34],
     },
     {
       nome: 'Fundo sutil / hover / input',
       token: '--fundo-sutil / -hover / -input',
-      claro: '#EAEFEC / #F8FAF9 / #FFFFFF',
-      escuro: '#19231E / #17211C / #0E1512',
-      rgbClaro: [234, 239, 236],
-      rgbEscuro: [25, 35, 30],
+      claro: '#E9EDF1 / #EEF2F5 / #FFFFFF',
+      escuro: '#153629 / #174030 / #0D231B',
+      rgbClaro: [233, 237, 241],
+      rgbEscuro: [21, 54, 41],
     },
     {
       nome: 'Bordas / bordas fortes',
       token: '--borda / --borda-forte',
-      claro: '#DBE2DE / #BFC9C4',
-      escuro: '#223029 / #31443A',
-      rgbClaro: [219, 226, 222],
-      rgbEscuro: [34, 48, 41],
+      claro: '#D4DCE2 / #AEB9C2',
+      escuro: '#1F4A39 / #2E6850',
+      rgbClaro: [212, 220, 226],
+      rgbEscuro: [31, 74, 57],
     },
     {
       nome: 'Barra lateral fixa',
       token: '--sidebar-fundo',
-      claro: '#17201C (borda #26332C)',
-      escuro: '#0E1411 (borda #1F2B24)',
-      rgbClaro: [23, 32, 28],
-      rgbEscuro: [14, 20, 17],
+      claro: '#102C22 (borda #1C4435)',
+      escuro: '#081711 (borda #1B4132)',
+      rgbClaro: [16, 44, 34],
+      rgbEscuro: [8, 23, 17],
     },
     {
-      nome: 'Vitrine / Hero (145deg)',
-      token: '--cartao-vitrine',
-      claro: '#075234 → #0B422B → #123629',
-      escuro: '#0B1D15 → #102A1E → #153728',
-      rgbClaro: [7, 82, 52],
-      rgbEscuro: [11, 29, 21],
+      nome: 'Vitrine / Hero institucional',
+      token: '--cartao-vitrine / --superficie-escura',
+      claro: '#102C22 / #174C36',
+      escuro: '#0E251D / #102C22',
+      rgbClaro: [23, 76, 54],
+      rgbEscuro: [14, 37, 29],
     },
     {
       nome: 'Linhas de alerta (Admin)',
       token: '--linha-expirada / -perto-expirar',
-      claro: '#FEF6F6 / #FFFDF4',
-      escuro: 'rgba(239,68,68,.09) / (245,158,11,.09)',
-      rgbClaro: [254, 246, 246],
+      claro: '#FDF3F4 / #FDF8EC',
+      escuro: 'rgba(239,68,68,.11) / (245,158,11,.11)',
+      rgbClaro: [253, 243, 244],
       rgbEscuro: [45, 24, 24],
     },
     {
       nome: 'Texto principal / sec. / suave',
       token: '--texto / -secundario / -suave',
-      claro: '#1E293B / #475569 / #64748B',
-      escuro: '#EEF2F6 / #B8C4CF / #8897A6',
-      rgbClaro: [30, 41, 59],
-      rgbEscuro: [238, 242, 246],
+      claro: '#102C22 / #2C443A / #4A6058',
+      escuro: '#F4F6F8 / #CFDAD4 / #A5B9AE',
+      rgbClaro: [16, 44, 34],
+      rgbEscuro: [244, 246, 248],
     },
   ];
 
   setFill(doc, CORES.sidebarEscura);
-  doc.roundedRect(MARGEM_X, y, LARGURA_CONTEUDO, 6.4, 1.5, 1.5, 'F');
+  doc.roundedRect(MARGEM_X, y, LARGURA_CONTEUDO, 6.0, 1.5, 1.5, 'F');
   doc.setFont('sigap-sans', 'bold');
-  doc.setFontSize(7.2);
+  doc.setFontSize(7.1);
   setText(doc, CORES.branco);
-  doc.text('Superfície / Estrutura', MARGEM_X + 3, y + 4.3);
-  doc.text('Token CSS', MARGEM_X + 49, y + 4.3);
-  doc.text('Modo Claro', MARGEM_X + 97, y + 4.3);
-  doc.text('Modo Escuro', MARGEM_X + 141, y + 4.3);
-  y += 6.8;
+  doc.text('Superfície / Estrutura', MARGEM_X + 3, y + 4.1);
+  doc.text('Token CSS', MARGEM_X + 49, y + 4.1);
+  doc.text('Modo Claro', MARGEM_X + 97, y + 4.1);
+  doc.text('Modo Escuro', MARGEM_X + 141, y + 4.1);
+  y += 6.3;
 
   superficies.forEach((s, i) => {
-    const rowH = 6.9;
+    const rowH = 6.3;
     setFill(doc, i % 2 === 0 ? CORES.branco : CORES.fundoPagina);
     setDraw(doc, CORES.borda);
     doc.setLineWidth(0.18);
     doc.rect(MARGEM_X, y, LARGURA_CONTEUDO, rowH, 'FD');
 
     doc.setFont('sigap-sans', 'bold');
-    doc.setFontSize(6.9);
+    doc.setFontSize(6.7);
     setText(doc, CORES.grafite);
-    doc.text(s.nome, MARGEM_X + 3, y + 4.5);
+    doc.text(s.nome, MARGEM_X + 3, y + 4.2);
 
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(5.6);
+    doc.setFontSize(5.5);
     setText(doc, CORES.textoSuave);
-    doc.text(s.token, MARGEM_X + 49, y + 4.5);
+    doc.text(s.token, MARGEM_X + 49, y + 4.2);
 
     setFill(doc, s.rgbClaro);
     setDraw(doc, CORES.bordaForte);
-    doc.roundedRect(MARGEM_X + 97, y + 1.6, 3.2, 3.2, 0.7, 0.7, 'FD');
+    doc.roundedRect(MARGEM_X + 97, y + 1.4, 3.0, 3.0, 0.7, 0.7, 'FD');
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(5.5);
+    doc.setFontSize(5.4);
     setText(doc, CORES.grafite);
-    doc.text(s.claro, MARGEM_X + 101.4, y + 4.4);
+    doc.text(s.claro, MARGEM_X + 101.2, y + 4.1);
 
     setFill(doc, s.rgbEscuro);
-    doc.roundedRect(MARGEM_X + 141, y + 1.6, 3.2, 3.2, 0.7, 0.7, 'FD');
-    doc.text(s.escuro, MARGEM_X + 145.4, y + 4.4);
+    doc.roundedRect(MARGEM_X + 141, y + 1.4, 3.0, 3.0, 0.7, 0.7, 'FD');
+    doc.text(s.escuro, MARGEM_X + 145.2, y + 4.1);
 
     y += rowH;
   });
 
-  y += 7.0;
+  y += 4.8;
 
-  // SEÇÃO 03 — TIPOGRAFIA
+  // SEÇÃO 03 — TIPOGRAFIA (5 FAMÍLIAS · 8 NÍVEIS)
   y = desenharTituloSecao(
     doc,
     '03',
-    'Tipografia e Hierarquia Editorial',
-    'Quatro famílias tipográficas carregadas via Google Fonts com papéis funcionais bem definidos.',
+    'Tipografia e Hierarquia Editorial (5 Famílias · 8 Níveis)',
+    'Cinco famílias tipográficas com papéis exclusivos e escala padronizada em tokens CSS.',
     y
   );
 
   const fontesSpec = [
     {
       familia: 'Plus Jakarta Sans',
-      peso: '800 (ExtraBold)',
-      token: 'Logomarca oficial',
-      amostra: 'SIGAP — Achados & Perdidos',
-      uso: 'Exclusiva para a palavra SIGAP na assinatura oficial da marca e no banner principal.',
+      peso: '800 · --fonte-marca',
+      amostra: 'SIGAP',
+      uso: 'Exclusiva para o nome SIGAP na logomarca, abertura e espécimes da marca.',
       mono: false,
       destaque: true,
     },
     {
-      familia: 'Fraunces',
-      peso: '500 · Italic Editorial',
-      token: '--fonte-editorial',
-      amostra: 'Entre Trilhos e Memórias · Acervo do Campus',
-      uso: 'Assinatura conceitual e destaques editoriais em itálico com respiro institucional.',
+      familia: 'Manrope',
+      peso: '600 · 700 · 800 · --fonte-titulo',
+      amostra: 'Títulos Principais, Seções, Subtítulos e Cards',
+      uso: '800 em títulos principais, 700 em seções e indicadores, 600 em subtítulos e cards.',
       mono: false,
       destaque: false,
     },
     {
-      familia: 'Public Sans',
-      peso: '400 · 500 · 600 · 700',
-      token: '--fonte-corpo',
+      familia: 'Inter',
+      peso: '400 · 500 · 600 · --fonte-corpo',
       amostra: 'Objeto catalogado e disponível para retirada na Sala D3.',
-      uso: 'Corpo de texto (1rem / line-height 1.55), formulários, tabelas, botões e leitura na UI.',
+      uso: 'Leitura (400, lh 1.45–1.65), metadados (400/500), formulários, tabelas e botões (600).',
       mono: false,
       destaque: false,
     },
     {
       familia: 'JetBrains Mono',
-      peso: '500 · 600 · tabular-nums',
-      token: '--fonte-mono',
-      amostra: 'SIG-0042  ·  SALA D3  ·  #075234  ·  202410110012',
-      uso: 'Códigos SIG-XXXX, referências de sala, matrículas, CPFs, códigos hex e versões.',
+      peso: '500 · 600 · 700 · --fonte-mono',
+      amostra: 'SIG-0042  ·  #102C22  ·  v3.17.0  ·  202410110012',
+      uso: 'Restrita a códigos SIG-XXXX, identificadores, versões, hex de cores e números técnicos.',
       mono: true,
+      destaque: false,
+    },
+    {
+      familia: 'Fraunces',
+      peso: '500 Italic · --fonte-editorial',
+      amostra: 'Entre Trilhos e Memórias',
+      uso: 'Assinatura editorial restrita exclusivamente à expressão "Entre Trilhos e Memórias".',
+      mono: false,
       destaque: false,
     },
   ];
 
   fontesSpec.forEach((f) => {
-    const hCard = 18.0;
-    desenharCard(doc, MARGEM_X, y, LARGURA_CONTEUDO, hCard, CORES.branco, CORES.borda, 2.2);
+    const hCard = 13.8;
+    desenharCard(doc, MARGEM_X, y, LARGURA_CONTEUDO, hCard, CORES.branco, CORES.borda, 2.0);
 
     setFill(doc, CORES.verdeSuave);
-    doc.roundedRect(MARGEM_X + 2.4, y + 2.4, 48, hCard - 4.8, 1.5, 1.5, 'F');
+    doc.roundedRect(MARGEM_X + 2.0, y + 1.8, 49, hCard - 3.6, 1.4, 1.4, 'F');
     doc.setFont('sigap-sans', 'bold');
-    doc.setFontSize(8.2);
-    setText(doc, CORES.verdeFloresta);
-    doc.text(f.familia, MARGEM_X + 4.8, y + 6.8);
+    doc.setFontSize(7.7);
+    setText(doc, CORES.verdeHistorico);
+    doc.text(f.familia, MARGEM_X + 4.2, y + 5.7);
 
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(6.4);
-    setText(doc, CORES.verdeInstitucional);
-    doc.text(f.peso, MARGEM_X + 4.8, y + 10.8);
-    setText(doc, CORES.textoSuave);
-    doc.text(f.token, MARGEM_X + 4.8, y + 14.3);
+    doc.setFontSize(5.7);
+    setText(doc, CORES.verdeAcao);
+    doc.text(f.peso, MARGEM_X + 4.2, y + 9.8);
 
     doc.setFont(f.mono ? 'sigap-mono' : 'sigap-sans', 'bold');
-    doc.setFontSize(f.destaque ? 11.8 : f.mono ? 8.5 : 9.4);
+    doc.setFontSize(f.destaque ? 10.6 : f.mono ? 7.8 : 8.5);
     setText(doc, CORES.grafite);
-    doc.text(f.amostra, MARGEM_X + 54, y + 7.8);
+    doc.text(f.amostra, MARGEM_X + 53.5, y + 5.8);
 
     doc.setFont('sigap-sans', 'normal');
-    doc.setFontSize(7.3);
+    doc.setFontSize(6.8);
     setText(doc, CORES.textoSec);
-    textoComQuebra(doc, f.uso, MARGEM_X + 54, y + 12.6, LARGURA_CONTEUDO - 58, 3.1);
+    textoComQuebra(doc, f.uso, MARGEM_X + 53.5, y + 10.0, LARGURA_CONTEUDO - 56.5, 2.8);
 
-    y += hCard + 2.4;
+    y += hCard + 1.7;
   });
+
+  // Bloco compacto dos 8 níveis padronizados
+  y += 1.0;
+  const hEscala = 34.5;
+  desenharCard(doc, MARGEM_X, y, LARGURA_CONTEUDO, hEscala, CORES.brancoArq, CORES.bordaForte, 2.0);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.4);
+  setText(doc, CORES.verdeHistorico);
+  doc.text('ESCALA PADRONIZADA EM 8 NÍVEIS (TOKENS CSS)', MARGEM_X + 3.4, y + 4.8);
+
+  const niveisEscala = [
+    ['01', 'Display e marca', 'Plus Jakarta Sans 800 · 1.38–1.95rem'],
+    ['02', 'Título principal', 'Manrope 800 · 1.5–2.05rem · lh 1.15'],
+    ['03', 'Título de seção', 'Manrope 700 · 1.125–1.35rem · lh 1.24'],
+    ['04', 'Subtítulo e cards', 'Manrope 600 · 0.95–1.06rem · lh 1.36'],
+    ['05', 'Texto principal', 'Inter 400 · 0.9375rem · lh 1.58'],
+    ['06', 'Metadados e descrições', 'Inter 400 / 500 · 0.8125rem · lh 1.48'],
+    ['07', 'Botões, etiquetas e controles', 'Inter 600 · 0.75–0.875rem · lh 1.3'],
+    ['08', 'Identificadores e códigos', 'JetBrains Mono 600 · 0.8125rem'],
+  ];
+
+  niveisEscala.forEach(([num, nome, spec], idx) => {
+    const col = idx < 4 ? 0 : 1;
+    const row = idx % 4;
+    const nx = MARGEM_X + 3.4 + col * 90;
+    const ny = y + 9.4 + row * 5.1;
+
+    doc.setFont('sigap-mono', 'bold');
+    doc.setFontSize(6.2);
+    setText(doc, CORES.vermelhoTexto);
+    doc.text(num, nx, ny);
+
+    doc.setFont('sigap-sans', 'bold');
+    doc.setFontSize(6.5);
+    setText(doc, CORES.grafite);
+    doc.text(nome, nx + 5.2, ny);
+
+    doc.setFont('sigap-mono', 'normal');
+    doc.setFontSize(5.7);
+    setText(doc, CORES.textoSec);
+    doc.text(spec, nx + 38.5, ny);
+  });
+
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(6.4);
+  setText(doc, CORES.textoSec);
+  doc.text(
+    'Governança: Fraunces atua apenas como assinatura editorial complementar ("Entre Trilhos e Memórias"), sem criar um 9º nível funcional.',
+    MARGEM_X + 3.4,
+    y + 31.8
+  );
 
   // =========================================================================
   // PÁGINA 3 — SEÇÃO 04A: EQUAÇÃO CONSTRUTIVA, VARIANTES & PALETAS DE EXPORTAÇÃO
@@ -1620,7 +1679,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFont('sigap-mono', 'bold');
   doc.setFontSize(6.2);
   setText(doc, CORES.verdeClaro);
-  doc.text('SOBRE FUNDO VERDE-FLORESTA (#075234)', MARGEM_X + 4, y + 5.5);
+  doc.text('SOBRE VERDE HISTÓRICO (#174C36)', MARGEM_X + 4, y + 5.5);
   desenharAssinaturaSigap(doc, {
     x: MARGEM_X + 8,
     y: y + 12.5,
@@ -1635,7 +1694,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFont('sigap-mono', 'bold');
   doc.setFontSize(6.2);
   setText(doc, CORES.textoSuave);
-  doc.text('SOBRE BRANCO ARQUITETÔNICO (#F5F5EF)', xApp2 + 4, y + 5.5);
+  doc.text('SOBRE PAPEL CLARO (#F7F5EE)', xApp2 + 4, y + 5.5);
   desenharAssinaturaSigap(doc, {
     x: xApp2 + 8,
     y: y + 12.5,
@@ -1946,7 +2005,7 @@ function gerarPdfIdentidadeVisual() {
   );
   textoComQuebra(
     doc,
-    'Acessibilidade: :focus-visible 2.5px solid #087B49 · Gaveta mobile <= 860px · Modais com foco preso e Esc · Prevenção de flash (/theme-init.js)',
+    'Acessibilidade: :focus-visible 2.5px solid #2E8B3C · Gaveta mobile <= 860px · Modais com foco preso e Esc · Prevenção de flash (/theme-init.js)',
     MARGEM_X + 3.8,
     y + 18.0,
     LARGURA_CONTEUDO - 7.6,
@@ -1957,15 +2016,15 @@ function gerarPdfIdentidadeVisual() {
   const blocosUi = [
     {
       titulo: 'Shell Global (Barra Lateral + Cabeçalho + Rodapé)',
-      desc: 'Menu lateral recolhível à esquerda (74 px recolhido / 268 px aberto) sempre em grafite escuro #17201C, virando gaveta no mobile (<= 860 px), com alternador de tema Claro/Escuro e atalho para o PDF da Identidade Visual. Cabeçalho com filete tricolor (76%/10%/14%), logo do campus clicável, botão PWA, sino administrativo em tempo real (contador vermelho + selo +60d) e placa escura com LogoSigap horizontal clara. Rodapé escuro com 4 colunas, logo negativa completa e créditos (Victor Batista e Erick Santana · Apache-2.0).',
+      desc: 'Menu lateral recolhível à esquerda (74 px recolhido / 268 px aberto) sempre em verde profundo #102C22, virando gaveta no mobile (<= 860 px), com alternador de tema Claro/Escuro e atalho para o PDF da Identidade Visual. Cabeçalho com filete tricolor (78%/12%/10%), logo do campus clicável, botão PWA, sino administrativo em tempo real (contador vermelho #C52B40 + selo +60d) e placa escura com LogoSigap horizontal clara. Rodapé escuro com 4 colunas, logo negativa completa e créditos (Victor Batista e Erick Santana · Apache-2.0).',
     },
     {
       titulo: 'Painel Principal de Objetos (Formulário 4 Etapas + Catálogo em 2 Colunas)',
-      desc: 'Faixa hero em degradê verde-floresta ("SEAC · COAPAC · sala D3 · Entre Trilhos e Memórias") com contadores de situação. No desktop, formulário à esquerda em 4 etapas numeradas (01. Identificação, 02. Características, 03. Localização e data, 04. Registro e situação). À direita, cards de objetos em grade de 2 colunas amplas (3 em telas maiores), destacando nome, código SIG-XXXX em JetBrains Mono, metadados agrupados (local, data, turno), miniatura de foto apenas quando existir imagem (com lightbox) e selos semânticos (âmbar = Aguardando dono; verde = Devolvido). Barra de ferramentas flexível em até 2 linhas com exportação em 7 formatos (PDF, PNG, JPG, XLSX, CSV, JSON, HTML com fotos).',
+      desc: 'Faixa hero em verde profundo/histórico ("SEAC · COAPAC · sala D3 · Entre Trilhos e Memórias") com contadores de situação. No desktop, formulário à esquerda em 4 etapas numeradas (01. Identificação, 02. Características, 03. Localização e data, 04. Registro e situação). À direita, cards de objetos em grade de 2 colunas amplas (3 em telas maiores), destacando nome em Manrope Semibold, código SIG-XXXX em JetBrains Mono, metadados agrupados em Inter (local, data, turno), miniatura de foto apenas quando existir imagem (com lightbox) e selos semânticos (âmbar = Aguardando dono; verde = Devolvido). Barra de ferramentas flexível em até 2 linhas com exportação em 7 formatos.',
     },
     {
       titulo: 'Acervo Público (/acervo), Telas Operacionais e Exportação Documental',
-      desc: 'A rota pública /acervo segue integralmente o mesmo Design System: cabeçalho institucional, hero verde-floresta, tipografia oficial, grade responsiva de cartões sem expor dados pessoais, 3 passos de retirada na Sala D3 e modal acessível "É meu". Inclui ainda Tela de Login em 2 colunas, Painel Administrativo, Minha Conta simétrica, páginas LGPD (/privacidade, /termos, /titular) e modais acessíveis renderizados via Portal.',
+      desc: 'A rota pública /acervo segue integralmente o mesmo Design System: cabeçalho institucional, hero verde profundo, tipografia oficial em 8 níveis (Manrope, Inter e JetBrains Mono), grade responsiva de cartões sem expor dados pessoais, 3 passos de retirada na Sala D3 e modal acessível "É meu". Inclui ainda Tela de Login em 2 colunas, Painel Administrativo, Minha Conta simétrica, páginas LGPD (/privacidade, /termos, /titular) e modais acessíveis renderizados via Portal.',
     },
   ];
 
@@ -1999,7 +2058,7 @@ function gerarPdfIdentidadeVisual() {
   const comparativoRegras = [
     {
       fazerTitulo: 'FAZER: Fundo limpo e contraste direto',
-      fazerDesc: 'Aplicar versão padrão sobre #F5F5EF/#FFFFFF e versão clara/branca sobre #075234/#17201C.',
+      fazerDesc: 'Aplicar versão padrão sobre #F7F5EE/#FFFFFF e versão clara/branca sobre #102C22/#174C36.',
       evitarTitulo: 'EVITAR: Marcas d’água atrás de conteúdo',
       evitarDesc: 'Nunca dispersar silhuetas das fachadas ou o símbolo do SIGAP sob tabelas, formulários ou textos.',
     },

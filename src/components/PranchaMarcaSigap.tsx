@@ -106,11 +106,25 @@ const CORES_NUCLEO_MARCA = [
     escuro: false,
   },
   {
-    nome: 'Terracota ferroviária',
-    hex: '#A65D45',
-    fundo: 'var(--terracota-ferroviaria)',
-    papel: 'Acento complementar ferroviário de uso pontual',
+    nome: 'Vermelho institucional',
+    hex: '#C52B40',
+    fundo: 'var(--vermelho-institucional)',
+    papel: 'Acento complementar da marca, pino e alertas críticos',
     escuro: true,
+  },
+  {
+    nome: 'Vermelho complementar',
+    hex: '#A61B2B',
+    fundo: 'var(--vermelho-complementar)',
+    papel: 'Contraste AA de texto, selos e destaques sobre fundo claro',
+    escuro: true,
+  },
+  {
+    nome: 'Vermelho claro (escuro)',
+    hex: '#F87171',
+    fundo: 'var(--vermelho-claro)',
+    papel: 'Sinalização e acento AA sobre superfícies verde profundo',
+    escuro: false,
   },
 ] as const;
 
@@ -517,7 +531,7 @@ export function PranchaMarcaSigap({
     >
       <div className="prancha-topo-barra">
         <div>
-          <p className="sobre-patrimonio-conceito">
+          <p className="prancha-manual-kicker">
             Manual Oficial da Marca &amp; Identidade Visual
           </p>
           <div className="sobre-cabecalho-cartao prancha-cabecalho-sem-margem">
@@ -1218,6 +1232,34 @@ export function PranchaMarcaSigap({
               </div>
             ))}
           </div>
+
+          <p className="manual-subgrupo-rotulo manual-subgrupo-espacado">
+            Aplicação Cromática — Tema Claro × Tema Escuro
+          </p>
+          <div className="prancha-contraste-temas">
+            <div className="prancha-tema-card prancha-tema-claro">
+              <strong>Tema Claro (Padrão Institucional)</strong>
+              <p>
+                Base neutra em #F4F6F8 com cartões em #FFFFFF e tipografia em #102C22.
+                Verde de ação e vermelho complementar em alto contraste AA.
+              </p>
+              <div className="prancha-tema-chips">
+                <span className="prancha-tema-chip prancha-tema-chip-verde">#174C36 / #2E8B3C</span>
+                <span className="prancha-tema-chip prancha-tema-chip-vermelho">#C52B40 / #A61B2B</span>
+              </div>
+            </div>
+            <div className="prancha-tema-card prancha-tema-escuro">
+              <strong>Tema Escuro (Verde Profundo)</strong>
+              <p>
+                Superfície base em #0A1B15 com cartões em #102C22 e leitura em #F4F6F8.
+                Acentos luminosos garantem leitura nítida sem ofuscamento.
+              </p>
+              <div className="prancha-tema-chips">
+                <span className="prancha-tema-chip prancha-tema-chip-verde">#9EEAB9 / #2E8B3C</span>
+                <span className="prancha-tema-chip prancha-tema-chip-vermelho">#F87171 / #FCA5A5</span>
+              </div>
+            </div>
+          </div>
         </article>
 
         <article id="manual-tipografia" className="prancha-painel prancha-papel-arquitetonico">
@@ -1225,49 +1267,119 @@ export function PranchaMarcaSigap({
             <span className="manual-capitulo-num">{numeroPorId('manual-tipografia')}</span>
             <div>
               <h3 className="manual-capitulo-titulo manual-titulo-escuro">
-                Tipografia e Hierarquia (8 níveis)
+                Tipografia e Hierarquia (5 Famílias · 8 Níveis)
               </h3>
               <p className="manual-capitulo-desc manual-desc-escuro">
-                Manrope e Plus Jakarta Sans para títulos e marca, Inter para leitura funcional,
-                JetBrains Mono para identificadores e Fraunces para a assinatura editorial.
+                Plus Jakarta Sans para a marca SIGAP, Manrope para títulos e hierarquia,
+                Inter para leitura operacional, JetBrains Mono para identificadores e Fraunces
+                exclusivamente na assinatura editorial.
               </p>
             </div>
           </header>
 
           <div className="prancha-tipografia-amostra">
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Marca &amp; Títulos Principais · Plus Jakarta Sans / Manrope ExtraBold</span>
+              <span className="prancha-tipo-meta">01. Marca · Plus Jakarta Sans ExtraBold (800)</span>
               <p className="prancha-tipo-sigap">SIGAP</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Assinatura Editorial · Fraunces Medium Italic</span>
+              <span className="prancha-tipo-meta">
+                Assinatura Editorial · Fraunces Medium Italic (restrita a &ldquo;Entre Trilhos e Memórias&rdquo;)
+              </span>
               <p className="prancha-tipo-editorial">Entre Trilhos e Memórias</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Títulos de Seção &amp; Subtítulos · Manrope Bold</span>
+              <span className="prancha-tipo-meta">02–04. Títulos &amp; Subtítulos · Manrope (800 / 700 / 600)</span>
               <p className="prancha-tipo-sub">SISTEMA DE GESTÃO DE ACHADOS &amp; PERDIDOS</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Descrições, Metadados &amp; Controles · Inter Regular / Medium / SemiBold</span>
+              <span className="prancha-tipo-meta">05–07. Leitura, Metadados &amp; Controles · Inter (400 / 500 / 600)</span>
               <p className="prancha-tipo-campus">IFRN • CAMPUS NATAL – CENTRO HISTÓRICO</p>
             </div>
             <div className="prancha-tipo-linha">
-              <span className="prancha-tipo-meta">Identificadores &amp; Status · JetBrains Mono Bold</span>
+              <span className="prancha-tipo-meta">08. Identificadores &amp; Códigos · JetBrains Mono (500–700)</span>
               <p className="prancha-tipo-mono">SIG-0001 · SALA D3 · #102C22</p>
             </div>
           </div>
 
           <div className="prancha-hierarquia-lista" aria-label="Escala dos 8 níveis tipográficos do SIGAP">
-            <span className="prancha-hierarquia-rotulo">Escala padronizada em tokens CSS</span>
-            <div className="prancha-hierarquia-grade">
-              <span>1. Títulos principais</span>
-              <span>2. Títulos de seção</span>
-              <span>3. Subtítulos</span>
-              <span>4. Textos de descrição</span>
-              <span>5. Metadados</span>
-              <span>6. Identificadores (SIG-XXXX)</span>
-              <span>7. Informações de status</span>
-              <span>8. Botões e formulários</span>
+            <span className="prancha-hierarquia-rotulo">Escala padronizada em tokens CSS (8 níveis)</span>
+            <div className="prancha-escala-lista">
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">01</span>
+                <div className="prancha-escala-info">
+                  <strong>Display e marca</strong>
+                  <span className="prancha-escala-spec">Plus Jakarta Sans 800 · 1.38–1.95rem</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">02</span>
+                <div className="prancha-escala-info">
+                  <strong>Título principal</strong>
+                  <span className="prancha-escala-spec">Manrope 800 · 1.5–2.05rem · lh 1.15</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">03</span>
+                <div className="prancha-escala-info">
+                  <strong>Título de seção</strong>
+                  <span className="prancha-escala-spec">Manrope 700 · 1.125–1.35rem · lh 1.24</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">04</span>
+                <div className="prancha-escala-info">
+                  <strong>Subtítulo e cards</strong>
+                  <span className="prancha-escala-spec">Manrope 600 · 0.95–1.06rem · lh 1.36</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">05</span>
+                <div className="prancha-escala-info">
+                  <strong>Texto principal</strong>
+                  <span className="prancha-escala-spec">Inter 400 · 0.9375rem · lh 1.58</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">06</span>
+                <div className="prancha-escala-info">
+                  <strong>Metadados e descrições</strong>
+                  <span className="prancha-escala-spec">Inter 400 / 500 · 0.8125rem · lh 1.48</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">07</span>
+                <div className="prancha-escala-info">
+                  <strong>Botões, etiquetas e controles</strong>
+                  <span className="prancha-escala-spec">Inter 600 · 0.75–0.875rem · lh 1.3</span>
+                </div>
+              </div>
+              <div className="prancha-escala-item">
+                <span className="prancha-escala-num">08</span>
+                <div className="prancha-escala-info">
+                  <strong>Identificadores e códigos</strong>
+                  <span className="prancha-escala-spec">JetBrains Mono 600 · 0.8125rem · tabular</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="prancha-governanca-tipo" aria-label="Governança tipográfica do SIGAP">
+            <div className="prancha-governanca-col prancha-governanca-ok">
+              <strong>Uso normativo</strong>
+              <ul>
+                <li>Plus Jakarta Sans restrita ao nome SIGAP na marca.</li>
+                <li>Fraunces Medium Italic apenas em &ldquo;Entre Trilhos e Memórias&rdquo;.</li>
+                <li>JetBrains Mono exclusiva para códigos SIG-XXXX, IDs, hex e versões.</li>
+              </ul>
+            </div>
+            <div className="prancha-governanca-col prancha-governanca-nao">
+              <strong>Evitar na interface</strong>
+              <ul>
+                <li>Usar Manrope 800 em todos os subtítulos ou cartões.</li>
+                <li>Aplicar fonte monoespaçada em rótulos, descrições ou e-mails.</li>
+                <li>Empregar Fraunces em formulários, tabelas, botões ou alertas.</li>
+              </ul>
             </div>
           </div>
         </article>
@@ -1282,7 +1394,7 @@ export function PranchaMarcaSigap({
               Aplicações em Fundos e Sistema Digital
             </h3>
             <p className="manual-capitulo-desc">
-              Exemplos oficiais sobre verde histórico, papel claro e barra superior do aplicativo.
+              Exemplos oficiais sobre verde histórico, branco arquitetônico, barra superior e cartões nos temas claro e escuro.
             </p>
           </div>
         </header>
@@ -1296,6 +1408,36 @@ export function PranchaMarcaSigap({
           <div className="prancha-aplicacao-cartao prancha-papel-arquitetonico">
             <span className="prancha-aplicacao-rotulo">Sobre papel claro (#F7F5EE)</span>
             <LogoSigap modo="completo" variante="padrao" tamanho="md" />
+          </div>
+
+          <div className="prancha-aplicacao-cartao prancha-aplicacao-tema-claro">
+            <span className="prancha-aplicacao-rotulo">Interface — Tema Claro (#F4F6F8 / #FFFFFF)</span>
+            <div className="prancha-ui-preview">
+              <div className="prancha-ui-preview-topo">
+                <span className="prancha-ui-preview-codigo">SIG-0042</span>
+                <span className="prancha-ui-preview-acao">Aguardando dono</span>
+              </div>
+              <strong className="prancha-ui-preview-titulo">Garrafa Térmica Inox 500 ml</strong>
+              <span className="prancha-ui-preview-meta">
+                Sala 08 · Manhã · Retirada na Sala D3
+              </span>
+            </div>
+          </div>
+
+          <div className="prancha-aplicacao-cartao prancha-aplicacao-tema-escuro">
+            <span className="prancha-aplicacao-rotulo prancha-rotulo-claro">
+              Interface — Tema Escuro (#0A1B15 / #102C22)
+            </span>
+            <div className="prancha-ui-preview">
+              <div className="prancha-ui-preview-topo">
+                <span className="prancha-ui-preview-codigo">SIG-0042</span>
+                <span className="prancha-ui-preview-acao">Devolvido</span>
+              </div>
+              <strong className="prancha-ui-preview-titulo">Garrafa Térmica Inox 500 ml</strong>
+              <span className="prancha-ui-preview-meta">
+                Sala 08 · Manhã · Entregue via SEAC / COAPAC
+              </span>
+            </div>
           </div>
 
           <div className="prancha-aplicacao-cartao prancha-papel-arquitetonico">

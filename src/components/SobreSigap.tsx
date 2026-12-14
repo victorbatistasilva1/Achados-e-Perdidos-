@@ -199,7 +199,8 @@ export function SobreSigap({
             <p className="sobre-hero-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA} · Entre Trilhos e Memórias
+                {SETORES_SIGLA} · {SALA_ENTREGA} ·{' '}
+                <span className="sigap-assinatura-editorial">Entre Trilhos e Memórias</span>
               </span>
             </p>
             <h2 id="sobre-hero-titulo" className="sobre-hero-titulo">
@@ -226,7 +227,7 @@ export function SobreSigap({
           aria-labelledby="sobre-patrimonio-titulo"
         >
           <p className="sobre-patrimonio-conceito">
-            Entre Trilhos e Memórias · Patrimônio das Rocas
+            <span className="sigap-assinatura-editorial">Entre Trilhos e Memórias</span> · Patrimônio das Rocas
           </p>
           <div className="sobre-cabecalho-cartao">
             <Landmark size={18} className="sobre-icone" aria-hidden="true" />

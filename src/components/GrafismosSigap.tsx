@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react';
+import { useId, type KeyboardEvent } from 'react';
 
 export interface EtapaFerroviaria {
   id: string;
@@ -164,68 +164,200 @@ export function TrilhoDivisor({
 
 /**
  * Filete arquitetônico e ferroviário para a borda inferior de cabeçalhos institucionais,
- * em desenho linear fino conectando o eixo horizontal sem ruído visual.
+ * combinando trilhos paralelos com dormentes sem distorção e arcada central da Rotunda em 1:1.
  */
 export function TrilhaCabecalhoFerroviaria({ className = '' }: { className?: string }) {
+  const idBase = useId().replace(/:/g, '');
+  const padraoEsq = `sigap-trilho-esq-${idBase}`;
+  const padraoDir = `sigap-trilho-dir-${idBase}`;
+
   return (
     <div className={`sigap-cabecalho-trilha ${className}`.trim()} aria-hidden="true">
       <svg
-        viewBox="0 0 1200 12"
-        className="sigap-cabecalho-trilha-svg"
+        className="sigap-cabecalho-trilho-lateral sigap-cabecalho-trilho-esq"
+        width="100%"
+        height="16"
         fill="none"
-        preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
       >
+        <defs>
+          <pattern id={padraoEsq} width="32" height="16" patternUnits="userSpaceOnUse">
+            <line
+              x1="0"
+              y1="9.5"
+              x2="32"
+              y2="9.5"
+              stroke="currentColor"
+              strokeWidth="1.1"
+              strokeOpacity="0.54"
+            />
+            <line
+              x1="0"
+              y1="12.5"
+              x2="32"
+              y2="12.5"
+              stroke="currentColor"
+              strokeWidth="0.8"
+              strokeOpacity="0.28"
+            />
+            <line
+              x1="16"
+              y1="7.5"
+              x2="16"
+              y2="14.5"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeOpacity="0.34"
+              strokeLinecap="round"
+            />
+          </pattern>
+        </defs>
+        <rect width="100%" height="16" fill={`url(#${padraoEsq})`} />
+      </svg>
+
+      <svg
+        viewBox="0 0 112 16"
+        width="112"
+        height="16"
+        className="sigap-cabecalho-trilha-centro"
+        fill="none"
+        preserveAspectRatio="xMidYMid meet"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        {/* Conexão contínua dos trilhos com pilares de transição */}
         <line
           x1="0"
-          y1="7"
-          x2="1200"
-          y2="7"
+          y1="9.5"
+          x2="22"
+          y2="9.5"
           stroke="currentColor"
-          strokeWidth="0.95"
+          strokeWidth="1.1"
+          strokeOpacity="0.54"
+        />
+        <line
+          x1="90"
+          y1="9.5"
+          x2="112"
+          y2="9.5"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          strokeOpacity="0.54"
+        />
+        <line
+          x1="0"
+          y1="12.5"
+          x2="112"
+          y2="12.5"
+          stroke="currentColor"
+          strokeWidth="0.9"
+          strokeOpacity="0.46"
+        />
+        <line
+          x1="22"
+          y1="7.5"
+          x2="22"
+          y2="12.5"
+          stroke="currentColor"
+          strokeWidth="1"
           strokeOpacity="0.45"
-          vectorEffect="non-scaling-stroke"
+          strokeLinecap="round"
         />
         <line
-          x1="0"
-          y1="10"
-          x2="1200"
-          y2="10"
+          x1="90"
+          y1="7.5"
+          x2="90"
+          y2="12.5"
           stroke="currentColor"
-          strokeWidth="0.7"
-          strokeOpacity="0.24"
-          vectorEffect="non-scaling-stroke"
+          strokeWidth="1"
+          strokeOpacity="0.45"
+          strokeLinecap="round"
         />
+
+        {/* Três vãos simétricos da arcada da Rotunda das Rocas */}
         <path
-          d="M40 5V11M80 5V11M120 5V11M160 5V11M200 5V11M240 5V11M280 5V11M320 5V11M360 5V11M400 5V11M440 5V11M480 5V11M520 5V11M680 5V11M720 5V11M760 5V11M800 5V11M840 5V11M880 5V11M920 5V11M960 5V11M1000 5V11M1040 5V11M1080 5V11M1120 5V11M1160 5V11"
-          stroke="currentColor"
-          strokeWidth="0.85"
-          strokeOpacity="0.32"
-          vectorEffect="non-scaling-stroke"
-        />
-        {/* Três vãos da arcada da Rotunda no eixo central */}
-        <path
-          d="M564 10V6.5C564 4.3 566.5 3 569 3C571.5 3 574 4.3 574 6.5V10"
-          stroke="currentColor"
-          strokeWidth="0.95"
-          strokeOpacity="0.58"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d="M593 10V5.2C593 2.5 596 1.2 600 1.2C604 1.2 607 2.5 607 5.2V10"
+          d="M30 12.5V8.5A5 5 0 0 1 40 8.5V12.5"
           stroke="currentColor"
           strokeWidth="1.05"
-          strokeOpacity="0.76"
-          vectorEffect="non-scaling-stroke"
+          strokeOpacity="0.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
         <path
-          d="M626 10V6.5C626 4.3 628.5 3 631 3C633.5 3 636 4.3 636 6.5V10"
+          d="M49 12.5V9A7 7 0 0 1 63 9V12.5"
           stroke="currentColor"
-          strokeWidth="0.95"
-          strokeOpacity="0.58"
-          vectorEffect="non-scaling-stroke"
+          strokeWidth="1.2"
+          strokeOpacity="0.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
-        <circle cx="600" cy="7" r="1.5" fill="currentColor" fillOpacity="0.82" />
+        <path
+          d="M72 12.5V8.5A5 5 0 0 1 82 8.5V12.5"
+          stroke="currentColor"
+          strokeWidth="1.05"
+          strokeOpacity="0.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Marco central em vermelho institucional e soleira arquitetônica */}
+        <circle
+          cx="56"
+          cy="8.5"
+          r="1.65"
+          className="sigap-cabecalho-trilha-marco"
+        />
+        <line
+          x1="26"
+          y1="14.5"
+          x2="86"
+          y2="14.5"
+          stroke="currentColor"
+          strokeWidth="0.75"
+          strokeOpacity="0.24"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <svg
+        className="sigap-cabecalho-trilho-lateral sigap-cabecalho-trilho-dir"
+        width="100%"
+        height="16"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <pattern id={padraoDir} width="32" height="16" patternUnits="userSpaceOnUse">
+            <line
+              x1="0"
+              y1="9.5"
+              x2="32"
+              y2="9.5"
+              stroke="currentColor"
+              strokeWidth="1.1"
+              strokeOpacity="0.54"
+            />
+            <line
+              x1="0"
+              y1="12.5"
+              x2="32"
+              y2="12.5"
+              stroke="currentColor"
+              strokeWidth="0.8"
+              strokeOpacity="0.28"
+            />
+            <line
+              x1="16"
+              y1="7.5"
+              x2="16"
+              y2="14.5"
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeOpacity="0.34"
+              strokeLinecap="round"
+            />
+          </pattern>
+        </defs>
+        <rect width="100%" height="16" fill={`url(#${padraoDir})`} />
       </svg>
     </div>
   );
@@ -412,7 +544,7 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
           <line x1="40" y1="76" x2="100" y2="76" stroke="currentColor" strokeWidth="0.95" strokeOpacity="0.75" vectorEffect="non-scaling-stroke" />
           <path d="M47 96V82H54V96M66 96V85C66 82.6 67.8 81 70 81C72.2 81 74 82.6 74 85V96M86 96V82H93V96" stroke="currentColor" strokeWidth="1" strokeOpacity="0.85" vectorEffect="non-scaling-stroke" />
           <line x1="38" y1="98" x2="102" y2="98" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          <text x="70" y="114" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="700" fontFamily="var(--fonte-mono)">
+          <text x="70" y="114" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="600" fontFamily="var(--fonte-corpo)">
             KM 01 · CAMPUS
           </text>
         </g>
@@ -451,8 +583,8 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
           <path d="M336 100H384" stroke="currentColor" strokeWidth="1.05" vectorEffect="non-scaling-stroke" />
           <path d="M342 100V88C342 81 350 75 360 75C370 75 378 81 378 88V100" stroke="currentColor" strokeWidth="1.15" vectorEffect="non-scaling-stroke" />
           <path d="M350 100V90C350 85 354.5 82 360 82C365.5 82 370 85 370 90V100" stroke="currentColor" strokeWidth="0.95" strokeOpacity="0.72" vectorEffect="non-scaling-stroke" />
-          <circle cx="360" cy="88" r="2.6" fill="var(--terracota-ferroviaria)" />
-          <text x="360" y="154" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="700" fontFamily="var(--fonte-mono)">
+          <circle cx="360" cy="88" r="2.6" fill="var(--vermelho-institucional)" />
+          <text x="360" y="154" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="600" fontFamily="var(--fonte-corpo)">
             ROTUNDA DAS ROCAS · TRIAGEM
           </text>
         </g>
@@ -476,13 +608,13 @@ export function MapaCirculacaoFerroviaria({ className = '' }: { className?: stri
           <circle cx="650" cy="79" r="9.5" fill="var(--verde-acao)" />
           <path d="M645.5 79L648.6 82.1L654.8 75.8" stroke="var(--branco-puro)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
           <line x1="624" y1="98" x2="676" y2="98" stroke="currentColor" strokeWidth="1.05" vectorEffect="non-scaling-stroke" />
-          <text x="650" y="114" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="700" fontFamily="var(--fonte-mono)">
+          <text x="650" y="114" textAnchor="middle" fill="currentColor" fontSize="9.2" fontWeight="600" fontFamily="var(--fonte-corpo)">
             SALA D3 · RETORNO
           </text>
         </g>
 
         {/* Legenda do desvio superior */}
-        <text x="360" y="31" textAnchor="middle" fill="currentColor" fillOpacity="0.78" fontSize="8.8" fontWeight="600" fontFamily="var(--fonte-mono)">
+        <text x="360" y="31" textAnchor="middle" fill="currentColor" fillOpacity="0.78" fontSize="8.8" fontWeight="600" fontFamily="var(--fonte-corpo)">
           ETIQUETA SIG-XXXX · CONFERÊNCIA DOCUMENTAL
         </text>
       </svg>

@@ -8,15 +8,18 @@
   color-scheme: light;
 
   /* --------------------------------------------------------------------------
-     1. Paleta Cromática Oficial SIGAP (Verde Dominante + Apoios Complementares)
+     1. Paleta Cromática Oficial SIGAP (Verde Dominante + Vermelho Institucional)
      -------------------------------------------------------------------------- */
   --verde-profundo: #102C22;
   --verde-historico: #174C36;
   --verde-acao: #2E8B3C;
+  --vermelho-institucional: #C52B40;
+  --vermelho-complementar: #A61B2B;
+  --vermelho-claro: #F87171;
   --areia-arquitetonica: #D9D3BD;
-  --terracota-ferroviaria: #A65D45;
   --branco-puro: #FFFFFF;
   --cinza-neutro: #F4F6F8;
+  --azul-patrimonio: #25638D;
 
   /* Tokens derivados de alta legibilidade (WCAG 2.2 AA) mantendo o verde dominante */
   --verde-floresta: var(--verde-historico);
@@ -33,23 +36,24 @@
   --verde-claro-borda: #B4D7BC;
   --verde-claro-marca: #D5E8DA;
 
-  /* Apoios patrimoniais complementares (nunca competem com o verde institucional) */
+  /* Vermelho institucional aplicado como acento secundário de marca e identidade */
+  --vermelho-identidade-texto: var(--vermelho-complementar); /* Contraste 6.53:1 sobre branco / 6.04:1 sobre #F4F6F8 */
+  --vermelho-identidade-suave: #FDF2F4;
+  --vermelho-identidade-borda: #F2BCC4;
+
+  /* Neutro complementar arquitetônico (uso contido em superfícies e selos editoriais) */
   --areia-papel: #F7F5EE;
   --areia-borda: #C7BFA4;
   --areia-texto: #4E4531;
   --branco-arquitetonico: var(--areia-papel);
-  --terracota-texto: #8F4D37; /* Contraste 5.90:1 sobre branco / 5.45:1 sobre #F4F6F8 */
-  --terracota-suave: #FAF2EF;
-  --terracota-borda: #DFBFB4;
 
   /* Paleta normativa da Logomarca SIGAP */
   --logo-sigap-primaria: var(--verde-historico);
   --logo-sigap-secundaria: var(--verde-acao);
   --logo-sigap-destaque: var(--verde-acao);
-  --logo-sigap-vermelho: #C52B40;
-  --vermelho-institucional: #C52B40;
+  --logo-sigap-vermelho: var(--vermelho-institucional);
 
-  /* Cores Semânticas — Sucesso, Alerta, Erro e Informação (WCAG 2.2 AA) */
+  /* Cores Semânticas — Sucesso, Atenção, Erro e Informação (WCAG 2.2 AA) */
   --cor-sucesso: var(--verde-acao);
   --cor-sucesso-texto: var(--verde-historico);
   --cor-sucesso-fundo: var(--verde-suave);
@@ -64,9 +68,9 @@
   --cor-alerta-fundo: var(--amber-suave);
   --cor-alerta-borda: var(--amber-borda);
 
-  --vermelho: #C52B40;
-  --vermelho-escuro: #961D2E;
-  --vermelho-texto: #A41F32;
+  --vermelho: var(--vermelho-institucional);
+  --vermelho-escuro: var(--vermelho-complementar);
+  --vermelho-texto: var(--vermelho-complementar);
   --vermelho-suave: #FDF2F4;
   --vermelho-borda: #F2BCC4;
   --cor-erro: var(--vermelho);
@@ -75,7 +79,6 @@
   --cor-erro-fundo: var(--vermelho-suave);
   --cor-erro-borda: var(--vermelho-borda);
 
-  --azul-patrimonio: #25638D;
   --azul-patrimonio-texto: #1A4E73;
   --azul-patrimonio-suave: #EFF6FB;
   --azul-patrimonio-borda: #B8D5EA;
@@ -87,8 +90,8 @@
   /* Superfícies & Tipografia (Tema Claro — Cinza Neutro #F4F6F8 + Branco #FFFFFF + Verde Profundo #102C22) */
   --grafite-tipografico: var(--verde-profundo);
   --texto: var(--verde-profundo);
-  --texto-secundario: #334A41;
-  --texto-suave: #4E635B; /* Contraste >= 5.79:1 sobre #F4F6F8 e #FFFFFF */
+  --texto-secundario: #2C443A;
+  --texto-suave: #4A6058; /* Contraste >= 6.08:1 sobre #F4F6F8 e #FFFFFF */
 
   --fundo-pagina: var(--cinza-neutro);
   --fundo-atmosfera-1: transparent;
@@ -117,11 +120,11 @@
   --superficie-escura-sobreposicao: rgba(255, 255, 255, 0.06);
   --superficie-escura-sobreposicao-hover: rgba(255, 255, 255, 0.14);
   --superficie-escura-texto: #F4F6F8;
-  --superficie-escura-texto-suave: #C8D6CE;
-  --superficie-escura-texto-discreto: #A5B8AE;
+  --superficie-escura-texto-suave: #CCD8D1;
+  --superficie-escura-texto-discreto: #A7BAB0;
   --superficie-escura-destaque: #7EE3A8;
   --superficie-escura-areia: var(--areia-arquitetonica);
-  --superficie-escura-terracota: #E5A994;
+  --superficie-escura-vermelho: var(--vermelho-claro);
   --superficie-escura-info: #BAE6FD;
   --superficie-escura-erro: #FCA5A5;
   --preto-tinta: #111827;
@@ -184,59 +187,73 @@
   --esqueleto-brilho: #F1F4F6;
 
   /* --------------------------------------------------------------------------
-     2. Tipografia & Hierarquia Estrutural (8 Níveis Padronizados)
+     2. Tipografia & Hierarquia Estrutural (5 Famílias · 8 Níveis Padronizados)
      -------------------------------------------------------------------------- */
-  --fonte-titulo: 'Manrope', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --fonte-marca: 'Plus Jakarta Sans', 'Manrope', system-ui, -apple-system, sans-serif;
-  --fonte-corpo: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+  --fonte-titulo: 'Manrope', system-ui, -apple-system, sans-serif;
+  --fonte-corpo: 'Inter', system-ui, -apple-system, sans-serif;
   --fonte-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --fonte-editorial: 'Fraunces', Georgia, serif;
+  --fonte-editorial: 'Fraunces', Georgia, serif; /* Exclusiva para "Entre Trilhos e Memórias" */
 
-  /* Nível 1: Títulos principais */
-  --tipo-principal-tam: clamp(1.48rem, 2.4vw, 2.05rem);
-  --tipo-principal-lh: 1.16;
+  /* 01. Display e marca: Plus Jakarta Sans ExtraBold (800) */
+  --tipo-marca-tam: clamp(1.38rem, 2.3vw, 1.95rem);
+  --tipo-marca-lh: 1.05;
+  --tipo-marca-peso: 800;
+  --tipo-marca-tracking: 0.025em;
+
+  /* 02. Título principal: Manrope ExtraBold (800) */
+  --tipo-principal-tam: clamp(1.5rem, 2.4vw, 2.05rem);
+  --tipo-principal-lh: 1.15;
   --tipo-principal-peso: 800;
   --tipo-principal-tracking: -0.025em;
 
-  /* Nível 2: Títulos de seção */
-  --tipo-secao-tam: clamp(1.1rem, 1.45vw, 1.32rem);
+  /* 03. Título de seção: Manrope Bold (700) */
+  --tipo-secao-tam: clamp(1.125rem, 1.45vw, 1.35rem);
   --tipo-secao-lh: 1.24;
   --tipo-secao-peso: 700;
   --tipo-secao-tracking: -0.015em;
 
-  /* Nível 3: Subtítulos */
-  --tipo-subtitulo-tam: clamp(0.89rem, 1.05vw, 0.96rem);
-  --tipo-subtitulo-lh: 1.48;
-  --tipo-subtitulo-peso: 500;
-  --tipo-subtitulo-tracking: -0.005em;
+  /* 04. Subtítulo e títulos dos cards: Manrope Semibold (600) */
+  --tipo-subtitulo-tam: clamp(0.95rem, 1.1vw, 1.0625rem);
+  --tipo-subtitulo-lh: 1.36;
+  --tipo-subtitulo-peso: 600;
+  --tipo-subtitulo-tracking: -0.008em;
 
-  /* Nível 4: Textos de descrição */
-  --tipo-descricao-tam: 0.92rem;
-  --tipo-descricao-lh: 1.6;
-  --tipo-descricao-peso: 400;
+  /* 05. Texto principal: Inter Regular (400) */
+  --tipo-texto-tam: 0.9375rem;
+  --tipo-texto-lh: 1.58;
+  --tipo-texto-peso: 400;
+  --tipo-texto-tracking: 0em;
+  --tipo-descricao-tam: var(--tipo-texto-tam);
+  --tipo-descricao-lh: var(--tipo-texto-lh);
+  --tipo-descricao-peso: var(--tipo-texto-peso);
 
-  /* Nível 5: Metadados */
-  --tipo-metadado-tam: 0.78rem;
-  --tipo-metadado-lh: 1.35;
-  --tipo-metadado-peso: 600;
-  --tipo-metadado-tracking: 0.02em;
+  /* 06. Metadados e descrições auxiliares: Inter Regular (400) / Medium (500) */
+  --tipo-metadado-tam: 0.8125rem;
+  --tipo-metadado-lh: 1.48;
+  --tipo-metadado-peso: 500;
+  --tipo-metadado-tracking: 0.008em;
 
-  /* Nível 6: Identificadores de objetos */
-  --tipo-codigo-tam: 0.8125rem;
-  --tipo-codigo-lh: 1.25;
-  --tipo-codigo-peso: 700;
-  --tipo-codigo-tracking: 0.03em;
-
-  /* Nível 7: Informações de status */
-  --tipo-status-tam: 0.75rem;
-  --tipo-status-lh: 1.25;
-  --tipo-status-peso: 700;
-  --tipo-status-tracking: 0.025em;
-
-  /* Nível 8: Botões e formulários */
-  --tipo-controle-tam: 0.9rem;
+  /* 07. Botões, etiquetas e controles: Inter Semibold (600) */
+  --tipo-controle-tam: 0.875rem;
   --tipo-controle-lh: 1.3;
   --tipo-controle-peso: 600;
+  --tipo-controle-tracking: 0.005em;
+  --tipo-status-tam: 0.75rem;
+  --tipo-status-lh: 1.25;
+  --tipo-status-peso: 600;
+  --tipo-status-tracking: 0.015em;
+
+  /* 08. Identificadores e códigos: JetBrains Mono Semibold (600) */
+  --tipo-codigo-tam: 0.8125rem;
+  --tipo-codigo-lh: 1.25;
+  --tipo-codigo-peso: 600;
+  --tipo-codigo-tracking: 0.03em;
+
+  /* Ritmo vertical padronizado entre blocos */
+  --espaco-bloco-p: 0.75rem;
+  --espaco-bloco-m: 1.25rem;
+  --espaco-bloco-g: 1.75rem;
 
   --curva-padrao: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -253,8 +270,10 @@
   --verde-profundo: #102C22;
   --verde-historico: #174C36;
   --verde-acao: #2E8B3C;
+  --vermelho-institucional: #F87171; /* Vermelho claro para contraste AA sobre superfícies escuras */
+  --vermelho-complementar: #A61B2B;
+  --vermelho-claro: #F87171;
   --areia-arquitetonica: #D9D3BD;
-  --terracota-ferroviaria: #A65D45;
   --branco-puro: #FFFFFF;
   --cinza-neutro: #F4F6F8;
 
@@ -263,7 +282,6 @@
   --verde-esmeralda: #4ADE80;
   --verde-claro-marca: #D5E8DA;
   --branco-arquitetonico: #F7F5EE;
-  --vermelho-institucional: #F87171;
   --azul-patrimonio: #60A5FA;
   --grafite-tipografico: #F4F6F8;
 
@@ -277,12 +295,13 @@
   --verde-suave-hover: rgba(46, 139, 60, 0.32);
   --verde-claro-borda: rgba(158, 234, 185, 0.34);
 
+  --vermelho-identidade-texto: #FCA5A5; /* Contraste >= 8.9:1 sobre #102C22 */
+  --vermelho-identidade-suave: rgba(248, 113, 113, 0.16);
+  --vermelho-identidade-borda: rgba(248, 113, 113, 0.36);
+
   --areia-papel: #1A352A;
   --areia-borda: rgba(217, 211, 189, 0.34);
   --areia-texto: #D9D3BD;
-  --terracota-texto: #E8B19D; /* Contraste >= 7.6:1 sobre #102C22 */
-  --terracota-suave: rgba(166, 93, 69, 0.22);
-  --terracota-borda: rgba(232, 177, 157, 0.34);
 
   /* Paleta adaptada da Logomarca SIGAP em superfícies escuras */
   --logo-sigap-primaria: #9EEAB9;
@@ -325,8 +344,8 @@
 
   /* Superfícies & Tipografia escuras (derivadas de #102C22) */
   --texto: #F4F6F8;
-  --texto-secundario: #CAD6D0;
-  --texto-suave: #9EB3A8; /* Contraste >= 6.4:1 sobre #102C22 */
+  --texto-secundario: #CFDAD4;
+  --texto-suave: #A5B9AE; /* Contraste >= 6.8:1 sobre #102C22 */
 
   --fundo-pagina: #0A1B15;
   --fundo-atmosfera-1: transparent;
@@ -354,11 +373,11 @@
   --superficie-escura-sobreposicao: rgba(244, 246, 248, 0.06);
   --superficie-escura-sobreposicao-hover: rgba(244, 246, 248, 0.14);
   --superficie-escura-texto: #F4F6F8;
-  --superficie-escura-texto-suave: #CAD6D0;
-  --superficie-escura-texto-discreto: #9EB3A8;
+  --superficie-escura-texto-suave: #CCD8D1;
+  --superficie-escura-texto-discreto: #A5B9AE;
   --superficie-escura-destaque: #7EE3A8;
   --superficie-escura-areia: #D9D3BD;
-  --superficie-escura-terracota: #E8B19D;
+  --superficie-escura-vermelho: #F87171;
   --superficie-escura-info: #BAE6FD;
   --superficie-escura-erro: #FCA5A5;
   --preto-tinta: #111827;
@@ -426,8 +445,9 @@ html {
 body {
   margin: 0;
   font-family: var(--fonte-corpo);
-  font-size: 1rem;
-  line-height: 1.55;
+  font-size: var(--tipo-texto-tam);
+  line-height: var(--tipo-texto-lh);
+  font-weight: var(--tipo-texto-peso);
   color: var(--texto);
   background-color: var(--fundo-pagina);
   transition: background-color 0.18s var(--curva-padrao), color 0.18s var(--curva-padrao);
@@ -454,13 +474,22 @@ body {
   box-shadow: 0 0 0 4px var(--foco-halo-claro);
 }
 
-/* Classes Utilitárias de Hierarquia Tipográfica SIGAP */
+/* Classes Utilitárias da Escala Tipográfica SIGAP (8 Níveis + Assinatura Editorial) */
+.sigap-display-marca {
+  font-family: var(--fonte-marca);
+  font-size: var(--tipo-marca-tam);
+  line-height: var(--tipo-marca-lh);
+  font-weight: var(--tipo-marca-peso);
+  letter-spacing: var(--tipo-marca-tracking);
+}
+
 .sigap-titulo-principal {
   font-family: var(--fonte-titulo);
   font-size: var(--tipo-principal-tam);
   line-height: var(--tipo-principal-lh);
   font-weight: var(--tipo-principal-peso);
   letter-spacing: var(--tipo-principal-tracking);
+  color: var(--texto);
   text-wrap: balance;
 }
 
@@ -470,22 +499,26 @@ body {
   line-height: var(--tipo-secao-lh);
   font-weight: var(--tipo-secao-peso);
   letter-spacing: var(--tipo-secao-tracking);
+  color: var(--texto);
   text-wrap: balance;
 }
 
 .sigap-subtitulo {
-  font-family: var(--fonte-corpo);
+  font-family: var(--fonte-titulo);
   font-size: var(--tipo-subtitulo-tam);
   line-height: var(--tipo-subtitulo-lh);
   font-weight: var(--tipo-subtitulo-peso);
   letter-spacing: var(--tipo-subtitulo-tracking);
+  color: var(--texto);
 }
 
 .sigap-descricao {
   font-family: var(--fonte-corpo);
-  font-size: var(--tipo-descricao-tam);
-  line-height: var(--tipo-descricao-lh);
-  font-weight: var(--tipo-descricao-peso);
+  font-size: var(--tipo-texto-tam);
+  line-height: var(--tipo-texto-lh);
+  font-weight: var(--tipo-texto-peso);
+  letter-spacing: var(--tipo-texto-tracking);
+  color: var(--texto-secundario);
 }
 
 .sigap-metadado {
@@ -494,7 +527,17 @@ body {
   line-height: var(--tipo-metadado-lh);
   font-weight: var(--tipo-metadado-peso);
   letter-spacing: var(--tipo-metadado-tracking);
+  color: var(--texto-suave);
   font-variant-numeric: tabular-nums;
+}
+
+.sigap-controle,
+.sigap-status-info {
+  font-family: var(--fonte-corpo);
+  font-size: var(--tipo-controle-tam);
+  line-height: var(--tipo-controle-lh);
+  font-weight: var(--tipo-controle-peso);
+  letter-spacing: var(--tipo-controle-tracking);
 }
 
 .sigap-codigo-objeto {
@@ -506,20 +549,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.sigap-status-info {
-  font-family: var(--fonte-mono);
-  font-size: var(--tipo-status-tam);
-  line-height: var(--tipo-status-lh);
-  font-weight: var(--tipo-status-peso);
-  letter-spacing: var(--tipo-status-tracking);
-  font-variant-numeric: tabular-nums;
-}
-
-.sigap-controle {
-  font-family: var(--fonte-corpo);
-  font-size: var(--tipo-controle-tam);
-  line-height: var(--tipo-controle-lh);
-  font-weight: var(--tipo-controle-peso);
+/* Assinatura editorial complementar — exclusiva para "Entre Trilhos e Memórias" */
+.sigap-assinatura-editorial {
+  font-family: var(--fonte-editorial);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.015em;
 }
 
 .sr-only {
@@ -579,8 +614,8 @@ body {
     var(--verde-acao) 78%,
     var(--areia-arquitetonica) 78%,
     var(--areia-arquitetonica) 90%,
-    var(--terracota-ferroviaria) 90%,
-    var(--terracota-ferroviaria) 100%
+    var(--vermelho-institucional) 90%,
+    var(--vermelho-institucional) 100%
   );
 }
 
@@ -615,7 +650,7 @@ body {
   flex-shrink: 0;
   font-family: var(--fonte-corpo);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--branco-puro);
   background-color: var(--sidebar-fundo);
   border: 1px solid var(--sidebar-borda);
@@ -678,7 +713,7 @@ body {
 .cabecalho-visual-campus {
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--texto);
   line-height: 1.2;
@@ -881,7 +916,7 @@ body {
   border: 1px solid var(--superficie-escura-borda-suave);
   font-family: var(--fonte-titulo);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--branco-puro);
 }
 
@@ -897,7 +932,7 @@ body {
 .painel-lateral-usuario-nome {
   margin: 0;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--branco-puro);
   white-space: nowrap;
   overflow: hidden;
@@ -929,7 +964,7 @@ body {
   margin: 0 0 4px;
   padding: 0 10px;
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--superficie-escura-texto-discreto);
@@ -995,7 +1030,7 @@ body {
 
 .painel-lateral-item-ativo {
   color: var(--branco-puro);
-  font-weight: 700;
+  font-weight: 600;
   background-color: rgba(46, 139, 60, 0.28);
   border-color: rgba(126, 227, 168, 0.34);
   box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.25);
@@ -1209,11 +1244,16 @@ body {
   flex-wrap: wrap;
   gap: 7px;
   margin: 0 0 6px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: var(--tipo-status-tam);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--superficie-escura-texto-suave);
+}
+
+.objetos-hero-kicker svg {
+  color: var(--superficie-escura-vermelho);
+  flex-shrink: 0;
 }
 
 .objetos-hero-conceito {
@@ -1256,7 +1296,7 @@ body {
 
 .objetos-hero-subtitulo strong {
   color: var(--branco-puro);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .objetos-indicadores {
@@ -1331,7 +1371,7 @@ body {
   margin-top: 2px;
   font-family: var(--fonte-titulo);
   font-size: 1.48rem;
-  font-weight: 800;
+  font-weight: var(--tipo-secao-peso);
   line-height: 1.08;
   font-variant-numeric: tabular-nums;
   color: var(--texto);
@@ -1397,7 +1437,7 @@ body {
   flex-shrink: 0;
   font-family: var(--fonte-corpo);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-texto-forte);
   background-color: var(--verde-suave);
   border: 1px solid var(--verde-claro-borda);
@@ -1559,7 +1599,7 @@ body {
   margin: 0;
   font-family: var(--fonte-titulo);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: var(--tipo-subtitulo-peso);
   letter-spacing: 0.005em;
   color: var(--texto);
 }
@@ -1597,9 +1637,9 @@ body {
   gap: 4px;
   padding: 2px 8px;
   border-radius: var(--raio-sm);
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--texto-suave);
   background-color: var(--cartao-branco);
@@ -1646,7 +1686,7 @@ body {
 
 .form-obrigatorio {
   color: var(--vermelho-texto);
-  font-weight: 700;
+  font-weight: 600;
   margin-left: 3px;
 }
 
@@ -1721,7 +1761,7 @@ body {
 
 .form-contador-alerta {
   color: var(--amber-texto);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-erro {
@@ -1932,7 +1972,7 @@ body {
 
 .form-registro-automatico strong {
   color: var(--verde-texto-forte);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-situacao-inicial {
@@ -1948,7 +1988,7 @@ body {
 
 .form-situacao-inicial strong {
   color: var(--amber-texto);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .form-submit-area {
@@ -2310,7 +2350,7 @@ body {
 .exportacao-popover-titulo {
   font-family: var(--fonte-titulo);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -2332,7 +2372,7 @@ body {
   margin: 0 0 6px;
   padding: 0 6px;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto-suave);
 }
 
@@ -2405,7 +2445,7 @@ body {
 
 .exportacao-item-linha strong {
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -2460,7 +2500,7 @@ body {
 .lista-vazia-titulo {
   margin: 0;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1.12rem;
   color: var(--texto);
 }
@@ -2545,7 +2585,7 @@ body {
 }
 
 .carregamento-destino-base {
-  fill: var(--terracota-ferroviaria);
+  fill: var(--vermelho-institucional);
 }
 
 :root.dark .carregamento-trilho-secundario,
@@ -2581,7 +2621,7 @@ body {
 }
 
 :root.dark .carregamento-destino-base {
-  fill: var(--superficie-escura-terracota);
+  fill: var(--superficie-escura-vermelho);
 }
 
 .carregamento-texto {
@@ -2783,10 +2823,10 @@ body {
   gap: 5px;
   padding: 3px 9px;
   border-radius: var(--raio-sm);
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.71rem;
   line-height: 1.25;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   transition: background-color 0.22s var(--curva-padrao), border-color 0.22s var(--curva-padrao), color 0.22s var(--curva-padrao);
@@ -2896,7 +2936,7 @@ body {
 .etiqueta-nome {
   margin: 0 0 5px;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: var(--tipo-subtitulo-peso);
   font-size: 1.15rem;
   line-height: 1.26;
   letter-spacing: -0.015em;
@@ -3129,7 +3169,7 @@ body {
 
 .etiqueta-recibo-valor {
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-texto-forte);
   font-variant-numeric: tabular-nums;
   word-break: break-word;
@@ -3172,7 +3212,7 @@ body {
   margin: 2px 0 0;
   font-family: var(--fonte-titulo);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
   word-break: break-word;
 }
@@ -3351,7 +3391,7 @@ body {
 
 .modal-exclusao-nome {
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.95rem;
   color: var(--texto);
   overflow-wrap: anywhere;
@@ -3453,11 +3493,16 @@ body {
   flex-wrap: wrap;
   gap: 7px;
   margin: 0 0 8px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: var(--tipo-status-tam);
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--superficie-escura-texto-suave);
+}
+
+.login-vitrine-kicker svg {
+  color: var(--superficie-escura-vermelho);
+  flex-shrink: 0;
 }
 
 .login-vitrine-conceito {
@@ -3581,7 +3626,7 @@ body {
 }
 
 .fachadas-centro-eixo {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -3600,7 +3645,7 @@ body {
 }
 
 .fachada-etiqueta {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -3647,7 +3692,7 @@ body {
   gap: 6px;
   font-family: var(--fonte-titulo);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--branco-puro);
 }
 
@@ -3855,6 +3900,10 @@ body {
   margin-bottom: 22px;
 }
 
+.secao-cabecalho .lista-titulo {
+  font-weight: var(--tipo-principal-peso);
+}
+
 .secao-subtitulo {
   margin: 4px 0 0;
   font-size: 0.9375rem;
@@ -3929,7 +3978,7 @@ body {
   margin-top: 5px;
   font-family: var(--fonte-titulo);
   font-size: 1.72rem;
-  font-weight: 800;
+  font-weight: var(--tipo-secao-peso);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--texto);
@@ -4008,7 +4057,7 @@ body {
 
 .tabela-usuarios th {
   padding: 13px 16px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.73rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -4080,7 +4129,7 @@ body {
   color: var(--verde-texto-forte);
   font-family: var(--fonte-titulo);
   font-size: 0.76rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .usuario-celula-nome-bloco {
@@ -4124,7 +4173,7 @@ body {
   background-color: var(--verde-suave);
   border: 1px solid var(--verde-claro-borda);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-texto-forte);
 }
 
@@ -4284,12 +4333,16 @@ body {
   justify-content: center;
   background-color: var(--verde-historico);
   border: 1px solid var(--superficie-escura-borda);
-  border-bottom: 2.5px solid var(--terracota-ferroviaria);
+  border-bottom: 2.5px solid var(--vermelho-institucional);
   color: var(--branco-puro);
   font-family: var(--fonte-titulo);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.2rem;
   letter-spacing: 0.02em;
+}
+
+:root.dark .conta-avatar-monograma {
+  border-bottom-color: var(--superficie-escura-vermelho);
 }
 
 .conta-resumo-textos {
@@ -4300,7 +4353,7 @@ body {
 .conta-resumo-nome {
   margin: 0;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(1rem, 3.2vw, 1.12rem);
   line-height: 1.25;
   color: var(--texto);
@@ -4310,8 +4363,8 @@ body {
 
 .conta-resumo-email {
   margin: 3px 0 6px;
-  font-family: var(--fonte-mono);
-  font-size: 0.78rem;
+  font-family: var(--fonte-corpo);
+  font-size: 0.8rem;
   line-height: 1.4;
   color: var(--texto-suave);
   overflow-wrap: anywhere;
@@ -4357,7 +4410,7 @@ body {
   margin: 0 0 12px;
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -4465,10 +4518,20 @@ body {
   flex-wrap: wrap;
   gap: 7px;
   margin: 0 0 10px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: var(--tipo-status-tam);
   font-weight: 600;
   color: var(--superficie-escura-texto-suave);
+}
+
+.sobre-hero-kicker svg {
+  color: var(--superficie-escura-vermelho);
+  flex-shrink: 0;
+}
+
+.sobre-hero-kicker .sigap-assinatura-editorial {
+  font-size: 0.88rem;
+  color: var(--superficie-escura-areia);
 }
 
 .sobre-hero-titulo {
@@ -4527,7 +4590,7 @@ body {
 }
 
 .sobre-icone {
-  color: var(--terracota-texto);
+  color: var(--vermelho-identidade-texto);
   flex-shrink: 0;
 }
 
@@ -4585,7 +4648,7 @@ body {
 .sobre-etapa-num {
   font-family: var(--fonte-mono);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--verde-texto);
   font-variant-numeric: tabular-nums;
 }
@@ -4605,7 +4668,7 @@ body {
 .sobre-fluxo-etapa strong {
   font-family: var(--fonte-titulo);
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -4655,7 +4718,7 @@ body {
   margin: 4px 0 0;
   font-family: var(--fonte-titulo);
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -4673,16 +4736,31 @@ body {
 
 .sobre-patrimonio-conceito {
   margin: 0 0 10px;
-  font-family: var(--fonte-editorial);
-  font-style: italic;
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-family: var(--fonte-corpo);
+  font-style: normal;
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--vermelho-identidade-texto);
+}
+
+.sobre-patrimonio-conceito .sigap-assinatura-editorial {
+  font-size: 1.02rem;
   color: var(--verde-texto);
 }
 
-:root.dark .sobre-patrimonio-conceito {
-  color: var(--areia-arquitetonica);
+:root.dark .sobre-patrimonio-conceito .sigap-assinatura-editorial {
+  color: var(--superficie-escura-areia);
+}
+
+.prancha-manual-kicker {
+  margin: 0 0 8px;
+  font-family: var(--fonte-corpo);
+  font-size: var(--tipo-status-tam);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vermelho-identidade-texto);
 }
 
 /* Prancha panorâmica de destaque das duas fachadas oficiais (Sobre o SIGAP e Manual) */
@@ -4725,7 +4803,7 @@ body {
 
 .patrimonio-prancha-kicker {
   display: block;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -4742,7 +4820,7 @@ body {
   margin: 0;
   font-family: var(--fonte-titulo);
   font-size: 1.12rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--verde-profundo);
   line-height: 1.25;
 }
@@ -4752,11 +4830,11 @@ body {
 }
 
 .patrimonio-prancha-lema {
-  font-family: var(--fonte-editorial);
-  font-style: italic;
-  font-size: 0.88rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-family: var(--fonte-corpo);
+  font-style: normal;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   color: var(--texto-secundario);
 }
 
@@ -4786,9 +4864,9 @@ body {
 }
 
 .fachada-panoramica-rotulo {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
 }
 
@@ -4923,7 +5001,7 @@ body {
   display: block;
   font-family: var(--fonte-titulo);
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-profundo);
   margin-bottom: 4px;
 }
@@ -4972,9 +5050,9 @@ body {
 }
 
 .patrimonio-eixo-marco {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--verde-profundo);
@@ -5081,7 +5159,7 @@ body {
   margin: 0;
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -5122,7 +5200,7 @@ body {
 .sobre-paleta-item strong {
   display: block;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
   line-height: 1.2;
 }
@@ -5245,11 +5323,11 @@ body {
   gap: 4px;
   padding-left: 22px;
   border-left: 1.5px solid rgba(23, 76, 54, 0.35);
-  font-family: var(--fonte-editorial);
-  font-style: italic;
-  font-size: 0.96rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-family: var(--fonte-titulo);
+  font-style: normal;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   color: var(--verde-historico);
   flex-shrink: 0;
 }
@@ -5262,7 +5340,7 @@ body {
   margin: 0 0 12px;
   font-family: var(--fonte-titulo);
   font-size: 0.96rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -5313,7 +5391,7 @@ body {
 .prancha-equacao-resultado strong {
   font-family: var(--fonte-titulo);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--verde-historico);
   line-height: 1.25;
 }
@@ -5331,7 +5409,7 @@ body {
   justify-content: center;
   font-family: var(--fonte-titulo);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--verde-texto);
 }
 
@@ -5533,7 +5611,7 @@ body {
 .prancha-versao-info strong {
   display: block;
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
   line-height: 1.25;
 }
@@ -5560,7 +5638,7 @@ body {
   color: var(--texto);
   font-family: var(--fonte-corpo);
   font-size: 0.79rem;
-  font-weight: 700;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5652,7 +5730,7 @@ body {
   color: var(--branco-puro);
   font-family: var(--fonte-corpo);
   font-size: 0.77rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   text-align: center;
   display: inline-flex;
@@ -5699,7 +5777,7 @@ body {
 .prancha-estudio-rotulo {
   font-family: var(--fonte-titulo);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -5736,7 +5814,7 @@ body {
   background-color: var(--verde-suave);
   border-color: var(--verde-principal);
   color: var(--verde-texto-forte);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 2px 6px -2px rgba(46, 139, 60, 0.22);
 }
 
@@ -5938,7 +6016,7 @@ body {
 
 .prancha-cor-cartao strong {
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
   line-height: 1.25;
 }
@@ -5967,8 +6045,9 @@ body {
 
 .prancha-tipo-meta {
   display: block;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
+  font-weight: 500;
   color: var(--papel-texto-secundario);
   margin-bottom: 3px;
 }
@@ -5998,10 +6077,10 @@ body {
 
 .prancha-tipo-sub {
   margin: 0;
-  font-family: var(--fonte-corpo);
-  font-weight: 600;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
   color: var(--verde-acao);
   overflow-wrap: anywhere;
 }
@@ -6011,7 +6090,7 @@ body {
   font-family: var(--fonte-corpo);
   font-weight: 500;
   font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--papel-texto-secundario);
   overflow-wrap: anywhere;
 }
@@ -6025,26 +6104,184 @@ body {
 .prancha-hierarquia-rotulo {
   display: block;
   margin-bottom: 8px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--papel-texto-secundario);
 }
 
-.prancha-hierarquia-grade {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
+.prancha-escala-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.prancha-hierarquia-grade span {
-  font-family: var(--fonte-corpo);
+.prancha-escala-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(23, 76, 54, 0.12);
+}
+
+.prancha-escala-num {
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--vermelho-complementar);
+  font-variant-numeric: tabular-nums;
+}
+
+.prancha-escala-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+}
+
+.prancha-escala-info strong {
+  font-family: var(--fonte-titulo);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--verde-historico);
-  line-height: 1.35;
+}
+
+.prancha-escala-spec {
+  font-family: var(--fonte-corpo);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--papel-texto-secundario);
+}
+
+.prancha-governanca-tipo {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(23, 76, 54, 0.16);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.prancha-governanca-col {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(23, 76, 54, 0.14);
+}
+
+.prancha-governanca-ok {
+  box-shadow: inset 0 2.5px 0 var(--verde-acao);
+}
+
+.prancha-governanca-nao {
+  box-shadow: inset 0 2.5px 0 var(--vermelho-institucional);
+}
+
+.prancha-governanca-col strong {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--verde-historico);
+}
+
+.prancha-governanca-col ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--papel-texto-secundario);
+}
+
+.prancha-contraste-temas {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.prancha-tema-card {
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prancha-tema-claro {
+  background-color: #FFFFFF;
+  color: #102C22;
+  border-color: #D0DBE2;
+}
+
+.prancha-tema-escuro {
+  background-color: #102C22;
+  color: #F4F6F8;
+  border-color: #1F4A39;
+}
+
+.prancha-tema-card strong {
+  font-family: var(--fonte-titulo);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.prancha-tema-card p {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  opacity: 0.9;
+}
+
+.prancha-tema-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.prancha-tema-chip {
+  font-family: var(--fonte-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+}
+
+.prancha-tema-claro .prancha-tema-chip-vermelho {
+  color: #A61B2B;
+  background-color: #FDF2F4;
+  border-color: #F5C2C7;
+}
+
+.prancha-tema-escuro .prancha-tema-chip-vermelho {
+  color: #FCA5A5;
+  background-color: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+.prancha-tema-claro .prancha-tema-chip-verde {
+  color: #115E24;
+  background-color: #EAF5ED;
+  border-color: #B4DCC0;
+}
+
+.prancha-tema-escuro .prancha-tema-chip-verde {
+  color: #9EEAB9;
+  background-color: rgba(46, 139, 60, 0.24);
+  border-color: rgba(158, 234, 185, 0.36);
 }
 
 .prancha-aplicacoes-grade {
@@ -6092,7 +6329,7 @@ body {
 }
 
 .prancha-aplicacao-rotulo {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
@@ -6102,6 +6339,98 @@ body {
 
 .prancha-rotulo-claro {
   color: var(--superficie-escura-texto-suave);
+}
+
+.prancha-aplicacao-tema-claro {
+  background-color: #F4F6F8;
+  border-color: #D8E2DC;
+}
+
+.prancha-aplicacao-tema-claro .prancha-aplicacao-rotulo {
+  color: #3E5449;
+}
+
+.prancha-aplicacao-tema-escuro {
+  background-color: #0A1B15;
+  border-color: #1F4A39;
+}
+
+.prancha-ui-preview {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prancha-aplicacao-tema-claro .prancha-ui-preview {
+  background-color: #FFFFFF;
+  border: 1px solid #D8E2DC;
+  box-shadow: inset 0 3px 0 #C52B40;
+  color: #102C22;
+}
+
+.prancha-aplicacao-tema-escuro .prancha-ui-preview {
+  background-color: #102C22;
+  border: 1px solid #1F4A39;
+  box-shadow: inset 0 3px 0 #F87171;
+  color: #F4F6F8;
+}
+
+.prancha-ui-preview-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prancha-ui-preview-codigo {
+  font-family: var(--fonte-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.prancha-aplicacao-tema-claro .prancha-ui-preview-codigo {
+  color: #A61B2B;
+}
+
+.prancha-aplicacao-tema-escuro .prancha-ui-preview-codigo {
+  color: #FCA5A5;
+}
+
+.prancha-ui-preview-acao {
+  font-family: var(--fonte-corpo);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.prancha-aplicacao-tema-claro .prancha-ui-preview-acao {
+  background-color: #EAF5ED;
+  color: #115E24;
+  border: 1px solid #B4DCC0;
+}
+
+.prancha-aplicacao-tema-escuro .prancha-ui-preview-acao {
+  background-color: rgba(46, 139, 60, 0.24);
+  color: #9EEAB9;
+  border: 1px solid rgba(158, 234, 185, 0.34);
+}
+
+.prancha-ui-preview-titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.prancha-ui-preview-meta {
+  font-family: var(--fonte-corpo);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  opacity: 0.85;
 }
 
 .prancha-cabecalho-mockup {
@@ -6121,7 +6450,7 @@ body {
 .prancha-cabecalho-ifrn {
   font-family: var(--fonte-titulo);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-historico);
 }
 
@@ -6290,7 +6619,7 @@ body {
   color: var(--verde-texto-forte);
   font-family: var(--fonte-mono);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   flex-shrink: 0;
 }
 
@@ -6304,7 +6633,7 @@ body {
   margin: 0 0 4px;
   font-family: var(--fonte-titulo);
   font-size: 1.06rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
   color: var(--texto);
 }
@@ -6329,7 +6658,7 @@ body {
   margin: 0;
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -6472,6 +6801,7 @@ body {
 
 .manual-reducao-item strong {
   font-size: 0.8rem;
+  font-weight: 600;
   color: var(--verde-historico);
 }
 
@@ -6532,9 +6862,9 @@ body {
 
 .manual-subgrupo-rotulo {
   margin: 0 0 10px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--texto-suave);
@@ -6547,7 +6877,7 @@ body {
 .prancha-tipo-mono {
   margin: 0;
   font-family: var(--fonte-mono);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.85rem;
   letter-spacing: 0.04em;
   color: var(--verde-historico);
@@ -6563,6 +6893,7 @@ body {
 
 .sobre-texto {
   margin: 0 0 18px;
+  max-width: 68ch;
   font-size: 0.9375rem;
   line-height: 1.62;
   color: var(--texto-secundario);
@@ -6581,7 +6912,7 @@ body {
 .sobre-subsecao-titulo {
   margin: 0 0 12px;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1.025rem;
   color: var(--texto);
 }
@@ -6614,7 +6945,7 @@ body {
 .sobre-perfil-rotulo {
   font-family: var(--fonte-titulo);
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-texto-forte);
 }
 
@@ -6678,7 +7009,7 @@ body {
   margin: 0;
   font-family: var(--fonte-titulo);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -6782,9 +7113,9 @@ body {
 }
 
 .sobre-versao-badge-atual {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--branco-puro);
@@ -6797,7 +7128,7 @@ body {
   margin: 0 0 4px;
   font-family: var(--fonte-titulo);
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -6850,9 +7181,9 @@ body {
 }
 
 .sobre-versao-tipo-tag {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   padding: 1px 6px;
   border-radius: 5px;
@@ -7031,9 +7362,9 @@ body {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 9px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto-suave);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -7174,7 +7505,7 @@ body {
   flex-shrink: 0;
   padding: 22px 24px 20px;
   background: var(--cartao-vitrine);
-  border-bottom: 3px solid var(--terracota-ferroviaria);
+  border-bottom: 3px solid var(--vermelho-institucional);
   color: var(--branco-puro);
 }
 
@@ -7191,13 +7522,13 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
-  color: var(--superficie-escura-terracota);
+  color: var(--superficie-escura-vermelho);
 }
 
 .atualizacoes-btn-fechar {
@@ -7241,7 +7572,7 @@ body {
 
 .atualizacoes-subtitulo strong {
   color: var(--branco-puro);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .atualizacoes-corpo {
@@ -7313,9 +7644,9 @@ body {
 .atualizacoes-tipo-rotulo {
   display: inline-block;
   margin-bottom: 2px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -7335,7 +7666,7 @@ body {
 .atualizacoes-item-titulo {
   margin: 0 0 3px;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.96rem;
   line-height: 1.3;
   color: var(--texto);
@@ -7416,7 +7747,7 @@ body {
 .atualizacoes-historico-titulo {
   margin: 0;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.92rem;
   color: var(--texto);
 }
@@ -7573,7 +7904,7 @@ body {
   justify-content: center;
   background-color: var(--superficie-escura-3);
   border: 1px solid var(--superficie-escura-borda);
-  border-bottom: 3px solid var(--terracota-ferroviaria);
+  border-bottom: 3px solid var(--superficie-escura-vermelho);
   box-shadow: 0 20px 44px rgba(2, 16, 8, 0.5);
   animation: sigap-entrada-caixa 0.62s var(--curva-padrao) both;
 }
@@ -7671,7 +8002,7 @@ body {
 .logo-sigap-vertical .logo-sigap-lema {
   margin-top: 0;
   font-size: 0.69rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--logo-sigap-primaria);
 }
@@ -7801,7 +8132,7 @@ body {
 
 .entrada-sigap-lema-acoes {
   margin: 8px 0 0;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -7848,7 +8179,7 @@ body {
   width: 100%;
   height: 100%;
   background-color: var(--superficie-escura-destaque);
-  border-right: 4px solid var(--terracota-ferroviaria);
+  border-right: 4px solid var(--superficie-escura-vermelho);
   transform-origin: left center;
   transform: scaleX(0);
   animation: sigap-entrada-progresso 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
@@ -7956,8 +8287,8 @@ body {
     var(--verde-acao) 78%,
     var(--areia-arquitetonica) 78%,
     var(--areia-arquitetonica) 90%,
-    var(--terracota-ferroviaria) 90%,
-    var(--terracota-ferroviaria) 100%
+    var(--vermelho-institucional) 90%,
+    var(--vermelho-institucional) 100%
   );
 }
 
@@ -8007,11 +8338,16 @@ body {
 
 .rodape-conceito-territorio {
   margin: 0;
-  font-family: var(--fonte-editorial);
-  font-style: italic;
-  font-size: 0.94rem;
+  font-family: var(--fonte-corpo);
+  font-style: normal;
+  font-size: 0.88rem;
   font-weight: 500;
   letter-spacing: 0.01em;
+  color: var(--superficie-escura-texto-suave);
+}
+
+.rodape-conceito-territorio .sigap-assinatura-editorial {
+  font-size: 0.98rem;
   color: var(--superficie-escura-areia);
 }
 
@@ -8033,7 +8369,7 @@ body {
   color: var(--superficie-escura-destaque);
   font-family: var(--fonte-titulo);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -8062,7 +8398,7 @@ body {
 .rodape-titulo-coluna {
   margin: 0 0 12px;
   font-family: var(--fonte-titulo);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.92rem;
   letter-spacing: -0.01em;
   color: var(--branco-puro);
@@ -8097,7 +8433,7 @@ body {
 .rodape-setor-sigla {
   font-family: var(--fonte-titulo);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--branco-puro);
 }
@@ -8161,8 +8497,8 @@ body {
 }
 
 .rodape-email {
-  font-family: var(--fonte-mono);
-  font-size: 0.8rem;
+  font-family: var(--fonte-corpo);
+  font-size: 0.82rem;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -8261,6 +8597,8 @@ body {
 
   .prancha-estudio,
   .prancha-dupla,
+  .prancha-contraste-temas,
+  .prancha-governanca-tipo,
   .rodape-grade,
   .sobre-hero,
   .sobre-fluxo-grade,
@@ -8367,7 +8705,7 @@ body {
   .tabela-usuarios td::before {
     content: attr(data-label);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     color: var(--texto-suave);
@@ -8567,6 +8905,8 @@ body {
 
   .prancha-estudio,
   .prancha-dupla,
+  .prancha-contraste-temas,
+  .prancha-governanca-tipo,
   .prancha-aplicacoes-grade {
     grid-template-columns: 1fr;
   }
@@ -8712,7 +9052,7 @@ body {
   .tabela-usuarios td::before {
     content: attr(data-label);
     font-size: 0.74rem;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.02em;
     color: var(--texto-suave);
@@ -9487,7 +9827,7 @@ body {
   gap: 8px;
   font-family: var(--fonte-titulo);
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -9496,9 +9836,9 @@ body {
   align-items: center;
   padding: 2px 9px;
   border-radius: 6px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--verde-texto-forte);
   background-color: var(--verde-suave);
   border: 1px solid var(--verde-claro-borda);
@@ -9517,9 +9857,9 @@ body {
 
 .legal-dl dt {
   margin: 0 0 4px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--texto-suave);
@@ -9549,7 +9889,7 @@ body {
   margin: 0 0 6px;
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -9603,7 +9943,7 @@ body {
   margin: 0;
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--texto);
 }
 
@@ -9644,7 +9984,7 @@ body {
   background-color: var(--amber-suave);
   border: 1px solid var(--amber-borda);
   color: var(--amber-texto);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .legal-medida-leitura {
@@ -9662,9 +10002,9 @@ body {
 .exclusao-etapa-indicador {
   display: inline-block;
   margin-bottom: 4px;
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--vermelho-texto);
   font-variant-numeric: tabular-nums;
 }
@@ -9837,7 +10177,7 @@ body {
 .acervo-passo-titulo {
   font-family: var(--fonte-titulo);
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.28;
   color: var(--texto);
 }
@@ -10014,9 +10354,9 @@ body {
 }
 
 .cabecalho-sino-alerta-60d {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--amber-texto);
   background-color: var(--amber-suave);
   border: 1px solid var(--amber-borda);
@@ -10207,7 +10547,7 @@ body {
 .notif-prova-rotulo {
   display: block;
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--texto-suave);
@@ -10271,7 +10611,7 @@ body {
 
 .notif-hist-status {
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .notif-hist-aprovada {
@@ -10327,7 +10667,7 @@ body {
   color: var(--verde-texto-forte);
   font-family: var(--fonte-corpo);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), transform 0.16s var(--curva-padrao);
@@ -10427,7 +10767,7 @@ body {
   color: var(--branco-puro);
   font-family: var(--fonte-corpo);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: var(--sombra-elevada);
 }
 
@@ -10449,11 +10789,13 @@ body {
    Sistema Gráfico Autoral SIGAP — Grafismos Ferroviários e Arquitetônicos
    ========================================================================== */
 
-/* Filete ferroviário para base de cabeçalhos sem sobrepor textos */
+/* Filete ferroviário para base de cabeçalhos sem distorção de proporção */
 .sigap-cabecalho-trilha {
+  display: flex;
+  align-items: stretch;
   width: 100%;
-  height: 10px;
-  color: rgba(16, 44, 34, 0.34);
+  height: 16px;
+  color: rgba(16, 44, 34, 0.44);
   background-color: var(--fundo-sutil);
   border-top: 1px solid var(--borda-divisoria-sutil);
   pointer-events: none;
@@ -10461,19 +10803,42 @@ body {
 }
 
 :root.dark .sigap-cabecalho-trilha {
-  color: rgba(126, 227, 168, 0.5);
+  color: rgba(158, 234, 185, 0.56);
+  background-color: #0B1E17;
+  border-top-color: rgba(126, 227, 168, 0.14);
 }
 
-.sigap-cabecalho-trilha-svg {
+.sigap-cabecalho-trilho-lateral {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 16px;
   display: block;
-  width: 100%;
-  height: 100%;
+}
+
+.sigap-cabecalho-trilho-esq {
+  transform: scaleX(-1);
+}
+
+.sigap-cabecalho-trilha-centro {
+  flex-shrink: 0;
+  width: 112px;
+  height: 16px;
+  display: block;
+}
+
+.sigap-cabecalho-trilha-marco {
+  fill: var(--vermelho-institucional);
+}
+
+:root.dark .sigap-cabecalho-trilha-marco,
+.sigap-cabecalho-trilha-clara .sigap-cabecalho-trilha-marco {
+  fill: var(--superficie-escura-vermelho);
 }
 
 .sigap-cabecalho-trilha-clara {
   margin: 14px -24px -20px;
   width: calc(100% + 48px);
-  background-color: rgba(0, 0, 0, 0.16);
+  background-color: rgba(0, 0, 0, 0.22);
   border-top-color: var(--superficie-escura-borda-suave);
   color: var(--superficie-escura-destaque);
 }
@@ -10585,15 +10950,15 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background-color: var(--terracota-ferroviaria);
-  box-shadow: 0 0 0 3px var(--terracota-suave);
+  background-color: var(--vermelho-institucional);
+  box-shadow: 0 0 0 3px var(--vermelho-identidade-suave);
   flex-shrink: 0;
 }
 
 .sigap-trilho-divisor-rotulo {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--texto-secundario);
@@ -10654,9 +11019,9 @@ body {
 }
 
 .sigap-mapa-kicker {
-  font-family: var(--fonte-mono);
+  font-family: var(--fonte-corpo);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--verde-profundo);
@@ -10826,7 +11191,7 @@ body {
 .sigap-etapa-concluida .sigap-etapa-rotulo,
 .sigap-etapa-ativa .sigap-etapa-rotulo {
   color: var(--verde-texto-forte);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Sinal ferroviário de "Via Livre" (sucesso) */

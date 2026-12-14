@@ -514,7 +514,7 @@ export function EmblemaRotundaRadial({ className = '' }: { className?: string })
         className="fachada-traco-secundario"
         vectorEffect="non-scaling-stroke"
       />
-      <circle cx="106" cy="44" r="2.8" fill="var(--terracota-ferroviaria)" />
+      <circle cx="106" cy="44" r="2.8" fill="var(--vermelho-institucional)" />
     </svg>
   );
 }
@@ -620,7 +620,7 @@ export function IlustracaoAcervoRocas({ className = '' }: { className?: string }
           className="fachada-traco-principal"
           vectorEffect="non-scaling-stroke"
         />
-        <circle cx="115" cy="51" r="2.8" fill="var(--terracota-ferroviaria)" />
+        <circle cx="115" cy="51" r="2.8" fill="var(--vermelho-institucional)" />
         <line x1="123" y1="48" x2="158" y2="48" stroke="currentColor" strokeWidth="1.3" vectorEffect="non-scaling-stroke" />
         <line x1="123" y1="55" x2="145" y2="55" stroke="currentColor" strokeWidth="0.9" strokeOpacity="0.55" vectorEffect="non-scaling-stroke" />
       </g>

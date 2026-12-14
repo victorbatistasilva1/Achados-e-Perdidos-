@@ -71,7 +71,7 @@ export function Rodape({
               SIGAP · Gestão de Achados &amp; Perdidos · {SETORES_SIGLA}
             </p>
             <p className="rodape-conceito-territorio">
-              Entre Trilhos e Memórias · Patrimônio das Rocas
+              <span className="sigap-assinatura-editorial">Entre Trilhos e Memórias</span> · Patrimônio das Rocas
             </p>
           </div>
 
