@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { TIPOS_SOLICITACAO_LGPD } from '../config/privacidade';
 import {
   alternarAtivoUsuarioApi,
@@ -114,7 +115,12 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
   // Modal de confirmação para ações críticas (desativar ou remover)
   const [confirmacao, setConfirmacao] = useState<ConfirmacaoAcaoAdmin | null>(null);
-  const ultimoFocoRef = useRef<HTMLElement | null>(null);
+  const modalCadastroRef = useRef<HTMLDivElement | null>(null);
+  const inputNomeCadastroRef = useRef<HTMLInputElement | null>(null);
+  const modalValidadeRef = useRef<HTMLDivElement | null>(null);
+  const inputValidadeEditRef = useRef<HTMLInputElement | null>(null);
+  const modalConfirmacaoRef = useRef<HTMLDivElement | null>(null);
+  const btnCancelarConfirmacaoRef = useRef<HTMLButtonElement | null>(null);
 
   const [abaPainel, setAbaPainel] = useState<'usuarios' | 'lgpd'>('usuarios');
   const [solicitacoesLgpd, setSolicitacoesLgpd] = useState<SolicitacaoLgpd[]>([]);
@@ -177,27 +183,30 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
   const algumModalAberto = Boolean(tipoCadastro || bolsistaEditando || confirmacao);
 
-  useEffect(() => {
-    if (!algumModalAberto) {
-      if (ultimoFocoRef.current && typeof ultimoFocoRef.current.focus === 'function') {
-        ultimoFocoRef.current.focus();
-        ultimoFocoRef.current = null;
-      }
-      return;
-    }
+  useFocusTrap({
+    ativo: Boolean(tipoCadastro),
+    containerRef: modalCadastroRef,
+    aoFechar: () => setTipoCadastro(null),
+    podeFechar: !salvando,
+    focoInicialRef: inputNomeCadastroRef,
+    focoChave: tipoCadastro,
+  });
 
-    function aoPressionarEsc(evento: KeyboardEvent) {
-      if (evento.key === 'Escape' && !salvando) {
-        evento.preventDefault();
-        setTipoCadastro(null);
-        setBolsistaEditando(null);
-        setConfirmacao(null);
-      }
-    }
+  useFocusTrap({
+    ativo: Boolean(bolsistaEditando),
+    containerRef: modalValidadeRef,
+    aoFechar: () => setBolsistaEditando(null),
+    podeFechar: !salvando,
+    focoInicialRef: inputValidadeEditRef,
+  });
 
-    document.addEventListener('keydown', aoPressionarEsc);
-    return () => document.removeEventListener('keydown', aoPressionarEsc);
-  }, [algumModalAberto, salvando]);
+  useFocusTrap({
+    ativo: Boolean(confirmacao),
+    containerRef: modalConfirmacaoRef,
+    aoFechar: () => setConfirmacao(null),
+    podeFechar: !salvando,
+    focoInicialRef: btnCancelarConfirmacaoRef,
+  });
 
   if (!temPermissao) {
     return (
@@ -207,12 +216,6 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         </div>
       </main>
     );
-  }
-
-  function guardarFocoAtual() {
-    if (document.activeElement instanceof HTMLElement) {
-      ultimoFocoRef.current = document.activeElement;
-    }
   }
 
   function aplicarUsuarioAtualizado(atualizado: UsuarioSistema) {
@@ -249,7 +252,6 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
       aoNotificar('Apenas o administrador geral pode cadastrar novos administradores.');
       return;
     }
-    guardarFocoAtual();
     setTipoCadastro(tipo);
     setNomeNovo('');
     setMatriculaNovo('');
@@ -344,7 +346,6 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   }
 
   function abrirEdicaoValidade(u: UsuarioSistema) {
-    guardarFocoAtual();
     setBolsistaEditando(u);
     setNovaValidade(u.acessoValidoAte || adicionarDiasISO(30));
     setErroEdicao(null);
@@ -389,7 +390,6 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   async function aoAlternarAtivo(u: UsuarioSistema) {
     if (salvandoRef.current) return;
     if (u.ativo) {
-      guardarFocoAtual();
       setConfirmacao({ tipo: 'desativar', usuario: u });
       return;
     }
@@ -410,7 +410,6 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
   function solicitarRemocao(u: UsuarioSistema) {
     if (salvandoRef.current) return;
-    guardarFocoAtual();
     setConfirmacao({ tipo: 'remover', usuario: u });
   }
 
@@ -841,6 +840,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               <button
                 key={opcao.id}
                 type="button"
+                aria-pressed={filtroPerfil === opcao.id}
                 className={`filtro-seg-btn ${
                   filtroPerfil === opcao.id ? 'filtro-seg-ativo' : ''
                 }`}
@@ -1109,6 +1109,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           }}
         >
           <div
+            ref={modalCadastroRef}
             className="modal-cartao"
             role="dialog"
             aria-modal="true"
@@ -1152,6 +1153,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                   <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
                 <input
+                  ref={inputNomeCadastroRef}
                   id="admin-cad-nome"
                   type="text"
                   className="form-input"
@@ -1159,7 +1161,6 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                   value={nomeNovo}
                   onChange={(e) => setNomeNovo(e.target.value)}
                   placeholder="Ex.: Lucas Ferreira"
-                  autoFocus
                   required
                 />
               </div>
@@ -1278,6 +1279,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           }}
         >
           <div
+            ref={modalValidadeRef}
             className="modal-cartao"
             role="dialog"
             aria-modal="true"
@@ -1317,12 +1319,12 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
                   <span className="form-obrigatorio" aria-hidden="true">*</span>
                 </label>
                 <input
+                  ref={inputValidadeEditRef}
                   id="admin-edit-validade"
                   type="date"
                   className="form-input"
                   value={novaValidade}
                   onChange={(e) => setNovaValidade(e.target.value)}
-                  autoFocus
                   required
                 />
               </div>
@@ -1356,6 +1358,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
           }}
         >
           <div
+            ref={modalConfirmacaoRef}
             className="modal-cartao"
             role="alertdialog"
             aria-modal="true"
@@ -1397,11 +1400,11 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
 
             <div className="modal-acoes">
               <button
+                ref={btnCancelarConfirmacaoRef}
                 type="button"
                 className="btn-secundario"
                 onClick={() => setConfirmacao(null)}
                 disabled={salvando}
-                autoFocus
               >
                 Cancelar
               </button>

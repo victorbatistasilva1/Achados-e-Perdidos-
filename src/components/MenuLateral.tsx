@@ -105,6 +105,12 @@ export function MenuLateral({
 
     function aoPressionarEsc(evento: KeyboardEvent) {
       if (evento.key === 'Escape') {
+        if (
+          evento.defaultPrevented ||
+          document.querySelector('[role="dialog"], [role="alertdialog"]')
+        ) {
+          return;
+        }
         evento.preventDefault();
         if (aoAlterarMenuAberto) {
           aoAlterarMenuAberto(false);

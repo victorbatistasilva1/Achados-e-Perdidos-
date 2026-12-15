@@ -7,8 +7,9 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -23,27 +24,20 @@ export function PWAInstallButton({
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [mostrarGuiaIOS, setMostrarGuiaIOS] = useState(false);
   const btnOrigemRef = useRef<HTMLButtonElement | null>(null);
+  const modalGuiaIOSRef = useRef<HTMLDivElement | null>(null);
   const btnFecharRef = useRef<HTMLButtonElement | null>(null);
 
   const fecharGuia = useCallback(() => {
     setMostrarGuiaIOS(false);
-    window.setTimeout(() => {
-      btnOrigemRef.current?.focus();
-    }, 0);
   }, []);
 
-  useEffect(() => {
-    if (!mostrarGuiaIOS) return;
-    btnFecharRef.current?.focus();
-    function aoPressionarEsc(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') {
-        evento.preventDefault();
-        fecharGuia();
-      }
-    }
-    document.addEventListener('keydown', aoPressionarEsc);
-    return () => document.removeEventListener('keydown', aoPressionarEsc);
-  }, [mostrarGuiaIOS, fecharGuia]);
+  useFocusTrap({
+    ativo: mostrarGuiaIOS,
+    containerRef: modalGuiaIOSRef,
+    aoFechar: fecharGuia,
+    podeFechar: true,
+    focoInicialRef: btnFecharRef,
+  });
 
   if (isInstalled || (!isInstallable && !isIOS)) {
     return null;
@@ -110,6 +104,7 @@ export function PWAInstallButton({
             }}
           >
             <div
+              ref={modalGuiaIOSRef}
               className="modal-cartao pwa-ios-modal"
               role="dialog"
               aria-modal="true"

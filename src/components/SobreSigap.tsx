@@ -197,11 +197,13 @@ export function SobreSigap({
         >
           <div className="sobre-hero-conteudo">
             <p className="sobre-hero-kicker">
-              <MapPin size={14} aria-hidden="true" />
-              <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA} ·{' '}
-                <span className="sigap-assinatura-editorial">Entre Trilhos e Memórias</span>
+              <span className="sobre-hero-kicker-local">
+                <MapPin size={14} aria-hidden="true" />
+                <span>
+                  {SETORES_SIGLA} · {SALA_ENTREGA}
+                </span>
               </span>
+              <span className="sigap-assinatura-editorial">Entre Trilhos e Memórias</span>
             </p>
             <h2 id="sobre-hero-titulo" className="sobre-hero-titulo">
               Transparência e agilidade na devolução de pertences no campus

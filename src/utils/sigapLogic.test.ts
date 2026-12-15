@@ -5,6 +5,7 @@ import {
   caminhoPorAba,
   determinarPerfilInicial,
   deveExibirAnimacaoEntrada,
+  deveExibirAtualizacaoAutomatica,
   filtrarItens,
   filtrarItensMaisDe60Dias,
   formatarCpf,
@@ -584,6 +585,92 @@ test('obterAtualizacaoAtual e precisaExibirAtualizacao detectam novas versões d
   assert.equal(precisaExibirAtualizacao('2.0.0', '2.0.0'), false);
   assert.equal(precisaExibirAtualizacao('2.0.0', ' 2.0.0 '), false);
   assert.equal(precisaExibirAtualizacao('', '2.0.0'), false);
+});
+
+test('deveExibirAtualizacaoAutomatica exibe apenas para usuários autenticados com versão não vista', () => {
+  // Visitante não autenticado (novo ou recorrente) nunca recebe exibição automática
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: null,
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: null,
+    }),
+    false
+  );
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: '',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: '3.0.0',
+    }),
+    false
+  );
+
+  // Usuário autenticado com versão ainda não vista recebe modal automático
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: null,
+    }),
+    true
+  );
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: '3.17.0',
+    }),
+    true
+  );
+
+  // Usuário autenticado que já visualizou a versão atual não recebe novamente
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: '4.0.0',
+    }),
+    false
+  );
+
+  // Não exibe sobre tutorial pendente, fluxo de redefinição de senha, rota pública direta ou autostart
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: null,
+      tutorialPendente: true,
+    }),
+    false
+  );
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: null,
+      resetToken: 'tok-abc',
+    }),
+    false
+  );
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: null,
+      rotaPublicaDireta: true,
+    }),
+    false
+  );
+  assert.equal(
+    deveExibirAtualizacaoAutomatica({
+      usuarioUid: 'usr-123',
+      versaoAtual: '4.0.0',
+      versaoVistaUsuario: null,
+      autostart: true,
+    }),
+    false
+  );
 });
 
 test('deveExibirAnimacaoEntrada e obterDuracaoAnimacaoEntradaMs controlam a abertura', () => {

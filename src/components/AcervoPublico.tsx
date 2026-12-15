@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Calendar,
+  ChevronDown,
   Clock,
   HandHeart,
   ImageOff,
@@ -73,6 +74,7 @@ export function AcervoPublico({
   const [busca, setBusca] = useState('');
   const [filtroLocal, setFiltroLocal] = useState<'todos' | LocalAchado>('todos');
   const [falhasFoto, setFalhasFoto] = useState<Record<string, boolean>>({});
+  const [passosAbertosMobile, setPassosAbertosMobile] = useState(false);
   const [itemSelecionado, setItemSelecionado] =
     useState<ItemAcervoPublico | null>(null);
 
@@ -187,15 +189,16 @@ export function AcervoPublico({
         <div className="objetos-hero-interno">
           <div className="objetos-hero-identidade">
             <p className="objetos-hero-kicker">
-              <MapPin size={13} aria-hidden="true" />
-              <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA}
+              <span className="objetos-hero-kicker-local">
+                <MapPin size={13} aria-hidden="true" />
+                <span>
+                  {SETORES_SIGLA} · {SALA_ENTREGA}
+                </span>
               </span>
-              <span aria-hidden="true">·</span>
               <span className="objetos-hero-conceito">Entre Trilhos e Memórias</span>
             </p>
             <h1 id="titulo-acervo-publico" className="objetos-hero-titulo">
-              SIGAP – Acervo de Achados &amp; Perdidos
+              Acervo de objetos encontrados
             </h1>
             <p className="objetos-hero-subtitulo">
               <span>
@@ -228,22 +231,48 @@ export function AcervoPublico({
       </section>
 
       <main className="conteudo-secao acervo-conteudo-secao">
-        <ol className="acervo-passos-grade" aria-label="Como recuperar seu objeto">
-          {PASSOS_ACERVO.map((passo, indice) => (
-            <li key={passo.numero} className="acervo-passo-cartao">
-              {indice > 0 && (
-                <span className="acervo-passo-conector" aria-hidden="true" />
-              )}
-              <span className="acervo-passo-numero" aria-hidden="true">
-                {passo.numero}
-              </span>
-              <div className="acervo-passo-corpo">
-                <strong className="acervo-passo-titulo">{passo.titulo}</strong>
-                <span className="acervo-passo-desc">{passo.descricao}</span>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div className="acervo-passos-bloco">
+          <button
+            type="button"
+            className="acervo-passos-toggle"
+            aria-expanded={passosAbertosMobile}
+            aria-controls="acervo-passos-lista"
+            onClick={() => setPassosAbertosMobile((aberto) => !aberto)}
+          >
+            <span className="acervo-passos-toggle-resumo">
+              <span className="acervo-passos-toggle-tag">3 passos</span>
+              <span>Como funciona a retirada na {SALA_ENTREGA}</span>
+            </span>
+            <ChevronDown
+              size={16}
+              className={passosAbertosMobile ? 'icone-girado' : ''}
+              aria-hidden="true"
+            />
+          </button>
+
+          <ol
+            id="acervo-passos-lista"
+            className={`acervo-passos-grade ${
+              passosAbertosMobile ? 'acervo-passos-mobile-abertos' : ''
+            }`.trim()}
+            aria-label="Como recuperar seu objeto"
+          >
+            {PASSOS_ACERVO.map((passo, indice) => (
+              <li key={passo.numero} className="acervo-passo-cartao">
+                {indice > 0 && (
+                  <span className="acervo-passo-conector" aria-hidden="true" />
+                )}
+                <span className="acervo-passo-numero" aria-hidden="true">
+                  {passo.numero}
+                </span>
+                <div className="acervo-passo-corpo">
+                  <strong className="acervo-passo-titulo">{passo.titulo}</strong>
+                  <span className="acervo-passo-desc">{passo.descricao}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <section className="painel-lista" aria-label="Objetos disponíveis no acervo">
           <div className="lista-cabecalho">

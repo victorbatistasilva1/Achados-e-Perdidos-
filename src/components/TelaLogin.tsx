@@ -13,7 +13,6 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   CAMPUS_NOME,
-  PORTAL_CAMPUS_URL,
   SALA_ENTREGA,
   SETORES_COMPLETOS,
   SETORES_SIGLA,
@@ -58,7 +57,6 @@ type ModoTelaLogin = 'entrar' | 'cadastro' | 'recuperar';
 export function TelaLogin({
   aoAutenticar,
   mensagemBloqueio,
-  tema = 'claro',
   aoAbrirSobre,
   aoAbrirAcervo,
   aoAbrirPrivacidade,
@@ -289,10 +287,14 @@ export function TelaLogin({
         <aside className="login-vitrine" aria-label="Apresentação do SIGAP">
           <GrafismoPlantaFerroviaria className="grafismo-planta-vitrine" />
           <div className="login-vitrine-conteudo">
+            <div className="login-vitrine-selo-mobile">
+              <span className="login-vitrine-sigap">SIGAP</span>
+              <span className="login-vitrine-lema">Encontre. Identifique. Recupere.</span>
+            </div>
             <p className="login-vitrine-kicker">
               <MapPin size={14} aria-hidden="true" />
               <span>
-                {SETORES_SIGLA} · {SALA_ENTREGA}
+                {CAMPUS_NOME} · {SETORES_SIGLA} · {SALA_ENTREGA}
               </span>
             </p>
             <p className="login-vitrine-conceito">Entre Trilhos e Memórias</p>
@@ -345,30 +347,11 @@ export function TelaLogin({
         </aside>
 
         <section className="login-cartao" aria-labelledby="titulo-login">
-          <div className="login-marca-ifrn">
-            <a
-              href={PORTAL_CAMPUS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="link-logo-campus"
-              aria-label={`Abrir site oficial do ${CAMPUS_NOME}`}
-              title={`Abrir site oficial do ${CAMPUS_NOME}`}
-            >
-              <img
-                src={
-                  tema === 'escuro'
-                    ? '/assets/logos/logo-campus-negativa.png'
-                    : '/assets/logos/logo-campus-color.png'
-                }
-                alt={CAMPUS_NOME}
-                width={970}
-                height={255}
-                decoding="async"
-                fetchPriority="high"
-                className="login-logo-ifrn"
-                referrerPolicy="no-referrer"
-              />
-            </a>
+          <div className="login-cartao-topo">
+            <span className="login-cartao-kicker">
+              SIGAP · {SETORES_SIGLA} · {SALA_ENTREGA}
+            </span>
+            <span className="login-cartao-lema">Encontre. Identifique. Recupere.</span>
           </div>
 
           {verificandoBootstrap ? (
@@ -601,10 +584,14 @@ export function TelaLogin({
                       maxLength={160}
                       value={identificador}
                       onChange={(e) => setIdentificador(e.target.value)}
-                      placeholder="E-mail (Admin Geral), matrícula (Admin) ou CPF (Bolsista)"
+                      placeholder="E-mail, matrícula ou CPF"
+                      aria-describedby="login-usuario-ajuda"
                       autoComplete="username"
                       required
                     />
+                    <p id="login-usuario-ajuda" className="form-ajuda">
+                      E-mail para Administrador Geral, matrícula de servidor para Administrador ou CPF para Bolsista.
+                    </p>
                   </div>
                 )}
 
@@ -669,7 +656,7 @@ export function TelaLogin({
                       data-testid="checkbox-aceite-termos"
                     />
                     <span>
-                      Li e concordo com os{' '}
+                      Li e concordo com as diretrizes operacionais e a minuta preliminar dos{' '}
                       {aoAbrirTermos ? (
                         <a
                           href="/termos"
@@ -684,7 +671,7 @@ export function TelaLogin({
                       ) : (
                         <strong>Termos de Uso</strong>
                       )}{' '}
-                      e com a{' '}
+                      e da{' '}
                       {aoAbrirPrivacidade ? (
                         <a
                           href="/privacidade"
@@ -731,10 +718,12 @@ export function TelaLogin({
 
           {aoAbrirAcervo && (
             <div className="login-atalho-estudante">
-              <p>Perdeu algo no campus? Não precisa de senha para consultar.</p>
+              <p className="login-atalho-texto">
+                Consulte os objetos encontrados no campus sem precisar entrar no sistema.
+              </p>
               <a
                 href="/acervo"
-                className="btn-secundario btn-com-icone"
+                className="btn-secundario btn-com-icone login-atalho-btn"
                 onClick={(e) => {
                   e.preventDefault();
                   aoAbrirAcervo();
@@ -742,7 +731,7 @@ export function TelaLogin({
                 data-testid="login-link-acervo"
               >
                 <Search size={15} aria-hidden="true" />
-                <span>Ver acervo público (/acervo)</span>
+                <span>Consultar acervo público</span>
               </a>
             </div>
           )}

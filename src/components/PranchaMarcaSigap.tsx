@@ -66,64 +66,65 @@ const CORES_NUCLEO_MARCA = [
   {
     nome: 'Verde profundo',
     hex: '#102C22',
-    fundo: 'var(--verde-profundo)',
+    fundo: '#102C22',
     papel: 'Barra lateral, superfícies escuras e texto principal',
     escuro: true,
   },
   {
     nome: 'Verde histórico',
     hex: '#174C36',
-    fundo: 'var(--verde-historico)',
+    fundo: '#174C36',
     papel: 'Estrutura da marca, cabeçalhos e destaque institucional',
     escuro: true,
   },
   {
     nome: 'Verde de ação',
     hex: '#2E8B3C',
-    fundo: 'var(--verde-acao)',
+    fundo: '#2E8B3C',
     papel: 'Ações primárias, seleções, ícones e sinalização',
     escuro: true,
+    precisaPilulaContraste: true,
   },
   {
     nome: 'Branco',
     hex: '#FFFFFF',
-    fundo: 'var(--branco-puro)',
+    fundo: '#FFFFFF',
     papel: 'Cartões, formulários e contraste limpo',
     escuro: false,
   },
   {
     nome: 'Cinza neutro',
     hex: '#F4F6F8',
-    fundo: 'var(--cinza-neutro)',
+    fundo: '#F4F6F8',
     papel: 'Fundo base da interface no tema claro',
     escuro: false,
   },
   {
     nome: 'Areia arquitetônica',
     hex: '#D9D3BD',
-    fundo: 'var(--areia-arquitetonica)',
+    fundo: '#D9D3BD',
     papel: 'Apoio complementar em papéis e selos editoriais',
     escuro: false,
   },
   {
     nome: 'Vermelho institucional',
     hex: '#C52B40',
-    fundo: 'var(--vermelho-institucional)',
-    papel: 'Acento complementar da marca, pino e alertas críticos',
+    fundo: '#C52B40',
+    papel: 'Cor normativa da marca (pino, bordas e acento pontual)',
     escuro: true,
   },
   {
     nome: 'Vermelho complementar',
     hex: '#A61B2B',
-    fundo: 'var(--vermelho-complementar)',
-    papel: 'Contraste AA de texto, selos e destaques sobre fundo claro',
+    fundo: '#A61B2B',
+    papel: 'Token de texto AA e selos sobre fundo claro',
     escuro: true,
   },
   {
-    nome: 'Vermelho claro (escuro)',
+    nome: 'Vermelho claro (adaptado)',
     hex: '#F87171',
-    fundo: 'var(--vermelho-claro)',
-    papel: 'Sinalização e acento AA sobre superfícies verde profundo',
+    fundo: '#F87171',
+    papel: 'Token adaptado da interface sobre verde profundo no tema escuro',
     escuro: false,
   },
 ] as const;
@@ -132,9 +133,10 @@ const CORES_SISTEMA_APOIO = [
   {
     nome: 'Sucesso (Via Livre)',
     hex: '#2E8B3C',
-    fundo: 'var(--verde-acao)',
+    fundo: '#2E8B3C',
     papel: 'Confirmações, entregas concluídas e estados positivos',
     escuro: true,
+    precisaPilulaContraste: true,
   },
   {
     nome: 'Alerta (Atenção)',
@@ -185,11 +187,11 @@ const VARIANTES_ESTUDIO: ReadonlyArray<{
   rotulo: string;
   amostra: string;
 }> = [
-  { id: 'padrao', rotulo: 'Padrão oficial', amostra: 'var(--verde-historico)' },
-  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: 'var(--superficie-escura-destaque)' },
-  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: 'var(--verde-acao)' },
-  { id: 'branca', rotulo: 'Branca pura', amostra: 'var(--branco-puro)' },
-  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: 'var(--preto-tinta)' },
+  { id: 'padrao', rotulo: 'Padrão oficial', amostra: '#174C36' },
+  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: '#7EE3A8' },
+  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: '#2E8B3C' },
+  { id: 'branca', rotulo: 'Branca pura', amostra: '#FFFFFF' },
+  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: '#111827' },
 ];
 
 const FUNDOS_ESTUDIO: ReadonlyArray<{
@@ -1202,7 +1204,7 @@ export function PranchaMarcaSigap({
             {CORES_NUCLEO_MARCA.map((cor) => (
               <div key={cor.nome} className="prancha-cor-cartao">
                 <span
-                  className={`prancha-cor-amostra ${cor.escuro ? 'prancha-cor-amostra-escura' : 'prancha-cor-amostra-clara'}`}
+                  className={`prancha-cor-amostra ${cor.escuro ? 'prancha-cor-amostra-escura' : 'prancha-cor-amostra-clara'}${'precisaPilulaContraste' in cor && cor.precisaPilulaContraste ? ' prancha-cor-amostra-contraste' : ''}`}
                   style={{ backgroundColor: cor.fundo }}
                   aria-hidden="true"
                 >
@@ -1221,7 +1223,7 @@ export function PranchaMarcaSigap({
             {CORES_SISTEMA_APOIO.map((cor) => (
               <div key={cor.nome} className="prancha-cor-cartao">
                 <span
-                  className={`prancha-cor-amostra ${cor.escuro ? 'prancha-cor-amostra-escura' : 'prancha-cor-amostra-clara'}`}
+                  className={`prancha-cor-amostra ${cor.escuro ? 'prancha-cor-amostra-escura' : 'prancha-cor-amostra-clara'}${'precisaPilulaContraste' in cor && cor.precisaPilulaContraste ? ' prancha-cor-amostra-contraste' : ''}`}
                   style={{ backgroundColor: cor.fundo }}
                   aria-hidden="true"
                 >
@@ -1238,25 +1240,26 @@ export function PranchaMarcaSigap({
           </p>
           <div className="prancha-contraste-temas">
             <div className="prancha-tema-card prancha-tema-claro">
-              <strong>Tema Claro (Padrão Institucional)</strong>
+              <strong>Tema Claro (Marca Normativa &amp; Texto AA)</strong>
               <p>
                 Base neutra em #F4F6F8 com cartões em #FFFFFF e tipografia em #102C22.
-                Verde de ação e vermelho complementar em alto contraste AA.
+                Marca normativa em #C52B40 e texto acessível AA em #1E6B2D / #A61B2B.
               </p>
               <div className="prancha-tema-chips">
-                <span className="prancha-tema-chip prancha-tema-chip-verde">#174C36 / #2E8B3C</span>
-                <span className="prancha-tema-chip prancha-tema-chip-vermelho">#C52B40 / #A61B2B</span>
+                <span className="prancha-tema-chip prancha-tema-chip-verde">Marca #174C36 · Texto #1E6B2D</span>
+                <span className="prancha-tema-chip prancha-tema-chip-vermelho-normativo">Marca #C52B40</span>
+                <span className="prancha-tema-chip prancha-tema-chip-vermelho">Texto #A61B2B</span>
               </div>
             </div>
             <div className="prancha-tema-card prancha-tema-escuro">
-              <strong>Tema Escuro (Verde Profundo)</strong>
+              <strong>Tema Escuro (Superfície Verde Profundo &amp; UI Adaptada)</strong>
               <p>
                 Superfície base em #0A1B15 com cartões em #102C22 e leitura em #F4F6F8.
-                Acentos luminosos garantem leitura nítida sem ofuscamento.
+                Tokens adaptados em #9EEAB9 e #F87171 preservam contraste AA sem ofuscamento.
               </p>
               <div className="prancha-tema-chips">
-                <span className="prancha-tema-chip prancha-tema-chip-verde">#9EEAB9 / #2E8B3C</span>
-                <span className="prancha-tema-chip prancha-tema-chip-vermelho">#F87171 / #FCA5A5</span>
+                <span className="prancha-tema-chip prancha-tema-chip-verde">UI #9EEAB9 · Ação #247834</span>
+                <span className="prancha-tema-chip prancha-tema-chip-vermelho">UI #F87171 · #FCA5A5</span>
               </div>
             </div>
           </div>

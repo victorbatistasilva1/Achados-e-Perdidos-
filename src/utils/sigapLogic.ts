@@ -1129,6 +1129,38 @@ export function precisaExibirAtualizacao(
 }
 
 /**
+ * Define se o modal de novidades deve abrir automaticamente na sessão.
+ * Visitantes não autenticados e fluxos essenciais de acesso nunca recebem
+ * exibição automática; apenas usuários autenticados com versão ainda não vista.
+ */
+export function deveExibirAtualizacaoAutomatica(params: {
+  usuarioUid?: string | null;
+  versaoAtual: string;
+  versaoVistaUsuario?: string | null;
+  tutorialPendente?: boolean;
+  autostart?: boolean;
+  resetToken?: string | null;
+  dispensadaNaSessao?: boolean;
+  rotaPublicaDireta?: boolean;
+}): boolean {
+  if (!params.usuarioUid || !String(params.usuarioUid).trim()) {
+    return false;
+  }
+  if (
+    params.autostart ||
+    params.tutorialPendente ||
+    params.dispensadaNaSessao ||
+    params.rotaPublicaDireta
+  ) {
+    return false;
+  }
+  if (typeof params.resetToken === 'string' && params.resetToken.trim() !== '') {
+    return false;
+  }
+  return precisaExibirAtualizacao(params.versaoAtual, params.versaoVistaUsuario);
+}
+
+/**
  * Mascara matrícula estudantil para exibição restrita em cartões de bolsistas.
  */
 export function mascararMatricula(

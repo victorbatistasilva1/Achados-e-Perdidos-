@@ -20,6 +20,7 @@ import { Rodape } from './components/Rodape';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { TelaLogin } from './components/TelaLogin';
 import { VERSAO_ATUAL_SIGAP } from './config/atualizacoes';
+import { useFocusTrap } from './hooks/useFocusTrap';
 import {
   encerrarSessao,
   observarSessao,
@@ -27,7 +28,6 @@ import {
   type ResultadoAuth,
 } from './services/authService';
 import {
-  atualizacaoJaVistaLocal,
   comprimirImagemParaDataUrl,
   devolverItemApi,
   excluirItemApi,
@@ -107,11 +107,11 @@ const TutorialSigap = lazy(() =>
 import {
   caminhoPorAba,
   deveExibirAnimacaoEntrada,
+  deveExibirAtualizacaoAutomatica,
   filtrarItens,
   filtrarItensMaisDe60Dias,
   gerarCsvItens,
   obterDataHojeISO,
-  precisaExibirAtualizacao,
   resolverAbaPorCaminho,
   rotuloFuncaoUsuario,
   verificarExpiracaoUsuario,
@@ -276,7 +276,7 @@ function ConteudoSigap() {
     item: Pick<ItemAchado, 'codigo' | 'nome'>;
     url: string;
   } | null>(null);
-  const botaoOrigemFotoRef = useRef<HTMLButtonElement | null>(null);
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
   const btnFecharFotoRef = useRef<HTMLButtonElement | null>(null);
 
   // Estado de notificações administrativas automáticas (API SIGAP + aviso em tempo real + >60 dias)
@@ -331,23 +331,15 @@ function ConteudoSigap() {
 
   const fecharFotoAmpliada = useCallback(() => {
     setFotoAmpliada(null);
-    window.setTimeout(() => {
-      botaoOrigemFotoRef.current?.focus();
-    }, 0);
   }, []);
 
-  useEffect(() => {
-    if (!fotoAmpliada) return;
-    btnFecharFotoRef.current?.focus();
-    function aoPressionarEsc(evento: KeyboardEvent) {
-      if (evento.key === 'Escape') {
-        evento.preventDefault();
-        fecharFotoAmpliada();
-      }
-    }
-    document.addEventListener('keydown', aoPressionarEsc);
-    return () => document.removeEventListener('keydown', aoPressionarEsc);
-  }, [fotoAmpliada, fecharFotoAmpliada]);
+  useFocusTrap({
+    ativo: Boolean(fotoAmpliada),
+    containerRef: lightboxRef,
+    aoFechar: fecharFotoAmpliada,
+    podeFechar: true,
+    focoInicialRef: btnFecharFotoRef,
+  });
 
   const atualizarUrlParaAba = useCallback(
     (novaAba: AbaSigap, substituir: boolean = false) => {
@@ -466,13 +458,6 @@ function ConteudoSigap() {
       setErroCarregamentoItens(null);
       setCarregandoItens(false);
       setTutorialAberto(false);
-      if (
-        !ehRotaPublicaDireta(abaAtiva) &&
-        !dispensadaNaSessao &&
-        precisaExibirAtualizacao(VERSAO_ATUAL_SIGAP, obterVersaoVistaLocal(null))
-      ) {
-        setAtualizacoesAberto(true);
-      }
       return;
     }
 
@@ -528,21 +513,17 @@ function ConteudoSigap() {
       };
     }
 
-    if (dispensadaNaSessao) {
-      if (!atualizacaoJaVistaLocal(VERSAO_ATUAL_SIGAP, usuarioUid)) {
-        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuarioUid);
-      }
-      setAtualizacoesAberto(false);
-      return () => {
-        cancelado = true;
-      };
-    }
-
     if (
-      precisaExibirAtualizacao(
-        VERSAO_ATUAL_SIGAP,
-        obterVersaoVistaLocal(usuarioUid)
-      )
+      deveExibirAtualizacaoAutomatica({
+        usuarioUid,
+        versaoAtual: VERSAO_ATUAL_SIGAP,
+        versaoVistaUsuario: obterVersaoVistaLocal(usuarioUid),
+        tutorialPendente: precisaTutorial,
+        autostart: lerPularModalInicial(),
+        resetToken,
+        dispensadaNaSessao,
+        rotaPublicaDireta: ehRotaPublicaDireta(abaAtiva),
+      })
     ) {
       setAtualizacoesAberto(true);
     }
@@ -555,24 +536,29 @@ function ConteudoSigap() {
   const concluirTutorial = useCallback(() => {
     if (usuario) {
       marcarTutorialVistoLocal(usuario.uid);
-      if (obterVersaoDispensadaSessao() === VERSAO_ATUAL_SIGAP) {
-        marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.uid);
-      } else if (
-        !lerPularModalInicial() &&
-        precisaExibirAtualizacao(
-          VERSAO_ATUAL_SIGAP,
-          obterVersaoVistaLocal(usuario.uid)
-        )
+      if (
+        deveExibirAtualizacaoAutomatica({
+          usuarioUid: usuario.uid,
+          versaoAtual: VERSAO_ATUAL_SIGAP,
+          versaoVistaUsuario: obterVersaoVistaLocal(usuario.uid),
+          autostart: lerPularModalInicial(),
+          resetToken,
+          dispensadaNaSessao:
+            obterVersaoDispensadaSessao() === VERSAO_ATUAL_SIGAP,
+          rotaPublicaDireta: ehRotaPublicaDireta(abaAtiva),
+        })
       ) {
         setAtualizacoesAberto(true);
       }
     }
     setTutorialAberto(false);
-  }, [usuario]);
+  }, [usuario, resetToken, abaAtiva]);
 
   const concluirAtualizacoes = useCallback(() => {
-    marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario?.uid);
-    marcarVersaoDispensadaSessao(VERSAO_ATUAL_SIGAP);
+    if (usuario?.uid) {
+      marcarAtualizacaoVistaLocal(VERSAO_ATUAL_SIGAP, usuario.uid);
+      marcarVersaoDispensadaSessao(VERSAO_ATUAL_SIGAP);
+    }
     setAtualizacoesAberto(false);
   }, [usuario]);
 
@@ -807,9 +793,8 @@ function ConteudoSigap() {
     (
       item: Pick<ItemAchado, 'codigo' | 'nome'>,
       url: string,
-      origem: HTMLButtonElement
+      _origem: HTMLButtonElement
     ) => {
-      botaoOrigemFotoRef.current = origem;
       setFotoAmpliada({ item, url });
     },
     []
@@ -1318,11 +1303,12 @@ function ConteudoSigap() {
             <div className="objetos-hero-interno">
               <div className="objetos-hero-identidade">
                 <p className="objetos-hero-kicker">
-                  <MapPin size={13} aria-hidden="true" />
-                  <span>
-                    {SETORES_SIGLA} · {SALA_ENTREGA}
+                  <span className="objetos-hero-kicker-local">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>
+                      {SETORES_SIGLA} · {SALA_ENTREGA}
+                    </span>
                   </span>
-                  <span aria-hidden="true">·</span>
                   <span className="objetos-hero-conceito">Entre Trilhos e Memórias</span>
                 </p>
                 <h1 id="titulo-workspace-objetos" className="objetos-hero-titulo">
@@ -1638,6 +1624,7 @@ function ConteudoSigap() {
             }}
           >
             <div
+              ref={lightboxRef}
               className="lightbox-cartao"
               role="dialog"
               aria-modal="true"

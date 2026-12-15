@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { SinalFerroviarioSucesso } from './GrafismosSigap';
 import {
   SALA_ENTREGA,
@@ -96,6 +97,9 @@ export function MinhaConta({
   const [excluindoConta, setExcluindoConta] = useState(false);
   const [erroExclusao, setErroExclusao] = useState<string | null>(null);
   const excluindoRef = useRef(false);
+  const modalExclusaoRef = useRef<HTMLDivElement | null>(null);
+  const btnFecharExclusaoRef = useRef<HTMLButtonElement | null>(null);
+  const inputSenhaExclusaoRef = useRef<HTMLInputElement | null>(null);
 
   const senhaTemMinimo = novaSenha.length >= TAMANHO_MINIMO_SENHA;
   const senhaTemLetraENumero =
@@ -103,17 +107,15 @@ export function MinhaConta({
   const confirmacaoConfere =
     novaSenha.length > 0 && novaSenha === confirmarSenha;
 
-  useEffect(() => {
-    if (!modalExclusaoAberto) return;
-    function aoPressionarEsc(evento: KeyboardEvent) {
-      if (evento.key === 'Escape' && !excluindoConta) {
-        evento.preventDefault();
-        setModalExclusaoAberto(false);
-      }
-    }
-    document.addEventListener('keydown', aoPressionarEsc);
-    return () => document.removeEventListener('keydown', aoPressionarEsc);
-  }, [modalExclusaoAberto, excluindoConta]);
+  useFocusTrap({
+    ativo: modalExclusaoAberto,
+    containerRef: modalExclusaoRef,
+    aoFechar: () => setModalExclusaoAberto(false),
+    podeFechar: !excluindoConta,
+    focoInicialRef:
+      etapaExclusao === 2 ? inputSenhaExclusaoRef : btnFecharExclusaoRef,
+    focoChave: etapaExclusao,
+  });
 
   async function aoSalvarPerfil(evento: FormEvent) {
     evento.preventDefault();
@@ -649,6 +651,7 @@ export function MinhaConta({
             }}
           >
             <div
+              ref={modalExclusaoRef}
               className="modal-cartao"
               role="alertdialog"
               aria-modal="true"
@@ -672,6 +675,7 @@ export function MinhaConta({
                   </p>
                 </div>
                 <button
+                  ref={btnFecharExclusaoRef}
                   type="button"
                   className="tutorial-btn-fechar"
                   onClick={() => setModalExclusaoAberto(false)}
@@ -760,6 +764,7 @@ export function MinhaConta({
                     </label>
                     <div className="campo-senha-wrap">
                       <input
+                        ref={inputSenhaExclusaoRef}
                         id="excluir-conta-senha"
                         type={mostrarSenhaExclusao ? 'text' : 'password'}
                         className="form-input campo-senha-input"
@@ -767,7 +772,6 @@ export function MinhaConta({
                         onChange={(e) => setSenhaExclusao(e.target.value)}
                         placeholder="Digite sua senha atual para confirmar"
                         autoComplete="current-password"
-                        autoFocus
                         required
                       />
                       <button
