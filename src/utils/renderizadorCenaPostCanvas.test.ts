@@ -1,0 +1,449 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CASARAO_LINEART_GRUPOS,
+  ROTUNDA_LINEART_GRUPOS,
+} from '../components/FachadasCampus';
+import {
+  FILETE_TRICOLOR_SIGAP,
+  PALETA_SIGAP,
+  TOKENS_POST_INSTAGRAM_SIGAP,
+} from '../config/identidadeVisual';
+import {
+  PRESETS_COMUNICACAO_INSTAGRAM,
+  construirSlideComunicacao,
+  construirSlideDevolvidoSeguro,
+  construirSlideNovosCadastrados,
+} from '../config/templatesPostsSigap';
+import type { ItemAchado, SlidePostInstagram } from '../types/sigap';
+import { ErroAssetPost, type ImagemAssetCarregada } from './carregadorAssetsPost';
+import {
+  ORDEM_FORMATOS_INSTAGRAM,
+  estimarLarguraTextoSemCanvas,
+  resolverCenaPostInstagram,
+} from './instagramCena';
+import { renderizarCenaPostCanvas } from './renderizadorCenaPostCanvas';
+
+interface TextoDesenhado {
+  texto: string;
+  x: number;
+  y: number;
+  font: string;
+  fillStyle: string;
+  textBaseline: string;
+}
+
+interface RetanguloPreenchido {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fillStyle: unknown;
+  globalAlpha: number;
+}
+
+function criarContextoGravador() {
+  const textos: TextoDesenhado[] = [];
+  const rects: RetanguloPreenchido[] = [];
+  const strokesPath2D: string[] = [];
+  const fillsPath2D: string[] = [];
+  const imagensDesenhadas: { sx: number; sy: number; sw: number; sh: number; dx: number; dy: number; dw: number; dh: number }[] = [];
+  let strokeRectCount = 0;
+
+  const estado = {
+    font: '',
+    fillStyle: '#000000' as unknown,
+    strokeStyle: '#000000' as unknown,
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    globalAlpha: 1,
+    textBaseline: 'alphabetic',
+    textAlign: 'start',
+    shadowColor: 'transparent',
+    shadowBlur: 0,
+    shadowOffsetY: 0,
+  };
+  const pilha: typeof estado[] = [];
+
+  const ctx = {
+    get font() { return estado.font; },
+    set font(v: string) { estado.font = v; },
+    get fillStyle() { return estado.fillStyle; },
+    set fillStyle(v: unknown) { estado.fillStyle = v; },
+    get strokeStyle() { return estado.strokeStyle; },
+    set strokeStyle(v: unknown) { estado.strokeStyle = v; },
+    get lineWidth() { return estado.lineWidth; },
+    set lineWidth(v: number) { estado.lineWidth = v; },
+    get lineCap() { return estado.lineCap; },
+    set lineCap(v: string) { estado.lineCap = v; },
+    get lineJoin() { return estado.lineJoin; },
+    set lineJoin(v: string) { estado.lineJoin = v; },
+    get globalAlpha() { return estado.globalAlpha; },
+    set globalAlpha(v: number) { estado.globalAlpha = v; },
+    get textBaseline() { return estado.textBaseline; },
+    set textBaseline(v: string) { estado.textBaseline = v; },
+    get textAlign() { return estado.textAlign; },
+    set textAlign(v: string) { estado.textAlign = v; },
+    get shadowColor() { return estado.shadowColor; },
+    set shadowColor(v: string) { estado.shadowColor = v; },
+    get shadowBlur() { return estado.shadowBlur; },
+    set shadowBlur(v: number) { estado.shadowBlur = v; },
+    get shadowOffsetY() { return estado.shadowOffsetY; },
+    set shadowOffsetY(v: number) { estado.shadowOffsetY = v; },
+
+    save: () => pilha.push({ ...estado }),
+    restore: () => {
+      const prev = pilha.pop();
+      if (prev) Object.assign(estado, prev);
+    },
+    setTransform: () => undefined,
+    translate: () => undefined,
+    scale: () => undefined,
+    clearRect: () => undefined,
+    beginPath: () => undefined,
+    closePath: () => undefined,
+    moveTo: () => undefined,
+    lineTo: () => undefined,
+    arc: () => undefined,
+    arcTo: () => undefined,
+    rect: () => undefined,
+    clip: () => undefined,
+    setLineDash: () => undefined,
+    createLinearGradient: () => ({
+      stops: [] as { offset: number; cor: string }[],
+      addColorStop(offset: number, cor: string) {
+        this.stops.push({ offset, cor });
+      },
+    }),
+    fillRect: (x: number, y: number, w: number, h: number) => {
+      rects.push({
+        x,
+        y,
+        w,
+        h,
+        fillStyle: estado.fillStyle,
+        globalAlpha: estado.globalAlpha,
+      });
+    },
+    strokeRect: () => {
+      strokeRectCount += 1;
+    },
+    fill: (pathOrRule?: unknown) => {
+      if (pathOrRule && typeof pathOrRule === 'object' && 'd' in pathOrRule) {
+        fillsPath2D.push(String((pathOrRule as { d: string }).d));
+      }
+    },
+    stroke: (path?: unknown) => {
+      if (path && typeof path === 'object' && 'd' in path) {
+        strokesPath2D.push(String((path as { d: string }).d));
+      }
+    },
+    fillText: (texto: string, x: number, y: number) => {
+      textos.push({
+        texto,
+        x,
+        y,
+        font: estado.font,
+        fillStyle: String(estado.fillStyle),
+        textBaseline: estado.textBaseline,
+      });
+    },
+    drawImage: (...args: unknown[]) => {
+      if (args.length === 9) {
+        imagensDesenhadas.push({
+          sx: Number(args[1]),
+          sy: Number(args[2]),
+          sw: Number(args[3]),
+          sh: Number(args[4]),
+          dx: Number(args[5]),
+          dy: Number(args[6]),
+          dw: Number(args[7]),
+          dh: Number(args[8]),
+        });
+      }
+    },
+  };
+
+  const canvas = {
+    width: 0,
+    height: 0,
+    getContext: () => ctx as unknown as CanvasRenderingContext2D,
+  } as unknown as HTMLCanvasElement;
+
+  const criarPath2D = (d: string) => ({ d }) as unknown as Path2D;
+
+  return {
+    canvas,
+    criarPath2D,
+    textos,
+    rects,
+    strokesPath2D,
+    fillsPath2D,
+    imagensDesenhadas,
+    getStrokeRectCount: () => strokeRectCount,
+  };
+}
+
+function criarItemTeste(parcial: Partial<ItemAchado> = {}): ItemAchado {
+  return {
+    id: 'item-render-1',
+    codigo: 'SIG-0777',
+    nome: 'Estojo escolar verde',
+    descricao: 'Com zíper duplo e chaveiro metálico.',
+    local: 'Corredor',
+    sala: 'Bloco B',
+    campus: 'Natal – Centro Histórico',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-11',
+    encontradoPor: 'Equipe SEAC',
+    encontradoPorMatricula: '202400001',
+    registradoPor: 'Admin',
+    status: 'aguardando',
+    criadoEm: '2026-12-11T10:00:00.000Z',
+    ...parcial,
+  };
+}
+
+test('renderizarCenaPostCanvas pinta base opaca, filete tricolor v4.0.0 e line-art arquitetônica em resolução nativa', () => {
+  const gravador = criarContextoGravador();
+  const cena = resolverCenaPostInstagram({
+    slide: {
+      itemId: '1',
+      codigo: 'SIG-0777',
+      nome: 'Estojo escolar verde',
+      descricao: 'Com zíper duplo.',
+      local: 'Corredor',
+      turno: 'Vespertino',
+      dataAchado: '2026-12-11',
+      documentoPessoal: false,
+      tema: 'escuro',
+      template: 'aguardando',
+    },
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+
+  const res = renderizarCenaPostCanvas({
+    cena,
+    canvasDestino: gravador.canvas,
+    opcoes: { criarPath2D: gravador.criarPath2D },
+  });
+
+  assert.equal(res.canvas, gravador.canvas);
+  assert.equal(res.canvas.width, 1080);
+  assert.equal(res.canvas.height, 1350);
+  assert.equal(res.transbordou, false);
+
+  // Base opaca integral desenhada primeiro
+  assert.equal(gravador.rects[0].x, 0);
+  assert.equal(gravador.rects[0].y, 0);
+  assert.equal(gravador.rects[0].w, 1080);
+  assert.equal(gravador.rects[0].h, 1350);
+  assert.equal(gravador.rects[0].globalAlpha, 1);
+
+  // Filete tricolor oficial (78% #2E8B3C · 12% #D9D3BD · 10% #C52B40)
+  const segsFilete = gravador.rects.filter(
+    (r) => r.y === 0 && r.h === cena.fileteTricolor.altura && typeof r.fillStyle === 'string'
+  );
+  assert.deepEqual(
+    segsFilete.map((s) => s.fillStyle),
+    FILETE_TRICOLOR_SIGAP.map((f) => f.cor)
+  );
+
+  // Line-art pura das fachadas (Casarão + Rotunda) desenhada por stroke/rect/Path2D
+  const esperadosCasaraoRects = CASARAO_LINEART_GRUPOS.flatMap((g) => g.primitivas).filter(
+    (p) => p.kind === 'rect'
+  ).length;
+  assert.equal(gravador.getStrokeRectCount(), esperadosCasaraoRects);
+  const rotundaPathsCount = ROTUNDA_LINEART_GRUPOS.flatMap((g) => g.primitivas).filter(
+    (p) => p.kind === 'path'
+  ).length;
+  assert.ok(gravador.strokesPath2D.length >= rotundaPathsCount);
+
+  // Placa de código com fonte JetBrains Mono e cor #174C36
+  const textoCodigo = gravador.textos.find((t) => t.texto === 'SIG-0777');
+  assert.ok(textoCodigo);
+  assert.equal(textoCodigo.fillStyle, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.texto);
+  assert.equal(textoCodigo.x, cena.miolo.codigoPlaca.textoX);
+  assert.equal(textoCodigo.y, cena.miolo.codigoPlaca.textoY);
+});
+
+test('renderizarCenaPostCanvas desenha itemRes.meta em novos_cadastrados e linhas quebradas em paisagem', () => {
+  const itens = [
+    criarItemTeste({ id: 'a', codigo: 'SIG-0801', nome: 'Garrafa metálica azul' }),
+    criarItemTeste({ id: 'b', codigo: 'SIG-0802', nome: 'Fone Bluetooth branco' }),
+  ];
+  const slideNovos = construirSlideNovosCadastrados(itens, 'claro');
+  const cenaNovos = resolverCenaPostInstagram({
+    slide: slideNovos,
+    formato: 'quadrado',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  const gravNovos = criarContextoGravador();
+  renderizarCenaPostCanvas({
+    cena: cenaNovos,
+    canvasDestino: gravNovos.canvas,
+    opcoes: { criarPath2D: gravNovos.criarPath2D },
+  });
+
+  for (const itemLinha of cenaNovos.miolo.listaNovos.itens) {
+    const desenhadoMeta = gravNovos.textos.find(
+      (t) => t.texto === itemLinha.meta && t.x === itemLinha.metaX && t.y === itemLinha.metaY
+    );
+    assert.ok(desenhadoMeta, `Meta '${itemLinha.meta}' deve ser desenhada na posição exata`);
+  }
+
+  // Agora valida quebra multi-linha de módulo em paisagem
+  const localExtenso =
+    'Auditório Pedro Silveira e Sá Leitão no Prédio Histórico das Rocas próximo ao pátio ferroviário e biblioteca central';
+  const cenaPaisagem = resolverCenaPostInstagram({
+    slide: {
+      itemId: 'pais-1',
+      codigo: 'SIG-0803',
+      nome: 'Garrafa',
+      descricao: '',
+      local: localExtenso,
+      turno: 'Matutino',
+      dataAchado: '2026-12-11',
+      documentoPessoal: false,
+      template: 'aguardando',
+    },
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  const gravPaisagem = criarContextoGravador();
+  renderizarCenaPostCanvas({
+    cena: cenaPaisagem,
+    canvasDestino: gravPaisagem.canvas,
+    opcoes: { criarPath2D: gravPaisagem.criarPath2D },
+  });
+
+  const itemLocal = cenaPaisagem.miolo.modulos.paisagemItens.find(
+    (m) => m.rotulo === 'Localização:'
+  );
+  assert.ok(itemLocal && itemLocal.valorLinhas.length > 1);
+  for (const vl of itemLocal.valorLinhas) {
+    const achou = gravPaisagem.textos.find(
+      (t) => t.texto === vl.texto && t.x === vl.x && t.y === vl.y
+    );
+    assert.ok(achou, `Linha quebrada '${vl.texto}' em paisagem deve ser desenhada`);
+  }
+});
+
+test('renderizarCenaPostCanvas compõe foto com cover crop e rejeita erro explícito sem mascarar falha', () => {
+  const cenaComFoto = resolverCenaPostInstagram({
+    slide: {
+      itemId: 'foto-1',
+      codigo: 'SIG-0901',
+      nome: 'Guarda-chuva dobrável',
+      descricao: '',
+      local: 'Pátio',
+      turno: 'Noturno',
+      dataAchado: '2026-12-11',
+      documentoPessoal: false,
+      fotoUrl: 'https://exemplo.com/foto.png',
+    },
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 1600, altura: 900 },
+  });
+
+  // Falha explícita quando foto obrigatória não foi validada
+  assert.throws(
+    () =>
+      renderizarCenaPostCanvas({
+        cena: cenaComFoto,
+        assets: {
+          foto: null,
+          fotoErro: new ErroAssetPost({
+            tipo: 'cors',
+            mensagem: 'CORS bloqueado',
+            fonte: 'https://exemplo.com/foto.png',
+          }),
+        },
+        canvasDestino: criarContextoGravador().canvas,
+      }),
+    (err: unknown) => err instanceof ErroAssetPost && err.tipo === 'cors'
+  );
+
+  // Sucesso com asset validado e cover crop fiel
+  const gravFoto = criarContextoGravador();
+  const fakeAsset: ImagemAssetCarregada = {
+    chaveCache: 'k1',
+    fonteOriginal: 'https://exemplo.com/foto.png',
+    mime: 'image/png',
+    largura: 1600,
+    altura: 900,
+    larguraOriginal: 1600,
+    alturaOriginal: 900,
+    temTransparencia: true,
+    redimensionada: false,
+    elemento: {} as CanvasImageSource,
+  };
+
+  renderizarCenaPostCanvas({
+    cena: cenaComFoto,
+    assets: { foto: fakeAsset },
+    canvasDestino: gravFoto.canvas,
+    opcoes: { criarPath2D: gravFoto.criarPath2D },
+  });
+
+  assert.equal(gravFoto.imagensDesenhadas.length, 1);
+  const draw = gravFoto.imagensDesenhadas[0];
+  assert.equal(draw.dx, cenaComFoto.miolo.foto.x);
+  assert.equal(draw.dy, cenaComFoto.miolo.foto.y);
+  assert.equal(draw.dw, cenaComFoto.miolo.foto.largura);
+  assert.equal(draw.dh, cenaComFoto.miolo.foto.altura);
+  assert.equal(draw.sx, cenaComFoto.miolo.foto.recorteCover?.sx);
+  assert.equal(draw.sy, cenaComFoto.miolo.foto.recorteCover?.sy);
+
+  // Verifica que fundo neutro da foto é #EBF5EE (papelSuave) na composição final
+  assert.ok(
+    gravFoto.rects.some(
+      (r) =>
+        r.x === cenaComFoto.miolo.foto.x &&
+        r.y === cenaComFoto.miolo.foto.y &&
+        r.fillStyle === PALETA_SIGAP.papelSuave
+    )
+  );
+});
+
+test('renderizarCenaPostCanvas executa sem falhas para todos os 7 templates × 4 formatos', () => {
+  const item = criarItemTeste();
+  const slides: SlidePostInstagram[] = [
+    construirSlideDevolvidoSeguro(item, 'claro'),
+    construirSlideNovosCadastrados([item], 'escuro'),
+    ...(['aviso', 'retirada', 'campanha', 'orientacoes'] as const).map((tmpl) => {
+      const p = PRESETS_COMUNICACAO_INSTAGRAM[tmpl][0];
+      return construirSlideComunicacao({
+        template: tmpl,
+        tema: tmpl === 'aviso' || tmpl === 'orientacoes' ? 'claro' : 'escuro',
+        codigoTag: p.codigoTag,
+        titulo: p.titulo,
+        descricao: p.descricao,
+        modulos: p.modulos,
+        rodapeChamada: p.rodapeChamada,
+        rodapeDetalhe: p.rodapeDetalhe,
+      });
+    }),
+  ];
+
+  for (const slide of slides) {
+    for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+      const cena = resolverCenaPostInstagram({
+        slide,
+        formato,
+        medirTexto: estimarLarguraTextoSemCanvas,
+      });
+      const grav = criarContextoGravador();
+      const out = renderizarCenaPostCanvas({
+        cena,
+        canvasDestino: grav.canvas,
+        opcoes: { criarPath2D: grav.criarPath2D },
+      });
+      assert.equal(out.transbordou, false);
+      assert.ok(grav.textos.length > 0);
+    }
+  }
+});

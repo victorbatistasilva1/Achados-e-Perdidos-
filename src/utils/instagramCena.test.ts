@@ -1,0 +1,272 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  FILETE_TRICOLOR_SIGAP,
+  PALETA_SIGAP,
+  TOKENS_POST_INSTAGRAM_SIGAP,
+} from '../config/identidadeVisual';
+import {
+  PRESETS_COMUNICACAO_INSTAGRAM,
+  construirSlideComunicacao,
+  construirSlideDevolvidoSeguro,
+  construirSlideNovosCadastrados,
+} from '../config/templatesPostsSigap';
+import type { FormatoArteInstagram, ItemAchado, SlidePostInstagram, TemaArteInstagram } from '../types/sigap';
+import {
+  ORDEM_FORMATOS_INSTAGRAM,
+  calcularRecorteCover,
+  estimarLarguraTextoSemCanvas,
+  resolverCenaPostInstagram,
+} from './instagramCena';
+
+function criarItemTeste(parcial: Partial<ItemAchado> = {}): ItemAchado {
+  return {
+    id: 'item-cena-1',
+    codigo: 'SIG-0404',
+    nome: 'Chaveiro metálico com cartão de acesso',
+    descricao: 'Encontrado próximo ao balcão da biblioteca central no turno matutino.',
+    local: 'Biblioteca',
+    sala: 'Piso superior',
+    campus: 'Natal – Centro Histórico',
+    turno: 'Matutino',
+    dataAchado: '2026-12-12',
+    encontradoPor: 'Equipe SEAC',
+    encontradoPorMatricula: '202400001',
+    registradoPor: 'Admin',
+    status: 'aguardando',
+    criadoEm: '2026-12-12T09:00:00.000Z',
+    ...parcial,
+  };
+}
+
+function criarSlide(parcial: Partial<SlidePostInstagram> = {}): SlidePostInstagram {
+  return {
+    itemId: 'slide-1',
+    codigo: 'SIG-0404',
+    nome: 'Calculadora científica',
+    descricao: 'Modelo Casio com tampa protetora preta.',
+    local: 'Biblioteca',
+    turno: 'Matutino',
+    dataAchado: '2026-12-12',
+    documentoPessoal: false,
+    ...parcial,
+  };
+}
+
+test('resolverCenaPostInstagram é determinística e usa resolução nativa 1080×H e zonas seguras v4.0.0', () => {
+  const slide = criarSlide({
+    fotoUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8=',
+  });
+
+  const esperaAlturas: Record<FormatoArteInstagram, number> = {
+    feed: 1350,
+    quadrado: 1080,
+    story: 1920,
+    paisagem: 566,
+  };
+
+  for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+    const a = resolverCenaPostInstagram({
+      slide,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      fotoDimensoes: { largura: 1600, altura: 900 },
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+      indiceSlide: 1,
+      totalSlides: 5,
+    });
+    const b = resolverCenaPostInstagram({
+      slide,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      fotoDimensoes: { largura: 1600, altura: 900 },
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+      indiceSlide: 1,
+      totalSlides: 5,
+    });
+
+    assert.deepEqual(a, b);
+    assert.equal(a.largura, 1080);
+    assert.equal(a.altura, esperaAlturas[formato]);
+    assert.equal(a.metricasFit.cabe, true);
+    assert.ok(a.metricasFit.gapCabMiolo >= 28);
+    assert.ok(a.metricasFit.gapMioloRodape >= 28);
+  }
+
+  const cenaStory = resolverCenaPostInstagram({
+    slide,
+    formato: 'story',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  assert.deepEqual(cenaStory.zonaSegura, {
+    topo: TOKENS_POST_INSTAGRAM_SIGAP.zonasSeguras.story.topoPx,
+    base: TOKENS_POST_INSTAGRAM_SIGAP.zonasSeguras.story.basePx,
+    lateral: TOKENS_POST_INSTAGRAM_SIGAP.zonasSeguras.story.lateralPx,
+  });
+  assert.equal(cenaStory.zonaSegura.topo, 250);
+  assert.equal(cenaStory.zonaSegura.base, 350);
+});
+
+test('resolverCenaPostInstagram aplica tokens canônicos v4.0.0 (filete tricolor, barra do card, placa SIG e paleta estática)', () => {
+  const cena = resolverCenaPostInstagram({
+    slide: criarSlide({ template: 'aguardando', tema: 'escuro' }),
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+
+  assert.equal(cena.fileteTricolor.segmentos.length, 3);
+  assert.deepEqual(
+    cena.fileteTricolor.segmentos.map((s) => ({ cor: s.cor, percentual: s.percentual })),
+    FILETE_TRICOLOR_SIGAP.map((f) => ({ cor: f.cor, percentual: f.percentual }))
+  );
+  const somaLarguraFilete = cena.fileteTricolor.segmentos.reduce((acc, s) => acc + s.largura, 0);
+  assert.equal(somaLarguraFilete, 1080);
+
+  assert.equal(cena.miolo.codigoPlaca.fundo, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.fundo);
+  assert.equal(cena.miolo.codigoPlaca.borda, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.borda);
+  assert.equal(cena.miolo.codigoPlaca.corTexto, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.texto);
+  assert.equal(cena.miolo.cartao.barraTopo.corPrincipal, PALETA_SIGAP.verdeHistorico);
+  assert.equal(cena.miolo.cartao.barraTopo.corAcento, PALETA_SIGAP.vermelhoInstitucional);
+  assert.ok(!cena.paletaMarca.primaria.includes('var('));
+  assert.ok(cena.substrato.fachadas !== null);
+
+  const cenaDevolvido = resolverCenaPostInstagram({
+    slide: construirSlideDevolvidoSeguro(criarItemTeste({ status: 'devolvido' }), 'claro'),
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  assert.equal(cenaDevolvido.miolo.cartao.barraTopo.corPrincipal, PALETA_SIGAP.verdeAcao);
+  assert.equal(cenaDevolvido.miolo.seloSuperior.ehDevolvido, true);
+});
+
+test('novos_cadastrados preserva e posiciona itemRes.meta sem colisão com código e nome', () => {
+  const itens = [
+    criarItemTeste({ id: '1', codigo: 'SIG-0101', nome: 'Garrafa térmica azul metálica' }),
+    criarItemTeste({ id: '2', codigo: 'SIG-0102', nome: 'Caderno universitário de 10 matérias com capa verde' }),
+    criarItemTeste({ id: '3', codigo: 'SIG-0103', nome: 'Fones Bluetooth brancos' }),
+  ];
+  const slideNovos = construirSlideNovosCadastrados(itens, 'escuro');
+
+  for (const formato of ['feed', 'quadrado', 'story'] as const) {
+    const cena = resolverCenaPostInstagram({
+      slide: slideNovos,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+    });
+
+    assert.equal(cena.miolo.listaNovos.ativo, true);
+    assert.equal(cena.miolo.listaNovos.itens.length, 3);
+    for (let i = 0; i < cena.miolo.listaNovos.itens.length; i += 1) {
+      const linha = cena.miolo.listaNovos.itens[i];
+      assert.ok(linha.meta.length > 0, 'itemRes.meta deve ser incluído na linha');
+      assert.ok(linha.codigoX < linha.nomeX);
+      assert.ok(linha.nomeX < linha.metaX);
+      assert.ok(linha.metaX >= linha.x && linha.metaX < linha.x + linha.largura);
+    }
+  }
+});
+
+test('paisagem quebra módulos longos em múltiplas linhas reais dentro do cartão', () => {
+  const localExtenso =
+    'Auditório Pedro Silveira e Sá Leitão no Prédio Histórico das Rocas próximo ao pátio ferroviário e biblioteca central';
+  const cena = resolverCenaPostInstagram({
+    slide: criarSlide({
+      nome: 'Garrafa',
+      local: localExtenso,
+      turno: 'Vespertino',
+      fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+    }),
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 1200, altura: 900 },
+    logoCampusDimensoes: { largura: 970, altura: 255 },
+  });
+
+  assert.equal(cena.metricasFit.cabe, true);
+  assert.equal(cena.miolo.modulos.modo, 'paisagem_inline');
+  const itemLocal = cena.miolo.modulos.paisagemItens.find((it) => it.rotulo === 'Localização:');
+  assert.ok(itemLocal);
+  assert.ok(itemLocal.valorLinhas.length > 1, 'Valor longo em paisagem deve quebrar em várias linhas');
+  for (let i = 1; i < itemLocal.valorLinhas.length; i += 1) {
+    assert.ok(itemLocal.valorLinhas[i].y > itemLocal.valorLinhas[i - 1].y);
+    assert.equal(itemLocal.valorLinhas[i].x, itemLocal.valorLinhas[0].x);
+  }
+});
+
+test('calcularRecorteCover cobre fotos retrato, paisagem, quadradas e panorâmicas sem distorção', () => {
+  const destinos = [
+    { w: 912, h: 420 },
+    { w: 330, h: 520 },
+    { w: 240, h: 180 },
+  ];
+  const origens = [
+    { rotulo: 'retrato', w: 600, h: 1200 },
+    { rotulo: 'paisagem', w: 1920, h: 1080 },
+    { rotulo: 'quadrada', w: 1000, h: 1000 },
+    { rotulo: 'panoramica', w: 2400, h: 600 },
+  ];
+
+  for (const o of origens) {
+    for (const d of destinos) {
+      const rec = calcularRecorteCover(o.w, o.h, d.w, d.h);
+      assert.ok(rec.sx >= -0.001 && rec.sy >= -0.001);
+      assert.ok(rec.sx + rec.sw <= o.w + 0.001);
+      assert.ok(rec.sy + rec.sh <= o.h + 0.001);
+      const ratioOrigem = rec.sw / rec.sh;
+      const ratioDestino = d.w / d.h;
+      assert.ok(
+        Math.abs(ratioOrigem - ratioDestino) < 0.01,
+        `[${o.rotulo}] proporção do recorte deve igualar o quadro destino`
+      );
+    }
+  }
+});
+
+test('todos os 7 templates × 4 formatos × 2 temas respeitam fronteiras e áreas seguras sem texto sobreposto', () => {
+  const item = criarItemTeste();
+  const slides: SlidePostInstagram[] = [
+    criarSlide({ template: 'aguardando', tema: 'escuro' }),
+    criarSlide({ template: 'aguardando', tema: 'claro', fotoUrl: 'data:image/jpeg;base64,/9j/4AAQ' }),
+    construirSlideDevolvidoSeguro(item, 'claro'),
+    construirSlideDevolvidoSeguro(item, 'escuro'),
+    construirSlideNovosCadastrados([item, criarItemTeste({ id: '2', codigo: 'SIG-0405' })], 'escuro'),
+    construirSlideNovosCadastrados([item, criarItemTeste({ id: '2', codigo: 'SIG-0405' })], 'claro'),
+  ];
+
+  for (const tmpl of ['aviso', 'retirada', 'campanha', 'orientacoes'] as const) {
+    const preset = PRESETS_COMUNICACAO_INSTAGRAM[tmpl][0];
+    for (const tema of ['escuro', 'claro'] as const satisfies readonly TemaArteInstagram[]) {
+      slides.push(
+        construirSlideComunicacao({
+          template: tmpl,
+          tema,
+          codigoTag: preset.codigoTag,
+          titulo: preset.titulo,
+          descricao: preset.descricao,
+          modulos: preset.modulos,
+          rodapeChamada: preset.rodapeChamada,
+          rodapeDetalhe: preset.rodapeDetalhe,
+        })
+      );
+    }
+  }
+
+  for (const slide of slides) {
+    for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+      const cena = resolverCenaPostInstagram({
+        slide,
+        formato,
+        medirTexto: estimarLarguraTextoSemCanvas,
+        logoCampusDimensoes: { largura: 970, altura: 255 },
+      });
+
+      assert.equal(cena.metricasFit.cabe, true);
+      assert.ok(cena.miolo.topY - cena.cabecalho.bottomY >= 28);
+      assert.ok(cena.rodape.topY - cena.miolo.bottomY >= 28);
+      assert.ok(cena.miolo.cartao.y + cena.miolo.cartao.altura <= cena.miolo.bottomY);
+      assert.ok(cena.miolo.cartao.x >= cena.zonaSegura.lateral);
+      assert.ok(cena.miolo.cartao.x + cena.miolo.cartao.largura <= cena.largura - cena.zonaSegura.lateral);
+    }
+  }
+});

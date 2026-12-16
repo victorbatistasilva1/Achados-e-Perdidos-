@@ -257,3 +257,40 @@ export function obterCamadasEmblemaSigap(
 
   return camadas;
 }
+
+export type TemaSuperficieMarcaSigap = 'claro' | 'escuro';
+
+export const VARIANTE_LOGO_POR_TEMA: Record<TemaSuperficieMarcaSigap, VarianteLogoSigap> = {
+  claro: 'padrao',
+  escuro: 'clara',
+};
+
+/**
+ * Resolve a variante oficial sólida da logomarca para fundos claros ou escuros.
+ */
+export function resolverVarianteLogoPorTema(
+  tema: TemaSuperficieMarcaSigap
+): VarianteLogoSigap {
+  return VARIANTE_LOGO_POR_TEMA[tema];
+}
+
+/**
+ * Retorna a paleta estática (valores hexadecimais sólidos, sem variáveis CSS `:root`)
+ * para renderização determinística em Canvas 2D e exportações vetoriais/raster.
+ */
+export function obterPaletaEstaticaMarcaSigap(
+  variante: VarianteLogoSigap
+): Readonly<PaletaLogoSigap> {
+  return { ...PALETA_EXPORTACAO_SIGAP[variante] };
+}
+
+/**
+ * Retorna as camadas vetoriais do emblema oficial SIGAP sempre com cores sólidas estáticas,
+ * garantindo independência total do estado `:root.dark` da interface.
+ */
+export function obterCamadasEmblemaEstaticoSigap(
+  variante: VarianteLogoSigap,
+  simplificado = false
+): CamadaEmblemaSigap[] {
+  return obterCamadasEmblemaSigap(variante, simplificado, false);
+}

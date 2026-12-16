@@ -162,10 +162,11 @@ export const TIPOGRAFIA_SIGAP = {
   },
   corpo: {
     familia: 'Inter',
-    pesos: '400 · 500 · 600',
+    pesos: '400 · 500 · 600 · 700',
     token: '--fonte-corpo',
     stack: "'Inter', system-ui, sans-serif",
-    papel: 'Leitura (400, lh 1.45–1.65), metadados (400/500), formulários, tabelas e botões (600).',
+    papel:
+      'Leitura (400, lh 1.45–1.65), metadados (400/500), formulários, tabelas e botões (600) e destaques operacionais/editoriais (700).',
   },
   mono: {
     familia: 'JetBrains Mono',
@@ -182,7 +183,125 @@ export const TIPOGRAFIA_SIGAP = {
     papel: 'Assinatura editorial restrita exclusivamente à expressão "Entre Trilhos e Memórias".',
   },
   googleFontsCssUrl:
-    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@800&display=swap',
+    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@800&display=swap',
+} as const;
+
+/**
+ * Tokens visuais consolidados v4.0.0 para peças gráficas do SIGAP (Canvas 2D / estúdio).
+ * Derivados exclusivamente de PALETA_SIGAP, FILETE_TRICOLOR_SIGAP e TIPOGRAFIA_SIGAP.
+ */
+export const TOKENS_POST_INSTAGRAM_SIGAP = {
+  dimensoes: {
+    quadrado: { largura: 1080, altura: 1080 },
+    retrato: { largura: 1080, altura: 1350 },
+    story: { largura: 1080, altura: 1920 },
+    paisagem: { largura: 1080, altura: 566 },
+  },
+  zonasSeguras: {
+    story: { topoPx: 250, basePx: 350, lateralPx: 64 },
+    quadrado: { topoPx: 56, basePx: 44, lateralPx: 64 },
+    retrato: { topoPx: 64, basePx: 52, lateralPx: 72 },
+    paisagem: { topoPx: 26, basePx: 20, lateralPx: 56 },
+  },
+  superficies: {
+    claro: {
+      fundoBase: PALETA_SIGAP.cinzaNeutro,
+      cartao: PALETA_SIGAP.branco,
+      modulo: PALETA_SIGAP.cinzaNeutro,
+      papelArquitetonico: PALETA_SIGAP.papelArquitetonico,
+      papelBorda: PALETA_SIGAP.papelBorda,
+      borda: PALETA_SIGAP.borda,
+      bordaDivisoria: PALETA_SIGAP.bordaDivisoria,
+      textoPrincipal: PALETA_SIGAP.textoPrincipal,
+      textoSecundario: PALETA_SIGAP.textoSecundario,
+      textoSuave: PALETA_SIGAP.textoSuave,
+      gradeArquitetonica: PALETA_SIGAP.verdeProfundo,
+      tracoArquitetonico: PALETA_SIGAP.verdeHistorico,
+      cruzPrancheta: PALETA_SIGAP.vermelhoInstitucional,
+    },
+    escuro: {
+      fundoBase: PALETA_SIGAP.escuroFundo,
+      cabecalho: PALETA_SIGAP.escuroCabecalho,
+      superficieSutil: PALETA_SIGAP.escuroSutil,
+      borda: PALETA_SIGAP.escuroBorda,
+      textoPrincipal: PALETA_SIGAP.branco,
+      textoSecundario: PALETA_SIGAP.escuroTextoSuave,
+      textoDiscreto: PALETA_SIGAP.escuroTextoDiscreto,
+      destaqueVerde: PALETA_SIGAP.verdeDestaqueEscuro,
+      destaqueUi: PALETA_SIGAP.verdeUiEscuro,
+      vermelhoClaro: PALETA_SIGAP.vermelhoClaro,
+      gradeArquitetonica: PALETA_SIGAP.areiaArquitetonica,
+      tracoArquitetonico: PALETA_SIGAP.areiaArquitetonica,
+      cruzPrancheta: PALETA_SIGAP.areiaArquitetonica,
+    },
+  },
+  seloCodigo: {
+    claro: {
+      fundo: PALETA_SIGAP.verdeSuave,
+      borda: PALETA_SIGAP.verdeClaroBorda,
+      texto: PALETA_SIGAP.verdeHistorico,
+    },
+    escuro: {
+      fundo: PALETA_SIGAP.escuroSutil,
+      borda: PALETA_SIGAP.escuroBorda,
+      texto: PALETA_SIGAP.verdeDestaqueEscuro,
+    },
+  },
+  barraTopoCard: {
+    proporcaoPrincipal: 0.78,
+    proporcaoAcento: 0.22,
+    corPrincipalPadrao: PALETA_SIGAP.verdeHistorico,
+    corPrincipalDevolvido: PALETA_SIGAP.verdeAcao,
+    corAcento: PALETA_SIGAP.vermelhoInstitucional,
+  },
+  fileteTricolor: FILETE_TRICOLOR_SIGAP,
+  modulos: {
+    fundoClaro: PALETA_SIGAP.cinzaNeutro,
+    bordaClara: PALETA_SIGAP.borda,
+    fundoEscuro: PALETA_SIGAP.escuroSutil,
+    bordaEscura: PALETA_SIGAP.escuroBorda,
+    acentoVerde: PALETA_SIGAP.verdeAcao,
+    acentoVermelho: PALETA_SIGAP.vermelhoInstitucional,
+    acentoAzulPatrimonio: PALETA_SIGAP.azulPatrimonio,
+    acentoAmbar: PALETA_SIGAP.ambar,
+  },
+  semaforoStatus: {
+    aguardando: {
+      fundoClaro: PALETA_SIGAP.ambarSuave,
+      bordaClara: PALETA_SIGAP.ambarBorda,
+      textoClaro: PALETA_SIGAP.ambarTexto,
+      acento: PALETA_SIGAP.ambar,
+      fundoEscuro: PALETA_SIGAP.escuroSutil,
+      textoEscuro: PALETA_SIGAP.ambarEscuro,
+    },
+    devolvido: {
+      fundoClaro: PALETA_SIGAP.verdeSuave,
+      bordaClara: PALETA_SIGAP.verdeClaroBorda,
+      textoClaro: PALETA_SIGAP.verdeTextoClaro,
+      acento: PALETA_SIGAP.verdeAcao,
+      fundoEscuro: PALETA_SIGAP.escuroSutil,
+      textoEscuro: PALETA_SIGAP.verdeDestaqueEscuro,
+    },
+  },
+  grafismos: {
+    opacidadeGradeClara: 0.055,
+    opacidadeGradeEscura: 0.065,
+    opacidadeArcosClara: 0.12,
+    opacidadeArcosEscura: 0.13,
+    opacidadeFachadasClara: 0.13,
+    opacidadeFachadasEscura: 0.14,
+    opacidadeCruzetas: 0.45,
+    opacidadeLineArtPrincipal: 1,
+    opacidadeLineArtSecundario: 0.82,
+    opacidadeLineArtDetalhe: 0.68,
+  },
+  tipografia: {
+    marca: TIPOGRAFIA_SIGAP.marca.familia,
+    titulo: TIPOGRAFIA_SIGAP.titulo.familia,
+    corpo: TIPOGRAFIA_SIGAP.corpo.familia,
+    mono: TIPOGRAFIA_SIGAP.mono.familia,
+    editorial: TIPOGRAFIA_SIGAP.editorial.familia,
+  },
 } as const;
 
 export const PWA_SIGAP_CONFIG = {
