@@ -88,7 +88,11 @@ export function InstagramPostPreview({
   const aoAlterarRef = useRef(aoAlterarEstadoAjuste);
   aoAlterarRef.current = aoAlterarEstadoAjuste;
 
-  const [larguraContainer, setLarguraContainer] = useState(460);
+  const [larguraContainer, setLarguraContainer] = useState(() =>
+    typeof window !== 'undefined'
+      ? Math.min(460, Math.max(120, window.innerWidth - 72))
+      : 460
+  );
   const [versaoFonte, setVersaoFonte] = useState(0);
 
   useEffect(() => {
@@ -216,7 +220,7 @@ export function InstagramPostPreview({
   const larguraMaxVisual = larguraMaxima ?? larguraMaxPadrao;
   const escala = Math.min(
     1,
-    Math.max(200, larguraContainer) / LARGURA_BASE_540,
+    Math.max(120, larguraContainer) / LARGURA_BASE_540,
     larguraMaxVisual / LARGURA_BASE_540
   );
 

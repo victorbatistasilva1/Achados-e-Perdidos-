@@ -6,6 +6,29 @@ Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`
 
 ---
 
+## [4.1.1] — 2026-12-15
+
+**Enquadramento Global e Responsividade Completa em Todas as Telas**
+
+Auditoria e correção definitiva de enquadramento, grades fluidas, modais, cabeçalho e fluxo mobile em todas as páginas do SIGAP — de smartphones compactos (320 px) a monitores ultrawide, em modo retrato ou paisagem.
+
+### Correções
+- **Eliminação de estouros horizontais em grades, cartões e telas menores**: Ajuste das larguras mínimas de colunas em todo o sistema para respeitar limites estreitos a partir de 320 px, evitando transbordamento lateral no painel principal, na vitrine de acesso, no rodapé, nas páginas Sobre/Manuais e nos cartões de objetos.
+- **Prévia do Instagram Studio e controles mobile sem corte de conteúdo**: Escala inicial dinâmica na pré-visualização das artes para evitar estouro ao abrir em telas estreitas, quebra limpa de etapas e abas de publicação no celular e ajuste dos botões de ação no histórico e na tabela de usuários.
+
+### Melhorias
+- **Correção de cascata entre contêineres e escalas de desktop e ultrawide**: Reordenação das regras de responsividade para que painéis com menu lateral recolhido ou aberto, tela de login e grades de busca aproveitem melhor o espaço em notebooks, desktops e monitores ultrawide sem cortes ou lacunas.
+
+### Acessibilidade
+- **Modais adaptados para modo paisagem, barras do aparelho e toque seguro**: Suporte às áreas seguras (`safe-area`) em celulares com entalhe, redução inteligente de altura em janelas e visualização de fotos em telas baixas (modo paisagem) e quebra segura de rótulos e botões sem sobreposição.
+
+### Detalhes técnicos complementares
+- Faixas de grade em `src/index.css` protegidas com `min(..., 100%)` e regras de cascata reordenadas antes das container queries de `@container palco`.
+- Escala inicial responsiva de `InstagramPostPreview` alinhada ao espaço útil do container em larguras a partir de 320 px.
+- Cobertura específica para telas baixas em paisagem (`@media (max-height: 620px)`), smartphones compactos (`320 px` a `430 px`) e ultrawide (`>= 1680 px`).
+
+---
+
 ## [4.1.0] — 2026-12-15
 
 **SIGAP Studio (Posts do Instagram) e Controle Permanente de Versões**

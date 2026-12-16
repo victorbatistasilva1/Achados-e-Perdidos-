@@ -1398,7 +1398,7 @@ body {
   margin: 0 auto;
   padding: 22px 24px 44px;
   display: grid;
-  grid-template-columns: minmax(308px, 376px) minmax(0, 1fr);
+  grid-template-columns: minmax(min(308px, 100%), 376px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -2246,7 +2246,7 @@ body {
 .campo-busca-wrap {
   position: relative;
   flex: 1 1 260px;
-  min-width: 210px;
+  min-width: min(210px, 100%);
 }
 
 .campo-busca-icone {
@@ -3472,7 +3472,7 @@ body {
 .login-palco {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(340px, 448px);
+  grid-template-columns: minmax(0, 1.12fr) minmax(min(340px, 100%), 448px);
   gap: 26px;
   align-items: start;
 }
@@ -4632,7 +4632,7 @@ body {
   max-width: 100%;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.85fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(min(240px, 100%), 0.85fr);
   gap: 28px;
   align-items: center;
   padding: 30px;
@@ -7517,7 +7517,7 @@ body {
 
 .sobre-credito-faixa {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.9fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(min(260px, 100%), 0.9fr);
   align-items: center;
   gap: 20px 28px;
 }
@@ -8753,7 +8753,7 @@ body {
 
 .rodape-grade {
   display: grid;
-  grid-template-columns: minmax(250px, 1.45fr) minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(min(250px, 100%), 1.45fr) minmax(0, 0.85fr) minmax(0, 0.95fr) minmax(0, 0.9fr);
   gap: 28px 34px;
   align-items: start;
 }
@@ -8919,8 +8919,146 @@ body {
 }
 
 /* ==========================================================================
-   Responsividade (Container do Palco + Desktop -> Tablet -> Mobile)
+   Responsividade (Desktop -> Tablet -> Container do Palco -> Mobile)
    ========================================================================== */
+@media (min-width: 1680px) {
+  .cabecalho-visual-interno,
+  .suap-breadcrumb-interno,
+  .objetos-hero-interno,
+  .conteudo-principal,
+  .conteudo-secao,
+  .rodape-interno {
+    max-width: 1580px;
+  }
+
+  .login-conteudo {
+    max-width: 1320px;
+  }
+
+  .grade-etiquetas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .conteudo-principal {
+    grid-template-columns: minmax(min(288px, 100%), 340px) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .grade-etiquetas {
+    grid-template-columns: 1fr;
+  }
+
+  .sobre-funcionalidades-grade,
+  .admin-resumo-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .login-palco,
+  .sobre-hero,
+  .sobre-credito-faixa,
+  .legal-dl,
+  .legal-grade-dupla {
+    grid-template-columns: 1fr;
+  }
+
+  .sobre-fluxo-etapa:not(:last-child)::after {
+    display: none;
+  }
+
+  .login-palco {
+    max-width: 540px;
+  }
+
+  .login-vitrine {
+    padding: 24px;
+  }
+
+  .login-vitrine-pilares {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ilustracao-3d-login {
+    max-width: 240px;
+  }
+
+  .sobre-fluxo-grade,
+  .sobre-patrimonio-galeria,
+  .patrimonio-prancha-palco,
+  .manual-normas-grade,
+  .manual-regras-grade {
+    grid-template-columns: 1fr;
+  }
+
+  .patrimonio-eixo-ferroviario {
+    flex-direction: row;
+    padding: 4px 0;
+  }
+
+  .patrimonio-trilho-linha {
+    width: auto;
+    height: 3px;
+    min-height: 0;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(16, 44, 34, 0.28) 0 6px,
+      transparent 6px 12px
+    );
+  }
+
+  :root.dark .patrimonio-trilho-linha {
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(126, 227, 168, 0.58) 0 6px,
+      transparent 6px 12px
+    );
+  }
+
+  .prancha-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .prancha-hero-lema {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-left: 0;
+    padding-top: 12px;
+    border-left: none;
+    border-top: 1.5px solid rgba(16, 44, 34, 0.28);
+    width: 100%;
+  }
+
+  .prancha-equacao {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prancha-operador {
+    display: none;
+  }
+
+  .prancha-equacao-resultado {
+    grid-column: 1 / -1;
+  }
+
+  .prancha-versoes-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prancha-estudio,
+  .prancha-dupla,
+  .prancha-contraste-temas,
+  .prancha-governanca-tipo,
+  .prancha-aplicacoes-grade {
+    grid-template-columns: 1fr;
+  }
+}
+
 @container palco (min-width: 1460px) {
   .grade-etiquetas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -8941,6 +9079,14 @@ body {
   .sobre-funcionalidades-grade,
   .admin-resumo-grade {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rodape-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .legal-dl {
+    grid-template-columns: 1fr;
   }
 
   .prancha-equacao {
@@ -9075,6 +9221,16 @@ body {
     overflow-wrap: anywhere;
   }
 
+  .tabela-usuarios td.celula-mono {
+    max-width: 100%;
+  }
+
+  .usuario-celula-identidade {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
   .tabela-usuarios td::before {
     content: attr(data-label);
     font-size: 0.75rem;
@@ -9150,138 +9306,17 @@ body {
   }
 }
 
-@media (min-width: 1680px) {
-  .cabecalho-visual-interno,
-  .suap-breadcrumb-interno,
-  .objetos-hero-interno,
-  .conteudo-principal,
-  .conteudo-secao,
-  .rodape-interno {
-    max-width: 1580px;
+@media (max-height: 620px) {
+  .lightbox-imagem-caixa,
+  .lightbox-imagem {
+    max-height: 62dvh;
   }
 
-  .grade-etiquetas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 1100px) {
-  .conteudo-principal {
-    grid-template-columns: minmax(288px, 340px) minmax(0, 1fr);
-    gap: 20px;
-  }
-
-  .grade-etiquetas {
-    grid-template-columns: 1fr;
-  }
-
-  .sobre-funcionalidades-grade {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .admin-resumo-grade {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 960px) {
-  .login-palco,
-  .sobre-hero,
-  .sobre-credito-faixa {
-    grid-template-columns: 1fr;
-  }
-
-  .sobre-fluxo-etapa:not(:last-child)::after {
-    display: none;
-  }
-
-  .login-palco {
-    max-width: 540px;
-  }
-
-  .login-vitrine {
-    padding: 24px;
-  }
-
-  .login-vitrine-pilares {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .ilustracao-3d-login {
-    max-width: 240px;
-  }
-
-  .sobre-fluxo-grade,
-  .sobre-patrimonio-galeria,
-  .patrimonio-prancha-palco,
-  .manual-normas-grade,
-  .manual-regras-grade {
-    grid-template-columns: 1fr;
-  }
-
-  .patrimonio-eixo-ferroviario {
-    flex-direction: row;
-    padding: 4px 0;
-  }
-
-  .patrimonio-trilho-linha {
-    width: auto;
-    height: 3px;
-    min-height: 0;
-    background-image: repeating-linear-gradient(
-      90deg,
-      rgba(16, 44, 34, 0.28) 0 6px,
-      transparent 6px 12px
-    );
-  }
-
-  :root.dark .patrimonio-trilho-linha {
-    background-image: repeating-linear-gradient(
-      90deg,
-      rgba(126, 227, 168, 0.58) 0 6px,
-      transparent 6px 12px
-    );
-  }
-
-  .prancha-hero {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .prancha-hero-lema {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding-left: 0;
-    padding-top: 12px;
-    border-left: none;
-    border-top: 1.5px solid rgba(16, 44, 34, 0.28);
-    width: 100%;
-  }
-
-  .prancha-equacao {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .prancha-operador {
-    display: none;
-  }
-
-  .prancha-equacao-resultado {
-    grid-column: 1 / -1;
-  }
-
-  .prancha-versoes-grade {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .prancha-estudio,
-  .prancha-dupla,
-  .prancha-contraste-temas,
-  .prancha-governanca-tipo,
-  .prancha-aplicacoes-grade {
-    grid-template-columns: 1fr;
+  .modal-cartao,
+  .atualizacoes-cartao,
+  .modal-notificacoes-cartao {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
   }
 }
 
@@ -9338,6 +9373,7 @@ body {
     height: 100vh;
     height: 100dvh;
     width: min(296px, 86vw);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     z-index: 60;
     animation: sigap-entrar-drawer-esq 0.18s var(--curva-padrao) both;
   }
@@ -9433,6 +9469,16 @@ body {
     overflow-wrap: anywhere;
   }
 
+  .tabela-usuarios td.celula-mono {
+    max-width: 100%;
+  }
+
+  .usuario-celula-identidade {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+
   .tabela-usuarios td::before {
     content: attr(data-label);
     font-size: 0.75rem;
@@ -9506,6 +9552,30 @@ body {
     min-height: 44px;
   }
 
+  .btn-primario,
+  .btn-secundario,
+  .btn-perigo,
+  .btn-devolver,
+  .btn-etiqueta-excluir,
+  .btn-etiqueta-instagram,
+  .prancha-btn-kit,
+  .prancha-btn-baixar-card,
+  .prancha-card-fmt-btn,
+  .prancha-opcao-btn,
+  .prancha-formato-btn,
+  .sigap-trilho-divisor-centro,
+  .sigap-trilho-divisor-marco,
+  .entrada-btn-pular,
+  .login-aba,
+  .acervo-hero-btn-voltar,
+  .ig-bloco-contagem,
+  .ig-bloco-codigo-ativo {
+    white-space: normal;
+    text-align: center;
+    max-width: 100%;
+    line-height: 1.25;
+  }
+
   .cabecalho-visual-divisor,
   .cabecalho-visual-inst-texto {
     display: none;
@@ -9525,8 +9595,35 @@ body {
     justify-content: flex-start;
   }
 
+  .sobre-secao-bloco,
+  .painel-cartao {
+    padding: 16px 14px;
+  }
+
+  .legal-bloco-item {
+    padding: 14px 12px;
+  }
+
+  .legal-subcard,
+  .legal-canal-item {
+    padding: 12px;
+  }
+
+  .manual-norma-painel {
+    padding: 14px 12px;
+  }
+
   .manual-respiro-diagrama {
-    padding: 24px 22px;
+    min-height: 140px;
+    padding: 28px 14px;
+  }
+
+  .manual-respiro-caixa {
+    padding: 10px 12px;
+  }
+
+  .manual-respiro-diagrama .logo-sigap-nome {
+    font-size: 1.05rem;
   }
 
   .manual-reducao-item {
@@ -9550,7 +9647,7 @@ body {
   }
 
   .patrimonio-prancha-fachadas {
-    padding: 16px;
+    padding: 14px 12px;
   }
 
   .patrimonio-prancha-horizonte {
@@ -9582,8 +9679,17 @@ body {
 
   .cabecalho-visual-direita {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 5px;
     flex-shrink: 0;
+  }
+
+  .cabecalho-btn-sino {
+    padding: 0 7px;
+  }
+
+  .cabecalho-sino-badge {
+    top: -4px;
+    right: -4px;
   }
 
   .cabecalho-visual-sigap {
@@ -9647,6 +9753,7 @@ body {
     border-left: none;
     padding-top: 8px;
     border-top: 1px solid var(--borda-divisoria-sutil);
+    flex-wrap: wrap;
   }
 
   .etiqueta-meta-bloco,
@@ -9656,24 +9763,23 @@ body {
   }
 
   .filtro-segmentado {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .admin-barra-filtro .filtro-segmentado {
     display: flex;
     flex-wrap: wrap;
     width: 100%;
   }
 
-  .admin-barra-filtro .filtro-seg-btn {
+  .filtro-seg-btn {
     flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
   }
 
   .barra-exportacao .exportacao-wrap,
   .barra-exportacao .btn-secundario {
     width: 100%;
-    flex: 1;
+    flex: 1 1 auto;
   }
 
   .form-linha-dupla {
@@ -9681,7 +9787,7 @@ body {
   }
 
   .sobre-hero {
-    padding: 22px 18px;
+    padding: 22px 16px;
   }
 
   .sobre-funcionalidades-grade,
@@ -9693,11 +9799,11 @@ body {
   }
 
   .prancha-hero {
-    padding: 20px 16px;
+    padding: 20px 14px;
   }
 
   .prancha-estudio {
-    padding: 14px;
+    padding: 14px 12px;
   }
 
   .prancha-estudio-formatos {
@@ -9774,10 +9880,60 @@ body {
   }
 
   .toast-status {
-    left: 16px;
-    right: 16px;
-    bottom: 16px;
+    left: 14px;
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
     max-width: none;
+  }
+
+  .modal-fundo {
+    padding: max(12px, env(safe-area-inset-top, 12px)) max(12px, env(safe-area-inset-right, 12px)) max(12px, env(safe-area-inset-bottom, 12px)) max(12px, env(safe-area-inset-left, 12px));
+  }
+
+  .modal-cartao {
+    padding: 18px 16px;
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+
+  .modal-notificacoes-cartao {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .lightbox-cartao {
+    padding: 14px;
+  }
+
+  .ig-studio-topo,
+  .ig-zona-selecao,
+  .ig-studio-bloco {
+    padding: 13px 12px;
+  }
+
+  .ig-studio-passos {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px 12px;
+    padding: 9px 12px;
+    overflow-x: visible;
+  }
+
+  .ig-passo-separador {
+    display: none;
+  }
+
+  .ig-previa-superficie {
+    padding: 12px 8px;
+  }
+
+  .ig-modal-zoom-palco {
+    padding: 10px 8px;
+  }
+
+  .ig-carrossel-controle {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .modal-acoes {
@@ -9831,6 +9987,24 @@ body {
   .atualizacoes-nota-rodape {
     text-align: center;
   }
+
+  .filtro-turno-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .prancha-btn-kit,
+  .prancha-btn-baixar-card,
+  .prancha-card-fmt-btn,
+  .prancha-opcao-btn,
+  .prancha-formato-btn,
+  .patrimonio-eixo-marco,
+  .btn-etiqueta-instagram,
+  .rodape-setor-fones,
+  .acervo-hero-btn-voltar {
+    white-space: normal;
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 480px) {
@@ -9842,6 +10016,77 @@ body {
 
   .conta-linha dd {
     text-align: left;
+  }
+}
+
+@media (max-width: 430px) {
+  .cabecalho-visual-interno {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 6px 10px;
+  }
+
+  .cabecalho-visual-logo-ifrn {
+    height: 25px;
+    max-width: 92px;
+  }
+
+  .cabecalho-visual-direita {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+
+  .cabecalho-visual-sigap {
+    padding: 4px 6px;
+  }
+
+  .cabecalho-visual-sigap .logo-sigap-nome {
+    font-size: 0.94rem;
+  }
+
+  .cabecalho-btn-instalar {
+    padding: 6px 8px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .conteudo-principal,
+  .conteudo-secao {
+    padding: 12px 10px 28px;
+  }
+
+  .objetos-hero-interno,
+  .suap-breadcrumb-interno,
+  .rodape {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .rodape-borda-institucional {
+    margin-left: -10px;
+    margin-right: -10px;
+  }
+
+  .objetos-indicadores {
+    gap: 8px;
+  }
+
+  .sobre-secao-bloco,
+  .painel-cartao {
+    padding: 14px 12px;
+  }
+
+  .modal-fundo {
+    padding: 8px;
+  }
+
+  .modal-cartao {
+    padding: 16px 12px;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
   }
 }
 
@@ -10518,22 +10763,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-@container palco (max-width: 1020px) {
-  .rodape-grade {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
-  .legal-dl {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 960px) {
-  .legal-dl,
-  .legal-grade-dupla {
-    grid-template-columns: 1fr;
-  }
-}
 
 @media (max-width: 580px) {
   .legal-acoes-bloco > a,
@@ -10755,7 +10985,7 @@ body {
 }
 
 .acervo-filtro-local-wrap {
-  min-width: 210px;
+  min-width: min(210px, 100%);
 }
 
 .acervo-barra-limpar {
@@ -11244,6 +11474,7 @@ body {
 
   .acervo-hero-lateral {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: stretch;
     justify-content: space-between;
     gap: 8px;
@@ -11266,28 +11497,13 @@ body {
   }
 }
 
-@media (max-width: 400px) {
-  .cabecalho-visual-interno {
-    padding: 6px 10px;
-    gap: 6px;
+@media (max-width: 430px) {
+  .acervo-hero-lateral {
+    flex-direction: column;
   }
 
-  .cabecalho-visual-logo-ifrn {
-    height: 24px;
-    max-width: 90px;
-  }
-
-  .cabecalho-visual-sigap {
-    padding: 4px 6px;
-  }
-
-  .cabecalho-visual-sigap .logo-sigap-nome {
-    font-size: 0.94rem;
-  }
-
-  .cabecalho-btn-instalar {
-    padding: 6px 8px;
-    font-size: 0.75rem;
+  .acervo-hero-btn-voltar {
+    width: 100%;
   }
 }
 
@@ -11428,7 +11644,7 @@ body {
   .pwa-offline-aviso {
     left: 12px;
     right: 12px;
-    bottom: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom, 12px));
     justify-content: center;
   }
 }
@@ -12201,7 +12417,7 @@ body {
 /* Grade principal do estúdio (Container Queries + Fallback responsivo) */
 .ig-studio-grid {
   display: grid;
-  grid-template-columns: minmax(255px, 285px) minmax(410px, 1.22fr) minmax(335px, 0.96fr);
+  grid-template-columns: minmax(255px, 285px) minmax(min(410px, 100%), 1.22fr) minmax(min(335px, 100%), 0.96fr);
   gap: 16px;
   align-items: start;
 }
@@ -13708,6 +13924,11 @@ body {
 
   .ig-conteudo-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ig-conteudo-tab {
+    white-space: normal;
+    line-height: 1.2;
   }
 }
 
