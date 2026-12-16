@@ -595,9 +595,16 @@ export function renderizarCenaPostCanvas(
   ctx.lineWidth = cod.larguraBorda;
   ctx.stroke();
 
+  const ladoMarcoCod = cod.marcoRaio * 2;
   ctx.fillStyle = cod.corMarco;
-  ctx.beginPath();
-  ctx.arc(cod.marcoCx, cod.marcoCy, cod.marcoRaio, 0, Math.PI * 2);
+  retanguloArredondado(
+    ctx,
+    cod.marcoCx - cod.marcoRaio,
+    cod.marcoCy - cod.marcoRaio,
+    ladoMarcoCod,
+    ladoMarcoCod,
+    2
+  );
   ctx.fill();
 
   ctx.fillStyle = cod.corTexto;

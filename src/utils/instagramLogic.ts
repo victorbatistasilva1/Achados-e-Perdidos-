@@ -315,7 +315,7 @@ export function gerarKitTextosFallbackInstagram(params: {
 
   const altTema =
     slide.tema === 'claro'
-      ? 'em fundo claro editorial (#F4F6F8) com traços arquitetônicos do campus, filete tricolor (#174C36, #D9D3BD e #C52B40) e cartão branco'
+      ? 'em fundo claro editorial (#F4F6F8) com traços arquitetônicos do campus, filete tricolor (#2E8B3C, #D9D3BD e #C52B40) e cartão branco'
       : 'em verde profundo institucional (#102C22) com traços da fachada histórica e Rotunda das Rocas, filete tricolor e cartão branco';
 
   if (slide.template && slide.template !== 'aguardando') {

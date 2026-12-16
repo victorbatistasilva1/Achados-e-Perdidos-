@@ -1,26 +1,40 @@
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   useEffect,
-  useLayoutEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import type {
   FormatoArteInstagram,
-  ModuloInfoPostInstagram,
   SlidePostInstagram,
   TemaArteInstagram,
   TemplatePostInstagram,
 } from '../types/sigap';
-import { formatarDataBrSimples } from '../utils/instagramLogic';
 import {
-  DivisorTrilhoPost,
-  EmblemaOficialPost,
-  FundoArquitetonicoPost,
-} from './GrafismosPostSigap';
+  CarregadorAssetsPost,
+  ErroAssetPost,
+  carregadorAssetsPostPadrao,
+} from '../utils/carregadorAssetsPost';
+import {
+  type CenaPostInstagram,
+  FORMATOS_INSTAGRAM_META,
+  criarMedidorTextoCanvas,
+  deveExibirFotoNoSlide,
+  estimarLarguraTextoSemCanvas,
+  obterModulosSlide,
+  resolverCenaPostInstagram,
+  resolverSeloTextoPost,
+} from '../utils/instagramCena';
+import { renderizarCenaPostCanvas } from '../utils/renderizadorCenaPostCanvas';
 
 export interface EstadoAjustePreviewInstagram {
   transbordou: boolean;
+  erroFoto?: ErroAssetPost | null;
+  erroFonte?: string | null;
+  carregando?: boolean;
+  cena?: CenaPostInstagram | null;
 }
 
 interface InstagramPostPreviewProps {
@@ -28,90 +42,59 @@ interface InstagramPostPreviewProps {
   formato: FormatoArteInstagram;
   slideAtivo: number;
   larguraMaxima?: number;
+  carregador?: CarregadorAssetsPost;
   aoMudarSlide?: (novoIndice: number) => void;
   aoAlterarEstadoAjuste?: (estado: EstadoAjustePreviewInstagram) => void;
+  aoSolicitarOcultarFotoComErro?: () => void;
+  aoSolicitarAnexarFotoLocal?: () => void;
 }
 
-const LARGURA_BASE_540 = 540;
-const TITULO_MIN_PX = 20;
-
-const ALTURAS_BASE_540: Record<FormatoArteInstagram, number> = {
-  feed: 675,
-  quadrado: 540,
-  story: 960,
-  paisagem: 283,
-};
-
-function classeFormato(formato: FormatoArteInstagram): string {
-  switch (formato) {
-    case 'quadrado':
-      return 'ig-art-quad';
-    case 'story':
-      return 'ig-art-story';
-    case 'paisagem':
-      return 'ig-art-pais';
-    default:
-      return 'ig-art-feed';
-  }
+export function montarChaveRenderPreview(params: {
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+  indiceSlide: number;
+  totalSlides: number;
+  versaoFonte: number;
+}): string {
+  const { slide, formato, indiceSlide, totalSlides, versaoFonte } = params;
+  return JSON.stringify({
+    formato,
+    indiceSlide,
+    totalSlides,
+    versaoFonte,
+    itemId: slide.itemId,
+    codigo: slide.codigo,
+    nome: slide.nome,
+    descricao: slide.descricao,
+    local: slide.local,
+    turno: slide.turno,
+    dataAchado: slide.dataAchado,
+    documentoPessoal: slide.documentoPessoal,
+    fotoUrl: slide.fotoUrl || '',
+    diasNoAcervo: slide.diasNoAcervo ?? null,
+    template: slide.template || 'aguardando',
+    tema: slide.tema || 'escuro',
+    ehCapaResumo: Boolean(slide.ehCapaResumo),
+    totalItensResumo: slide.totalItensResumo ?? null,
+    qtdMais60Dias: slide.qtdMais60Dias ?? null,
+    seloTexto: slide.seloTexto || '',
+    subtituloCodigo: slide.subtituloCodigo || '',
+    rodapeChamada: slide.rodapeChamada || '',
+    rodapeDetalhe: slide.rodapeDetalhe || '',
+    modulosInfo: slide.modulosInfo || null,
+    itensListaResumo: slide.itensListaResumo || null,
+  });
 }
 
-function obterFonteInicialTitulo(
-  formato: FormatoArteInstagram,
-  temFoto: boolean,
-  ehCapaResumo?: boolean,
-  temLista?: boolean
-): number {
-  if (ehCapaResumo) return 27;
-  if (temLista) return formato === 'story' ? 26 : 22;
-  switch (formato) {
-    case 'story':
-      return temFoto ? 28 : 33;
-    case 'quadrado':
-      return temFoto ? 22 : 26;
-    case 'paisagem':
-      return 21;
-    default:
-      return temFoto ? 24 : 29;
+function obterTituloAcessivel(slide: SlidePostInstagram): string {
+  const templateAtivo: TemplatePostInstagram = slide.template || 'aguardando';
+  if (slide.ehCapaResumo) return slide.nome;
+  if (slide.documentoPessoal) {
+    return templateAtivo === 'devolvido'
+      ? 'Documento pessoal restituído'
+      : 'Documento pessoal';
   }
-}
-
-function obterModulosPadrao(slide: SlidePostInstagram): ModuloInfoPostInstagram[] {
-  if (slide.modulosInfo && slide.modulosInfo.length > 0) {
-    return slide.modulosInfo;
-  }
-  if (slide.ehCapaResumo) {
-    return [
-      { rotulo: 'Itens no resumo', valor: `${slide.totalItensResumo ?? 0} objeto(s)` },
-      { rotulo: 'Mais de 60 dias', valor: `${slide.qtdMais60Dias ?? 0} prioritário(s)` },
-      { rotulo: 'Retirada', valor: 'Sala D3 · SEAC' },
-    ];
-  }
-  return [
-    { rotulo: 'Localização', valor: slide.local },
-    { rotulo: 'Turno', valor: slide.turno },
-    { rotulo: 'Data', valor: formatarDataBrSimples(slide.dataAchado) },
-  ];
-}
-
-function resolverSeloTexto(slide: SlidePostInstagram): string {
-  if (slide.seloTexto) return slide.seloTexto;
-  if (slide.ehCapaResumo) return 'RESUMO SEMANAL DO ACERVO';
-  switch (slide.template) {
-    case 'devolvido':
-      return 'OBJETO DEVOLVIDO';
-    case 'novos_cadastrados':
-      return 'NOVOS REGISTROS NO ACERVO';
-    case 'aviso':
-      return 'COMUNICADO OFICIAL';
-    case 'retirada':
-      return 'GUIA DE RETIRADA';
-    case 'campanha':
-      return 'CAMPANHA SIGAP';
-    case 'orientacoes':
-      return 'COMO USAR O SIGAP';
-    default:
-      return 'AGUARDANDO DONO';
-  }
+  return slide.nome;
 }
 
 export function InstagramPostPreview({
@@ -119,353 +102,413 @@ export function InstagramPostPreview({
   formato,
   slideAtivo,
   larguraMaxima,
+  carregador,
   aoMudarSlide,
   aoAlterarEstadoAjuste,
+  aoSolicitarOcultarFotoComErro,
+  aoSolicitarAnexarFotoLocal,
 }: InstagramPostPreviewProps) {
+  const reactId = useId();
+  const canalPreview = `preview-${reactId}`;
+  const tituloA11yId = `ig-preview-titulo-${reactId}`;
+  const descA11yId = `ig-preview-desc-${reactId}`;
+
   const indiceSeguro = Math.min(
     Math.max(0, slideAtivo),
     Math.max(0, slides.length - 1)
   );
   const slide = slides[indiceSeguro];
+  const totalSlides = slides.length;
+  const carregadorAtivo = carregador ?? carregadorAssetsPostPadrao;
 
-  const molduraRef = useRef<HTMLDivElement | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const midRef = useRef<HTMLDivElement | null>(null);
-  const tituloRef = useRef<HTMLHeadingElement | null>(null);
-  const subRef = useRef<HTMLSpanElement | null>(null);
-  const campusLinhaRef = useRef<HTMLSpanElement | null>(null);
+  const canvasVisivelRef = useRef<HTMLCanvasElement | null>(null);
+  const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const aoAlterarRef = useRef(aoAlterarEstadoAjuste);
   aoAlterarRef.current = aoAlterarEstadoAjuste;
 
-  const [larguraContainer, setLarguraContainer] = useState(() =>
-    typeof window !== 'undefined'
-      ? Math.min(460, Math.max(120, window.innerWidth - 72))
-      : 460
-  );
   const [versaoFonte, setVersaoFonte] = useState(0);
+  const [erroFoto, setErroFoto] = useState<ErroAssetPost | null>(null);
+  const [erroFonte, setErroFonte] = useState<string | null>(null);
+  const [cenaAtual, setCenaAtual] = useState<CenaPostInstagram | null>(null);
+  const [carregando, setCarregando] = useState(false);
 
+  // Recalcula cena se as fontes terminarem de carregar de forma assíncrona no navegador
   useEffect(() => {
-    const el = molduraRef.current;
-    if (!el) return;
-
-    const atualizar = () => {
-      const w = el.clientWidth;
-      if (w > 0) setLarguraContainer(w);
-    };
-    atualizar();
-
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => atualizar());
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
+    if (typeof document === 'undefined' || !document.fonts?.ready) return;
     let ativo = true;
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      void document.fonts.ready.then(() => {
-        if (ativo) setVersaoFonte((v) => v + 1);
-      });
-    }
+    void document.fonts.ready.then(() => {
+      if (!ativo) return;
+      carregadorAtivo.invalidarFontes();
+      setVersaoFonte((v) => v + 1);
+    });
     return () => {
       ativo = false;
     };
+  }, [carregadorAtivo]);
+
+  // Libera recursos locais offscreen ao desmontar
+  useEffect(() => {
+    return () => {
+      const offscreen = offscreenCanvasRef.current;
+      if (offscreen) {
+        offscreen.width = 0;
+        offscreen.height = 0;
+        offscreenCanvasRef.current = null;
+      }
+    };
   }, []);
 
-  const templateAtivo: TemplatePostInstagram = slide?.template || 'aguardando';
-  const temaAtivo: TemaArteInstagram = slide?.tema || 'escuro';
-  const temFoto = Boolean(
-    slide &&
-      slide.fotoUrl &&
-      !slide.documentoPessoal &&
-      !slide.ehCapaResumo &&
-      templateAtivo === 'aguardando'
-  );
-  const temLista = Boolean(
-    slide &&
-      slide.itensListaResumo &&
-      slide.itensListaResumo.length > 0 &&
-      formato !== 'paisagem'
-  );
-  const totalSlides = slides.length;
-  const mostrarDescricao = Boolean(
-    slide &&
-      (slide.ehCapaResumo ||
-        templateAtivo !== 'aguardando' ||
-        (!temFoto &&
-          !slide.documentoPessoal &&
-          formato !== 'paisagem' &&
-          Boolean(slide.descricao)))
-  );
-
-  const slideKey = slide
-    ? `${slide.itemId}|${templateAtivo}|${temaAtivo}|${slide.codigo}|${slide.nome}|${slide.descricao}|${slide.local}|${slide.turno}|${slide.dataAchado}|${slide.documentoPessoal}|${slide.fotoUrl || ''}|${JSON.stringify(slide.modulosInfo || [])}|${JSON.stringify(slide.itensListaResumo || [])}|${totalSlides}|${indiceSeguro}`
-    : '';
-
-  useLayoutEffect(() => {
-    const cardEl = cardRef.current;
-    const midEl = midRef.current;
-    const tituloEl = tituloRef.current;
-    if (!cardEl || !midEl || !tituloEl || !slide) return;
-
-    delete cardEl.dataset.logoRodape;
-    delete cardEl.dataset.compacto;
-    delete cardEl.dataset.clamp3;
-    delete cardEl.dataset.ocultarDesc;
-    delete cardEl.dataset.ocultarBio;
-    delete cardEl.dataset.transbordou;
-    tituloEl.style.fontSize = '';
-
-    // 1. Garante nome completo do campus no cabeçalho; move logo IFRN ao rodapé se faltar largura
-    const subEl = subRef.current;
-    const campusEl = campusLinhaRef.current;
-    if (subEl && campusEl) {
-      const subLineH = parseFloat(window.getComputedStyle(subEl).lineHeight) || 14;
-      const passouDuasLinhas = subEl.scrollHeight > Math.ceil(subLineH * 2.35);
-      const campusQuebrouCompacto =
-        (formato === 'quadrado' || formato === 'paisagem') &&
-        campusEl.getClientRects().length > 1;
-      const estourouLargura = subEl.scrollWidth > subEl.clientWidth + 1;
-
-      if (passouDuasLinhas || campusQuebrouCompacto || estourouLargura) {
-        cardEl.dataset.logoRodape = 'true';
-      }
-    }
-
-    // 2. Ajuste automático progressivo (fit-to-box) no miolo
-    const estaTransbordando = () => midEl.scrollHeight > midEl.clientHeight;
-    let fonteAtual = obterFonteInicialTitulo(
+  const chaveRender = useMemo(() => {
+    if (!slide) return '';
+    return montarChaveRenderPreview({
+      slide,
       formato,
-      temFoto,
-      slide.ehCapaResumo,
-      temLista
-    );
+      indiceSlide: indiceSeguro,
+      totalSlides,
+      versaoFonte,
+    });
+  }, [slide, formato, indiceSeguro, totalSlides, versaoFonte]);
 
-    if (estaTransbordando()) {
-      while (estaTransbordando() && fonteAtual > TITULO_MIN_PX) {
-        fonteAtual -= 1;
-        tituloEl.style.fontSize = `${fonteAtual}px`;
-      }
+  const ultimaChaveRenderizadaRef = useRef<string>('');
+  const ultimoCarregadorRef = useRef<CarregadorAssetsPost | null>(null);
 
-      if (estaTransbordando()) {
-        cardEl.dataset.compacto = 'true';
-      }
+  useEffect(() => {
+    if (!slide || !chaveRender) return;
 
-      if (estaTransbordando()) {
-        cardEl.dataset.clamp3 = 'true';
-      }
-
-      if (estaTransbordando() && mostrarDescricao) {
-        cardEl.dataset.ocultarDesc = 'true';
-      }
-
-      if (estaTransbordando() && formato !== 'paisagem') {
-        cardEl.dataset.ocultarBio = 'true';
-      }
+    if (
+      ultimaChaveRenderizadaRef.current === chaveRender &&
+      ultimoCarregadorRef.current === carregadorAtivo
+    ) {
+      return;
     }
 
-    const transbordou = estaTransbordando();
-    cardEl.dataset.transbordou = transbordou ? 'true' : 'false';
-    aoAlterarRef.current?.({ transbordou });
-  }, [slide, slideKey, formato, temFoto, temLista, mostrarDescricao, versaoFonte]);
+    const abortController = new AbortController();
+    let ativo = true;
+    setCarregando(true);
 
-  if (!slide) return null;
+    const executarRenderizacao = async () => {
+      try {
+        const assets = await carregadorAtivo.prepararAssetsParaSlide({
+          slide,
+          canal: canalPreview,
+          maxLadoFoto: 1400,
+          exigirFontes: false,
+          lancarSeFotoFalhar: false,
+          signal: abortController.signal,
+        });
 
-  const alturaBase540 = ALTURAS_BASE_540[formato];
+        if (!ativo || abortController.signal.aborted) return;
+
+        const mensagemFonte =
+          assets.fontes.disponivel && !assets.fontes.prontas
+            ? `Fontes institucionais pendentes ou indisponíveis: ${assets.fontes.ausentes.join(', ')}.`
+            : null;
+
+        let offscreen = offscreenCanvasRef.current;
+        if (!offscreen && typeof document !== 'undefined') {
+          offscreen = document.createElement('canvas');
+          offscreenCanvasRef.current = offscreen;
+        }
+        if (!offscreen) return;
+
+        const spec = FORMATOS_INSTAGRAM_META[formato];
+        offscreen.width = spec.largura;
+        offscreen.height = spec.altura;
+        const offCtx = offscreen.getContext('2d');
+        if (!offCtx) return;
+
+        const medirTexto = criarMedidorTextoCanvas(offCtx);
+        const fotoFalhou = Boolean(assets.fotoErro);
+        const fotoValida = Boolean(!fotoFalhou && assets.foto && assets.foto.largura > 0);
+        const templateAtivo: TemplatePostInstagram = slide.template || 'aguardando';
+
+        // Quando a fotografia falha em template que admite modo tipográfico,
+        // compõe fallback sem foto mantendo o erro explícito visível.
+        const usarComposicaoSemFoto = fotoFalhou && templateAtivo === 'aguardando';
+        const slideParaCena: SlidePostInstagram = usarComposicaoSemFoto
+          ? { ...slide, fotoUrl: undefined }
+          : slide;
+
+        const cena = resolverCenaPostInstagram({
+          medirTexto,
+          slide: slideParaCena,
+          formato,
+          temFoto: fotoValida,
+          fotoDimensoes:
+            fotoValida && assets.foto
+              ? { largura: assets.foto.largura, altura: assets.foto.altura }
+              : null,
+          logoCampusDimensoes: assets.logoCampus
+            ? {
+                largura: assets.logoCampus.largura,
+                altura: assets.logoCampus.altura,
+              }
+            : null,
+          indiceSlide: totalSlides > 1 ? indiceSeguro : undefined,
+          totalSlides: totalSlides > 1 ? totalSlides : undefined,
+        });
+
+        const resultado = renderizarCenaPostCanvas({
+          cena,
+          assets: usarComposicaoSemFoto
+            ? {
+                logoCampus: assets.logoCampus,
+                foto: null,
+                fotoErro: null,
+              }
+            : {
+                logoCampus: assets.logoCampus,
+                foto: assets.foto,
+                fotoErro: assets.fotoErro,
+              },
+          canvasDestino: offscreen,
+        });
+
+        if (!ativo || abortController.signal.aborted) return;
+
+        const visivel = canvasVisivelRef.current;
+        if (visivel) {
+          if (visivel.width !== spec.largura) visivel.width = spec.largura;
+          if (visivel.height !== spec.altura) visivel.height = spec.altura;
+          const ctxVisivel = visivel.getContext('2d');
+          if (ctxVisivel) {
+            ctxVisivel.clearRect(0, 0, spec.largura, spec.altura);
+            ctxVisivel.drawImage(resultado.canvas, 0, 0);
+          }
+        }
+
+        ultimaChaveRenderizadaRef.current = chaveRender;
+        ultimoCarregadorRef.current = carregadorAtivo;
+        setErroFoto(assets.fotoErro ?? null);
+        setErroFonte(mensagemFonte);
+        setCenaAtual(cena);
+        setCarregando(false);
+        aoAlterarRef.current?.({
+          transbordou: resultado.transbordou,
+          erroFoto: assets.fotoErro ?? null,
+          erroFonte: mensagemFonte,
+          carregando: false,
+          cena,
+        });
+      } catch (erro) {
+        if (!ativo || abortController.signal.aborted) return;
+        if (erro instanceof ErroAssetPost && erro.tipo === 'cancelado') return;
+
+        const erroClassificado =
+          erro instanceof ErroAssetPost
+            ? erro
+            : new ErroAssetPost({
+                tipo: 'decodificacao',
+                mensagem:
+                  erro instanceof Error
+                    ? erro.message
+                    : 'Falha ao renderizar prévia no Canvas.',
+              });
+
+        setErroFoto(erroClassificado);
+        setCarregando(false);
+        aoAlterarRef.current?.({
+          transbordou: false,
+          erroFoto: erroClassificado,
+          erroFonte: null,
+          carregando: false,
+          cena: null,
+        });
+      }
+    };
+
+    void executarRenderizacao();
+
+    return () => {
+      ativo = false;
+      abortController.abort();
+    };
+  }, [slide, chaveRender, formato, indiceSeguro, totalSlides, carregadorAtivo, canalPreview]);
+
+  const cenaFallbackResumo = useMemo(() => {
+    if (!slide) return null;
+    if (cenaAtual && cenaAtual.formato === formato) return cenaAtual;
+    return resolverCenaPostInstagram({
+      medirTexto: estimarLarguraTextoSemCanvas,
+      slide,
+      formato,
+      temFoto: deveExibirFotoNoSlide(slide) && !erroFoto,
+      indiceSlide: totalSlides > 1 ? indiceSeguro : undefined,
+      totalSlides: totalSlides > 1 ? totalSlides : undefined,
+    });
+  }, [cenaAtual, formato, slide, erroFoto, totalSlides, indiceSeguro]);
+
+  if (!slide || !cenaFallbackResumo) return null;
+
+  const spec = FORMATOS_INSTAGRAM_META[formato];
+  const templateAtivo: TemplatePostInstagram = slide.template || 'aguardando';
+  const temaAtivo: TemaArteInstagram = slide.tema || 'escuro';
   const larguraMaxPadrao =
     formato === 'story' ? 340 : formato === 'quadrado' ? 430 : 480;
   const larguraMaxVisual = larguraMaxima ?? larguraMaxPadrao;
-  const escala = Math.min(
-    1,
-    Math.max(120, larguraContainer) / LARGURA_BASE_540,
-    larguraMaxVisual / LARGURA_BASE_540
-  );
 
-  const logoCampusSrc =
-    temaAtivo === 'claro'
-      ? '/assets/logos/logo-campus-color.png'
-      : '/assets/logos/logo-campus-negativa.png';
-  const seloTexto = resolverSeloTexto(slide);
-  const ehDevolvido = templateAtivo === 'devolvido';
-  const modulos = obterModulosPadrao(slide);
+  const seloTexto = resolverSeloTextoPost(slide);
+  const tituloAcessivel = obterTituloAcessivel(slide);
+  const modulos = obterModulosSlide(slide);
+  const codigoAcessivel = slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo;
+  const temFotoRenderizada = Boolean(cenaFallbackResumo.miolo.foto.ativo && !erroFoto);
   const rodapeChamada =
     slide.rodapeChamada || 'ENCONTRE. IDENTIFIQUE. RECUPERE.';
   const rodapeDetalhe =
     slide.rodapeDetalhe || 'Retire na Sala D3 (SEAC) · seg–sex, 07h30–21h00';
 
   return (
-    <div className="ig-preview-moldura" ref={molduraRef}>
-      <div
-        className="ig-preview-viewport"
-        style={{
-          width: `${Math.round(LARGURA_BASE_540 * escala)}px`,
-          height: `${Math.round(alturaBase540 * escala)}px`,
-        }}
+    <div className="ig-preview-moldura">
+      <figure
+        className="ig-preview-figura"
+        aria-labelledby={tituloA11yId}
       >
         <div
-          ref={cardRef}
-          className={`ig-art-card ig-art-tema-${temaAtivo} ig-art-tmpl-${templateAtivo} ${classeFormato(formato)}`}
-          style={{ transform: `scale(${escala})` }}
-          data-testid="instagram-post-preview"
-          data-formato={formato}
-          data-tema={temaAtivo}
-          data-template={templateAtivo}
-          data-tem-foto={temFoto ? 'true' : 'false'}
+          className="ig-preview-viewport"
+          style={{
+            width: '100%',
+            maxWidth: `${larguraMaxVisual}px`,
+            aspectRatio: `${spec.largura} / ${spec.altura}`,
+          }}
         >
-          <div className="ig-art-filete" aria-hidden="true" />
-          <FundoArquitetonicoPost formato={formato} tema={temaAtivo} />
-
-          <header className="ig-art-cab">
-            <div className="ig-art-cab-esq">
-              <EmblemaOficialPost
-                tema={temaAtivo}
-                compacto={formato === 'paisagem'}
-              />
-              <span className="ig-art-logo">SIGAP</span>
-              <span ref={subRef} className="ig-art-sub">
-                Achados &amp; Perdidos
-                <br />
-                <span ref={campusLinhaRef} className="ig-art-sub-campus">
-                  IFRN Campus Natal – Centro Histórico
-                </span>
-              </span>
-            </div>
-            <img
-              src={logoCampusSrc}
-              alt=""
-              className="ig-art-campus-logo"
-            />
-          </header>
-
-          {formato !== 'paisagem' && (
-            <DivisorTrilhoPost
-              tema={temaAtivo}
-              rotulo="COAPAC · SEAC · SALA D3"
-            />
-          )}
-
-          <div ref={midRef} className="ig-art-mid">
-            <div className="ig-art-mid-conteudo">
-              <div className="ig-art-selo-linha">
-                <span
-                  className={`ig-art-selo ${
-                    ehDevolvido
-                      ? 'ig-art-selo-devolvido'
-                      : 'ig-art-selo-institucional'
-                  }`}
-                >
-                  {ehDevolvido ? (
-                    <Check size={12} strokeWidth={2.8} aria-hidden="true" />
-                  ) : (
-                    <span className="ig-art-selo-ponto" aria-hidden="true" />
-                  )}
-                  <span>{seloTexto}</span>
-                </span>
-
-                <span className="ig-art-selo-extra">
-                  {totalSlides > 1
-                    ? `SLIDE ${String(indiceSeguro + 1).padStart(2, '0')}/${String(totalSlides).padStart(2, '0')}`
-                    : '5°47′S · ROCAS'}
-                </span>
-              </div>
-
-              <div
-                className={`ig-art-white-card ${temFoto ? 'tem-foto' : ''} ${temLista ? 'tem-lista' : ''}`.trim()}
-              >
-                <div className="ig-art-card-barra-topo" aria-hidden="true" />
-
-                {temFoto && slide.fotoUrl && (
-                  <div
-                    className="ig-art-foto-wrap"
-                    role="img"
-                    aria-label={`Foto de ${slide.nome}`}
-                    style={{ backgroundImage: `url("${slide.fotoUrl}")` }}
-                  />
-                )}
-
-                <div className="ig-art-cod-linha">
-                  <span className="ig-art-cod">
-                    <span className="ig-art-cod-marco" aria-hidden="true" />
-                    <span>
-                      {slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo}
-                    </span>
-                  </span>
-                  <span className="ig-art-cod-sub">
-                    {slide.subtituloCodigo ||
-                      (slide.documentoPessoal
-                        ? 'SIGILO LGPD'
-                        : ehDevolvido
-                          ? 'VIA LIVRE'
-                          : 'CATALOGADO')}
-                  </span>
-                </div>
-
-                <h3 ref={tituloRef} className="ig-art-titulo">
-                  {slide.ehCapaResumo
-                    ? slide.nome
-                    : slide.documentoPessoal
-                      ? templateAtivo === 'devolvido'
-                        ? 'Documento pessoal restituído'
-                        : 'Documento pessoal'
-                      : slide.nome}
-                </h3>
-
-                {mostrarDescricao && slide.descricao && (
-                  <p className="ig-art-desc">{slide.descricao}</p>
-                )}
-
-                {temLista && slide.itensListaResumo && (
-                  <ul className="ig-art-lista-novos">
-                    {slide.itensListaResumo.map((itemResumo) => (
-                      <li key={itemResumo.codigo} className="ig-art-lista-linha">
-                        <span className="ig-art-lista-cod">
-                          {itemResumo.codigo}
-                        </span>
-                        <span className="ig-art-lista-nome">
-                          {itemResumo.nome}
-                        </span>
-                        <span className="ig-art-lista-meta">
-                          {itemResumo.meta}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <dl
-                  className={`ig-art-meta ig-art-meta-cols-${Math.min(3, modulos.length)}`}
-                >
-                  {modulos.map((mod) => (
-                    <div key={mod.rotulo} className="ig-art-meta-celula">
-                      <dt>{mod.rotulo}</dt>
-                      <dd>{mod.valor}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            </div>
-          </div>
-
-          <footer className="ig-art-rod">
-            <div className="ig-art-rod-textos">
-              <strong>{rodapeChamada}</strong>
-              {formato !== 'paisagem' && (
-                <>
-                  <span>{rodapeDetalhe}</span>
-                  <span className="ig-art-rod-bio">
-                    Acervo completo: link na bio
-                  </span>
-                </>
-              )}
-            </div>
-            <img
-              src={logoCampusSrc}
-              alt=""
-              className="ig-art-rod-logo"
-            />
-          </footer>
+          <canvas
+            ref={canvasVisivelRef}
+            width={spec.largura}
+            height={spec.altura}
+            className="ig-preview-canvas"
+            role="img"
+            aria-labelledby={tituloA11yId}
+            aria-describedby={descA11yId}
+            data-testid="instagram-post-preview"
+            data-motor="canvas-unico"
+            data-formato={formato}
+            data-tema={temaAtivo}
+            data-template={templateAtivo}
+            data-tem-foto={temFotoRenderizada ? 'true' : 'false'}
+            data-transbordou={
+              cenaFallbackResumo.metricasFit.transbordou ? 'true' : 'false'
+            }
+            data-carregando={carregando ? 'true' : 'false'}
+          />
         </div>
-      </div>
+
+        <figcaption className="sr-only">
+          <strong id={tituloA11yId}>
+            Pré-visualização da publicação SIGAP: {seloTexto} — {tituloAcessivel} (
+            {codigoAcessivel}) · Formato {spec.rotulo} ({spec.largura}×
+            {spec.altura} px)
+            {totalSlides > 1
+              ? ` · Slide ${indiceSeguro + 1} de ${totalSlides}`
+              : ''}
+          </strong>
+          <div id={descA11yId}>
+            <span>Edição cromática {temaAtivo === 'claro' ? 'clara' : 'escura'}. </span>
+            {slide.documentoPessoal && (
+              <span>
+                Sigilo LGPD aplicado: sem fotografia nem detalhes pessoais.{' '}
+              </span>
+            )}
+            {temFotoRenderizada && (
+              <span>Fotografia do objeto exibida na composição. </span>
+            )}
+            {erroFoto && (
+              <span>
+                Falha ao carregar fotografia ({erroFoto.message}); prévia exibida
+                em modo tipográfico sem foto.{' '}
+              </span>
+            )}
+            {cenaFallbackResumo.miolo.descricao.ativo &&
+              cenaFallbackResumo.miolo.descricao.linhas.length > 0 && (
+                <span>
+                  Descrição: {cenaFallbackResumo.miolo.descricao.linhas.join(' ')}{' '}
+                </span>
+              )}
+            {slide.itensListaResumo && slide.itensListaResumo.length > 0 && (
+              <ul>
+                {slide.itensListaResumo.map((item) => (
+                  <li key={item.codigo}>
+                    {item.codigo}: {item.nome} ({item.meta})
+                  </li>
+                ))}
+              </ul>
+            )}
+            <dl>
+              {modulos.map((mod) => (
+                <div key={mod.rotulo}>
+                  <dt>{mod.rotulo}</dt>
+                  <dd>{mod.valor}</dd>
+                </div>
+              ))}
+            </dl>
+            <span>
+              Rodapé: {rodapeChamada}. {rodapeDetalhe}.
+            </span>
+            {cenaFallbackResumo.metricasFit.transbordou && (
+              <span>
+                {' '}
+                Aviso: o texto excedeu a área segura e precisa ser encurtado.
+              </span>
+            )}
+          </div>
+        </figcaption>
+      </figure>
+
+      {erroFoto && (
+        <div
+          className="ig-alerta-transbordo"
+          role="alert"
+          data-testid="ig-preview-erro-foto"
+        >
+          <AlertTriangle size={16} aria-hidden="true" />
+          <div>
+            <span>{erroFoto.message}</span>
+            <span className="ig-alerta-transbordo-detalhe">
+              {erroFoto.tipo === 'cors'
+                ? 'A prévia foi composta sem a fotografia. Anexe um arquivo local ou oculte a fotografia antes de exportar o JPG.'
+                : 'A prévia foi composta sem a fotografia. Substitua a imagem ou oculte a foto para liberar o download.'}
+            </span>
+            {(aoSolicitarAnexarFotoLocal || aoSolicitarOcultarFotoComErro) && (
+              <div className="ig-preview-erro-acoes">
+                {aoSolicitarAnexarFotoLocal && (
+                  <button
+                    type="button"
+                    className="btn-secundario btn-compacto"
+                    onClick={aoSolicitarAnexarFotoLocal}
+                  >
+                    Enviar arquivo local
+                  </button>
+                )}
+                {aoSolicitarOcultarFotoComErro && (
+                  <button
+                    type="button"
+                    className="btn-secundario btn-compacto"
+                    onClick={aoSolicitarOcultarFotoComErro}
+                  >
+                    Usar arte sem foto
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {erroFonte && (
+        <div
+          className="ig-alerta-transbordo"
+          role="alert"
+          data-testid="ig-preview-erro-fonte"
+        >
+          <AlertTriangle size={16} aria-hidden="true" />
+          <div>
+            <span>{erroFonte}</span>
+            <span className="ig-alerta-transbordo-detalhe">
+              Recarregue a página quando a conexão estiver disponível para garantir
+              paridade tipográfica exata.
+            </span>
+          </div>
+        </div>
+      )}
 
       {totalSlides > 1 && aoMudarSlide && (
         <div className="ig-carrossel-controle">

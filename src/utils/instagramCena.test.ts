@@ -165,6 +165,28 @@ test('novos_cadastrados preserva e posiciona itemRes.meta sem colisão com códi
       assert.ok(linha.metaX >= linha.x && linha.metaX < linha.x + linha.largura);
     }
   }
+  const slideNovos4 = construirSlideNovosCadastrados(
+    [
+      ...itens,
+      criarItemTeste({ id: '4', codigo: 'SIG-0104', nome: 'Estojo preto com zíper' }),
+    ],
+    'escuro'
+  );
+  const cenaPaisagem = resolverCenaPostInstagram({
+    slide: slideNovos4,
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    logoCampusDimensoes: { largura: 970, altura: 255 },
+  });
+  assert.equal(cenaPaisagem.metricasFit.cabe, true);
+  assert.ok(cenaPaisagem.metricasFit.tituloFontPx >= 40);
+  assert.equal(cenaPaisagem.miolo.listaNovos.ativo, true);
+  assert.equal(cenaPaisagem.miolo.listaNovos.itens.length, 4);
+  for (const linha of cenaPaisagem.miolo.listaNovos.itens) {
+    assert.ok(linha.meta.length > 0, 'itemRes.meta deve ser exibido também em paisagem');
+    assert.ok(linha.x >= cenaPaisagem.miolo.titulo.x + cenaPaisagem.miolo.titulo.larguraMax);
+    assert.ok(linha.y + linha.altura <= cenaPaisagem.miolo.cartao.y + cenaPaisagem.miolo.cartao.altura);
+  }
 });
 
 test('paisagem quebra módulos longos em múltiplas linhas reais dentro do cartão', () => {

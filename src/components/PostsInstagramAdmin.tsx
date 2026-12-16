@@ -55,14 +55,15 @@ import {
   type Turno,
 } from '../types/sigap';
 import {
+  ErroAssetPost,
   FORMATOS_INSTAGRAM_META,
   MENSAGEM_TEXTO_NAO_COUBE,
   ORDEM_FORMATOS_INSTAGRAM,
   baixarBlobArquivo,
+  carregadorAssetsPostPadrao,
   exportarFormatoJpgBlob,
   gerarPacoteZipCarrosselSemanal,
   gerarPacoteZipInstagram,
-  redimensionarImagemParaPost,
   verificarFitArteInstagram,
   verificarFitTodosFormatosInstagram,
 } from '../utils/instagramArtGenerator';
@@ -74,7 +75,10 @@ import {
   obterStatusDownloadInstagram,
   selecionarItensResumoSemanal,
 } from '../utils/instagramLogic';
-import { InstagramPostPreview } from './InstagramPostPreview';
+import {
+  type EstadoAjustePreviewInstagram,
+  InstagramPostPreview,
+} from './InstagramPostPreview';
 
 interface PostsInstagramAdminProps {
   itens: ItemAchado[];
@@ -262,9 +266,16 @@ export function PostsInstagramAdmin({
   const [fotosRedimensionadas, setFotosRedimensionadas] = useState<
     Record<string, string>
   >({});
+  const [errosFotosPorFonte, setErrosFotosPorFonte] = useState<
+    Record<string, ErroAssetPost>
+  >({});
   const [confirmouFotoSemPii, setConfirmouFotoSemPii] = useState(false);
   const [transbordoDom, setTransbordoDom] = useState(false);
   const [transbordoResumoDom, setTransbordoResumoDom] = useState(false);
+  const [erroFotoPreview, setErroFotoPreview] = useState<ErroAssetPost | null>(
+    null
+  );
+  const [erroFontePreview, setErroFontePreview] = useState<string | null>(null);
 
   const [abaConteudo, setAbaConteudo] =
     useState<AbaConteudoInstagram>('legenda');
@@ -284,9 +295,16 @@ export function PostsInstagramAdmin({
   const [modalZoomAberto, setModalZoomAberto] = useState(false);
 
   const reqSeqRef = useRef(0);
+  const exportAbortRef = useRef<AbortController | null>(null);
   const inputFotoRef = useRef<HTMLInputElement | null>(null);
   const modalZoomRef = useRef<HTMLDivElement | null>(null);
   const btnFecharZoomRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      exportAbortRef.current?.abort();
+    };
+  }, []);
 
   useFocusTrap({
     ativo: modalZoomAberto,
@@ -441,23 +459,51 @@ export function PostsInstagramAdmin({
     return lista;
   }, [itemAtual, fotosExtrasPorItem]);
 
-  // Redimensiona automaticamente fotos para no máximo 1400px e evita canvas contaminado
+  // Valida e otimiza fotos (até 1400px) preservando transparência e classificando falhas
   useEffect(() => {
     if (fotosDisponiveisItem.length === 0) return;
     let ativo = true;
+    const ctrl = new AbortController();
     for (const src of fotosDisponiveisItem) {
-      if (fotosRedimensionadas[src]) continue;
-      void redimensionarImagemParaPost(src, 1400).then((dataUrl) => {
-        if (!ativo || !dataUrl) return;
-        setFotosRedimensionadas((prev) =>
-          prev[src] ? prev : { ...prev, [src]: dataUrl }
-        );
-      });
+      if (fotosRedimensionadas[src] || errosFotosPorFonte[src]) continue;
+      void carregadorAssetsPostPadrao
+        .carregarImagemValidada(src, {
+          maxLado: 1400,
+          exportarDataUrl: true,
+          signal: ctrl.signal,
+        })
+        .then((asset) => {
+          if (!ativo || !asset.dataUrl) return;
+          setFotosRedimensionadas((prev) =>
+            prev[src] ? prev : { ...prev, [src]: asset.dataUrl! }
+          );
+          setErrosFotosPorFonte((prev) => {
+            if (!prev[src]) return prev;
+            const copia = { ...prev };
+            delete copia[src];
+            return copia;
+          });
+        })
+        .catch((erro) => {
+          if (!ativo) return;
+          if (erro instanceof ErroAssetPost && erro.tipo === 'cancelado') return;
+          const erroClassificado =
+            erro instanceof ErroAssetPost
+              ? erro
+              : new ErroAssetPost({
+                  tipo: 'decodificacao',
+                  mensagem: 'Falha ao validar fotografia do objeto.',
+                  fonte: src,
+                  causa: erro,
+                });
+          setErrosFotosPorFonte((prev) => ({ ...prev, [src]: erroClassificado }));
+        });
     }
     return () => {
       ativo = false;
+      ctrl.abort();
     };
-  }, [fotosDisponiveisItem, fotosRedimensionadas]);
+  }, [fotosDisponiveisItem, fotosRedimensionadas, errosFotosPorFonte]);
 
   // Ao trocar de objeto, inicializa estado de privacidade, nome editável e foto
   useEffect(() => {
@@ -475,6 +521,7 @@ export function PostsInstagramAdmin({
     setFotoIndiceSelecionado(0);
     setConfirmouFotoSemPii(false);
     setTransbordoDom(false);
+    setErroFotoPreview(null);
     setVariacaoIa(0);
     setEstadoExportacao('pronto');
     setDetalheEstadoExportacao('');
@@ -632,25 +679,80 @@ export function PostsInstagramAdmin({
     return [capa, ...slidesItens];
   }, [itensResumo, fotosRedimensionadas, temaArte]);
 
-  // Garante redimensionamento das fotos do resumo semanal quando ativo
+  // Garante validação e redimensionamento das fotos do resumo semanal quando ativo
   useEffect(() => {
     if (!modoResumoSemanal) return;
     let ativo = true;
+    const ctrl = new AbortController();
     for (const it of itensResumo) {
-      if (it.fotoUrl && !fotosRedimensionadas[it.fotoUrl]) {
+      if (
+        it.fotoUrl &&
+        !fotosRedimensionadas[it.fotoUrl] &&
+        !errosFotosPorFonte[it.fotoUrl]
+      ) {
         const src = it.fotoUrl;
-        void redimensionarImagemParaPost(src, 1400).then((dataUrl) => {
-          if (!ativo || !dataUrl) return;
-          setFotosRedimensionadas((prev) =>
-            prev[src] ? prev : { ...prev, [src]: dataUrl }
-          );
-        });
+        void carregadorAssetsPostPadrao
+          .carregarImagemValidada(src, {
+            maxLado: 1400,
+            exportarDataUrl: true,
+            signal: ctrl.signal,
+          })
+          .then((asset) => {
+            if (!ativo || !asset.dataUrl) return;
+            setFotosRedimensionadas((prev) =>
+              prev[src] ? prev : { ...prev, [src]: asset.dataUrl! }
+            );
+          })
+          .catch((erro) => {
+            if (!ativo) return;
+            if (erro instanceof ErroAssetPost && erro.tipo === 'cancelado') return;
+            const erroClassificado =
+              erro instanceof ErroAssetPost
+                ? erro
+                : new ErroAssetPost({
+                    tipo: 'decodificacao',
+                    mensagem: 'Falha ao validar fotografia do resumo semanal.',
+                    fonte: src,
+                    causa: erro,
+                  });
+            setErrosFotosPorFonte((prev) => ({
+              ...prev,
+              [src]: erroClassificado,
+            }));
+          });
       }
     }
     return () => {
       ativo = false;
+      ctrl.abort();
     };
-  }, [modoResumoSemanal, itensResumo, fotosRedimensionadas]);
+  }, [modoResumoSemanal, itensResumo, fotosRedimensionadas, errosFotosPorFonte]);
+
+  const slidesResumoComTransbordo = useMemo(() => {
+    if (!modoResumoSemanal || slidesResumoSemanal.length === 0) return [];
+    return slidesResumoSemanal
+      .map((s, idx) => ({
+        indice: idx + 1,
+        codigo: s.codigo,
+        transbordou: verificarFitArteInstagram({ slide: s, formato: 'feed' })
+          .transbordou,
+      }))
+      .filter((r) => r.transbordou);
+  }, [modoResumoSemanal, slidesResumoSemanal]);
+
+  const slidesResumoComErroFoto = useMemo(() => {
+    if (!modoResumoSemanal || slidesResumoSemanal.length === 0) return [];
+    return slidesResumoSemanal
+      .map((s, idx) => ({
+        indice: idx + 1,
+        codigo: s.codigo,
+        erro: s.fotoUrl ? errosFotosPorFonte[s.fotoUrl] : undefined,
+      }))
+      .filter((r) => Boolean(r.erro));
+  }, [modoResumoSemanal, slidesResumoSemanal, errosFotosPorFonte]);
+
+  const resumoTemTransbordo =
+    transbordoResumoDom || slidesResumoComTransbordo.length > 0;
 
   const resumoTemAlgumaFoto = useMemo(
     () =>
@@ -761,21 +863,40 @@ export function PostsInstagramAdmin({
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo || !itemAtual) return;
-    if (!arquivo.type.startsWith('image/')) {
-      aoNotificar('Selecione um arquivo de imagem válido (JPG, PNG ou WebP).');
+
+    let reduzida: string | undefined;
+    try {
+      const asset = await carregadorAssetsPostPadrao.carregarImagemValidada(
+        arquivo,
+        {
+          maxLado: 1400,
+          exportarDataUrl: true,
+          forcarRecarga: true,
+        }
+      );
+      reduzida = asset.dataUrl;
+    } catch (erro) {
+      const msg =
+        erro instanceof Error
+          ? erro.message
+          : 'Não foi possível processar essa imagem.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
       return;
     }
 
-    const reduzida = await redimensionarImagemParaPost(arquivo, 1400);
     if (!reduzida) {
       aoNotificar('Não foi possível processar essa imagem.');
       return;
     }
 
-    setFotosRedimensionadas((prev) => ({ ...prev, [reduzida]: reduzida }));
+    const fotoReduzida = reduzida;
+    setErroFotoPreview(null);
+    setFotosRedimensionadas((prev) => ({ ...prev, [fotoReduzida]: fotoReduzida }));
     setFotosExtrasPorItem((prev) => {
       const atuais = prev[itemAtual.id] || [];
-      const proxLista = [...atuais, reduzida];
+      const proxLista = [...atuais, fotoReduzida];
       const baseCount = itemAtual.fotoUrl ? 1 : 0;
       setFotoIndiceSelecionado(baseCount + proxLista.length - 1);
       return { ...prev, [itemAtual.id]: proxLista };
@@ -792,7 +913,25 @@ export function PostsInstagramAdmin({
     if (!itemAtual) return;
     setIncluirFoto(false);
     setConfirmouFotoSemPii(false);
+    setErroFotoPreview(null);
   }
+
+  const aoAtualizarEstadoPreview = useCallback(
+    (st: EstadoAjustePreviewInstagram) => {
+      setTransbordoDom(st.transbordou);
+      setErroFotoPreview(st.erroFoto ?? null);
+      setErroFontePreview(st.erroFonte ?? null);
+    },
+    []
+  );
+
+  const aoAtualizarEstadoPreviewResumo = useCallback(
+    (st: EstadoAjustePreviewInstagram) => {
+      setTransbordoResumoDom(st.transbordou);
+      setErroFontePreview(st.erroFonte ?? null);
+    },
+    []
+  );
 
   async function registrarBaixaObjeto(alvoId: string) {
     try {
@@ -816,6 +955,12 @@ export function PostsInstagramAdmin({
       aoNotificar(msg);
       return;
     }
+    if (erroFotoPreview && temFotoAtiva) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(erroFotoPreview.message);
+      aoNotificar(erroFotoPreview.message);
+      return;
+    }
     if (
       transbordoDom ||
       verificarFitArteInstagram({ slide: slideAtual, formato }).transbordou
@@ -825,6 +970,9 @@ export function PostsInstagramAdmin({
       aoNotificar(MENSAGEM_TEXTO_NAO_COUBE);
       return;
     }
+    exportAbortRef.current?.abort();
+    const abortCtrl = new AbortController();
+    exportAbortRef.current = abortCtrl;
     setBaixando('jpg');
     setEstadoExportacao('gerando');
     setDetalheEstadoExportacao('Renderizando arte JPG em qualidade 92%...');
@@ -832,6 +980,7 @@ export function PostsInstagramAdmin({
       const { blob, nomeArquivo } = await exportarFormatoJpgBlob({
         slide: slideAtual,
         formato,
+        opcoes: { signal: abortCtrl.signal },
       });
       baixarBlobArquivo(blob, nomeArquivo);
       if (templateAtivo === 'aguardando' && itemAtual) {
@@ -841,12 +990,16 @@ export function PostsInstagramAdmin({
       setDetalheEstadoExportacao(`${nomeArquivo} salvo com sucesso.`);
       aoNotificar(`Imagem ${nomeArquivo} baixada (JPG 92%).`);
     } catch (err) {
+      if (err instanceof ErroAssetPost && err.tipo === 'cancelado') return;
       const msg =
         err instanceof Error ? err.message : 'Erro ao gerar imagem JPG.';
       setEstadoExportacao('erro');
       setDetalheEstadoExportacao(msg);
       aoNotificar(msg);
     } finally {
+      if (exportAbortRef.current === abortCtrl) {
+        exportAbortRef.current = null;
+      }
       setBaixando(null);
     }
   }
@@ -861,6 +1014,12 @@ export function PostsInstagramAdmin({
       aoNotificar(msg);
       return;
     }
+    if (erroFotoPreview && temFotoAtiva) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(erroFotoPreview.message);
+      aoNotificar(erroFotoPreview.message);
+      return;
+    }
     const checagemZip = verificarFitTodosFormatosInstagram(slideAtual);
     if (transbordoDom || !checagemZip.valido) {
       setEstadoExportacao('erro');
@@ -868,6 +1027,9 @@ export function PostsInstagramAdmin({
       aoNotificar(MENSAGEM_TEXTO_NAO_COUBE);
       return;
     }
+    exportAbortRef.current?.abort();
+    const abortCtrl = new AbortController();
+    exportAbortRef.current = abortCtrl;
     setBaixando('zip');
     setEstadoExportacao('gerando');
     setDetalheEstadoExportacao('Gerando pacote ZIP com os 4 formatos e textos...');
@@ -876,6 +1038,7 @@ export function PostsInstagramAdmin({
         slide: slideAtual,
         kit: kitTextos,
         legendasAtuais: kitTextos.legendas,
+        opcoes: { signal: abortCtrl.signal },
       });
       baixarBlobArquivo(blob, nomeArquivo);
       if (templateAtivo === 'aguardando' && itemAtual) {
@@ -889,12 +1052,16 @@ export function PostsInstagramAdmin({
         `Pacote ${nomeArquivo} baixado com os 4 formatos JPG e os textos.`
       );
     } catch (err) {
+      if (err instanceof ErroAssetPost && err.tipo === 'cancelado') return;
       const msg =
         err instanceof Error ? err.message : 'Erro ao gerar pacote ZIP.';
       setEstadoExportacao('erro');
       setDetalheEstadoExportacao(msg);
       aoNotificar(msg);
     } finally {
+      if (exportAbortRef.current === abortCtrl) {
+        exportAbortRef.current = null;
+      }
       setBaixando(null);
     }
   }
@@ -909,27 +1076,57 @@ export function PostsInstagramAdmin({
       aoNotificar(msg);
       return;
     }
+    if (slidesResumoComErroFoto.length > 0) {
+      const afetadosFoto = slidesResumoComErroFoto
+        .map((r) => `Slide ${r.indice} (${r.codigo})`)
+        .join(', ');
+      const msg = `Há fotografias indisponíveis ou bloqueadas por CORS nos slides: ${afetadosFoto}.`;
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
+      return;
+    }
+    if (resumoTemTransbordo) {
+      const afetados = slidesResumoComTransbordo
+        .map((r) => `Slide ${r.indice} (${r.codigo})`)
+        .join(', ');
+      const msg = afetados
+        ? `${MENSAGEM_TEXTO_NAO_COUBE} Slides afetados: ${afetados}.`
+        : MENSAGEM_TEXTO_NAO_COUBE;
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
+      return;
+    }
+    exportAbortRef.current?.abort();
+    const abortCtrl = new AbortController();
+    exportAbortRef.current = abortCtrl;
     setBaixando('carrossel');
     setEstadoExportacao('gerando');
     setDetalheEstadoExportacao(
-      `Gerando carrossel com ${slidesResumoSemanal.length} slides...`
+      `Validando e gerando carrossel com ${slidesResumoSemanal.length} slides...`
     );
     try {
       const { blob, nomeArquivo } = await gerarPacoteZipCarrosselSemanal({
         slides: slidesResumoSemanal,
         kit: kitTextos,
+        opcoes: { signal: abortCtrl.signal },
       });
       baixarBlobArquivo(blob, nomeArquivo);
       setEstadoExportacao('concluido');
       setDetalheEstadoExportacao(`${nomeArquivo} salvo com sucesso.`);
       aoNotificar(`Carrossel semanal (${nomeArquivo}) baixado.`);
     } catch (err) {
+      if (err instanceof ErroAssetPost && err.tipo === 'cancelado') return;
       const msg =
         err instanceof Error ? err.message : 'Erro ao gerar carrossel semanal.';
       setEstadoExportacao('erro');
       setDetalheEstadoExportacao(msg);
       aoNotificar(msg);
     } finally {
+      if (exportAbortRef.current === abortCtrl) {
+        exportAbortRef.current = null;
+      }
       setBaixando(null);
     }
   }
@@ -975,7 +1172,7 @@ export function PostsInstagramAdmin({
 
   const passo1Concluido = Boolean(modoResumoSemanal || slideAtual);
   const passo2Concluido = modoResumoSemanal
-    ? !transbordoResumoDom
+    ? !resumoTemTransbordo
     : Boolean(slideAtual && !transbordoFormatoAtual);
 
   const resumoExportStatus = useMemo(() => {
@@ -1005,7 +1202,29 @@ export function PostsInstagramAdmin({
       };
     }
     if (
-      (modoResumoSemanal && transbordoResumoDom) ||
+      (!modoResumoSemanal && erroFotoPreview && temFotoAtiva) ||
+      (modoResumoSemanal && slidesResumoComErroFoto.length > 0)
+    ) {
+      const detalheFoto = modoResumoSemanal
+        ? `Slides com falha na foto: ${slidesResumoComErroFoto
+            .map((r) => `Slide ${r.indice} (${r.codigo})`)
+            .join(', ')}.`
+        : `${erroFotoPreview?.message || 'Falha ao carregar foto.'} Anexe um arquivo local ou oculte a foto.`;
+      return {
+        classe: 'ig-export-status-erro',
+        titulo: 'Falha na fotografia',
+        detalhe: detalheFoto,
+      };
+    }
+    if (erroFontePreview) {
+      return {
+        classe: 'ig-export-status-erro',
+        titulo: 'Fontes institucionais indisponíveis',
+        detalhe: erroFontePreview,
+      };
+    }
+    if (
+      (modoResumoSemanal && resumoTemTransbordo) ||
       (!modoResumoSemanal && transbordoFormatoAtual)
     ) {
       return {
@@ -1033,7 +1252,11 @@ export function PostsInstagramAdmin({
     estadoExportacao,
     detalheEstadoExportacao,
     modoResumoSemanal,
-    transbordoResumoDom,
+    erroFotoPreview,
+    temFotoAtiva,
+    slidesResumoComErroFoto,
+    erroFontePreview,
+    resumoTemTransbordo,
     transbordoFormatoAtual,
     downloadBloqueadoPorFoto,
     slidesResumoSemanal.length,
@@ -1581,6 +1804,20 @@ export function PostsInstagramAdmin({
                     maxLength={54}
                   />
                 </div>
+
+                <div className="ig-campo-stack">
+                  <label htmlFor="ig-com-rodape-detalhe" className="form-label">
+                    Detalhe do rodapé
+                  </label>
+                  <input
+                    id="ig-com-rodape-detalhe"
+                    type="text"
+                    className="form-input"
+                    value={comRodapeDetalhe}
+                    onChange={(e) => setComRodapeDetalhe(e.target.value)}
+                    maxLength={80}
+                  />
+                </div>
               </div>
             </>
           )}
@@ -1667,16 +1904,44 @@ export function PostsInstagramAdmin({
                     slideAtivo={slideResumoAtivo}
                     larguraMaxima={460}
                     aoMudarSlide={setSlideResumoAtivo}
-                    aoAlterarEstadoAjuste={(st) =>
-                      setTransbordoResumoDom(st.transbordou)
-                    }
+                    aoAlterarEstadoAjuste={aoAtualizarEstadoPreviewResumo}
                   />
                 </div>
 
-                {transbordoResumoDom && (
+                {resumoTemTransbordo && (
                   <div className="ig-alerta-transbordo" role="alert">
                     <AlertTriangle size={16} aria-hidden="true" />
-                    <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
+                    <div>
+                      <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
+                      {slidesResumoComTransbordo.length > 0 && (
+                        <span className="ig-alerta-transbordo-detalhe">
+                          Slides afetados:{' '}
+                          {slidesResumoComTransbordo
+                            .map((r) => `Slide ${r.indice} (${r.codigo})`)
+                            .join(', ')}
+                          .
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {slidesResumoComErroFoto.length > 0 && (
+                  <div className="ig-alerta-transbordo" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <div>
+                      <span>
+                        Há fotografias indisponíveis ou bloqueadas por CORS no
+                        carrossel semanal.
+                      </span>
+                      <span className="ig-alerta-transbordo-detalhe">
+                        Slides afetados:{' '}
+                        {slidesResumoComErroFoto
+                          .map((r) => `Slide ${r.indice} (${r.codigo})`)
+                          .join(', ')}
+                        .
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1970,8 +2235,10 @@ export function PostsInstagramAdmin({
                             ? 430
                             : 480
                       }
-                      aoAlterarEstadoAjuste={(st) =>
-                        setTransbordoDom(st.transbordou)
+                      aoAlterarEstadoAjuste={aoAtualizarEstadoPreview}
+                      aoSolicitarOcultarFotoComErro={aoRemoverFotoExtraOuOcultar}
+                      aoSolicitarAnexarFotoLocal={() =>
+                        inputFotoRef.current?.click()
                       }
                     />
                   </div>
@@ -2167,7 +2434,7 @@ export function PostsInstagramAdmin({
                       disabled={
                         Boolean(baixando) ||
                         downloadBloqueadoPorFoto ||
-                        transbordoResumoDom
+                        resumoTemTransbordo
                       }
                       onClick={() => void aoBaixarCarrosselSemanalZip()}
                       data-testid="btn-ig-baixar-carrossel-zip"

@@ -47,6 +47,8 @@ function criarContextoGravador() {
   const rects: RetanguloPreenchido[] = [];
   const strokesPath2D: string[] = [];
   const fillsPath2D: string[] = [];
+  const arcs: { x: number; y: number; r: number }[] = [];
+  let arcToCount = 0;
   const imagensDesenhadas: { sx: number; sy: number; sw: number; sh: number; dx: number; dy: number; dw: number; dh: number }[] = [];
   let strokeRectCount = 0;
 
@@ -105,8 +107,12 @@ function criarContextoGravador() {
     closePath: () => undefined,
     moveTo: () => undefined,
     lineTo: () => undefined,
-    arc: () => undefined,
-    arcTo: () => undefined,
+    arc: (x: number, y: number, r: number) => {
+      arcs.push({ x, y, r });
+    },
+    arcTo: () => {
+      arcToCount += 1;
+    },
     rect: () => undefined,
     clip: () => undefined,
     setLineDash: () => undefined,
@@ -180,7 +186,9 @@ function criarContextoGravador() {
     rects,
     strokesPath2D,
     fillsPath2D,
+    arcs,
     imagensDesenhadas,
+    getArcToCount: () => arcToCount,
     getStrokeRectCount: () => strokeRectCount,
   };
 }
@@ -261,12 +269,20 @@ test('renderizarCenaPostCanvas pinta base opaca, filete tricolor v4.0.0 e line-a
   ).length;
   assert.ok(gravador.strokesPath2D.length >= rotundaPathsCount);
 
-  // Placa de código com fonte JetBrains Mono e cor #174C36
+  // Placa de código com fonte JetBrains Mono, cor #174C36 e marcador quadrado (#C52B40)
   const textoCodigo = gravador.textos.find((t) => t.texto === 'SIG-0777');
   assert.ok(textoCodigo);
   assert.equal(textoCodigo.fillStyle, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.texto);
   assert.equal(textoCodigo.x, cena.miolo.codigoPlaca.textoX);
   assert.equal(textoCodigo.y, cena.miolo.codigoPlaca.textoY);
+
+  const usouArcoNaPlaca = gravador.arcs.some(
+    (a) =>
+      Math.abs(a.x - cena.miolo.codigoPlaca.marcoCx) < 0.5 &&
+      Math.abs(a.y - cena.miolo.codigoPlaca.marcoCy) < 0.5
+  );
+  assert.equal(usouArcoNaPlaca, false, 'Marcador da placa de código deve ser quadrado, não círculo');
+  assert.ok(gravador.getArcToCount() > 0);
 });
 
 test('renderizarCenaPostCanvas desenha itemRes.meta em novos_cadastrados e linhas quebradas em paisagem', () => {
@@ -446,4 +462,52 @@ test('renderizarCenaPostCanvas executa sem falhas para todos os 7 templates × 4
       assert.ok(grav.textos.length > 0);
     }
   }
+});
+
+test('renderizarCenaPostCanvas desenha todos os 4 objetos de novos_cadastrados em paisagem e marcador verde em devolvido', () => {
+  const itens4 = [
+    criarItemTeste({ id: '1', codigo: 'SIG-0911', nome: 'Garrafa térmica' }),
+    criarItemTeste({ id: '2', codigo: 'SIG-0912', nome: 'Caderno capa dura' }),
+    criarItemTeste({ id: '3', codigo: 'SIG-0913', nome: 'Chaveiro metálico' }),
+    criarItemTeste({ id: '4', codigo: 'SIG-0914', nome: 'Fones Bluetooth' }),
+  ];
+  const slideNovos = construirSlideNovosCadastrados(itens4, 'escuro');
+  const cenaPaisagem = resolverCenaPostInstagram({
+    slide: slideNovos,
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  const gravPaisagem = criarContextoGravador();
+  const outPaisagem = renderizarCenaPostCanvas({
+    cena: cenaPaisagem,
+    canvasDestino: gravPaisagem.canvas,
+    opcoes: { criarPath2D: gravPaisagem.criarPath2D },
+  });
+
+  assert.equal(outPaisagem.transbordou, false);
+  assert.equal(cenaPaisagem.miolo.listaNovos.ativo, true);
+  assert.equal(cenaPaisagem.miolo.listaNovos.itens.length, 4);
+  for (const itemLinha of cenaPaisagem.miolo.listaNovos.itens) {
+    assert.ok(
+      gravPaisagem.textos.some(
+        (t) => t.texto === itemLinha.codigo && t.x === itemLinha.codigoX && t.y === itemLinha.codigoY
+      )
+    );
+    assert.ok(
+      gravPaisagem.textos.some(
+        (t) => t.texto === itemLinha.meta && t.x === itemLinha.metaX && t.y === itemLinha.metaY
+      )
+    );
+  }
+
+  const cenaDevolvido = resolverCenaPostInstagram({
+    slide: construirSlideDevolvidoSeguro(
+      criarItemTeste({ status: 'devolvido', donoTipo: 'Aluno' }),
+      'claro'
+    ),
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  assert.equal(cenaDevolvido.miolo.seloSuperior.fundo, PALETA_SIGAP.verdePrincipalBotao);
+  assert.equal(cenaDevolvido.miolo.codigoPlaca.corMarco, PALETA_SIGAP.verdeAcao);
 });

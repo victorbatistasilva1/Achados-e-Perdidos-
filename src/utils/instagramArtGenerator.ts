@@ -211,24 +211,55 @@ export function verificarFitTodosFormatosInstagram(
   };
 }
 
-export async function renderizarArteInstagramCanvas(params: {
-  slide: SlidePostInstagram;
-  formato: FormatoArteInstagram;
-  indiceSlide?: number;
-  totalSlides?: number;
-}): Promise<{ canvas: HTMLCanvasElement; transbordou: boolean }> {
-  const { slide, formato, indiceSlide, totalSlides } = params;
+export interface OpcoesExportacaoInstagram {
+  readonly carregador?: CarregadorAssetsPost;
+  readonly exigirFontes?: boolean;
+  readonly signal?: AbortSignal;
+  readonly criarCanvas?: (largura: number, altura: number) => HTMLCanvasElement;
+}
+
+function criarCanvasExportacao(
+  largura: number,
+  altura: number,
+  opcoes?: OpcoesExportacaoInstagram
+): HTMLCanvasElement {
+  if (opcoes?.criarCanvas) {
+    return opcoes.criarCanvas(largura, altura);
+  }
   if (typeof document === 'undefined') {
     throw new ErroAssetPost({
       tipo: 'ambiente',
       mensagem: 'Renderização em Canvas indisponível fora do navegador.',
     });
   }
-
-  const spec = FORMATOS_INSTAGRAM_META[formato];
   const canvas = document.createElement('canvas');
-  canvas.width = spec.largura;
-  canvas.height = spec.altura;
+  canvas.width = largura;
+  canvas.height = altura;
+  return canvas;
+}
+
+function verificarAbortado(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new ErroAssetPost({
+      tipo: 'cancelado',
+      mensagem: 'Exportação cancelada antes da conclusão.',
+    });
+  }
+}
+
+export async function renderizarArteInstagramCanvas(params: {
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+  indiceSlide?: number;
+  totalSlides?: number;
+  opcoes?: OpcoesExportacaoInstagram;
+}): Promise<{ canvas: HTMLCanvasElement; transbordou: boolean; cena: CenaPostInstagram }> {
+  const { slide, formato, indiceSlide, totalSlides, opcoes } = params;
+  verificarAbortado(opcoes?.signal);
+
+  const carregador = opcoes?.carregador ?? carregadorAssetsPostPadrao;
+  const spec = FORMATOS_INSTAGRAM_META[formato];
+  const canvas = criarCanvasExportacao(spec.largura, spec.altura, opcoes);
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new ErroAssetPost({
@@ -237,12 +268,28 @@ export async function renderizarArteInstagramCanvas(params: {
     });
   }
 
-  const assets = await carregadorAssetsPostPadrao.prepararAssetsParaSlide({
+  const assets = await carregador.prepararAssetsParaSlide({
     slide,
-    canal: `exportacao-${formato}`,
+    canal: `exportacao-${formato}-${indiceSlide ?? 'unico'}`,
     maxLadoFoto: 1400,
+    exigirFontes: false,
     lancarSeFotoFalhar: true,
+    signal: opcoes?.signal,
   });
+
+  verificarAbortado(opcoes?.signal);
+
+  if (
+    opcoes?.exigirFontes !== false &&
+    assets.fontes.disponivel &&
+    !assets.fontes.prontas
+  ) {
+    throw new ErroAssetPost({
+      tipo: 'fonte',
+      mensagem: `Fontes obrigatórias não carregadas para exportação fiel: ${assets.fontes.ausentes.join(', ')}.`,
+      detalhe: assets.fontes.erro,
+    });
+  }
 
   const medirTexto = criarMedidorTextoCanvas(ctx);
   const temFoto = Boolean(assets.foto && assets.foto.largura > 0);
@@ -261,28 +308,27 @@ export async function renderizarArteInstagramCanvas(params: {
     totalSlides,
   });
 
-  return renderizarCenaPostCanvas({
+  const renderizado = renderizarCenaPostCanvas({
     cena,
     assets,
     canvasDestino: canvas,
   });
+
+  return {
+    canvas: renderizado.canvas,
+    transbordou: renderizado.transbordou,
+    cena,
+  };
 }
 
-export async function exportarFormatoJpgBlob(params: {
-  slide: SlidePostInstagram;
-  formato: FormatoArteInstagram;
-  indiceSlide?: number;
-  totalSlides?: number;
-}): Promise<{ blob: Blob; nomeArquivo: string }> {
-  const { canvas, transbordou } = await renderizarArteInstagramCanvas(params);
-  if (transbordou) {
-    throw new Error(MENSAGEM_TEXTO_NAO_COUBE);
-  }
-  const blob = await new Promise<Blob>((resolve, reject) => {
+function exportarCanvasParaJpgBlob(
+  canvas: HTMLCanvasElement
+): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => {
-        if (!b) {
-          reject(new Error('Falha ao converter arte em JPEG.'));
+        if (!b || b.size <= 0) {
+          reject(new Error('Falha ao converter arte em JPEG (92%).'));
           return;
         }
         resolve(b);
@@ -291,7 +337,13 @@ export async function exportarFormatoJpgBlob(params: {
       0.92
     );
   });
+}
 
+export function montarNomeArquivoJpgSlide(params: {
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+  indiceSlide?: number;
+}): string {
   const meta = FORMATOS_INSTAGRAM_META[params.formato];
   const prefixo = params.slide.ehCapaResumo
     ? 'sigap-resumo-semanal-capa'
@@ -299,10 +351,28 @@ export async function exportarFormatoJpgBlob(params: {
       ? `sigap-${params.slide.template}`
       : params.slide.codigo.toLowerCase();
   const sufixoIdx =
-    typeof params.indiceSlide === 'number' ? `-slide-${params.indiceSlide + 1}` : '';
+    typeof params.indiceSlide === 'number'
+      ? `-slide-${params.indiceSlide + 1}`
+      : '';
+  return `${prefixo}${sufixoIdx}-${meta.sufixoArquivo}.jpg`;
+}
+
+export async function exportarFormatoJpgBlob(params: {
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+  indiceSlide?: number;
+  totalSlides?: number;
+  opcoes?: OpcoesExportacaoInstagram;
+}): Promise<{ blob: Blob; nomeArquivo: string }> {
+  const { canvas, transbordou } = await renderizarArteInstagramCanvas(params);
+  if (transbordou) {
+    throw new Error(MENSAGEM_TEXTO_NAO_COUBE);
+  }
+  verificarAbortado(params.opcoes?.signal);
+  const blob = await exportarCanvasParaJpgBlob(canvas);
   return {
     blob,
-    nomeArquivo: `${prefixo}${sufixoIdx}-${meta.sufixoArquivo}.jpg`,
+    nomeArquivo: montarNomeArquivoJpgSlide(params),
   };
 }
 
@@ -323,23 +393,148 @@ export function montarArquivoTextosInstagramTxt(
   return blocos.join('\n');
 }
 
+export async function validarSlidesParaExportacao(params: {
+  slides: readonly SlidePostInstagram[];
+  formatos: readonly FormatoArteInstagram[];
+  modoCarrossel?: boolean;
+  opcoes?: OpcoesExportacaoInstagram;
+}): Promise<void> {
+  const { slides, formatos, modoCarrossel = false, opcoes } = params;
+  if (slides.length === 0) {
+    throw new Error('Não há slides disponíveis para exportação.');
+  }
+  verificarAbortado(opcoes?.signal);
+
+  const carregador = opcoes?.carregador ?? carregadorAssetsPostPadrao;
+  const medicaoCanvas = criarCanvasExportacao(64, 64, opcoes);
+  const ctx = medicaoCanvas.getContext('2d');
+  if (!ctx) {
+    throw new ErroAssetPost({
+      tipo: 'ambiente',
+      mensagem: 'Contexto Canvas 2D indisponível para pré-validação.',
+    });
+  }
+  const medirTexto = criarMedidorTextoCanvas(ctx);
+  const totalSlides = modoCarrossel ? slides.length : undefined;
+
+  for (let i = 0; i < slides.length; i += 1) {
+    verificarAbortado(opcoes?.signal);
+    const slide = slides[i];
+    const indiceSlide = modoCarrossel ? i : undefined;
+
+    let assets;
+    try {
+      assets = await carregador.prepararAssetsParaSlide({
+        slide,
+        canal: `prevalidacao-${modoCarrossel ? `carrossel-${i}` : 'pacote'}`,
+        maxLadoFoto: 1400,
+        exigirFontes: false,
+        lancarSeFotoFalhar: true,
+        signal: opcoes?.signal,
+      });
+    } catch (erro) {
+      if (erro instanceof ErroAssetPost && erro.tipo === 'cancelado') {
+        throw erro;
+      }
+      const prefixo = modoCarrossel
+        ? `Slide ${i + 1} (${slide.codigo}): `
+        : '';
+      const msg =
+        erro instanceof Error
+          ? erro.message
+          : 'Falha ao validar recursos da arte.';
+      throw new ErroAssetPost({
+        tipo: erro instanceof ErroAssetPost ? erro.tipo : 'decodificacao',
+        mensagem: `${prefixo}${msg}`,
+        fonte: erro instanceof ErroAssetPost ? erro.fonte : slide.fotoUrl,
+        causa: erro,
+      });
+    }
+
+    if (
+      opcoes?.exigirFontes !== false &&
+      assets.fontes.disponivel &&
+      !assets.fontes.prontas
+    ) {
+      throw new ErroAssetPost({
+        tipo: 'fonte',
+        mensagem: `Fontes obrigatórias não carregadas: ${assets.fontes.ausentes.join(', ')}.`,
+        detalhe: assets.fontes.erro,
+      });
+    }
+
+    const temFoto = Boolean(assets.foto && assets.foto.largura > 0);
+    const formatosComTransbordo: FormatoArteInstagram[] = [];
+    for (const formato of formatos) {
+      const cena = resolverCenaPostInstagram({
+        medirTexto,
+        slide,
+        formato,
+        temFoto,
+        fotoDimensoes: assets.foto
+          ? { largura: assets.foto.largura, altura: assets.foto.altura }
+          : null,
+        logoCampusDimensoes: assets.logoCampus
+          ? { largura: assets.logoCampus.largura, altura: assets.logoCampus.altura }
+          : null,
+        indiceSlide,
+        totalSlides,
+      });
+      if (cena.metricasFit.transbordou) {
+        formatosComTransbordo.push(formato);
+      }
+    }
+
+    if (formatosComTransbordo.length > 0) {
+      const nomes = formatosComTransbordo
+        .map((f) => FORMATOS_INSTAGRAM_META[f].rotulo)
+        .join(', ');
+      const prefixo = modoCarrossel
+        ? `Slide ${i + 1} (${slide.codigo}): `
+        : '';
+      throw new Error(
+        `${prefixo}${MENSAGEM_TEXTO_NAO_COUBE} (${nomes}).`
+      );
+    }
+  }
+}
+
 export async function gerarPacoteZipInstagram(params: {
   slide: SlidePostInstagram;
   kit: KitTextosInstagram;
   legendasAtuais?: Partial<Record<TomLegendaInstagram, string>>;
+  opcoes?: OpcoesExportacaoInstagram;
 }): Promise<{ blob: Blob; nomeArquivo: string }> {
-  const zip = new JSZip();
+  await validarSlidesParaExportacao({
+    slides: [params.slide],
+    formatos: ORDEM_FORMATOS_INSTAGRAM,
+    modoCarrossel: false,
+    opcoes: params.opcoes,
+  });
+
   const baseSlug =
     params.slide.template && params.slide.template !== 'aguardando'
       ? `sigap-${params.slide.template}`
       : params.slide.codigo.toLowerCase();
 
+  const arquivosGerados: { nomeArquivo: string; blob: Blob }[] = [];
   for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
-    const { blob, nomeArquivo } = await exportarFormatoJpgBlob({
+    verificarAbortado(params.opcoes?.signal);
+    const item = await exportarFormatoJpgBlob({
       slide: params.slide,
       formato,
+      opcoes: params.opcoes,
     });
-    zip.file(nomeArquivo, blob);
+    arquivosGerados.push(item);
+  }
+
+  if (arquivosGerados.length !== ORDEM_FORMATOS_INSTAGRAM.length) {
+    throw new Error('Pacote ZIP incompleto: nem todos os formatos foram gerados.');
+  }
+
+  const zip = new JSZip();
+  for (const arq of arquivosGerados) {
+    zip.file(arq.nomeArquivo, arq.blob);
   }
 
   const conteudoTxt = montarArquivoTextosInstagramTxt(
@@ -358,21 +553,53 @@ export async function gerarPacoteZipInstagram(params: {
 export async function gerarPacoteZipCarrosselSemanal(params: {
   slides: readonly SlidePostInstagram[];
   kit: KitTextosInstagram;
+  opcoes?: OpcoesExportacaoInstagram;
 }): Promise<{ blob: Blob; nomeArquivo: string }> {
-  const zip = new JSZip();
   const total = params.slides.length;
+  await validarSlidesParaExportacao({
+    slides: params.slides,
+    formatos: ['feed'],
+    modoCarrossel: true,
+    opcoes: params.opcoes,
+  });
 
+  const arquivosGerados: { nomeArquivo: string; blob: Blob }[] = [];
   for (let i = 0; i < total; i += 1) {
+    verificarAbortado(params.opcoes?.signal);
     const slide = params.slides[i];
-    const { blob } = await exportarFormatoJpgBlob({
-      slide,
-      formato: 'feed',
-      indiceSlide: i,
-      totalSlides: total,
-    });
-    const num = String(i + 1).padStart(2, '0');
-    const sufixo = slide.ehCapaResumo ? 'capa' : slide.codigo.toLowerCase();
-    zip.file(`carrossel-${num}-${sufixo}-1080x1350.jpg`, blob);
+    try {
+      const { blob } = await exportarFormatoJpgBlob({
+        slide,
+        formato: 'feed',
+        indiceSlide: i,
+        totalSlides: total,
+        opcoes: params.opcoes,
+      });
+      const num = String(i + 1).padStart(2, '0');
+      const sufixo = slide.ehCapaResumo ? 'capa' : slide.codigo.toLowerCase();
+      arquivosGerados.push({
+        nomeArquivo: `carrossel-${num}-${sufixo}-1080x1350.jpg`,
+        blob,
+      });
+    } catch (erro) {
+      if (erro instanceof ErroAssetPost && erro.tipo === 'cancelado') {
+        throw erro;
+      }
+      const msg =
+        erro instanceof Error ? erro.message : 'Falha ao renderizar slide.';
+      throw new Error(`Slide ${i + 1} (${slide.codigo}): ${msg}`);
+    }
+  }
+
+  if (arquivosGerados.length !== total) {
+    throw new Error(
+      `Pacote do carrossel incompleto (${arquivosGerados.length} de ${total} slides gerados).`
+    );
+  }
+
+  const zip = new JSZip();
+  for (const arq of arquivosGerados) {
+    zip.file(arq.nomeArquivo, arq.blob);
   }
 
   zip.file(
