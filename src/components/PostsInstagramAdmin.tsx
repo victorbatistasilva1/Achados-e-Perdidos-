@@ -9,9 +9,11 @@ import {
   Layers,
   Loader2,
   Maximize2,
+  Moon,
   Search,
   ShieldCheck,
   Sparkles,
+  Sun,
   Trash2,
   Upload,
   X,
@@ -24,6 +26,16 @@ import {
   useState,
   type ChangeEvent,
 } from 'react';
+import {
+  DEFINICOES_TEMPLATES_INSTAGRAM,
+  MAPA_TEMPLATES_INSTAGRAM,
+  PRESETS_COMUNICACAO_INSTAGRAM,
+  construirSlideComTemaPadrao,
+  construirSlideComunicacao,
+  construirSlideDevolvidoSeguro,
+  construirSlideNovosCadastrados,
+  type PresetComunicacaoInstagram,
+} from '../config/templatesPostsSigap';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   gerarKitTextosInstagramApi,
@@ -35,7 +47,10 @@ import {
   type FormatoArteInstagram,
   type ItemAchado,
   type KitTextosInstagram,
+  type ModuloInfoPostInstagram,
   type SlidePostInstagram,
+  type TemaArteInstagram,
+  type TemplatePostInstagram,
   type TomLegendaInstagram,
   type Turno,
 } from '../types/sigap';
@@ -52,7 +67,6 @@ import {
   verificarFitTodosFormatosInstagram,
 } from '../utils/instagramArtGenerator';
 import {
-  construirSlideSeguro,
   detectarDocumentoPessoal,
   formatarDataBrSimples,
   gerarKitTextosFallbackInstagram,
@@ -194,10 +208,48 @@ export function PostsInstagramAdmin({
     [itens]
   );
 
+  const itensDevolvidos = useMemo(
+    () =>
+      itens
+        .filter((it) => it.status === 'devolvido')
+        .sort((a, b) =>
+          String(b.devolvidoEm || b.criadoEm || '').localeCompare(
+            String(a.devolvidoEm || a.criadoEm || '')
+          )
+        ),
+    [itens]
+  );
+
+  const [templateAtivo, setTemplateAtivo] =
+    useState<TemplatePostInstagram>('aguardando');
+  const [temaArte, setTemaArte] = useState<TemaArteInstagram>('escuro');
   const [busca, setBusca] = useState('');
   const [filtroTurno, setFiltroTurno] = useState<'todos' | Turno>('todos');
   const [modoResumoSemanal, setModoResumoSemanal] = useState(false);
   const [itemSelecionadoId, setItemSelecionadoId] = useState<string>('');
+  const [itemDevolvidoId, setItemDevolvidoId] = useState<string>('');
+  const [novosIdsSelecionados, setNovosIdsSelecionados] = useState<string[]>([]);
+
+  const presetInicialComunicacao = PRESETS_COMUNICACAO_INSTAGRAM.aviso[0];
+  const [comunicacaoPresetId, setComunicacaoPresetId] = useState(
+    presetInicialComunicacao.id
+  );
+  const [comCodigoTag, setComCodigoTag] = useState(
+    presetInicialComunicacao.codigoTag
+  );
+  const [comTitulo, setComTitulo] = useState(presetInicialComunicacao.titulo);
+  const [comDescricao, setComDescricao] = useState(
+    presetInicialComunicacao.descricao
+  );
+  const [comModulos, setComModulos] = useState<ModuloInfoPostInstagram[]>(
+    presetInicialComunicacao.modulos
+  );
+  const [comRodapeChamada, setComRodapeChamada] = useState(
+    presetInicialComunicacao.rodapeChamada
+  );
+  const [comRodapeDetalhe, setComRodapeDetalhe] = useState(
+    presetInicialComunicacao.rodapeDetalhe
+  );
 
   const [formato, setFormato] = useState<FormatoArteInstagram>('feed');
   const [documentoPessoal, setDocumentoPessoal] = useState(false);
@@ -243,9 +295,45 @@ export function PostsInstagramAdmin({
     focoInicialRef: btnFecharZoomRef,
   });
 
+  const aplicarPresetComunicacao = useCallback(
+    (preset: PresetComunicacaoInstagram) => {
+      setComunicacaoPresetId(preset.id);
+      setComCodigoTag(preset.codigoTag);
+      setComTitulo(preset.titulo);
+      setComDescricao(preset.descricao);
+      setComModulos(preset.modulos.map((m) => ({ ...m })));
+      setComRodapeChamada(preset.rodapeChamada);
+      setComRodapeDetalhe(preset.rodapeDetalhe);
+    },
+    []
+  );
+
+  const aoSelecionarTemplate = useCallback(
+    (novoTemplate: TemplatePostInstagram) => {
+      setModoResumoSemanal(false);
+      setTemplateAtivo(novoTemplate);
+      setTemaArte(MAPA_TEMPLATES_INSTAGRAM[novoTemplate].temaPadrao);
+      setConfirmouFotoSemPii(false);
+      setTransbordoDom(false);
+      setVariacaoIa(0);
+      if (
+        novoTemplate === 'aviso' ||
+        novoTemplate === 'retirada' ||
+        novoTemplate === 'campanha' ||
+        novoTemplate === 'orientacoes'
+      ) {
+        const primeiroPreset = PRESETS_COMUNICACAO_INSTAGRAM[novoTemplate][0];
+        if (primeiroPreset) aplicarPresetComunicacao(primeiroPreset);
+      }
+    },
+    [aplicarPresetComunicacao]
+  );
+
   const itensFiltrados = useMemo(() => {
+    const base =
+      templateAtivo === 'devolvido' ? itensDevolvidos : itensAguardando;
     const termo = busca.trim().toLowerCase();
-    return itensAguardando.filter((it) => {
+    return base.filter((it) => {
       if (filtroTurno !== 'todos' && it.turno !== filtroTurno) return false;
       if (!termo) return true;
       const doc = detectarDocumentoPessoal(it.nome, it.descricao);
@@ -257,7 +345,7 @@ export function PostsInstagramAdmin({
         (it.localOutro || '').toLowerCase().includes(termo)
       );
     });
-  }, [itensAguardando, busca, filtroTurno]);
+  }, [templateAtivo, itensAguardando, itensDevolvidos, busca, filtroTurno]);
 
   // Aplica item inicial quando vindo do botão "Posts do Instagram" no catálogo
   useEffect(() => {
@@ -267,29 +355,77 @@ export function PostsInstagramAdmin({
     );
     if (existe) {
       setModoResumoSemanal(false);
+      setTemplateAtivo('aguardando');
+      setTemaArte('escuro');
       setItemSelecionadoId(existe.id);
     }
     aoLimparItemInicial?.();
   }, [itemSelecionadoInicialId, itensAguardando, aoLimparItemInicial]);
 
-  // Garante um item selecionado quando há itens aguardando
+  // Garante seleção automática ao alternar templates
   useEffect(() => {
     if (modoResumoSemanal) return;
-    if (itensFiltrados.length === 0) {
-      if (!itensAguardando.some((i) => i.id === itemSelecionadoId)) {
-        setItemSelecionadoId('');
+    if (templateAtivo === 'aguardando') {
+      if (itensFiltrados.length === 0) {
+        if (!itensAguardando.some((i) => i.id === itemSelecionadoId)) {
+          setItemSelecionadoId('');
+        }
+        return;
       }
-      return;
+      if (!itensAguardando.some((i) => i.id === itemSelecionadoId)) {
+        setItemSelecionadoId(itensFiltrados[0].id);
+      }
+    } else if (templateAtivo === 'devolvido') {
+      if (itensFiltrados.length === 0) {
+        if (!itensDevolvidos.some((i) => i.id === itemDevolvidoId)) {
+          setItemDevolvidoId('');
+        }
+        return;
+      }
+      if (!itensDevolvidos.some((i) => i.id === itemDevolvidoId)) {
+        setItemDevolvidoId(itensFiltrados[0].id);
+      }
     }
-    if (!itensAguardando.some((i) => i.id === itemSelecionadoId)) {
-      setItemSelecionadoId(itensFiltrados[0].id);
+  }, [
+    templateAtivo,
+    itensFiltrados,
+    itensAguardando,
+    itensDevolvidos,
+    itemSelecionadoId,
+    itemDevolvidoId,
+    modoResumoSemanal,
+  ]);
+
+  // Mantém seleção padrão dos 4 objetos mais recentes para o template "Novos objetos cadastrados"
+  useEffect(() => {
+    const validos = novosIdsSelecionados.filter((id) =>
+      itensAguardando.some((it) => it.id === id)
+    );
+    if (validos.length === 0 && itensAguardando.length > 0) {
+      setNovosIdsSelecionados(itensAguardando.slice(0, 4).map((it) => it.id));
+    } else if (validos.length !== novosIdsSelecionados.length) {
+      setNovosIdsSelecionados(validos);
     }
-  }, [itensFiltrados, itensAguardando, itemSelecionadoId, modoResumoSemanal]);
+  }, [itensAguardando, novosIdsSelecionados]);
 
   const itemAtual = useMemo(
     () => itensAguardando.find((it) => it.id === itemSelecionadoId) || null,
     [itensAguardando, itemSelecionadoId]
   );
+
+  const itemDevolvidoAtual = useMemo(
+    () => itensDevolvidos.find((it) => it.id === itemDevolvidoId) || null,
+    [itensDevolvidos, itemDevolvidoId]
+  );
+
+  const itensNovosSelecionados = useMemo(() => {
+    const selecionados = itensAguardando.filter((it) =>
+      novosIdsSelecionados.includes(it.id)
+    );
+    return selecionados.length > 0
+      ? selecionados.slice(0, 4)
+      : itensAguardando.slice(0, 4);
+  }, [itensAguardando, novosIdsSelecionados]);
 
   // Lista de fotos disponíveis do item (foto original + extras adicionadas no estúdio)
   const fotosDisponiveisItem = useMemo(() => {
@@ -349,11 +485,21 @@ export function PostsInstagramAdmin({
     setEstadoExportacao((prev) => (prev === 'gerando' ? prev : 'pronto'));
     setDetalheEstadoExportacao('');
   }, [
+    templateAtivo,
+    temaArte,
     formato,
     nomeArteEditado,
     documentoPessoal,
     incluirFoto,
     fotoIndiceSelecionado,
+    itemDevolvidoId,
+    novosIdsSelecionados,
+    comCodigoTag,
+    comTitulo,
+    comDescricao,
+    comModulos,
+    comRodapeChamada,
+    comRodapeDetalhe,
     modoResumoSemanal,
   ]);
 
@@ -367,20 +513,61 @@ export function PostsInstagramAdmin({
 
   const temFotoAtiva =
     !modoResumoSemanal &&
+    templateAtivo === 'aguardando' &&
     Boolean(itemAtual && !documentoPessoal && incluirFoto && fotoProcessada);
 
   const slideAtual: SlidePostInstagram | null = useMemo(() => {
-    if (!itemAtual) return null;
-    const nomeParaArte = nomeArteEditado.trim() || itemAtual.nome;
-    return construirSlideSeguro(
-      { ...itemAtual, nome: nomeParaArte },
-      {
-        documentoPessoal,
-        incluirFoto: !documentoPessoal && incluirFoto,
-        fotoUrlOverride: fotoProcessada,
-      }
-    );
-  }, [itemAtual, nomeArteEditado, documentoPessoal, incluirFoto, fotoProcessada]);
+    if (templateAtivo === 'aguardando') {
+      if (!itemAtual) return null;
+      const nomeParaArte = nomeArteEditado.trim() || itemAtual.nome;
+      return construirSlideComTemaPadrao(
+        { ...itemAtual, nome: nomeParaArte },
+        {
+          documentoPessoal,
+          incluirFoto: !documentoPessoal && incluirFoto,
+          fotoUrlOverride: fotoProcessada,
+          tema: temaArte,
+        }
+      );
+    }
+
+    if (templateAtivo === 'devolvido') {
+      if (!itemDevolvidoAtual) return null;
+      return construirSlideDevolvidoSeguro(itemDevolvidoAtual, temaArte);
+    }
+
+    if (templateAtivo === 'novos_cadastrados') {
+      if (itensNovosSelecionados.length === 0) return null;
+      return construirSlideNovosCadastrados(itensNovosSelecionados, temaArte);
+    }
+
+    return construirSlideComunicacao({
+      template: templateAtivo,
+      tema: temaArte,
+      codigoTag: comCodigoTag,
+      titulo: comTitulo,
+      descricao: comDescricao,
+      modulos: comModulos,
+      rodapeChamada: comRodapeChamada,
+      rodapeDetalhe: comRodapeDetalhe,
+    });
+  }, [
+    templateAtivo,
+    temaArte,
+    itemAtual,
+    nomeArteEditado,
+    documentoPessoal,
+    incluirFoto,
+    fotoProcessada,
+    itemDevolvidoAtual,
+    itensNovosSelecionados,
+    comCodigoTag,
+    comTitulo,
+    comDescricao,
+    comModulos,
+    comRodapeChamada,
+    comRodapeDetalhe,
+  ]);
 
   const fitFormatoAtual = useMemo(
     () =>
@@ -417,9 +604,10 @@ export function PostsInstagramAdmin({
       const f = it.fotoUrl
         ? fotosRedimensionadas[it.fotoUrl] || it.fotoUrl
         : undefined;
-      return construirSlideSeguro(it, {
+      return construirSlideComTemaPadrao(it, {
         incluirFoto: true,
         fotoUrlOverride: f,
+        tema: temaArte,
       });
     });
     const qtd60 = slidesItens.filter((s) => (s.diasNoAcervo ?? 0) >= 60).length;
@@ -435,12 +623,14 @@ export function PostsInstagramAdmin({
       turno: 'Matutino',
       dataAchado: new Date().toISOString().slice(0, 10),
       documentoPessoal: false,
+      template: 'novos_cadastrados',
+      tema: temaArte,
       ehCapaResumo: true,
       totalItensResumo: slidesItens.length,
       qtdMais60Dias: qtd60,
     };
     return [capa, ...slidesItens];
-  }, [itensResumo, fotosRedimensionadas]);
+  }, [itensResumo, fotosRedimensionadas, temaArte]);
 
   // Garante redimensionamento das fotos do resumo semanal quando ativo
   useEffect(() => {
@@ -495,7 +685,7 @@ export function PostsInstagramAdmin({
         return;
       }
 
-      if (!itemAtual || !slideAtual) {
+      if (!slideAtual) {
         setKitTextos(null);
         return;
       }
@@ -508,7 +698,9 @@ export function PostsInstagramAdmin({
         })
       );
 
-      if (!opcoes.usarApi) return;
+      if (!opcoes.usarApi || templateAtivo !== 'aguardando' || !itemAtual) {
+        return;
+      }
       setGerandoIa(true);
       try {
         const kit = await gerarKitTextosInstagramApi({
@@ -530,6 +722,7 @@ export function PostsInstagramAdmin({
       variacaoIa,
       modoResumoSemanal,
       slidesResumoSemanal,
+      templateAtivo,
       itemAtual,
       slideAtual,
       temFotoAtiva,
@@ -537,10 +730,25 @@ export function PostsInstagramAdmin({
     ]
   );
 
-  // Atualiza textos ao mudar item, privacidade, presença de foto ou modo
+  // Atualiza textos ao mudar template, item, edição de comunicação, privacidade ou modo
   useEffect(() => {
-    void carregarKitTextos({ usarApi: true, novaVariacao: 0 });
-  }, [itemAtual?.id, documentoPessoal, temFotoAtiva, modoResumoSemanal]); // eslint-disable-line react-hooks/exhaustive-deps
+    void carregarKitTextos({
+      usarApi: templateAtivo === 'aguardando' || modoResumoSemanal,
+      novaVariacao: 0,
+    });
+  }, [
+    templateAtivo,
+    itemAtual?.id,
+    itemDevolvidoAtual?.id,
+    novosIdsSelecionados,
+    comCodigoTag,
+    comTitulo,
+    comDescricao,
+    comModulos,
+    documentoPessoal,
+    temFotoAtiva,
+    modoResumoSemanal,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function aoGerarOutraVersao() {
     const prox = variacaoIa + 1;
@@ -626,7 +834,7 @@ export function PostsInstagramAdmin({
         formato,
       });
       baixarBlobArquivo(blob, nomeArquivo);
-      if (itemAtual) {
+      if (templateAtivo === 'aguardando' && itemAtual) {
         await registrarBaixaObjeto(itemAtual.id);
       }
       setEstadoExportacao('concluido');
@@ -670,7 +878,7 @@ export function PostsInstagramAdmin({
         legendasAtuais: kitTextos.legendas,
       });
       baixarBlobArquivo(blob, nomeArquivo);
-      if (itemAtual) {
+      if (templateAtivo === 'aguardando' && itemAtual) {
         await registrarBaixaObjeto(itemAtual.id);
       }
       setEstadoExportacao('concluido');
@@ -739,9 +947,10 @@ export function PostsInstagramAdmin({
     }
   }
 
-  const statusDownloadAtual = itemAtual
-    ? obterStatusDownloadInstagram(itemAtual)
-    : null;
+  const statusDownloadAtual =
+    templateAtivo === 'aguardando' && itemAtual
+      ? obterStatusDownloadInstagram(itemAtual)
+      : null;
   const qtdMais60 = useMemo(
     () =>
       itensResumo.filter((it) => {
@@ -757,7 +966,14 @@ export function PostsInstagramAdmin({
     ? FORMATOS_INSTAGRAM_META.feed
     : FORMATOS_INSTAGRAM_META[formato];
 
-  const passo1Concluido = Boolean(modoResumoSemanal || itemAtual);
+  const definicaoTemplateAtivo = MAPA_TEMPLATES_INSTAGRAM[templateAtivo];
+  const ehTemplateComunicacao =
+    templateAtivo === 'aviso' ||
+    templateAtivo === 'retirada' ||
+    templateAtivo === 'campanha' ||
+    templateAtivo === 'orientacoes';
+
+  const passo1Concluido = Boolean(modoResumoSemanal || slideAtual);
   const passo2Concluido = modoResumoSemanal
     ? !transbordoResumoDom
     : Boolean(slideAtual && !transbordoFormatoAtual);
@@ -899,295 +1115,632 @@ export function PostsInstagramAdmin({
         </div>
       </header>
 
-      {/* Indicador compacto de fluxo em 3 etapas */}
-      {itensAguardando.length > 0 && (
+      {/* Barra de família editorial dos 7 templates */}
+      {!modoResumoSemanal && (
         <nav
-          className="ig-studio-passos"
-          aria-label="Etapas de produção do post"
+          className="ig-studio-templates-bar"
+          aria-label="Modelos gráficos institucionais"
+          data-testid="ig-templates-bar"
         >
-          <div
-            className={`ig-passo-item ${
-              passo1Concluido ? 'ig-passo-concluido' : 'ig-passo-ativo'
-            }`}
-          >
-            <span className="ig-passo-num" aria-hidden="true">
-              {passo1Concluido ? <Check size={12} /> : '1'}
-            </span>
-            <span className="ig-passo-texto">1. Selecionar objeto</span>
-          </div>
-
-          <span className="ig-passo-separador" aria-hidden="true" />
-
-          <div
-            className={`ig-passo-item ${
-              passo2Concluido && passo1Concluido
-                ? 'ig-passo-concluido'
-                : passo1Concluido
-                  ? 'ig-passo-ativo'
-                  : ''
-            }`}
-          >
-            <span className="ig-passo-num" aria-hidden="true">
-              {passo2Concluido && passo1Concluido ? <Check size={12} /> : '2'}
-            </span>
-            <span className="ig-passo-texto">2. Personalizar arte</span>
-          </div>
-
-          <span className="ig-passo-separador" aria-hidden="true" />
-
-          <div
-            className={`ig-passo-item ${
-              estadoExportacao === 'concluido'
-                ? 'ig-passo-concluido'
-                : passo1Concluido
-                  ? 'ig-passo-ativo'
-                  : ''
-            }`}
-          >
-            <span className="ig-passo-num" aria-hidden="true">
-              {estadoExportacao === 'concluido' ? <Check size={12} /> : '3'}
-            </span>
-            <span className="ig-passo-texto">3. Preparar publicação</span>
-          </div>
+          {DEFINICOES_TEMPLATES_INSTAGRAM.map((def) => {
+            const ativo = templateAtivo === def.id;
+            return (
+              <button
+                key={def.id}
+                type="button"
+                className={`ig-template-chip ${
+                  ativo ? 'ig-template-chip-ativo' : ''
+                }`}
+                onClick={() => aoSelecionarTemplate(def.id)}
+                data-testid={`ig-template-${def.id}`}
+                aria-pressed={ativo}
+              >
+                <span className="ig-template-chip-titulo">
+                  {def.rotuloCurto}
+                </span>
+                <span className="ig-template-chip-selo">{def.seloPadrao}</span>
+              </button>
+            );
+          })}
         </nav>
       )}
 
-      {itensAguardando.length === 0 ? (
-        <div className="cartao-tabela lista-vazia">
-          <p className="lista-vazia-titulo">
-            Nenhum objeto aguardando retirada no momento
-          </p>
-          <p className="lista-vazia-texto">
-            Somente objetos com status &ldquo;Aguardando dono&rdquo; aparecem
-            aqui para criação de posts. Objetos já devolvidos saem do estúdio.
-          </p>
+      {/* Indicador compacto de fluxo em 3 etapas */}
+      <nav
+        className="ig-studio-passos"
+        aria-label="Etapas de produção do post"
+      >
+        <div
+          className={`ig-passo-item ${
+            passo1Concluido ? 'ig-passo-concluido' : 'ig-passo-ativo'
+          }`}
+        >
+          <span className="ig-passo-num" aria-hidden="true">
+            {passo1Concluido ? <Check size={12} /> : '1'}
+          </span>
+          <span className="ig-passo-texto">
+            {ehTemplateComunicacao
+              ? '1. Configurar conteúdo'
+              : templateAtivo === 'novos_cadastrados'
+                ? '1. Selecionar lote'
+                : '1. Selecionar objeto'}
+          </span>
         </div>
-      ) : (
-        <div className="ig-studio-grid">
-          {/* ZONA 1: Seleção de objeto */}
-          <aside
-            className="ig-zona-selecao"
-            aria-label="Etapa 1: Selecionar objeto aguardando dono"
-          >
-            <div className="ig-bloco-cabecalho">
-              <div className="ig-bloco-etapa">
-                <span className="ig-etapa-indice">1</span>
-                <h3 className="ig-bloco-titulo">Selecionar objeto</h3>
-              </div>
-              <span className="ig-bloco-contagem ig-num-tabular">
-                {itensFiltrados.length}{' '}
-                {itensFiltrados.length === 1 ? 'item' : 'itens'}
-              </span>
-            </div>
 
-            <div className="ig-fila-filtros">
-              <div className="ig-busca-wrap">
-                <Search
-                  size={15}
-                  className="ig-busca-icone"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  className="form-input ig-busca-input"
-                  placeholder="Buscar código, item ou local..."
-                  value={busca}
-                  onChange={(e) => setBusca(e.target.value)}
-                  aria-label="Buscar objeto aguardando dono"
-                  data-testid="ig-busca-objetos"
-                />
+        <span className="ig-passo-separador" aria-hidden="true" />
+
+        <div
+          className={`ig-passo-item ${
+            passo2Concluido && passo1Concluido
+              ? 'ig-passo-concluido'
+              : passo1Concluido
+                ? 'ig-passo-ativo'
+                : ''
+          }`}
+        >
+          <span className="ig-passo-num" aria-hidden="true">
+            {passo2Concluido && passo1Concluido ? <Check size={12} /> : '2'}
+          </span>
+          <span className="ig-passo-texto">2. Personalizar arte</span>
+        </div>
+
+        <span className="ig-passo-separador" aria-hidden="true" />
+
+        <div
+          className={`ig-passo-item ${
+            estadoExportacao === 'concluido'
+              ? 'ig-passo-concluido'
+              : passo1Concluido
+                ? 'ig-passo-ativo'
+                : ''
+          }`}
+        >
+          <span className="ig-passo-num" aria-hidden="true">
+            {estadoExportacao === 'concluido' ? <Check size={12} /> : '3'}
+          </span>
+          <span className="ig-passo-texto">3. Preparar publicação</span>
+        </div>
+      </nav>
+
+      <div className="ig-studio-grid">
+        {/* ZONA 1: Conteúdo ou seleção contextual conforme o template */}
+        <aside
+          className="ig-zona-selecao"
+          aria-label={`Etapa 1: ${definicaoTemplateAtivo.rotulo}`}
+        >
+          {(templateAtivo === 'aguardando' || templateAtivo === 'devolvido') && (
+            <>
+              <div className="ig-bloco-cabecalho">
+                <div className="ig-bloco-etapa">
+                  <span className="ig-etapa-indice">1</span>
+                  <h3 className="ig-bloco-titulo">
+                    {templateAtivo === 'devolvido'
+                      ? 'Selecionar devolvido'
+                      : 'Selecionar objeto'}
+                  </h3>
+                </div>
+                <span className="ig-bloco-contagem ig-num-tabular">
+                  {itensFiltrados.length}{' '}
+                  {itensFiltrados.length === 1 ? 'item' : 'itens'}
+                </span>
               </div>
 
-              <div
-                className="ig-turnos-filtros"
-                role="group"
-                aria-label="Filtrar por turno"
-              >
-                <button
-                  type="button"
-                  className={`ig-turno-btn ${
-                    filtroTurno === 'todos' ? 'ig-turno-btn-ativo' : ''
-                  }`}
-                  onClick={() => setFiltroTurno('todos')}
+              {templateAtivo === 'devolvido' && (
+                <p className="ig-nota-pequena ig-nota-sem-margem">
+                  Privacidade LGPD: dados do titular são removidos
+                  automaticamente da arte e da legenda.
+                </p>
+              )}
+
+              <div className="ig-fila-filtros">
+                <div className="ig-busca-wrap">
+                  <Search
+                    size={15}
+                    className="ig-busca-icone"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    className="form-input ig-busca-input"
+                    placeholder="Buscar código, item ou local..."
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    aria-label={
+                      templateAtivo === 'devolvido'
+                        ? 'Buscar objeto devolvido'
+                        : 'Buscar objeto aguardando dono'
+                    }
+                    data-testid="ig-busca-objetos"
+                  />
+                </div>
+
+                <div
+                  className="ig-turnos-filtros"
+                  role="group"
+                  aria-label="Filtrar por turno"
                 >
-                  Todos
-                </button>
-                {TURNOS_OPCOES.map((t) => (
                   <button
-                    key={t}
                     type="button"
                     className={`ig-turno-btn ${
-                      filtroTurno === t ? 'ig-turno-btn-ativo' : ''
+                      filtroTurno === 'todos' ? 'ig-turno-btn-ativo' : ''
                     }`}
-                    onClick={() => setFiltroTurno(t)}
+                    onClick={() => setFiltroTurno('todos')}
                   >
-                    {t}
+                    Todos
                   </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="ig-fila-lista" data-testid="ig-lista-objetos">
-              {itensFiltrados.length === 0 ? (
-                <div className="ig-lista-vazia-filtro">
-                  Nenhum objeto aguardando corresponde aos filtros atuais.
-                </div>
-              ) : (
-                itensFiltrados.map((it) => {
-                  const ehDoc = detectarDocumentoPessoal(it.nome, it.descricao);
-                  const statusDl = obterStatusDownloadInstagram(it);
-                  const ativo = !modoResumoSemanal && itemAtual?.id === it.id;
-
-                  return (
+                  {TURNOS_OPCOES.map((t) => (
                     <button
-                      key={it.id}
+                      key={t}
                       type="button"
-                      className={`ig-fila-item ${
-                        ativo ? 'ig-fila-item-ativo' : ''
+                      className={`ig-turno-btn ${
+                        filtroTurno === t ? 'ig-turno-btn-ativo' : ''
                       }`}
-                      onClick={() => {
-                        setModoResumoSemanal(false);
-                        setItemSelecionadoId(it.id);
-                      }}
-                      data-testid={`ig-objeto-item-${it.codigo}`}
+                      onClick={() => setFiltroTurno(t)}
                     >
-                      <div className="ig-fila-item-topo">
-                        <span className="modal-item-codigo ig-num-tabular">
-                          {it.codigo}
-                        </span>
-
-                        <div className="ig-fila-item-status-grupo">
-                          {statusDl.baixadoRecentemente ? (
-                            <span
-                              className="ig-status-texto ig-status-texto-baixado"
-                              data-testid={`badge-post-baixado-${it.codigo}`}
-                              title={`Baixado em ${formatarDataBrSimples(
-                                statusDl.baixadoEm
-                              )} por ${statusDl.baixadoPor || 'Admin'}`}
-                            >
-                              Post baixado
-                            </span>
-                          ) : (
-                            <span className="ig-status-texto">Aguardando</span>
-                          )}
-
-                          {ativo && (
-                            <span
-                              className="ig-fila-selecionado-marca"
-                              aria-label="Selecionado"
-                            >
-                              <Check size={13} aria-hidden="true" />
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <strong className="ig-fila-item-titulo">
-                        {ehDoc ? 'Documento pessoal' : it.nome}
-                      </strong>
-
-                      <div className="ig-fila-item-meta ig-num-tabular">
-                        <span>{it.local}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{it.turno}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{formatarDataBrSimples(it.dataAchado)}</span>
-                      </div>
+                      {t}
                     </button>
-                  );
-                })
-              )}
-            </div>
-          </aside>
-
-          {/* ZONA 2: Personalizar arte & Palco de Pré-visualização */}
-          <div className="ig-zona-palco">
-            {modoResumoSemanal ? (
-              <>
-                <div className="ig-studio-bloco ig-bloco-config">
-                  <div className="ig-bloco-cabecalho">
-                    <div className="ig-bloco-etapa">
-                      <span className="ig-etapa-indice">2</span>
-                      <h3 className="ig-bloco-titulo">Personalizar arte</h3>
-                    </div>
-                    <span className="ig-bloco-contagem ig-num-tabular">
-                      4:5 · 1080×1350 px
-                    </span>
-                  </div>
-                  <p className="ig-config-resumo-nota">
-                    Carrossel institucional automático no formato Feed Retrato
-                    com capa e até{' '}
-                    <strong>{slidesResumoSemanal.length - 1}</strong> objetos
-                    prioritários (itens com +60 dias no acervo aparecem
-                    primeiro).
-                  </p>
-                </div>
-
-                <div className="ig-studio-bloco ig-bloco-previa">
-                  <div className="ig-previa-barra">
-                    <div className="ig-previa-barra-texto">
-                      <span className="ig-previa-kicker">
-                        PRÉ-VISUALIZAÇÃO DA ARTE
-                      </span>
-                      <span className="ig-previa-dimensao ig-num-tabular">
-                        Slide {slideResumoAtivo + 1} de{' '}
-                        {slidesResumoSemanal.length} · 1080×1350
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-secundario btn-compacto btn-com-icone"
-                      onClick={() => setModalZoomAberto(true)}
-                    >
-                      <Maximize2 size={14} aria-hidden="true" />
-                      <span>Ampliar prévia</span>
-                    </button>
-                  </div>
-
-                  <div className="ig-previa-superficie">
-                    <InstagramPostPreview
-                      slides={slidesResumoSemanal}
-                      formato="feed"
-                      slideAtivo={slideResumoAtivo}
-                      larguraMaxima={460}
-                      aoMudarSlide={setSlideResumoAtivo}
-                      aoAlterarEstadoAjuste={(st) =>
-                        setTransbordoResumoDom(st.transbordou)
-                      }
-                    />
-                  </div>
-
-                  {transbordoResumoDom && (
-                    <div className="ig-alerta-transbordo" role="alert">
-                      <AlertTriangle size={16} aria-hidden="true" />
-                      <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : !itemAtual || !slideAtual ? (
-              <div className="ig-studio-bloco ig-bloco-previa">
-                <div className="lista-vazia">
-                  <p className="lista-vazia-titulo">Selecione um objeto</p>
-                  <p className="lista-vazia-texto">
-                    Escolha um objeto na lista para personalizar a arte e
-                    preparar a publicação no Instagram.
-                  </p>
+                  ))}
                 </div>
               </div>
-            ) : (
-              <>
-                {/* Configuração da arte (Formatos visuais, nome e foto) */}
-                <div className="ig-studio-bloco ig-bloco-config">
-                  <div className="ig-bloco-cabecalho">
-                    <div className="ig-bloco-etapa">
-                      <span className="ig-etapa-indice">2</span>
-                      <h3 className="ig-bloco-titulo">Personalizar arte</h3>
+
+              <div className="ig-fila-lista" data-testid="ig-lista-objetos">
+                {itensFiltrados.length === 0 ? (
+                  <div className="ig-lista-vazia-filtro">
+                    {templateAtivo === 'devolvido'
+                      ? 'Nenhum objeto devolvido corresponde aos filtros atuais.'
+                      : 'Nenhum objeto aguardando corresponde aos filtros atuais.'}
+                  </div>
+                ) : (
+                  itensFiltrados.map((it) => {
+                    const ehDoc = detectarDocumentoPessoal(
+                      it.nome,
+                      it.descricao
+                    );
+                    const statusDl =
+                      templateAtivo === 'aguardando'
+                        ? obterStatusDownloadInstagram(it)
+                        : null;
+                    const ativo =
+                      !modoResumoSemanal &&
+                      (templateAtivo === 'devolvido'
+                        ? itemDevolvidoAtual?.id === it.id
+                        : itemAtual?.id === it.id);
+
+                    return (
+                      <button
+                        key={it.id}
+                        type="button"
+                        className={`ig-fila-item ${
+                          ativo ? 'ig-fila-item-ativo' : ''
+                        }`}
+                        onClick={() => {
+                          setModoResumoSemanal(false);
+                          if (templateAtivo === 'devolvido') {
+                            setItemDevolvidoId(it.id);
+                          } else {
+                            setItemSelecionadoId(it.id);
+                          }
+                        }}
+                        data-testid={`ig-objeto-item-${it.codigo}`}
+                      >
+                        <div className="ig-fila-item-topo">
+                          <span className="modal-item-codigo ig-num-tabular">
+                            {it.codigo}
+                          </span>
+
+                          <div className="ig-fila-item-status-grupo">
+                            {templateAtivo === 'devolvido' ? (
+                              <span className="ig-status-texto">Devolvido</span>
+                            ) : statusDl?.baixadoRecentemente ? (
+                              <span
+                                className="ig-status-texto ig-status-texto-baixado"
+                                data-testid={`badge-post-baixado-${it.codigo}`}
+                                title={`Baixado em ${formatarDataBrSimples(
+                                  statusDl.baixadoEm
+                                )} por ${statusDl.baixadoPor || 'Admin'}`}
+                              >
+                                Post baixado
+                              </span>
+                            ) : (
+                              <span className="ig-status-texto">Aguardando</span>
+                            )}
+
+                            {ativo && (
+                              <span
+                                className="ig-fila-selecionado-marca"
+                                aria-label="Selecionado"
+                              >
+                                <Check size={13} aria-hidden="true" />
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <strong className="ig-fila-item-titulo">
+                          {ehDoc
+                            ? templateAtivo === 'devolvido'
+                              ? 'Documento pessoal restituído'
+                              : 'Documento pessoal'
+                            : it.nome}
+                        </strong>
+
+                        <div className="ig-fila-item-meta ig-num-tabular">
+                          <span>{it.local}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{it.turno}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>
+                            {formatarDataBrSimples(
+                              templateAtivo === 'devolvido'
+                                ? it.devolvidoEm || it.dataAchado
+                                : it.dataAchado
+                            )}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
+
+          {templateAtivo === 'novos_cadastrados' && (
+            <>
+              <div className="ig-bloco-cabecalho">
+                <div className="ig-bloco-etapa">
+                  <span className="ig-etapa-indice">1</span>
+                  <h3 className="ig-bloco-titulo">Lote de novos registros</h3>
+                </div>
+                <span className="ig-bloco-contagem ig-num-tabular">
+                  {itensNovosSelecionados.length}/4
+                </span>
+              </div>
+
+              <p className="ig-nota-pequena ig-nota-sem-margem">
+                Escolha até 4 objetos aguardando retirada para compor o quadro
+                editorial de novos registros no acervo.
+              </p>
+
+              <div className="ig-fila-lista">
+                {itensAguardando.length === 0 ? (
+                  <div className="ig-lista-vazia-filtro">
+                    Nenhum objeto aguardando retirada para listar no quadro.
+                  </div>
+                ) : (
+                  itensAguardando.slice(0, 14).map((it) => {
+                    const ehDoc = detectarDocumentoPessoal(
+                      it.nome,
+                      it.descricao
+                    );
+                    const marcado = novosIdsSelecionados.includes(it.id);
+                    return (
+                      <label
+                        key={it.id}
+                        className={`ig-fila-item ig-fila-item-check ${
+                          marcado ? 'ig-fila-item-ativo' : ''
+                        }`}
+                      >
+                        <div className="ig-fila-item-topo">
+                          <span className="modal-item-codigo ig-num-tabular">
+                            {it.codigo}
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={(e) => {
+                              setNovosIdsSelecionados((prev) => {
+                                if (e.target.checked) {
+                                  return [...prev.slice(-3), it.id];
+                                }
+                                return prev.length > 1
+                                  ? prev.filter((id) => id !== it.id)
+                                  : prev;
+                              });
+                            }}
+                          />
+                        </div>
+                        <strong className="ig-fila-item-titulo">
+                          {ehDoc ? 'Documento pessoal' : it.nome}
+                        </strong>
+                        <div className="ig-fila-item-meta ig-num-tabular">
+                          <span>{it.local}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatarDataBrSimples(it.dataAchado)}</span>
+                        </div>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
+
+          {ehTemplateComunicacao && (
+            <>
+              <div className="ig-bloco-cabecalho">
+                <div className="ig-bloco-etapa">
+                  <span className="ig-etapa-indice">1</span>
+                  <h3 className="ig-bloco-titulo">Conteúdo institucional</h3>
+                </div>
+                <span className="ig-bloco-contagem">
+                  {definicaoTemplateAtivo.rotuloCurto}
+                </span>
+              </div>
+
+              <div className="ig-comunicacao-editor">
+                {PRESETS_COMUNICACAO_INSTAGRAM[templateAtivo].length > 1 && (
+                  <div className="ig-presets-grupo">
+                    <span className="form-label">Modelo sugerido</span>
+                    <div className="ig-presets-lista">
+                      {PRESETS_COMUNICACAO_INSTAGRAM[templateAtivo].map(
+                        (preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            className={`ig-turno-btn ${
+                              comunicacaoPresetId === preset.id
+                                ? 'ig-turno-btn-ativo'
+                                : ''
+                            }`}
+                            onClick={() => aplicarPresetComunicacao(preset)}
+                          >
+                            {preset.nomePreset}
+                          </button>
+                        )
+                      )}
                     </div>
-                    <span className="ig-bloco-codigo-ativo ig-num-tabular">
-                      {itemAtual.codigo}
+                  </div>
+                )}
+
+                <div className="ig-campo-stack">
+                  <label htmlFor="ig-com-codigo" className="form-label">
+                    Etiqueta / Referência
+                  </label>
+                  <input
+                    id="ig-com-codigo"
+                    type="text"
+                    className="form-input"
+                    value={comCodigoTag}
+                    onChange={(e) => setComCodigoTag(e.target.value)}
+                    maxLength={28}
+                  />
+                </div>
+
+                <div className="ig-campo-stack">
+                  <label htmlFor="ig-com-titulo" className="form-label">
+                    Título principal da arte
+                  </label>
+                  <input
+                    id="ig-com-titulo"
+                    type="text"
+                    className="form-input"
+                    value={comTitulo}
+                    onChange={(e) => setComTitulo(e.target.value)}
+                    maxLength={85}
+                    data-testid="ig-input-titulo-comunicacao"
+                  />
+                </div>
+
+                <div className="ig-campo-stack">
+                  <label htmlFor="ig-com-desc" className="form-label">
+                    Texto complementar
+                  </label>
+                  <textarea
+                    id="ig-com-desc"
+                    rows={3}
+                    className="form-input"
+                    value={comDescricao}
+                    onChange={(e) => setComDescricao(e.target.value)}
+                    maxLength={220}
+                  />
+                </div>
+
+                <div className="ig-modulos-editores">
+                  <span className="form-label">Módulos informativos</span>
+                  {comModulos.map((mod, idx) => (
+                    <div key={idx} className="ig-modulo-editor-linha">
+                      <input
+                        type="text"
+                        className="form-input"
+                        aria-label={`Rótulo do módulo ${idx + 1}`}
+                        value={mod.rotulo}
+                        onChange={(e) => {
+                          const prox = [...comModulos];
+                          prox[idx] = { ...prox[idx], rotulo: e.target.value };
+                          setComModulos(prox);
+                        }}
+                        maxLength={24}
+                      />
+                      <input
+                        type="text"
+                        className="form-input"
+                        aria-label={`Valor do módulo ${idx + 1}`}
+                        value={mod.valor}
+                        onChange={(e) => {
+                          const prox = [...comModulos];
+                          prox[idx] = { ...prox[idx], valor: e.target.value };
+                          setComModulos(prox);
+                        }}
+                        maxLength={36}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="ig-campo-stack">
+                  <label htmlFor="ig-com-rodape" className="form-label">
+                    Chamada de rodapé
+                  </label>
+                  <input
+                    id="ig-com-rodape"
+                    type="text"
+                    className="form-input"
+                    value={comRodapeChamada}
+                    onChange={(e) => setComRodapeChamada(e.target.value)}
+                    maxLength={54}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </aside>
+
+        {/* ZONA 2: Personalizar arte & Palco de Pré-visualização */}
+        <div className="ig-zona-palco">
+          {modoResumoSemanal ? (
+            <>
+              <div className="ig-studio-bloco ig-bloco-config">
+                <div className="ig-bloco-cabecalho">
+                  <div className="ig-bloco-etapa">
+                    <span className="ig-etapa-indice">2</span>
+                    <h3 className="ig-bloco-titulo">Personalizar arte</h3>
+                  </div>
+                  <span className="ig-bloco-contagem ig-num-tabular">
+                    4:5 · 1080×1350 px
+                  </span>
+                </div>
+
+                <div
+                  className="ig-tema-switch"
+                  role="group"
+                  aria-label="Edição de cor da arte"
+                >
+                  <button
+                    type="button"
+                    className={`ig-tema-btn ${
+                      temaArte === 'escuro' ? 'ig-tema-btn-ativo' : ''
+                    }`}
+                    onClick={() => setTemaArte('escuro')}
+                    data-testid="ig-tema-escuro"
+                  >
+                    <Moon size={14} aria-hidden="true" />
+                    <span>Edição escura (#102C22)</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`ig-tema-btn ${
+                      temaArte === 'claro' ? 'ig-tema-btn-ativo' : ''
+                    }`}
+                    onClick={() => setTemaArte('claro')}
+                    data-testid="ig-tema-claro"
+                  >
+                    <Sun size={14} aria-hidden="true" />
+                    <span>Edição clara (#F4F6F8)</span>
+                  </button>
+                </div>
+
+                <p className="ig-config-resumo-nota">
+                  Carrossel institucional automático no formato Feed Retrato
+                  com capa e até{' '}
+                  <strong>{slidesResumoSemanal.length - 1}</strong> objetos
+                  prioritários (itens com +60 dias no acervo aparecem
+                  primeiro).
+                </p>
+              </div>
+
+              <div className="ig-studio-bloco ig-bloco-previa">
+                <div className="ig-previa-barra">
+                  <div className="ig-previa-barra-texto">
+                    <span className="ig-previa-kicker">
+                      PRÉ-VISUALIZAÇÃO DA ARTE
+                    </span>
+                    <span className="ig-previa-dimensao ig-num-tabular">
+                      Slide {slideResumoAtivo + 1} de{' '}
+                      {slidesResumoSemanal.length} · 1080×1350
                     </span>
                   </div>
+                  <button
+                    type="button"
+                    className="btn-secundario btn-compacto btn-com-icone"
+                    onClick={() => setModalZoomAberto(true)}
+                  >
+                    <Maximize2 size={14} aria-hidden="true" />
+                    <span>Ampliar prévia</span>
+                  </button>
+                </div>
+
+                <div className="ig-previa-superficie">
+                  <InstagramPostPreview
+                    slides={slidesResumoSemanal}
+                    formato="feed"
+                    slideAtivo={slideResumoAtivo}
+                    larguraMaxima={460}
+                    aoMudarSlide={setSlideResumoAtivo}
+                    aoAlterarEstadoAjuste={(st) =>
+                      setTransbordoResumoDom(st.transbordou)
+                    }
+                  />
+                </div>
+
+                {transbordoResumoDom && (
+                  <div className="ig-alerta-transbordo" role="alert">
+                    <AlertTriangle size={16} aria-hidden="true" />
+                    <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : !slideAtual ? (
+            <div className="ig-studio-bloco ig-bloco-previa">
+              <div className="lista-vazia">
+                <p className="lista-vazia-titulo">
+                  {templateAtivo === 'devolvido'
+                    ? 'Nenhum objeto devolvido disponível'
+                    : 'Selecione um objeto ou modelo'}
+                </p>
+                <p className="lista-vazia-texto">
+                  {templateAtivo === 'devolvido'
+                    ? 'Quando houver objetos marcados como devolvidos, você poderá gerar artes de prestação de contas aqui.'
+                    : 'Escolha um item na lista ao lado ou alterne para um dos modelos de comunicado institucional.'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Configuração da arte (Formatos visuais, edição claro/escuro, nome e foto) */}
+              <div className="ig-studio-bloco ig-bloco-config">
+                <div className="ig-bloco-cabecalho">
+                  <div className="ig-bloco-etapa">
+                    <span className="ig-etapa-indice">2</span>
+                    <h3 className="ig-bloco-titulo">Personalizar arte</h3>
+                  </div>
+                  <span className="ig-bloco-codigo-ativo ig-num-tabular">
+                    {slideAtual.codigo}
+                  </span>
+                </div>
+
+                <div className="ig-campo-tema">
+                  <span className="form-label">Edição cromática da peça</span>
+                  <div
+                    className="ig-tema-switch"
+                    role="group"
+                    aria-label="Edição de cor da arte"
+                  >
+                    <button
+                      type="button"
+                      className={`ig-tema-btn ${
+                        temaArte === 'escuro' ? 'ig-tema-btn-ativo' : ''
+                      }`}
+                      onClick={() => setTemaArte('escuro')}
+                      data-testid="ig-tema-escuro"
+                    >
+                      <Moon size={14} aria-hidden="true" />
+                      <span>Fundo escuro (#102C22)</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`ig-tema-btn ${
+                        temaArte === 'claro' ? 'ig-tema-btn-ativo' : ''
+                      }`}
+                      onClick={() => setTemaArte('claro')}
+                      data-testid="ig-tema-claro"
+                    >
+                      <Sun size={14} aria-hidden="true" />
+                      <span>Fundo claro (#F4F6F8)</span>
+                    </button>
+                  </div>
+                </div>
 
                   <fieldset className="ig-campo-formato">
                     <legend className="form-label">Formato da publicação</legend>
@@ -1236,7 +1789,7 @@ export function PostsInstagramAdmin({
                     </div>
                   </fieldset>
 
-                  {!documentoPessoal && (
+                  {templateAtivo === 'aguardando' && itemAtual && !documentoPessoal && (
                     <div className="ig-config-campos-duplos">
                       <div className="ig-nome-editavel-grupo">
                         <div className="ig-nome-editavel-cab">
@@ -1453,7 +2006,7 @@ export function PostsInstagramAdmin({
           </div>
 
           {/* ZONA 3: Preparar publicação (Conteúdo, Privacidade e Exportação) */}
-          {(modoResumoSemanal || (itemAtual && slideAtual)) && (
+          {(modoResumoSemanal || Boolean(slideAtual)) && (
             <div className="ig-zona-publicacao">
               {/* Bloco 3A: Painel de Conteúdos em Abas */}
               <div className="ig-studio-bloco ig-bloco-conteudo">
@@ -1496,30 +2049,32 @@ export function PostsInstagramAdmin({
                   </h4>
                 </div>
 
-                {!modoResumoSemanal && itemAtual && (
-                  <label className="ig-check-privacidade ig-check-doc-destaque">
-                    <input
-                      type="checkbox"
-                      checked={documentoPessoal}
-                      onChange={(e) => {
-                        const prox = e.target.checked;
-                        setDocumentoPessoal(prox);
-                        if (prox) {
-                          setIncluirFoto(false);
-                          setConfirmouFotoSemPii(false);
-                        } else if (fotosDisponiveisItem.length > 0) {
-                          setIncluirFoto(true);
-                        }
-                      }}
-                      data-testid="ig-check-documento-pessoal"
-                    />
-                    <span>
-                      <strong>Documento pessoal</strong> — exibe somente
-                      &ldquo;Documento pessoal&rdquo;, sem foto nem detalhes
-                      identificáveis.
-                    </span>
-                  </label>
-                )}
+                {!modoResumoSemanal &&
+                  templateAtivo === 'aguardando' &&
+                  itemAtual && (
+                    <label className="ig-check-privacidade ig-check-doc-destaque">
+                      <input
+                        type="checkbox"
+                        checked={documentoPessoal}
+                        onChange={(e) => {
+                          const prox = e.target.checked;
+                          setDocumentoPessoal(prox);
+                          if (prox) {
+                            setIncluirFoto(false);
+                            setConfirmouFotoSemPii(false);
+                          } else if (fotosDisponiveisItem.length > 0) {
+                            setIncluirFoto(true);
+                          }
+                        }}
+                        data-testid="ig-check-documento-pessoal"
+                      />
+                      <span>
+                        <strong>Documento pessoal</strong> — exibe somente
+                        &ldquo;Documento pessoal&rdquo;, sem foto nem detalhes
+                        identificáveis.
+                      </span>
+                    </label>
+                  )}
 
                 <p className="ig-privacidade-regras">
                   Posts públicos nunca devem expor matrícula, CPF, telefones,
@@ -1681,7 +2236,6 @@ export function PostsInstagramAdmin({
             </div>
           )}
         </div>
-      )}
 
       {/* Modal de prévia ampliada */}
       {modalZoomAberto && slidesParaZoom.length > 0 && (

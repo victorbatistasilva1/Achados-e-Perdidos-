@@ -241,6 +241,28 @@ export type TomLegendaInstagram = 'completa' | 'curta' | 'institucional' | 'leve
 
 export type OrigemLegendaInstagram = 'ia' | 'modelo';
 
+export type TemplatePostInstagram =
+  | 'aguardando'
+  | 'devolvido'
+  | 'novos_cadastrados'
+  | 'aviso'
+  | 'retirada'
+  | 'campanha'
+  | 'orientacoes';
+
+export type TemaArteInstagram = 'escuro' | 'claro';
+
+export interface ModuloInfoPostInstagram {
+  rotulo: string;
+  valor: string;
+}
+
+export interface ItemListaResumoPostInstagram {
+  codigo: string;
+  nome: string;
+  meta: string;
+}
+
 export interface SlidePostInstagram {
   itemId: string;
   codigo: string;
@@ -255,6 +277,14 @@ export interface SlidePostInstagram {
   ehCapaResumo?: boolean;
   totalItensResumo?: number;
   qtdMais60Dias?: number;
+  template?: TemplatePostInstagram;
+  tema?: TemaArteInstagram;
+  seloTexto?: string;
+  subtituloCodigo?: string;
+  rodapeChamada?: string;
+  rodapeDetalhe?: string;
+  modulosInfo?: ModuloInfoPostInstagram[];
+  itensListaResumo?: ItemListaResumoPostInstagram[];
 }
 
 export interface KitTextosInstagram {

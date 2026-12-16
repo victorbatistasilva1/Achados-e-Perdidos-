@@ -154,3 +154,56 @@ test('gerarKitTextosFallbackInstagram e gerarKitTextosResumoSemanalFallback segu
   assert.match(kitResumo.legendas.completa, /Resumo semanal/);
   assert.equal(kitResumo.legendas.completa.includes('Pedro Souza'), false);
 });
+
+import {
+  PRESETS_COMUNICACAO_INSTAGRAM,
+  construirSlideComunicacao,
+  construirSlideDevolvidoSeguro,
+  construirSlideNovosCadastrados,
+} from '../config/templatesPostsSigap';
+
+test('construirSlideDevolvidoSeguro e gerarKitTextosFallbackInstagram removem integralmente dados do dono e suportam todos os templates', () => {
+  const itemDevolvido = criarItemExemplo({
+    codigo: 'SIG-0250',
+    status: 'devolvido',
+    devolvidoEm: '2026-12-14',
+    donoNome: 'Mariana Fernandes Costa',
+    donoMatricula: '20231088776',
+    donoCpf: '123.987.654-32',
+    donoContato: '(84) 99999-1111',
+    donoTipo: 'Aluno',
+  });
+
+  const slideDev = construirSlideDevolvidoSeguro(itemDevolvido, 'claro');
+  assert.equal(slideDev.template, 'devolvido');
+  assert.equal(slideDev.fotoUrl, undefined);
+  assert.equal(textoContemPiiProibida(JSON.stringify(slideDev), itemDevolvido), false);
+
+  const kitDev = gerarKitTextosFallbackInstagram({ slide: slideDev });
+  assert.match(kitDev.legendas.completa, /SIG-0250/);
+  assert.match(kitDev.legendas.completa, /devolvido/i);
+  assert.match(kitDev.altText, /Objeto devolvido/i);
+  assert.equal(kitDev.legendas.completa.includes('Mariana'), false);
+  assert.equal(kitDev.legendas.completa.includes('20231088776'), false);
+
+  const slideNovos = construirSlideNovosCadastrados([itemDevolvido], 'escuro');
+  const kitNovos = gerarKitTextosFallbackInstagram({ slide: slideNovos });
+  assert.match(kitNovos.legendas.completa, /Novos objetos/i);
+
+  const presetAviso = PRESETS_COMUNICACAO_INSTAGRAM.aviso[0];
+  const slideAviso = construirSlideComunicacao({
+    template: 'aviso',
+    tema: 'claro',
+    codigoTag: presetAviso.codigoTag,
+    titulo: presetAviso.titulo,
+    descricao: presetAviso.descricao,
+    modulos: presetAviso.modulos,
+    rodapeChamada: presetAviso.rodapeChamada,
+    rodapeDetalhe: presetAviso.rodapeDetalhe,
+  });
+  const kitAviso = gerarKitTextosFallbackInstagram({ slide: slideAviso });
+  assert.match(kitAviso.legendas.completa, /Prazo de guarda/i);
+  assert.match(kitAviso.altText, /COMUNICADO OFICIAL/i);
+  assert.match(kitAviso.hashtags, /#SIGAP/);
+});
+

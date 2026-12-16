@@ -164,3 +164,87 @@ test('Detecta transbordo residual quando conteúdo excede fisicamente a área ú
     false
   );
 });
+
+import {
+  PRESETS_COMUNICACAO_INSTAGRAM,
+  construirSlideComunicacao,
+  construirSlideDevolvidoSeguro,
+  construirSlideNovosCadastrados,
+} from '../config/templatesPostsSigap';
+import type { ItemAchado, TemaArteInstagram } from '../types/sigap';
+
+function criarItemTeste(parcial: Partial<ItemAchado> = {}): ItemAchado {
+  return {
+    id: 'item-teste-1',
+    codigo: 'SIG-0120',
+    nome: 'Mochila preta',
+    descricao: 'Com estojo interno',
+    local: 'Pátio',
+    sala: '',
+    campus: 'Natal – Centro Histórico',
+    turno: 'Matutino',
+    dataAchado: '2026-12-10',
+    encontradoPor: 'Equipe SEAC',
+    encontradoPorMatricula: '202400001',
+    registradoPor: 'Admin',
+    status: 'devolvido',
+    devolvidoEm: '2026-12-14',
+    donoNome: 'Ana Clara Silva',
+    donoMatricula: '202499999',
+    donoCpf: '999.888.777-66',
+    donoTipo: 'Aluno',
+    criadoEm: '2026-12-10T10:00:00.000Z',
+    ...parcial,
+  };
+}
+
+test('Todos os 7 templates e edições claro/escuro encaixam sem sobreposição com gaps >= 28px', () => {
+  const item = criarItemTeste();
+  const slidesFamilia: SlidePostInstagram[] = [
+    criarSlide({ template: 'aguardando', tema: 'escuro' }),
+    criarSlide({ template: 'aguardando', tema: 'claro' }),
+    construirSlideDevolvidoSeguro(item, 'claro'),
+    construirSlideDevolvidoSeguro(item, 'escuro'),
+    construirSlideNovosCadastrados([item, criarItemTeste({ id: '2', codigo: 'SIG-0121' })], 'escuro'),
+    construirSlideNovosCadastrados([item, criarItemTeste({ id: '2', codigo: 'SIG-0121' })], 'claro'),
+  ];
+
+  for (const tmpl of ['aviso', 'retirada', 'campanha', 'orientacoes'] as const) {
+    const preset = PRESETS_COMUNICACAO_INSTAGRAM[tmpl][0];
+    for (const tema of ['escuro', 'claro'] as const satisfies readonly TemaArteInstagram[]) {
+      slidesFamilia.push(
+        construirSlideComunicacao({
+          template: tmpl,
+          tema,
+          codigoTag: preset.codigoTag,
+          titulo: preset.titulo,
+          descricao: preset.descricao,
+          modulos: preset.modulos,
+          rodapeChamada: preset.rodapeChamada,
+          rodapeDetalhe: preset.rodapeDetalhe,
+        })
+      );
+    }
+  }
+
+  for (const slide of slidesFamilia) {
+    for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+      const layout = resolverLayoutInstagram({
+        medirTexto: estimarLarguraTextoSemCanvas,
+        slide,
+        formato,
+        temFoto: false,
+        logoCampusDimensoes: LOGO_DIM,
+      });
+
+      assert.equal(
+        layout.cabe,
+        true,
+        `[${slide.template}/${slide.tema}/${formato}] Deveria caber sem transbordo`
+      );
+      assert.ok(layout.midTop - layout.cabBottomY >= 28);
+      assert.ok(layout.rodTopY - layout.midBottom >= 28);
+    }
+  }
+});
+

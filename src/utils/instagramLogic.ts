@@ -313,9 +313,77 @@ export function gerarKitTextosFallbackInstagram(params: {
     ? `ACHADO: Documento pessoal\n${slide.codigo} · ${slide.local}\nRetire na Sala D3`
     : `ACHADO: ${slide.nome}\n${slide.codigo} · ${slide.local}\nRetire na Sala D3`;
 
+  const altTema =
+    slide.tema === 'claro'
+      ? 'em fundo claro editorial (#F4F6F8) com traços arquitetônicos do campus, filete tricolor (#174C36, #D9D3BD e #C52B40) e cartão branco'
+      : 'em verde profundo institucional (#102C22) com traços da fachada histórica e Rotunda das Rocas, filete tricolor e cartão branco';
+
+  if (slide.template && slide.template !== 'aguardando') {
+    const listaResumoTxt = (slide.itensListaResumo || [])
+      .map((it) => `• ${it.codigo}: ${it.nome} (${it.meta})`)
+      .join('\n');
+    const modulosTxt = (slide.modulosInfo || [])
+      .map((m) => `• ${m.rotulo}: ${m.valor}`)
+      .join('\n');
+
+    const nomeSeguro = slide.documentoPessoal ? 'Documento pessoal' : slide.nome;
+    const isDevolvido = slide.template === 'devolvido';
+    const isNovos = slide.template === 'novos_cadastrados';
+
+    const compTmpl = isDevolvido
+      ? `Mais uma entrega confirmada no SIGAP! ${nomeSeguro} (${slide.codigo}) foi devolvido com segurança após conferência na Sala D3.\n\n${slide.descricao}\n\nPerdeu algo no campus? Consulte o acervo completo: link na bio.`
+      : isNovos
+        ? `Novos objetos catalogados no SIGAP — IFRN Campus Natal – Centro Histórico!\n\n${listaResumoTxt || slide.descricao}\n\n${comoRetirar} Acervo completo: link na bio.`
+        : `${slide.nome}\n\n${slide.descricao}\n\n${modulosTxt ? `${modulosTxt}\n\n` : ''}${comoRetirar} Acervo completo: link na bio.`;
+
+    const curtaTmpl = isDevolvido
+      ? `Via livre: ${nomeSeguro} (${slide.codigo}) devolvido na Sala D3! Perdeu algo? Consulte o acervo: link na bio.`
+      : isNovos
+        ? `${slide.nome}. Confira os códigos e retire na Sala D3 (seg–sex, 07h30–21h00). Acervo completo: link na bio.`
+        : `${slide.nome} — ${slide.descricao} Sala D3 (seg–sex, 07h30–21h00). Link na bio.`;
+
+    const instTmpl = `SIGAP — IFRN Campus Natal – Centro Histórico (SEAC · Sala D3):\n\n${slide.nome}${slide.codigo ? ` (${slide.codigo})` : ''}. ${slide.descricao}${
+      listaResumoTxt ? `\n\n${listaResumoTxt}` : modulosTxt ? `\n\n${modulosTxt}` : ''
+    }\n\nAtendimento presencial na Sala D3, de segunda a sexta, das 07h30 às 21h00. Acervo completo: link na bio.`;
+
+    const leveTmpl = isDevolvido
+      ? `Notícia boa no campus! O registro ${slide.codigo} (${nomeSeguro}) já voltou para quem o perdeu.\n\nConhece alguém procurando algo? Avise para conferir o acervo no link na bio!`
+      : `${slide.nome}\n\n${slide.descricao}\n\nCompartilhe para ajudar a comunidade do Campus Natal – Centro Histórico! Atendimento na Sala D3 · link na bio.`;
+
+    const hashtagsTmpl = normalizarHashtagsInstagram(
+      isDevolvido
+        ? '#ObjetoDevolvido #ViaLivre #NatalRN'
+        : isNovos
+          ? '#NovosRegistros #ObjetosEncontrados #NatalRN'
+          : '#SalaD3 #ComunicadoIFRN #NatalRN',
+      slide.documentoPessoal
+    );
+
+    const storyTmpl = isDevolvido
+      ? `DEVOLVIDO: ${nomeSeguro}\n${slide.codigo} · Via livre na Sala D3`
+      : `${(slide.seloTexto || 'SIGAP INFORMA').toUpperCase()}\n${slide.nome}\nSala D3 · seg–sex, 07h30–21h00`;
+
+    const altTmpl = `Peça gráfica institucional do SIGAP ${altTema}: selo "${slide.seloTexto || 'SIGAP'}", destaque "${nomeSeguro}"${
+      slide.codigo ? ` (${slide.codigo})` : ''
+    }, ${slide.descricao}. Rodapé com chamada "${slide.rodapeChamada || 'ENCONTRE. IDENTIFIQUE. RECUPERE.'}".`;
+
+    return {
+      legendas: {
+        completa: compTmpl,
+        curta: curtaTmpl,
+        institucional: instTmpl,
+        leve: leveTmpl,
+      },
+      hashtags: hashtagsTmpl,
+      textoStory: storyTmpl,
+      altText: altTmpl,
+      origem: 'modelo',
+    };
+  }
+
   const altText = slide.documentoPessoal
-    ? `Arte do SIGAP em verde-escuro com filete tricolor no topo e cartão branco sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`
-    : `Arte do SIGAP em verde-escuro com filete tricolor no topo e cartão branco${
+    ? `Arte do SIGAP ${altTema}, sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`
+    : `Arte do SIGAP ${altTema}${
         comFoto ? ' com a foto do objeto' : ''
       }: ${slide.nome}, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
 

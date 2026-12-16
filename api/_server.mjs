@@ -2065,7 +2065,68 @@ ${slide.codigo} \xB7 ${slide.local}
 Retire na Sala D3` : `ACHADO: ${slide.nome}
 ${slide.codigo} \xB7 ${slide.local}
 Retire na Sala D3`;
-  const altText = slide.documentoPessoal ? `Arte do SIGAP em verde-escuro com filete tricolor no topo e cart\xE3o branco sem foto nem detalhes pessoais: Documento pessoal, c\xF3digo ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.` : `Arte do SIGAP em verde-escuro com filete tricolor no topo e cart\xE3o branco${comFoto ? " com a foto do objeto" : ""}: ${slide.nome}, c\xF3digo ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
+  const altTema = slide.tema === "claro" ? "em fundo claro editorial (#F4F6F8) com tra\xE7os arquitet\xF4nicos do campus, filete tricolor (#174C36, #D9D3BD e #C52B40) e cart\xE3o branco" : "em verde profundo institucional (#102C22) com tra\xE7os da fachada hist\xF3rica e Rotunda das Rocas, filete tricolor e cart\xE3o branco";
+  if (slide.template && slide.template !== "aguardando") {
+    const listaResumoTxt = (slide.itensListaResumo || []).map((it) => `\u2022 ${it.codigo}: ${it.nome} (${it.meta})`).join("\n");
+    const modulosTxt = (slide.modulosInfo || []).map((m) => `\u2022 ${m.rotulo}: ${m.valor}`).join("\n");
+    const nomeSeguro = slide.documentoPessoal ? "Documento pessoal" : slide.nome;
+    const isDevolvido = slide.template === "devolvido";
+    const isNovos = slide.template === "novos_cadastrados";
+    const compTmpl = isDevolvido ? `Mais uma entrega confirmada no SIGAP! ${nomeSeguro} (${slide.codigo}) foi devolvido com seguran\xE7a ap\xF3s confer\xEAncia na Sala D3.
+
+${slide.descricao}
+
+Perdeu algo no campus? Consulte o acervo completo: link na bio.` : isNovos ? `Novos objetos catalogados no SIGAP \u2014 IFRN Campus Natal \u2013 Centro Hist\xF3rico!
+
+${listaResumoTxt || slide.descricao}
+
+${comoRetirar} Acervo completo: link na bio.` : `${slide.nome}
+
+${slide.descricao}
+
+${modulosTxt ? `${modulosTxt}
+
+` : ""}${comoRetirar} Acervo completo: link na bio.`;
+    const curtaTmpl = isDevolvido ? `Via livre: ${nomeSeguro} (${slide.codigo}) devolvido na Sala D3! Perdeu algo? Consulte o acervo: link na bio.` : isNovos ? `${slide.nome}. Confira os c\xF3digos e retire na Sala D3 (seg\u2013sex, 07h30\u201321h00). Acervo completo: link na bio.` : `${slide.nome} \u2014 ${slide.descricao} Sala D3 (seg\u2013sex, 07h30\u201321h00). Link na bio.`;
+    const instTmpl = `SIGAP \u2014 IFRN Campus Natal \u2013 Centro Hist\xF3rico (SEAC \xB7 Sala D3):
+
+${slide.nome}${slide.codigo ? ` (${slide.codigo})` : ""}. ${slide.descricao}${listaResumoTxt ? `
+
+${listaResumoTxt}` : modulosTxt ? `
+
+${modulosTxt}` : ""}
+
+Atendimento presencial na Sala D3, de segunda a sexta, das 07h30 \xE0s 21h00. Acervo completo: link na bio.`;
+    const leveTmpl = isDevolvido ? `Not\xEDcia boa no campus! O registro ${slide.codigo} (${nomeSeguro}) j\xE1 voltou para quem o perdeu.
+
+Conhece algu\xE9m procurando algo? Avise para conferir o acervo no link na bio!` : `${slide.nome}
+
+${slide.descricao}
+
+Compartilhe para ajudar a comunidade do Campus Natal \u2013 Centro Hist\xF3rico! Atendimento na Sala D3 \xB7 link na bio.`;
+    const hashtagsTmpl = normalizarHashtagsInstagram(
+      isDevolvido ? "#ObjetoDevolvido #ViaLivre #NatalRN" : isNovos ? "#NovosRegistros #ObjetosEncontrados #NatalRN" : "#SalaD3 #ComunicadoIFRN #NatalRN",
+      slide.documentoPessoal
+    );
+    const storyTmpl = isDevolvido ? `DEVOLVIDO: ${nomeSeguro}
+${slide.codigo} \xB7 Via livre na Sala D3` : `${(slide.seloTexto || "SIGAP INFORMA").toUpperCase()}
+${slide.nome}
+Sala D3 \xB7 seg\u2013sex, 07h30\u201321h00`;
+    const altTmpl = `Pe\xE7a gr\xE1fica institucional do SIGAP ${altTema}: selo "${slide.seloTexto || "SIGAP"}", destaque "${nomeSeguro}"${slide.codigo ? ` (${slide.codigo})` : ""}, ${slide.descricao}. Rodap\xE9 com chamada "${slide.rodapeChamada || "ENCONTRE. IDENTIFIQUE. RECUPERE."}".`;
+    return {
+      legendas: {
+        completa: compTmpl,
+        curta: curtaTmpl,
+        institucional: instTmpl,
+        leve: leveTmpl
+      },
+      hashtags: hashtagsTmpl,
+      textoStory: storyTmpl,
+      altText: altTmpl,
+      origem: "modelo"
+    };
+  }
+  const altText = slide.documentoPessoal ? `Arte do SIGAP ${altTema}, sem foto nem detalhes pessoais: Documento pessoal, c\xF3digo ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.` : `Arte do SIGAP ${altTema}${comFoto ? " com a foto do objeto" : ""}: ${slide.nome}, c\xF3digo ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
   return {
     legendas: {
       completa: completas[idx],

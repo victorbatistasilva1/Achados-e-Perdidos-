@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   useEffect,
   useLayoutEffect,
@@ -7,9 +7,17 @@ import {
 } from 'react';
 import type {
   FormatoArteInstagram,
+  ModuloInfoPostInstagram,
   SlidePostInstagram,
+  TemaArteInstagram,
+  TemplatePostInstagram,
 } from '../types/sigap';
 import { formatarDataBrSimples } from '../utils/instagramLogic';
+import {
+  DivisorTrilhoPost,
+  EmblemaOficialPost,
+  FundoArquitetonicoPost,
+} from './GrafismosPostSigap';
 
 export interface EstadoAjustePreviewInstagram {
   transbordou: boolean;
@@ -50,18 +58,59 @@ function classeFormato(formato: FormatoArteInstagram): string {
 function obterFonteInicialTitulo(
   formato: FormatoArteInstagram,
   temFoto: boolean,
-  ehCapaResumo?: boolean
+  ehCapaResumo?: boolean,
+  temLista?: boolean
 ): number {
-  if (ehCapaResumo) return 28;
+  if (ehCapaResumo) return 27;
+  if (temLista) return formato === 'story' ? 26 : 22;
   switch (formato) {
     case 'story':
-      return temFoto ? 29 : 34;
+      return temFoto ? 28 : 33;
     case 'quadrado':
-      return temFoto ? 23 : 27;
+      return temFoto ? 22 : 26;
     case 'paisagem':
       return 21;
     default:
-      return temFoto ? 25 : 30;
+      return temFoto ? 24 : 29;
+  }
+}
+
+function obterModulosPadrao(slide: SlidePostInstagram): ModuloInfoPostInstagram[] {
+  if (slide.modulosInfo && slide.modulosInfo.length > 0) {
+    return slide.modulosInfo;
+  }
+  if (slide.ehCapaResumo) {
+    return [
+      { rotulo: 'Itens no resumo', valor: `${slide.totalItensResumo ?? 0} objeto(s)` },
+      { rotulo: 'Mais de 60 dias', valor: `${slide.qtdMais60Dias ?? 0} prioritário(s)` },
+      { rotulo: 'Retirada', valor: 'Sala D3 · SEAC' },
+    ];
+  }
+  return [
+    { rotulo: 'Localização', valor: slide.local },
+    { rotulo: 'Turno', valor: slide.turno },
+    { rotulo: 'Data', valor: formatarDataBrSimples(slide.dataAchado) },
+  ];
+}
+
+function resolverSeloTexto(slide: SlidePostInstagram): string {
+  if (slide.seloTexto) return slide.seloTexto;
+  if (slide.ehCapaResumo) return 'RESUMO SEMANAL DO ACERVO';
+  switch (slide.template) {
+    case 'devolvido':
+      return 'OBJETO DEVOLVIDO';
+    case 'novos_cadastrados':
+      return 'NOVOS REGISTROS NO ACERVO';
+    case 'aviso':
+      return 'COMUNICADO OFICIAL';
+    case 'retirada':
+      return 'GUIA DE RETIRADA';
+    case 'campanha':
+      return 'CAMPANHA SIGAP';
+    case 'orientacoes':
+      return 'COMO USAR O SIGAP';
+    default:
+      return 'AGUARDANDO DONO';
   }
 }
 
@@ -123,13 +172,26 @@ export function InstagramPostPreview({
     };
   }, []);
 
+  const templateAtivo: TemplatePostInstagram = slide?.template || 'aguardando';
+  const temaAtivo: TemaArteInstagram = slide?.tema || 'escuro';
   const temFoto = Boolean(
-    slide && slide.fotoUrl && !slide.documentoPessoal && !slide.ehCapaResumo
+    slide &&
+      slide.fotoUrl &&
+      !slide.documentoPessoal &&
+      !slide.ehCapaResumo &&
+      templateAtivo === 'aguardando'
+  );
+  const temLista = Boolean(
+    slide &&
+      slide.itensListaResumo &&
+      slide.itensListaResumo.length > 0 &&
+      formato !== 'paisagem'
   );
   const totalSlides = slides.length;
   const mostrarDescricao = Boolean(
     slide &&
       (slide.ehCapaResumo ||
+        templateAtivo !== 'aguardando' ||
         (!temFoto &&
           !slide.documentoPessoal &&
           formato !== 'paisagem' &&
@@ -137,7 +199,7 @@ export function InstagramPostPreview({
   );
 
   const slideKey = slide
-    ? `${slide.itemId}|${slide.codigo}|${slide.nome}|${slide.descricao}|${slide.local}|${slide.turno}|${slide.dataAchado}|${slide.documentoPessoal}|${slide.fotoUrl || ''}|${totalSlides}|${indiceSeguro}`
+    ? `${slide.itemId}|${templateAtivo}|${temaAtivo}|${slide.codigo}|${slide.nome}|${slide.descricao}|${slide.local}|${slide.turno}|${slide.dataAchado}|${slide.documentoPessoal}|${slide.fotoUrl || ''}|${JSON.stringify(slide.modulosInfo || [])}|${JSON.stringify(slide.itensListaResumo || [])}|${totalSlides}|${indiceSeguro}`
     : '';
 
   useLayoutEffect(() => {
@@ -146,7 +208,6 @@ export function InstagramPostPreview({
     const tituloEl = tituloRef.current;
     if (!cardEl || !midEl || !tituloEl || !slide) return;
 
-    // 1. Limpa ajustes anteriores para medir a partir do estado padrão na escala de 540px
     delete cardEl.dataset.logoRodape;
     delete cardEl.dataset.compacto;
     delete cardEl.dataset.clamp3;
@@ -155,11 +216,11 @@ export function InstagramPostPreview({
     delete cardEl.dataset.transbordou;
     tituloEl.style.fontSize = '';
 
-    // 2. Cabeçalho: garante subtítulo completo; move logo do IFRN ao rodapé se faltar espaço
+    // 1. Garante nome completo do campus no cabeçalho; move logo IFRN ao rodapé se faltar largura
     const subEl = subRef.current;
     const campusEl = campusLinhaRef.current;
     if (subEl && campusEl) {
-      const subLineH = parseFloat(window.getComputedStyle(subEl).lineHeight) || 14.3;
+      const subLineH = parseFloat(window.getComputedStyle(subEl).lineHeight) || 14;
       const passouDuasLinhas = subEl.scrollHeight > Math.ceil(subLineH * 2.35);
       const campusQuebrouCompacto =
         (formato === 'quadrado' || formato === 'paisagem') &&
@@ -171,37 +232,33 @@ export function InstagramPostPreview({
       }
     }
 
-    // 3. Ajuste automático de conteúdo (fit-to-box) no miolo
+    // 2. Ajuste automático progressivo (fit-to-box) no miolo
     const estaTransbordando = () => midEl.scrollHeight > midEl.clientHeight;
     let fonteAtual = obterFonteInicialTitulo(
       formato,
       temFoto,
-      slide.ehCapaResumo
+      slide.ehCapaResumo,
+      temLista
     );
 
     if (estaTransbordando()) {
-      // (1) Reduzir gradualmente a fonte do nome do objeto até o mínimo de 20px (escala 540px)
       while (estaTransbordando() && fonteAtual > TITULO_MIN_PX) {
         fonteAtual -= 1;
         tituloEl.style.fontSize = `${fonteAtual}px`;
       }
 
-      // (2) Reduzir espaçamentos internos do cartão e entre linhas
       if (estaTransbordando()) {
         cardEl.dataset.compacto = 'true';
       }
 
-      // (3) Limitar o nome a 3 linhas com reticências (line-clamp)
       if (estaTransbordando()) {
         cardEl.dataset.clamp3 = 'true';
       }
 
-      // (4) Ocultar a descrição
       if (estaTransbordando() && mostrarDescricao) {
         cardEl.dataset.ocultarDesc = 'true';
       }
 
-      // Fallback do rodapé (Requisito D): remover "Acervo completo: link na bio" se ainda precisar de espaço
       if (estaTransbordando() && formato !== 'paisagem') {
         cardEl.dataset.ocultarBio = 'true';
       }
@@ -210,7 +267,7 @@ export function InstagramPostPreview({
     const transbordou = estaTransbordando();
     cardEl.dataset.transbordou = transbordou ? 'true' : 'false';
     aoAlterarRef.current?.({ transbordou });
-  }, [slide, slideKey, formato, temFoto, mostrarDescricao, versaoFonte]);
+  }, [slide, slideKey, formato, temFoto, temLista, mostrarDescricao, versaoFonte]);
 
   if (!slide) return null;
 
@@ -224,6 +281,18 @@ export function InstagramPostPreview({
     larguraMaxVisual / LARGURA_BASE_540
   );
 
+  const logoCampusSrc =
+    temaAtivo === 'claro'
+      ? '/assets/logos/logo-campus-color.png'
+      : '/assets/logos/logo-campus-negativa.png';
+  const seloTexto = resolverSeloTexto(slide);
+  const ehDevolvido = templateAtivo === 'devolvido';
+  const modulos = obterModulosPadrao(slide);
+  const rodapeChamada =
+    slide.rodapeChamada || 'ENCONTRE. IDENTIFIQUE. RECUPERE.';
+  const rodapeDetalhe =
+    slide.rodapeDetalhe || 'Retire na Sala D3 (SEAC) · seg–sex, 07h30–21h00';
+
   return (
     <div className="ig-preview-moldura" ref={molduraRef}>
       <div
@@ -235,16 +304,23 @@ export function InstagramPostPreview({
       >
         <div
           ref={cardRef}
-          className={`ig-art-card ${classeFormato(formato)}`}
+          className={`ig-art-card ig-art-tema-${temaAtivo} ig-art-tmpl-${templateAtivo} ${classeFormato(formato)}`}
           style={{ transform: `scale(${escala})` }}
           data-testid="instagram-post-preview"
           data-formato={formato}
+          data-tema={temaAtivo}
+          data-template={templateAtivo}
           data-tem-foto={temFoto ? 'true' : 'false'}
         >
           <div className="ig-art-filete" aria-hidden="true" />
+          <FundoArquitetonicoPost formato={formato} tema={temaAtivo} />
 
           <header className="ig-art-cab">
             <div className="ig-art-cab-esq">
+              <EmblemaOficialPost
+                tema={temaAtivo}
+                compacto={formato === 'paisagem'}
+              />
               <span className="ig-art-logo">SIGAP</span>
               <span ref={subRef} className="ig-art-sub">
                 Achados &amp; Perdidos
@@ -255,30 +331,49 @@ export function InstagramPostPreview({
               </span>
             </div>
             <img
-              src="/assets/logos/logo-campus-negativa.png"
+              src={logoCampusSrc}
               alt=""
               className="ig-art-campus-logo"
             />
           </header>
 
+          {formato !== 'paisagem' && (
+            <DivisorTrilhoPost
+              tema={temaAtivo}
+              rotulo="COAPAC · SEAC · SALA D3"
+            />
+          )}
+
           <div ref={midRef} className="ig-art-mid">
             <div className="ig-art-mid-conteudo">
               <div className="ig-art-selo-linha">
-                <span className="ig-art-selo ig-art-selo-aguardando">
-                  {slide.ehCapaResumo
-                    ? 'RESUMO SEMANAL DO ACERVO'
-                    : 'AGUARDANDO DONO'}
+                <span
+                  className={`ig-art-selo ${
+                    ehDevolvido
+                      ? 'ig-art-selo-devolvido'
+                      : 'ig-art-selo-institucional'
+                  }`}
+                >
+                  {ehDevolvido ? (
+                    <Check size={12} strokeWidth={2.8} aria-hidden="true" />
+                  ) : (
+                    <span className="ig-art-selo-ponto" aria-hidden="true" />
+                  )}
+                  <span>{seloTexto}</span>
                 </span>
-                {totalSlides > 1 && (
-                  <span className="ig-art-selo-extra">
-                    Slide {indiceSeguro + 1} de {totalSlides}
-                  </span>
-                )}
+
+                <span className="ig-art-selo-extra">
+                  {totalSlides > 1
+                    ? `SLIDE ${String(indiceSeguro + 1).padStart(2, '0')}/${String(totalSlides).padStart(2, '0')}`
+                    : '5°47′S · ROCAS'}
+                </span>
               </div>
 
               <div
-                className={`ig-art-white-card ${temFoto ? 'tem-foto' : ''}`.trim()}
+                className={`ig-art-white-card ${temFoto ? 'tem-foto' : ''} ${temLista ? 'tem-lista' : ''}`.trim()}
               >
+                <div className="ig-art-card-barra-topo" aria-hidden="true" />
+
                 {temFoto && slide.fotoUrl && (
                   <div
                     className="ig-art-foto-wrap"
@@ -288,61 +383,75 @@ export function InstagramPostPreview({
                   />
                 )}
 
-                <span className="ig-art-cod">
-                  {slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo}
-                </span>
+                <div className="ig-art-cod-linha">
+                  <span className="ig-art-cod">
+                    <span className="ig-art-cod-marco" aria-hidden="true" />
+                    <span>
+                      {slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo}
+                    </span>
+                  </span>
+                  <span className="ig-art-cod-sub">
+                    {slide.subtituloCodigo ||
+                      (slide.documentoPessoal
+                        ? 'SIGILO LGPD'
+                        : ehDevolvido
+                          ? 'VIA LIVRE'
+                          : 'CATALOGADO')}
+                  </span>
+                </div>
 
                 <h3 ref={tituloRef} className="ig-art-titulo">
                   {slide.ehCapaResumo
                     ? slide.nome
                     : slide.documentoPessoal
-                      ? 'Documento pessoal'
+                      ? templateAtivo === 'devolvido'
+                        ? 'Documento pessoal restituído'
+                        : 'Documento pessoal'
                       : slide.nome}
                 </h3>
 
-                {mostrarDescricao && (
+                {mostrarDescricao && slide.descricao && (
                   <p className="ig-art-desc">{slide.descricao}</p>
                 )}
 
-                {slide.ehCapaResumo ? (
-                  <dl className="ig-art-meta">
-                    <div>
-                      <dt>Itens no resumo:</dt>
-                      <dd>{slide.totalItensResumo ?? 0} objeto(s)</dd>
-                    </div>
-                    <div>
-                      <dt>Mais de 60 dias:</dt>
-                      <dd>{slide.qtdMais60Dias ?? 0} prioritário(s)</dd>
-                    </div>
-                  </dl>
-                ) : (
-                  <dl className="ig-art-meta">
-                    <div>
-                      <dt>Achado em:</dt>
-                      <dd>{slide.local}</dd>
-                    </div>
-                    <div>
-                      <dt>Turno:</dt>
-                      <dd>{slide.turno}</dd>
-                    </div>
-                    <div>
-                      <dt>Data:</dt>
-                      <dd>{formatarDataBrSimples(slide.dataAchado)}</dd>
-                    </div>
-                  </dl>
+                {temLista && slide.itensListaResumo && (
+                  <ul className="ig-art-lista-novos">
+                    {slide.itensListaResumo.map((itemResumo) => (
+                      <li key={itemResumo.codigo} className="ig-art-lista-linha">
+                        <span className="ig-art-lista-cod">
+                          {itemResumo.codigo}
+                        </span>
+                        <span className="ig-art-lista-nome">
+                          {itemResumo.nome}
+                        </span>
+                        <span className="ig-art-lista-meta">
+                          {itemResumo.meta}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
+
+                <dl
+                  className={`ig-art-meta ig-art-meta-cols-${Math.min(3, modulos.length)}`}
+                >
+                  {modulos.map((mod) => (
+                    <div key={mod.rotulo} className="ig-art-meta-celula">
+                      <dt>{mod.rotulo}</dt>
+                      <dd>{mod.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             </div>
           </div>
 
           <footer className="ig-art-rod">
             <div className="ig-art-rod-textos">
-              <strong>ENCONTRE. IDENTIFIQUE. RECUPERE.</strong>
+              <strong>{rodapeChamada}</strong>
               {formato !== 'paisagem' && (
                 <>
-                  <span>
-                    É seu? Retire na Sala D3 · seg–sex, 07h30–21h00
-                  </span>
+                  <span>{rodapeDetalhe}</span>
                   <span className="ig-art-rod-bio">
                     Acervo completo: link na bio
                   </span>
@@ -350,7 +459,7 @@ export function InstagramPostPreview({
               )}
             </div>
             <img
-              src="/assets/logos/logo-campus-negativa.png"
+              src={logoCampusSrc}
               alt=""
               className="ig-art-rod-logo"
             />

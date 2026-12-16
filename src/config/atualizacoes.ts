@@ -13,6 +13,44 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '4.2.0',
+    data: '2026-12-15',
+    titulo: 'Identidade Gráfica Institucional dos Posts do SIGAP — 7 Modelos e Edições Claro/Escuro',
+    resumo:
+      'Reformulação visual completa das artes geradas pelo SIGAP Studio com a marca oficial do sistema, assinatura institucional do IFRN Campus Natal – Centro Histórico, traços arquitetônicos do casarão e da Rotunda das Rocas, duas edições cromáticas e uma família integrada de 7 templates para publicações no Instagram.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Família editorial completa com 7 templates institucionais no SIGAP Studio',
+        descricao:
+          'Além de Objetos aguardando dono, o estúdio passa a gerar artes padronizadas para Objeto devolvido, Novos objetos cadastrados (quadro de lote), Avisos e comunicados, Informações sobre retirada, Campanhas de conscientização e Orientações de utilização do SIGAP.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Marca oficial do SIGAP e grafismos arquitetônicos e ferroviários exclusivos',
+        descricao:
+          'As artes incorporam o emblema oficial do SIGAP sem distorções, assinatura do IFRN Campus Natal – Centro Histórico, silhuetas lineares da fachada histórica e da Rotunda das Rocas, malha técnica sutil e divisor ferroviário com coordenadas do campus.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Edições em fundo escuro (#102C22) e fundo claro (#F4F6F8) com maior presença institucional',
+        descricao:
+          'Seletor direto no estúdio para alternar entre a edição verde profunda e a edição clara de alto contraste, com filete tricolor institucional, células modulares de dados e destaque estrutural em vermelho institucional (#C52B40) e verde de ação (#2E8B3C).',
+      },
+      {
+        tipo: 'seguranca',
+        titulo: 'Prestação de contas de objetos devolvidos e textos automáticos com sigilo LGPD',
+        descricao:
+          'O modelo de objeto devolvido omite nome, matrícula, CPF e contato do titular na arte e nas legendas sugeridas, preservando a privacidade em publicações públicas.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Componentes SVG modulares em GrafismosPostSigap.tsx compartilhando geometria oficial de marcaSigapVetores.ts e FachadasCampus.tsx com o exportador Canvas 2D de instagramArtGenerator.ts.',
+      'Configuração centralizada dos 7 templates e modelos editáveis de comunicados em src/config/templatesPostsSigap.ts.',
+      'Mantido enquadramento progressivo (fit-to-box), exportação JPEG 92% e pacotes ZIP em todos os formatos oficiais.',
+    ],
+  },
+  {
     versao: '4.1.1',
     data: '2026-12-15',
     titulo: 'Enquadramento Global e Responsividade Completa em Todas as Telas',
