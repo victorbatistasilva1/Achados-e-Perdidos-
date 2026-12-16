@@ -2,13 +2,13 @@ import { GoogleGenAI } from '@google/genai';
 import type {
   KitTextosInstagram,
   SlidePostInstagram,
-} from '../src/types/sigap';
+} from '../src/types/sigap.ts';
 import {
   formatarDataBrSimples,
   gerarKitTextosFallbackInstagram,
   gerarKitTextosResumoSemanalFallback,
   normalizarHashtagsInstagram,
-} from '../src/utils/instagramLogic';
+} from '../src/utils/instagramLogic.ts';
 
 export interface OpcoesGeracaoKitTextos {
   slide?: SlidePostInstagram;

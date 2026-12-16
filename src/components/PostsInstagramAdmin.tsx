@@ -57,6 +57,7 @@ import {
 import {
   ErroAssetPost,
   FORMATOS_INSTAGRAM_META,
+  MENSAGEM_ERRO_FONTES_SIMPLES,
   MENSAGEM_TEXTO_NAO_COUBE,
   ORDEM_FORMATOS_INSTAGRAM,
   baixarBlobArquivo,
@@ -276,6 +277,10 @@ export function PostsInstagramAdmin({
     null
   );
   const [erroFontePreview, setErroFontePreview] = useState<string | null>(null);
+  const [confirmouDownloadSemFontes, setConfirmouDownloadSemFontes] =
+    useState(false);
+  const [tentandoFontes, setTentandoFontes] = useState(false);
+  const [revisaoFontes, setRevisaoFontes] = useState(0);
 
   const [abaConteudo, setAbaConteudo] =
     useState<AbaConteudoInstagram>('legenda');
@@ -921,6 +926,9 @@ export function PostsInstagramAdmin({
       setTransbordoDom(st.transbordou);
       setErroFotoPreview(st.erroFoto ?? null);
       setErroFontePreview(st.erroFonte ?? null);
+      if (!st.erroFonte) {
+        setConfirmouDownloadSemFontes(false);
+      }
     },
     []
   );
@@ -929,9 +937,41 @@ export function PostsInstagramAdmin({
     (st: EstadoAjustePreviewInstagram) => {
       setTransbordoResumoDom(st.transbordou);
       setErroFontePreview(st.erroFonte ?? null);
+      if (!st.erroFonte) {
+        setConfirmouDownloadSemFontes(false);
+      }
     },
     []
   );
+
+  const aoLimparConfirmacaoFontes = useCallback(() => {
+    setErroFontePreview(null);
+    setConfirmouDownloadSemFontes(false);
+  }, []);
+
+  async function aoTentarRecarregarFontes() {
+    if (tentandoFontes) return;
+    setTentandoFontes(true);
+    setErroFontePreview(null);
+    setConfirmouDownloadSemFontes(false);
+    try {
+      carregadorAssetsPostPadrao.invalidarFontes();
+      const estado = await carregadorAssetsPostPadrao.garantirFontesCarregadas({
+        forcar: true,
+        exigirTodas: false,
+      });
+      setRevisaoFontes((v) => v + 1);
+      if (estado.disponivel && !estado.prontas) {
+        setErroFontePreview(MENSAGEM_ERRO_FONTES_SIMPLES);
+        aoNotificar(MENSAGEM_ERRO_FONTES_SIMPLES);
+      } else {
+        setErroFontePreview(null);
+        aoNotificar('Fontes carregadas com sucesso.');
+      }
+    } finally {
+      setTentandoFontes(false);
+    }
+  }
 
   async function registrarBaixaObjeto(alvoId: string) {
     try {
@@ -944,6 +984,8 @@ export function PostsInstagramAdmin({
 
   const downloadBloqueadoPorFoto =
     (temFotoAtiva || resumoTemAlgumaFoto) && !confirmouFotoSemPii;
+  const downloadBloqueadoPorFontes =
+    Boolean(erroFontePreview) && !confirmouDownloadSemFontes;
 
   async function aoBaixarFormatoAtual() {
     if (!slideAtual || baixando) return;
@@ -953,6 +995,12 @@ export function PostsInstagramAdmin({
       setEstadoExportacao('erro');
       setDetalheEstadoExportacao(msg);
       aoNotificar(msg);
+      return;
+    }
+    if (erroFontePreview && !confirmouDownloadSemFontes) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(erroFontePreview);
+      aoNotificar(erroFontePreview);
       return;
     }
     if (erroFotoPreview && temFotoAtiva) {
@@ -975,12 +1023,17 @@ export function PostsInstagramAdmin({
     exportAbortRef.current = abortCtrl;
     setBaixando('jpg');
     setEstadoExportacao('gerando');
-    setDetalheEstadoExportacao('Renderizando arte JPG em qualidade 92%...');
+    setDetalheEstadoExportacao(
+      'Verificando fontes e renderizando arte JPG em qualidade 92%...'
+    );
     try {
       const { blob, nomeArquivo } = await exportarFormatoJpgBlob({
         slide: slideAtual,
         formato,
-        opcoes: { signal: abortCtrl.signal },
+        opcoes: {
+          signal: abortCtrl.signal,
+          exigirFontes: !confirmouDownloadSemFontes,
+        },
       });
       baixarBlobArquivo(blob, nomeArquivo);
       if (templateAtivo === 'aguardando' && itemAtual) {
@@ -991,6 +1044,10 @@ export function PostsInstagramAdmin({
       aoNotificar(`Imagem ${nomeArquivo} baixada (JPG 92%).`);
     } catch (err) {
       if (err instanceof ErroAssetPost && err.tipo === 'cancelado') return;
+      if (err instanceof ErroAssetPost && err.tipo === 'fonte') {
+        setErroFontePreview(err.message);
+        setConfirmouDownloadSemFontes(false);
+      }
       const msg =
         err instanceof Error ? err.message : 'Erro ao gerar imagem JPG.';
       setEstadoExportacao('erro');
@@ -1014,6 +1071,12 @@ export function PostsInstagramAdmin({
       aoNotificar(msg);
       return;
     }
+    if (erroFontePreview && !confirmouDownloadSemFontes) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(erroFontePreview);
+      aoNotificar(erroFontePreview);
+      return;
+    }
     if (erroFotoPreview && temFotoAtiva) {
       setEstadoExportacao('erro');
       setDetalheEstadoExportacao(erroFotoPreview.message);
@@ -1032,13 +1095,18 @@ export function PostsInstagramAdmin({
     exportAbortRef.current = abortCtrl;
     setBaixando('zip');
     setEstadoExportacao('gerando');
-    setDetalheEstadoExportacao('Gerando pacote ZIP com os 4 formatos e textos...');
+    setDetalheEstadoExportacao(
+      'Verificando fontes e gerando pacote ZIP com os 4 formatos e textos...'
+    );
     try {
       const { blob, nomeArquivo } = await gerarPacoteZipInstagram({
         slide: slideAtual,
         kit: kitTextos,
         legendasAtuais: kitTextos.legendas,
-        opcoes: { signal: abortCtrl.signal },
+        opcoes: {
+          signal: abortCtrl.signal,
+          exigirFontes: !confirmouDownloadSemFontes,
+        },
       });
       baixarBlobArquivo(blob, nomeArquivo);
       if (templateAtivo === 'aguardando' && itemAtual) {
@@ -1053,6 +1121,10 @@ export function PostsInstagramAdmin({
       );
     } catch (err) {
       if (err instanceof ErroAssetPost && err.tipo === 'cancelado') return;
+      if (err instanceof ErroAssetPost && err.tipo === 'fonte') {
+        setErroFontePreview(err.message);
+        setConfirmouDownloadSemFontes(false);
+      }
       const msg =
         err instanceof Error ? err.message : 'Erro ao gerar pacote ZIP.';
       setEstadoExportacao('erro');
@@ -1074,6 +1146,12 @@ export function PostsInstagramAdmin({
       setEstadoExportacao('erro');
       setDetalheEstadoExportacao(msg);
       aoNotificar(msg);
+      return;
+    }
+    if (erroFontePreview && !confirmouDownloadSemFontes) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(erroFontePreview);
+      aoNotificar(erroFontePreview);
       return;
     }
     if (slidesResumoComErroFoto.length > 0) {
@@ -1104,13 +1182,16 @@ export function PostsInstagramAdmin({
     setBaixando('carrossel');
     setEstadoExportacao('gerando');
     setDetalheEstadoExportacao(
-      `Validando e gerando carrossel com ${slidesResumoSemanal.length} slides...`
+      `Verificando fontes e gerando carrossel com ${slidesResumoSemanal.length} slides...`
     );
     try {
       const { blob, nomeArquivo } = await gerarPacoteZipCarrosselSemanal({
         slides: slidesResumoSemanal,
         kit: kitTextos,
-        opcoes: { signal: abortCtrl.signal },
+        opcoes: {
+          signal: abortCtrl.signal,
+          exigirFontes: !confirmouDownloadSemFontes,
+        },
       });
       baixarBlobArquivo(blob, nomeArquivo);
       setEstadoExportacao('concluido');
@@ -1118,6 +1199,10 @@ export function PostsInstagramAdmin({
       aoNotificar(`Carrossel semanal (${nomeArquivo}) baixado.`);
     } catch (err) {
       if (err instanceof ErroAssetPost && err.tipo === 'cancelado') return;
+      if (err instanceof ErroAssetPost && err.tipo === 'fonte') {
+        setErroFontePreview(err.message);
+        setConfirmouDownloadSemFontes(false);
+      }
       const msg =
         err instanceof Error ? err.message : 'Erro ao gerar carrossel semanal.';
       setEstadoExportacao('erro');
@@ -1216,10 +1301,10 @@ export function PostsInstagramAdmin({
         detalhe: detalheFoto,
       };
     }
-    if (erroFontePreview) {
+    if (erroFontePreview && !confirmouDownloadSemFontes) {
       return {
-        classe: 'ig-export-status-erro',
-        titulo: 'Fontes institucionais indisponíveis',
+        classe: 'ig-export-status-atencao',
+        titulo: 'Fontes não carregadas',
         detalhe: erroFontePreview,
       };
     }
@@ -1256,6 +1341,7 @@ export function PostsInstagramAdmin({
     temFotoAtiva,
     slidesResumoComErroFoto,
     erroFontePreview,
+    confirmouDownloadSemFontes,
     resumoTemTransbordo,
     transbordoFormatoAtual,
     downloadBloqueadoPorFoto,
@@ -1903,8 +1989,10 @@ export function PostsInstagramAdmin({
                     formato="feed"
                     slideAtivo={slideResumoAtivo}
                     larguraMaxima={460}
+                    revisaoFontes={revisaoFontes}
                     aoMudarSlide={setSlideResumoAtivo}
                     aoAlterarEstadoAjuste={aoAtualizarEstadoPreviewResumo}
+                    aoSolicitarRecarregarFontes={aoLimparConfirmacaoFontes}
                   />
                 </div>
 
@@ -2235,11 +2323,13 @@ export function PostsInstagramAdmin({
                             ? 430
                             : 480
                       }
+                      revisaoFontes={revisaoFontes}
                       aoAlterarEstadoAjuste={aoAtualizarEstadoPreview}
                       aoSolicitarOcultarFotoComErro={aoRemoverFotoExtraOuOcultar}
                       aoSolicitarAnexarFotoLocal={() =>
                         inputFotoRef.current?.click()
                       }
+                      aoSolicitarRecarregarFontes={aoLimparConfirmacaoFontes}
                     />
                   </div>
 
@@ -2426,6 +2516,46 @@ export function PostsInstagramAdmin({
                   <span>{resumoExportStatus.detalhe}</span>
                 </div>
 
+                {erroFontePreview && (
+                  <div
+                    className="ig-aviso-foto-confirmacao"
+                    role="alert"
+                    data-testid="ig-aviso-confirmar-fontes"
+                  >
+                    <div className="ig-aviso-foto-texto">
+                      <AlertTriangle size={15} aria-hidden="true" />
+                      <span>{erroFontePreview}</span>
+                    </div>
+                    <div className="ig-preview-erro-acoes">
+                      <button
+                        type="button"
+                        className="btn-secundario btn-compacto"
+                        disabled={tentandoFontes || Boolean(baixando)}
+                        onClick={() => void aoTentarRecarregarFontes()}
+                        data-testid="btn-ig-export-tentar-fontes"
+                      >
+                        {tentandoFontes
+                          ? 'Tentando novamente...'
+                          : 'Tentar novamente'}
+                      </button>
+                    </div>
+                    <label className="ig-check-privacidade">
+                      <input
+                        type="checkbox"
+                        checked={confirmouDownloadSemFontes}
+                        onChange={(e) =>
+                          setConfirmouDownloadSemFontes(e.target.checked)
+                        }
+                        data-testid="check-confirmar-download-sem-fontes"
+                      />
+                      <span>
+                        Confirmo que desejo baixar mesmo assim, ciente de que a
+                        imagem pode sair com a tipografia diferente.
+                      </span>
+                    </label>
+                  </div>
+                )}
+
                 {modoResumoSemanal ? (
                   <div className="ig-download-acoes">
                     <button
@@ -2434,6 +2564,7 @@ export function PostsInstagramAdmin({
                       disabled={
                         Boolean(baixando) ||
                         downloadBloqueadoPorFoto ||
+                        downloadBloqueadoPorFontes ||
                         resumoTemTransbordo
                       }
                       onClick={() => void aoBaixarCarrosselSemanalZip()}
@@ -2455,6 +2586,7 @@ export function PostsInstagramAdmin({
                       disabled={
                         Boolean(baixando) ||
                         downloadBloqueadoPorFoto ||
+                        downloadBloqueadoPorFontes ||
                         transbordoFormatoAtual
                       }
                       onClick={() => void aoBaixarFormatoAtual()}
@@ -2475,6 +2607,7 @@ export function PostsInstagramAdmin({
                         Boolean(baixando) ||
                         !kitTextos ||
                         downloadBloqueadoPorFoto ||
+                        downloadBloqueadoPorFontes ||
                         transbordoEmAlgumFormatoZip
                       }
                       onClick={() => void aoBaixarTodosZip()}
@@ -2546,9 +2679,11 @@ export function PostsInstagramAdmin({
                 formato={modoResumoSemanal ? 'feed' : formato}
                 slideAtivo={slideAtivoParaZoom}
                 larguraMaxima={540}
+                revisaoFontes={revisaoFontes}
                 aoMudarSlide={
                   modoResumoSemanal ? setSlideResumoAtivo : undefined
                 }
+                aoSolicitarRecarregarFontes={aoLimparConfirmacaoFontes}
               />
             </div>
           </div>

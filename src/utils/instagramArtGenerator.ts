@@ -8,6 +8,7 @@ import type {
 import {
   CarregadorAssetsPost,
   ErroAssetPost,
+  MENSAGEM_ERRO_FONTES_SIMPLES,
   carregadorAssetsPostPadrao,
 } from './carregadorAssetsPost';
 import {
@@ -28,6 +29,7 @@ export {
   CarregadorAssetsPost,
   ErroAssetPost,
   FORMATOS_INSTAGRAM_META,
+  MENSAGEM_ERRO_FONTES_SIMPLES,
   MENSAGEM_TEXTO_NAO_COUBE,
   ORDEM_FORMATOS_INSTAGRAM,
   carregadorAssetsPostPadrao,
@@ -286,8 +288,11 @@ export async function renderizarArteInstagramCanvas(params: {
   ) {
     throw new ErroAssetPost({
       tipo: 'fonte',
-      mensagem: `Fontes obrigatórias não carregadas para exportação fiel: ${assets.fontes.ausentes.join(', ')}.`,
-      detalhe: assets.fontes.erro,
+      mensagem: MENSAGEM_ERRO_FONTES_SIMPLES,
+      detalhe:
+        assets.fontes.ausentes.length > 0
+          ? `Fontes ausentes: ${assets.fontes.ausentes.join(', ')}.`
+          : assets.fontes.erro,
     });
   }
 
@@ -406,6 +411,25 @@ export async function validarSlidesParaExportacao(params: {
   verificarAbortado(opcoes?.signal);
 
   const carregador = opcoes?.carregador ?? carregadorAssetsPostPadrao;
+  const fontesIniciais = await carregador.garantirFontesCarregadas({
+    exigirTodas: false,
+  });
+  verificarAbortado(opcoes?.signal);
+  if (
+    opcoes?.exigirFontes !== false &&
+    fontesIniciais.disponivel &&
+    !fontesIniciais.prontas
+  ) {
+    throw new ErroAssetPost({
+      tipo: 'fonte',
+      mensagem: MENSAGEM_ERRO_FONTES_SIMPLES,
+      detalhe:
+        fontesIniciais.ausentes.length > 0
+          ? `Fontes ausentes: ${fontesIniciais.ausentes.join(', ')}.`
+          : fontesIniciais.erro,
+    });
+  }
+
   const medicaoCanvas = criarCanvasExportacao(64, 64, opcoes);
   const ctx = medicaoCanvas.getContext('2d');
   if (!ctx) {
@@ -458,8 +482,11 @@ export async function validarSlidesParaExportacao(params: {
     ) {
       throw new ErroAssetPost({
         tipo: 'fonte',
-        mensagem: `Fontes obrigatórias não carregadas: ${assets.fontes.ausentes.join(', ')}.`,
-        detalhe: assets.fontes.erro,
+        mensagem: MENSAGEM_ERRO_FONTES_SIMPLES,
+        detalhe:
+          assets.fontes.ausentes.length > 0
+            ? `Fontes ausentes: ${assets.fontes.ausentes.join(', ')}.`
+            : assets.fontes.erro,
       });
     }
 

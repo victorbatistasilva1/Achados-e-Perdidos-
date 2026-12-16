@@ -1437,7 +1437,7 @@ export function resolverCenaPostInstagram(
 
   // Placa do código (tokens canônicos v4.0.0: #EDF6EF / #B4D7BC / #174C36)
   const codTexto = slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo;
-  const codFonteCss = `700 ${ehPaisagem ? 21 : 25}px ${TIPOGRAFIA_SIGAP.mono.stack}`;
+  const codFonteCss = `600 ${ehPaisagem ? 21 : 25}px ${TIPOGRAFIA_SIGAP.mono.stack}`;
   const codTextW = medirTexto(codTexto, codFonteCss);
   const codPadEsq = ehPaisagem ? 30 : 38;
   const codPadDir = ehPaisagem ? 14 : 18;
@@ -1488,8 +1488,8 @@ export function resolverCenaPostInstagram(
   if (listaAtiva && slide.itensListaResumo) {
     let itemY = listaY;
     const codigoItemFonteCss = ehListaPaisagemColunas
-      ? `700 18px ${TIPOGRAFIA_SIGAP.mono.stack}`
-      : `700 20px ${TIPOGRAFIA_SIGAP.mono.stack}`;
+      ? `600 18px ${TIPOGRAFIA_SIGAP.mono.stack}`
+      : `600 20px ${TIPOGRAFIA_SIGAP.mono.stack}`;
     const nomeItemFonteCss = ehListaPaisagemColunas
       ? `700 19px ${TIPOGRAFIA_SIGAP.titulo.stack}`
       : `700 21px ${TIPOGRAFIA_SIGAP.titulo.stack}`;

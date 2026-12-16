@@ -170,7 +170,7 @@ export const TIPOGRAFIA_SIGAP = {
   },
   mono: {
     familia: 'JetBrains Mono',
-    pesos: '500 · 600 · 700',
+    pesos: '500 · 600',
     token: '--fonte-mono',
     stack: "'JetBrains Mono', ui-monospace, monospace",
     papel: 'Restrita a códigos SIG-XXXX, identificadores, versões, hex de cores e números técnicos.',
@@ -182,8 +182,7 @@ export const TIPOGRAFIA_SIGAP = {
     stack: "'Fraunces', Georgia, serif",
     papel: 'Assinatura editorial restrita exclusivamente à expressão "Entre Trilhos e Memórias".',
   },
-  googleFontsCssUrl:
-    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@800&display=swap',
+  hospedagem: 'local (@fontsource)',
 } as const;
 
 /**

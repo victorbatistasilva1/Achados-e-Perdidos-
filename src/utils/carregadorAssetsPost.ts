@@ -44,12 +44,12 @@ export const FONTES_OBRIGATORIAS_POST_SIGAP: readonly RequisitoFonteSigap[] = [
     peso: '600',
     descritorCss: '600 24px "JetBrains Mono"',
   },
-  {
-    familia: TIPOGRAFIA_SIGAP.mono.familia,
-    peso: '700',
-    descritorCss: '700 24px "JetBrains Mono"',
-  },
 ];
+
+export const TIMEOUT_CARGA_FONTES_MS = 5000;
+export const MAX_RETENTATIVAS_FONTES = 1;
+export const MENSAGEM_ERRO_FONTES_SIMPLES =
+  'Algumas fontes não carregaram. A imagem pode sair com a tipografia diferente. Recarregue a página e tente de novo.';
 
 export type TipoErroAssetPost =
   | 'vazio'
@@ -92,6 +92,7 @@ export interface EstadoFontesPost {
   readonly prontas: boolean;
   readonly carregadas: readonly string[];
   readonly ausentes: readonly string[];
+  readonly tentativas?: number;
   readonly erro?: string;
 }
 
@@ -122,6 +123,8 @@ export interface AssetsSlidePostCarregados {
 
 export interface AmbienteCarregadorAssetsPost {
   readonly obterFontFaceSet?: () => FontFaceSet | undefined;
+  readonly timeoutFontesMs?: number;
+  readonly maxRetentativasFontes?: number;
   readonly fetchFn?: typeof fetch;
   readonly criarImagem?: () => HTMLImageElement;
   readonly criarCanvas?: (largura: number, altura: number) => HTMLCanvasElement;
@@ -458,11 +461,95 @@ export class CarregadorAssetsPost {
     if (opcoes.exigirTodas && !estado.prontas) {
       throw new ErroAssetPost({
         tipo: 'fonte',
-        mensagem: `Fontes obrigatórias não carregadas: ${estado.ausentes.join(', ')}.`,
-        detalhe: estado.erro,
+        mensagem: MENSAGEM_ERRO_FONTES_SIMPLES,
+        detalhe:
+          estado.ausentes.length > 0
+            ? `Fontes ausentes: ${estado.ausentes.join(', ')}.`
+            : estado.erro,
       });
     }
     return estado;
+  }
+
+  private async executarTentativaCargaFontes(
+    fontSet: FontFaceSet,
+    timeoutMs: number
+  ): Promise<EstadoFontesPost> {
+    let erroMensagem: string | undefined;
+    let expirou = false;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+
+    const carregarTodas = async () => {
+      if (typeof fontSet.load === 'function') {
+        const resultados = await Promise.allSettled(
+          FONTES_OBRIGATORIAS_POST_SIGAP.map((f) =>
+            fontSet.load(f.descritorCss, 'SIGAP0123')
+          )
+        );
+        const falha = resultados.find((r) => r.status === 'rejected');
+        if (falha && falha.status === 'rejected') {
+          erroMensagem =
+            falha.reason instanceof Error
+              ? falha.reason.message
+              : 'Erro ao carregar fontes web.';
+        }
+      }
+      if (fontSet.ready) {
+        await fontSet.ready;
+      }
+    };
+
+    try {
+      const promessaCarga = carregarTodas().catch((erro) => {
+        if (!erroMensagem) {
+          erroMensagem =
+            erro instanceof Error ? erro.message : 'Erro ao carregar fontes web.';
+        }
+      });
+
+      const promessaTimeout = new Promise<'timeout'>((resolve) => {
+        timerId = setTimeout(() => resolve('timeout'), timeoutMs);
+      });
+
+      const desfecho = await Promise.race([
+        promessaCarga.then(() => 'concluido' as const),
+        promessaTimeout,
+      ]);
+
+      if (desfecho === 'timeout') {
+        expirou = true;
+        if (!erroMensagem) {
+          erroMensagem = `Tempo limite de ${Math.round(timeoutMs / 1000)}s excedido ao carregar fontes.`;
+        }
+      }
+    } finally {
+      if (timerId !== undefined) {
+        clearTimeout(timerId);
+      }
+    }
+
+    const carregadas: string[] = [];
+    const ausentes: string[] = [];
+
+    for (const req of FONTES_OBRIGATORIAS_POST_SIGAP) {
+      const ok =
+        typeof fontSet.check === 'function'
+          ? fontSet.check(req.descritorCss, 'SIGAP')
+          : true;
+      if (ok) {
+        carregadas.push(req.descritorCss);
+      } else {
+        ausentes.push(req.descritorCss);
+      }
+    }
+
+    return {
+      disponivel: true,
+      prontas: ausentes.length === 0 && !erroMensagem && !expirou,
+      carregadas,
+      ausentes,
+      ...(erroMensagem ? { erro: erroMensagem } : {}),
+    };
   }
 
   private async executarCargaFontes(): Promise<EstadoFontesPost> {
@@ -473,43 +560,32 @@ export class CarregadorAssetsPost {
         prontas: false,
         carregadas: [],
         ausentes: FONTES_OBRIGATORIAS_POST_SIGAP.map((f) => f.descritorCss),
+        tentativas: 0,
         erro: 'document.fonts indisponível neste ambiente.',
       };
     }
 
-    let erroMensagem: string | undefined;
-    try {
-      if (typeof fontSet.load === 'function') {
-        await Promise.all(
-          FONTES_OBRIGATORIAS_POST_SIGAP.map((f) => fontSet.load(f.descritorCss, 'SIGAP0123'))
-        );
-      }
-      if (fontSet.ready) {
-        await fontSet.ready;
-      }
-    } catch (erro) {
-      erroMensagem = erro instanceof Error ? erro.message : 'Erro ao carregar fontes web.';
-    }
+    const timeoutMs =
+      typeof this.env.timeoutFontesMs === 'number' && this.env.timeoutFontesMs > 0
+        ? this.env.timeoutFontesMs
+        : TIMEOUT_CARGA_FONTES_MS;
+    const maxRetentativas =
+      typeof this.env.maxRetentativasFontes === 'number' &&
+      this.env.maxRetentativasFontes >= 0
+        ? this.env.maxRetentativasFontes
+        : MAX_RETENTATIVAS_FONTES;
 
-    const carregadas: string[] = [];
-    const ausentes: string[] = [];
+    let ultimoEstado = await this.executarTentativaCargaFontes(fontSet, timeoutMs);
+    let tentativas = 1;
 
-    for (const req of FONTES_OBRIGATORIAS_POST_SIGAP) {
-      const ok =
-        typeof fontSet.check === 'function' ? fontSet.check(req.descritorCss, 'SIGAP') : true;
-      if (ok) {
-        carregadas.push(req.descritorCss);
-      } else {
-        ausentes.push(req.descritorCss);
-      }
+    while (!ultimoEstado.prontas && tentativas <= maxRetentativas) {
+      tentativas += 1;
+      ultimoEstado = await this.executarTentativaCargaFontes(fontSet, timeoutMs);
     }
 
     return {
-      disponivel: true,
-      prontas: ausentes.length === 0 && !erroMensagem,
-      carregadas,
-      ausentes,
-      ...(erroMensagem ? { erro: erroMensagem } : {}),
+      ...ultimoEstado,
+      tentativas,
     };
   }
 

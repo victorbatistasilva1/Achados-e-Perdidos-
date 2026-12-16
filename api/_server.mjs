@@ -145,7 +145,7 @@ var TIPOGRAFIA_SIGAP = {
   },
   mono: {
     familia: "JetBrains Mono",
-    pesos: "500 \xB7 600 \xB7 700",
+    pesos: "500 \xB7 600",
     token: "--fonte-mono",
     stack: "'JetBrains Mono', ui-monospace, monospace",
     papel: "Restrita a c\xF3digos SIG-XXXX, identificadores, vers\xF5es, hex de cores e n\xFAmeros t\xE9cnicos."
@@ -157,7 +157,7 @@ var TIPOGRAFIA_SIGAP = {
     stack: "'Fraunces', Georgia, serif",
     papel: 'Assinatura editorial restrita exclusivamente \xE0 express\xE3o "Entre Trilhos e Mem\xF3rias".'
   },
-  googleFontsCssUrl: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@800&display=swap"
+  hospedagem: "local (@fontsource)"
 };
 var TOKENS_POST_INSTAGRAM_SIGAP = {
   dimensoes: {
@@ -2216,7 +2216,7 @@ ${slide.codigo} \xB7 ${slide.local}
 Retire na Sala D3` : `ACHADO: ${slide.nome}
 ${slide.codigo} \xB7 ${slide.local}
 Retire na Sala D3`;
-  const altTema = slide.tema === "claro" ? "em fundo claro editorial (#F4F6F8) com tra\xE7os arquitet\xF4nicos do campus, filete tricolor (#174C36, #D9D3BD e #C52B40) e cart\xE3o branco" : "em verde profundo institucional (#102C22) com tra\xE7os da fachada hist\xF3rica e Rotunda das Rocas, filete tricolor e cart\xE3o branco";
+  const altTema = slide.tema === "claro" ? "em fundo claro editorial (#F4F6F8) com tra\xE7os arquitet\xF4nicos do campus, filete tricolor (#2E8B3C, #D9D3BD e #C52B40) e cart\xE3o branco" : "em verde profundo institucional (#102C22) com tra\xE7os da fachada hist\xF3rica e Rotunda das Rocas, filete tricolor e cart\xE3o branco";
   if (slide.template && slide.template !== "aguardando") {
     const listaResumoTxt = (slide.itensListaResumo || []).map((it) => `\u2022 ${it.codigo}: ${it.nome} (${it.meta})`).join("\n");
     const modulosTxt = (slide.modulosInfo || []).map((m) => `\u2022 ${m.rotulo}: ${m.valor}`).join("\n");
@@ -2919,8 +2919,8 @@ function criarAppSigap(opcoes) {
         directives: {
           defaultSrc: ["'self'"],
           scriptSrc: ehProducao ? ["'self'", "https://apis.google.com"] : ["'self'", "'unsafe-inline'", "https://apis.google.com"],
-          styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-          fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          fontSrc: ["'self'", "data:"],
           imgSrc: ["'self'", "data:", "https:", "blob:"],
           frameSrc: [
             "'self'",

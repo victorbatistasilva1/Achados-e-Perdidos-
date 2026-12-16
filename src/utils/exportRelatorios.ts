@@ -1106,9 +1106,6 @@ export function gerarHtmlRelatorioItens(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIGAP — Relatório (${obterDataHojeISO()})</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="${TIPOGRAFIA_SIGAP.googleFontsCssUrl}" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: ${TIPOGRAFIA_SIGAP.corpo.stack}; background: ${PALETA_SIGAP.cinzaNeutro}; color: ${PALETA_SIGAP.textoPrincipal}; }

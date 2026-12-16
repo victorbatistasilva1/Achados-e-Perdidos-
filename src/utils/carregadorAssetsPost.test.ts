@@ -11,6 +11,7 @@ function criarAmbienteFake(opcoes: {
   fontesCarregadas?: boolean;
   fontesAusentes?: Set<string>;
   falharLoadFonte?: boolean;
+  timeoutFontesMs?: number;
   fetchFn?: typeof fetch;
   simularErroDecode?: boolean;
   dimensoesImg?: { largura: number; altura: number };
@@ -25,6 +26,7 @@ function criarAmbienteFake(opcoes: {
 
   const env = {
     obterOriginAtual: () => 'https://sigap.ifrn.edu.br',
+    timeoutFontesMs: opcoes.timeoutFontesMs,
     obterFontFaceSet: () =>
       ({
         ready: Promise.resolve(),
@@ -122,31 +124,74 @@ function criarAmbienteFake(opcoes: {
   };
 }
 
-test('CarregadorAssetsPost carrega e verifica todas as fontes obrigatórias incluindo Inter 400/500/600/700', async () => {
+test('CarregadorAssetsPost carrega e verifica pesos oficiais sem JetBrains Mono 700', async () => {
   const { env, chamadasLoad } = criarAmbienteFake({ fontesCarregadas: true });
   const carregador = new CarregadorAssetsPost(env);
 
   const estado = await carregador.garantirFontesCarregadas({ exigirTodas: true });
   assert.equal(estado.disponivel, true);
   assert.equal(estado.prontas, true);
+  assert.equal(estado.tentativas, 1);
   assert.equal(estado.carregadas.length, FONTES_OBRIGATORIAS_POST_SIGAP.length);
   assert.equal(estado.ausentes.length, 0);
   assert.ok(chamadasLoad.includes('400 24px "Inter"'));
   assert.ok(chamadasLoad.includes('500 24px "Inter"'));
   assert.ok(chamadasLoad.includes('600 24px "Inter"'));
   assert.ok(chamadasLoad.includes('700 24px "Inter"'));
-  assert.ok(chamadasLoad.includes('800 24px "Plus Jakarta Sans"'));
+  assert.ok(chamadasLoad.includes('600 24px "Manrope"'));
+  assert.ok(chamadasLoad.includes('700 24px "Manrope"'));
   assert.ok(chamadasLoad.includes('800 24px "Manrope"'));
-  assert.ok(chamadasLoad.includes('700 24px "JetBrains Mono"'));
+  assert.ok(chamadasLoad.includes('800 24px "Plus Jakarta Sans"'));
+  assert.ok(chamadasLoad.includes('500 24px "JetBrains Mono"'));
+  assert.ok(chamadasLoad.includes('600 24px "JetBrains Mono"'));
+  assert.equal(chamadasLoad.includes('700 24px "JetBrains Mono"'), false);
 
   const envAusente = criarAmbienteFake({
     fontesAusentes: new Set(['700 24px "Inter"']),
+    timeoutFontesMs: 25,
   });
   const carregadorAusente = new CarregadorAssetsPost(envAusente.env);
   await assert.rejects(
     () => carregadorAusente.garantirFontesCarregadas({ exigirTodas: true }),
-    (err: unknown) => err instanceof ErroAssetPost && err.tipo === 'fonte'
+    (err: unknown) =>
+      err instanceof ErroAssetPost &&
+      err.tipo === 'fonte' &&
+      err.message.includes('Algumas fontes não carregaram.')
   );
+  // 1 tentativa inicial + 1 nova tentativa automática = 2 passes
+  assert.equal(envAusente.chamadasLoad.length, FONTES_OBRIGATORIAS_POST_SIGAP.length * 2);
+});
+
+test('CarregadorAssetsPost aguarda timeout e tenta carregar novamente uma vez automaticamente', async () => {
+  let tentativa = 0;
+  const chamadasPorTentativa: number[] = [];
+
+  const carregadorRecupera = new CarregadorAssetsPost({
+    timeoutFontesMs: 25,
+    obterFontFaceSet: () =>
+      ({
+        ready: Promise.resolve(),
+        load: async (desc: string) => {
+          if (desc === '400 24px "Inter"') {
+            tentativa += 1;
+            chamadasPorTentativa.push(tentativa);
+          }
+          if (tentativa === 1) {
+            // Simula carga travada na 1a tentativa até estourar timeout
+            await new Promise(() => {});
+          }
+          return [];
+        },
+        check: () => tentativa >= 2,
+      }) as unknown as FontFaceSet,
+  });
+
+  const estadoRecuperado = await carregadorRecupera.garantirFontesCarregadas({
+    exigirTodas: true,
+  });
+  assert.equal(estadoRecuperado.prontas, true);
+  assert.equal(estadoRecuperado.tentativas, 2);
+  assert.deepEqual(chamadasPorTentativa, [1, 2]);
 });
 
 test('CarregadorAssetsPost classifica explicitamente falhas de vazio, rede, CORS, MIME e decodificação', async () => {

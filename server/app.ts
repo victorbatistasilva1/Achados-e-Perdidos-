@@ -17,7 +17,7 @@ import {
   construirSlideSeguro,
   selecionarItensResumoSemanal,
   textoContemPiiProibida,
-} from '../src/utils/instagramLogic';
+} from '../src/utils/instagramLogic.ts';
 import { gerarKitTextosInstagram } from './instagramAi.ts';
 import {
   ErroBancoSigap,
@@ -558,8 +558,8 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           scriptSrc: ehProducao
             ? ["'self'", 'https://apis.google.com']
             : ["'self'", "'unsafe-inline'", 'https://apis.google.com'],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          fontSrc: ["'self'", 'data:'],
           imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
           frameSrc: [
             "'self'",

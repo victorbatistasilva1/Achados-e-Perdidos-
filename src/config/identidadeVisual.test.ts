@@ -40,21 +40,34 @@ import {
   resolverVarianteLogoPorTema,
 } from './marcaSigapVetores';
 
-test('index.html e TIPOGRAFIA_SIGAP carregam Inter nos pesos 400, 500, 600 e 700 preservando demais famílias', () => {
+test('fontes auto-hospedadas via @fontsource carregam pesos oficiais sem depender do Google Fonts', () => {
   const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+  const mainTsx = readFileSync(resolve(process.cwd(), 'src/main.tsx'), 'utf8');
 
-  assert.match(html, /Inter:wght@400;500;600;700/);
-  assert.match(html, /Fraunces:ital,opsz,wght@1,9\.\.144,500/);
-  assert.match(html, /JetBrains\+Mono:wght@500;600;700/);
-  assert.match(html, /Manrope:wght@600;700;800/);
-  assert.match(html, /Plus\+Jakarta\+Sans:wght@800/);
+  assert.equal(/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(html), false);
+
+  for (const peso of ['400', '500', '600', '700']) {
+    assert.ok(mainTsx.includes(`@fontsource/inter/${peso}.css`));
+  }
+  for (const peso of ['600', '700', '800']) {
+    assert.ok(mainTsx.includes(`@fontsource/manrope/${peso}.css`));
+  }
+  assert.ok(mainTsx.includes('@fontsource/plus-jakarta-sans/800.css'));
+  assert.ok(mainTsx.includes('@fontsource/jetbrains-mono/500.css'));
+  assert.ok(mainTsx.includes('@fontsource/jetbrains-mono/600.css'));
+  assert.ok(mainTsx.includes('@fontsource/fraunces/500-italic.css'));
 
   assert.equal(TIPOGRAFIA_SIGAP.corpo.familia, 'Inter');
   assert.equal(TIPOGRAFIA_SIGAP.corpo.pesos, '400 · 500 · 600 · 700');
-  assert.match(TIPOGRAFIA_SIGAP.googleFontsCssUrl, /Inter:wght@400;500;600;700/);
-  assert.match(TIPOGRAFIA_SIGAP.googleFontsCssUrl, /JetBrains\+Mono:wght@500;600;700/);
-  assert.match(TIPOGRAFIA_SIGAP.googleFontsCssUrl, /Manrope:wght@600;700;800/);
-  assert.match(TIPOGRAFIA_SIGAP.googleFontsCssUrl, /Plus\+Jakarta\+Sans:wght@800/);
+  assert.equal(TIPOGRAFIA_SIGAP.titulo.familia, 'Manrope');
+  assert.equal(TIPOGRAFIA_SIGAP.titulo.pesos, '600 · 700 · 800');
+  assert.equal(TIPOGRAFIA_SIGAP.marca.familia, 'Plus Jakarta Sans');
+  assert.equal(TIPOGRAFIA_SIGAP.marca.pesos, '800');
+  assert.equal(TIPOGRAFIA_SIGAP.mono.familia, 'JetBrains Mono');
+  assert.equal(TIPOGRAFIA_SIGAP.mono.pesos, '500 · 600');
+  assert.equal(TIPOGRAFIA_SIGAP.editorial.familia, 'Fraunces');
+  assert.equal(TIPOGRAFIA_SIGAP.editorial.pesos, '500 Italic');
+  assert.equal(TIPOGRAFIA_SIGAP.hospedagem, 'local (@fontsource)');
 });
 
 test('FILETE_TRICOLOR_SIGAP e TOKENS_POST_INSTAGRAM_SIGAP mantêm consistência oficial v4.0.0', () => {

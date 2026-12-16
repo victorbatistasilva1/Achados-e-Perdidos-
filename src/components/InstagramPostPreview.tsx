@@ -15,6 +15,7 @@ import type {
 import {
   CarregadorAssetsPost,
   ErroAssetPost,
+  MENSAGEM_ERRO_FONTES_SIMPLES,
   carregadorAssetsPostPadrao,
 } from '../utils/carregadorAssetsPost';
 import {
@@ -43,10 +44,12 @@ interface InstagramPostPreviewProps {
   slideAtivo: number;
   larguraMaxima?: number;
   carregador?: CarregadorAssetsPost;
+  revisaoFontes?: number;
   aoMudarSlide?: (novoIndice: number) => void;
   aoAlterarEstadoAjuste?: (estado: EstadoAjustePreviewInstagram) => void;
   aoSolicitarOcultarFotoComErro?: () => void;
   aoSolicitarAnexarFotoLocal?: () => void;
+  aoSolicitarRecarregarFontes?: () => void;
 }
 
 export function montarChaveRenderPreview(params: {
@@ -103,10 +106,12 @@ export function InstagramPostPreview({
   slideAtivo,
   larguraMaxima,
   carregador,
+  revisaoFontes = 0,
   aoMudarSlide,
   aoAlterarEstadoAjuste,
   aoSolicitarOcultarFotoComErro,
   aoSolicitarAnexarFotoLocal,
+  aoSolicitarRecarregarFontes,
 }: InstagramPostPreviewProps) {
   const reactId = useId();
   const canalPreview = `preview-${reactId}`;
@@ -135,6 +140,7 @@ export function InstagramPostPreview({
   // Recalcula cena se as fontes terminarem de carregar de forma assíncrona no navegador
   useEffect(() => {
     if (typeof document === 'undefined' || !document.fonts?.ready) return;
+    if (document.fonts.status !== 'loading') return;
     let ativo = true;
     void document.fonts.ready.then(() => {
       if (!ativo) return;
@@ -165,9 +171,9 @@ export function InstagramPostPreview({
       formato,
       indiceSlide: indiceSeguro,
       totalSlides,
-      versaoFonte,
+      versaoFonte: versaoFonte + revisaoFontes,
     });
-  }, [slide, formato, indiceSeguro, totalSlides, versaoFonte]);
+  }, [slide, formato, indiceSeguro, totalSlides, versaoFonte, revisaoFontes]);
 
   const ultimaChaveRenderizadaRef = useRef<string>('');
   const ultimoCarregadorRef = useRef<CarregadorAssetsPost | null>(null);
@@ -201,7 +207,7 @@ export function InstagramPostPreview({
 
         const mensagemFonte =
           assets.fontes.disponivel && !assets.fontes.prontas
-            ? `Fontes institucionais pendentes ou indisponíveis: ${assets.fontes.ausentes.join(', ')}.`
+            ? MENSAGEM_ERRO_FONTES_SIMPLES
             : null;
 
         let offscreen = offscreenCanvasRef.current;
@@ -502,10 +508,23 @@ export function InstagramPostPreview({
           <AlertTriangle size={16} aria-hidden="true" />
           <div>
             <span>{erroFonte}</span>
-            <span className="ig-alerta-transbordo-detalhe">
-              Recarregue a página quando a conexão estiver disponível para garantir
-              paridade tipográfica exata.
-            </span>
+            <div className="ig-preview-erro-acoes">
+              <button
+                type="button"
+                className="btn-secundario btn-compacto"
+                disabled={carregando}
+                onClick={() => {
+                  carregadorAtivo.invalidarFontes();
+                  ultimaChaveRenderizadaRef.current = '';
+                  setErroFonte(null);
+                  setVersaoFonte((v) => v + 1);
+                  aoSolicitarRecarregarFontes?.();
+                }}
+                data-testid="btn-ig-tentar-fontes"
+              >
+                Tentar novamente
+              </button>
+            </div>
           </div>
         </div>
       )}

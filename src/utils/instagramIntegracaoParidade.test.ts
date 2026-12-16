@@ -668,8 +668,60 @@ test('ZIP individual e Carrossel Semanal validam todos os slides antes do empaco
           criarCanvas: (w, h) => criarCanvasInstrumentado(w, h).canvas,
         },
       }),
+    (err: unknown) =>
+      err instanceof ErroAssetPost &&
+      err.tipo === 'fonte' &&
+      err.message.includes('Algumas fontes não carregaram.')
+  );
+
+  await assert.rejects(
+    () =>
+      gerarPacoteZipInstagram({
+        slide: slideIndividual,
+        kit: KIT_TESTE,
+        opcoes: {
+          carregador: carregadorSemFonte,
+          criarCanvas: (w, h) => criarCanvasInstrumentado(w, h).canvas,
+        },
+      }),
     (err: unknown) => err instanceof ErroAssetPost && err.tipo === 'fonte'
   );
+
+  await assert.rejects(
+    () =>
+      gerarPacoteZipCarrosselSemanal({
+        slides: [slideIndividual],
+        kit: KIT_TESTE,
+        opcoes: {
+          carregador: carregadorSemFonte,
+          criarCanvas: (w, h) => criarCanvasInstrumentado(w, h).canvas,
+        },
+      }),
+    (err: unknown) => err instanceof ErroAssetPost && err.tipo === 'fonte'
+  );
+
+  // Após confirmação explícita do administrador (exigirFontes: false), permite baixar JPG e ZIP
+  const jpgComConfirmacao = await exportarFormatoJpgBlob({
+    slide: slideIndividual,
+    formato: 'feed',
+    opcoes: {
+      carregador: carregadorSemFonte,
+      exigirFontes: false,
+      criarCanvas: (w, h) => criarCanvasInstrumentado(w, h).canvas,
+    },
+  });
+  assert.ok(jpgComConfirmacao.blob.size > 0);
+
+  const zipComConfirmacao = await gerarPacoteZipInstagram({
+    slide: slideIndividual,
+    kit: KIT_TESTE,
+    opcoes: {
+      carregador: carregadorSemFonte,
+      exigirFontes: false,
+      criarCanvas: (w, h) => criarCanvasInstrumentado(w, h).canvas,
+    },
+  });
+  assert.ok(zipComConfirmacao.blob.size > 0);
 });
 
 test('InstagramPostPreview renderiza estrutura semântica acessível (<figure>, <canvas>, <figcaption>) sem motor DOM concorrente', () => {
