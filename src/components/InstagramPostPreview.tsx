@@ -1,5 +1,6 @@
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
+  type CSSProperties,
   useEffect,
   useId,
   useMemo,
@@ -43,6 +44,7 @@ interface InstagramPostPreviewProps {
   formato: FormatoArteInstagram;
   slideAtivo: number;
   larguraMaxima?: number;
+  modoModalZoom?: boolean;
   carregador?: CarregadorAssetsPost;
   revisaoFontes?: number;
   aoMudarSlide?: (novoIndice: number) => void;
@@ -105,6 +107,7 @@ export function InstagramPostPreview({
   formato,
   slideAtivo,
   larguraMaxima,
+  modoModalZoom = false,
   carregador,
   revisaoFontes = 0,
   aoMudarSlide,
@@ -363,19 +366,38 @@ export function InstagramPostPreview({
   const rodapeDetalhe =
     slide.rodapeDetalhe || 'Retire na Sala D3 (SEAC) · seg–sex, 07h30–21h00';
 
+  const temControlesExtras =
+    totalSlides > 1 || Boolean(erroFoto) || Boolean(erroFonte);
+  const estiloViewport: CSSProperties = modoModalZoom
+    ? ({
+        '--ig-art-largura': spec.largura,
+        '--ig-art-altura': spec.altura,
+        '--ig-zoom-largura-max': `${larguraMaxVisual}px`,
+        aspectRatio: `${spec.largura} / ${spec.altura}`,
+      } as CSSProperties)
+    : {
+        width: '100%',
+        maxWidth: `${larguraMaxVisual}px`,
+        aspectRatio: `${spec.largura} / ${spec.altura}`,
+      };
+
   return (
-    <div className="ig-preview-moldura">
+    <div
+      className={
+        modoModalZoom
+          ? `ig-preview-moldura ig-preview-moldura-zoom${
+              temControlesExtras ? ' ig-preview-moldura-zoom-com-controles' : ''
+            }`
+          : 'ig-preview-moldura'
+      }
+    >
       <figure
         className="ig-preview-figura"
         aria-labelledby={tituloA11yId}
       >
         <div
           className="ig-preview-viewport"
-          style={{
-            width: '100%',
-            maxWidth: `${larguraMaxVisual}px`,
-            aspectRatio: `${spec.largura} / ${spec.altura}`,
-          }}
+          style={estiloViewport}
         >
           <canvas
             ref={canvasVisivelRef}

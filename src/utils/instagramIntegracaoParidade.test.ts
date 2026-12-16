@@ -761,3 +761,39 @@ test('InstagramPostPreview renderiza estrutura semântica acessível (<figure>, 
   assert.equal(html.includes('ig-art-card'), false);
   assert.equal(html.includes('ig-art-white-card'), false);
 });
+
+test('InstagramPostPreview em modoModalZoom preserva resolução nativa 1080×H e aplica escala proporcional contain nos 4 formatos', () => {
+  const slide = construirSlideComTemaPadrao(
+    criarItemTeste({
+      codigo: 'SIG-0556',
+      nome: 'Garrafa térmica inox',
+      descricao: 'Com tampa preta.',
+    }),
+    { incluirFoto: false, tema: 'escuro' }
+  );
+
+  const casos = [
+    { formato: 'feed' as const, largura: 1080, altura: 1350 },
+    { formato: 'quadrado' as const, largura: 1080, altura: 1080 },
+    { formato: 'story' as const, largura: 1080, altura: 1920 },
+    { formato: 'paisagem' as const, largura: 1080, altura: 566 },
+  ];
+
+  for (const caso of casos) {
+    const html = renderToStaticMarkup(
+      React.createElement(InstagramPostPreview, {
+        slides: [slide],
+        formato: caso.formato,
+        slideAtivo: 0,
+        larguraMaxima: caso.formato === 'paisagem' ? 640 : 560,
+        modoModalZoom: true,
+      })
+    );
+
+    assert.ok(html.includes('ig-preview-moldura-zoom'));
+    assert.ok(html.includes(`width="${caso.largura}"`));
+    assert.ok(html.includes(`height="${caso.altura}"`));
+    assert.ok(html.includes(`--ig-art-largura:${caso.largura}`));
+    assert.ok(html.includes(`--ig-art-altura:${caso.altura}`));
+  }
+});

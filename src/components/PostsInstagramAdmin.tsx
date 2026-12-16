@@ -26,6 +26,7 @@ import {
   useState,
   type ChangeEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DEFINICOES_TEMPLATES_INSTAGRAM,
   MAPA_TEMPLATES_INSTAGRAM,
@@ -2638,57 +2639,68 @@ export function PostsInstagramAdmin({
         </div>
 
       {/* Modal de prévia ampliada */}
-      {modalZoomAberto && slidesParaZoom.length > 0 && (
-        <div
-          className="modal-fundo"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalZoomAberto(false);
-          }}
-        >
+      {modalZoomAberto &&
+        slidesParaZoom.length > 0 &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            ref={modalZoomRef}
-            className="modal-cartao ig-modal-zoom-cartao"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ig-modal-zoom-titulo"
+            className="modal-fundo ig-modal-zoom-fundo"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalZoomAberto(false);
+            }}
+            data-testid="ig-modal-zoom-fundo"
           >
-            <div className="modal-cabecalho">
-              <div>
-                <h2 id="ig-modal-zoom-titulo" className="modal-titulo">
-                  Pré-visualização ampliada
-                </h2>
-                <p className="modal-subtitulo ig-num-tabular">
-                  {formatoMetaAtivo.rotulo} · {formatoMetaAtivo.largura}×
-                  {formatoMetaAtivo.altura} px (JPG 92%)
-                </p>
+            <div
+              ref={modalZoomRef}
+              className="modal-cartao ig-modal-zoom-cartao"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ig-modal-zoom-titulo"
+              data-testid="ig-modal-zoom-cartao"
+            >
+              <div className="modal-cabecalho">
+                <div>
+                  <h2 id="ig-modal-zoom-titulo" className="modal-titulo">
+                    Pré-visualização ampliada
+                  </h2>
+                  <p className="modal-subtitulo ig-num-tabular">
+                    {formatoMetaAtivo.rotulo} · {formatoMetaAtivo.largura}×
+                    {formatoMetaAtivo.altura} px (JPG 92%)
+                  </p>
+                </div>
+                <button
+                  ref={btnFecharZoomRef}
+                  type="button"
+                  className="tutorial-btn-fechar"
+                  onClick={() => setModalZoomAberto(false)}
+                  aria-label="Fechar pré-visualização ampliada"
+                  data-testid="btn-fechar-modal-zoom"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-              <button
-                ref={btnFecharZoomRef}
-                type="button"
-                className="btn-fechar-modal"
-                onClick={() => setModalZoomAberto(false)}
-                aria-label="Fechar pré-visualização ampliada"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
 
-            <div className="ig-modal-zoom-palco">
-              <InstagramPostPreview
-                slides={slidesParaZoom}
-                formato={modoResumoSemanal ? 'feed' : formato}
-                slideAtivo={slideAtivoParaZoom}
-                larguraMaxima={540}
-                revisaoFontes={revisaoFontes}
-                aoMudarSlide={
-                  modoResumoSemanal ? setSlideResumoAtivo : undefined
-                }
-                aoSolicitarRecarregarFontes={aoLimparConfirmacaoFontes}
-              />
+              <div className="ig-modal-zoom-palco">
+                <InstagramPostPreview
+                  slides={slidesParaZoom}
+                  formato={modoResumoSemanal ? 'feed' : formato}
+                  slideAtivo={slideAtivoParaZoom}
+                  larguraMaxima={
+                    !modoResumoSemanal && formato === 'paisagem' ? 640 : 560
+                  }
+                  modoModalZoom
+                  revisaoFontes={revisaoFontes}
+                  aoMudarSlide={
+                    modoResumoSemanal ? setSlideResumoAtivo : undefined
+                  }
+                  aoSolicitarRecarregarFontes={aoLimparConfirmacaoFontes}
+                />
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </section>
   );
 }
