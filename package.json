@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "4.1.0",
   "type": "module",
   "engines": {
     "node": "22.x"
@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build && esbuild server/vercel.ts --bundle --platform=node --format=esm --packages=external --outfile=api/_server.mjs",
+    "verificar:release": "node scripts/verificar-novidades.mjs",
+    "build": "node scripts/verificar-novidades.mjs && vite build && esbuild server/vercel.ts --bundle --platform=node --format=esm --packages=external --outfile=api/_server.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js api/_server.mjs",
     "lint": "tsc --noEmit"

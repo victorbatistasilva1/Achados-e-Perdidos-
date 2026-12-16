@@ -1,0 +1,267 @@
+# Histórico de Versões (Changelog) — SIGAP
+
+Todas as alterações relevantes do **SIGAP — Sistema de Gestão de Achados & Perdidos do IFRN Campus Natal – Centro Histórico** são documentadas neste arquivo e sincronizadas com `src/config/atualizacoes.ts` e `package.json`.
+
+Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`) e segue as diretrizes permanentes descritas em `RELEASE_CHECKLIST.md`.
+
+---
+
+## [4.1.0] — 2026-12-15
+
+**SIGAP Studio (Posts do Instagram) e Controle Permanente de Versões**
+
+Nova central de criação de materiais para o Instagram institucional no painel administrativo, com melhorias de proteção de dados (LGPD), acessibilidade e validação automática do histórico de novidades a cada nova versão.
+
+### Novas funcionalidades
+- **SIGAP Studio — Central de Posts para o Instagram**: Nova área no painel administrativo para selecionar objetos aguardando dono, escolher entre os 4 formatos oficiais (Feed 4:5, Quadrado 1:1, Story/Reels 9:16 com margens de segurança e Paisagem 1,91:1), editar textos e baixar artes em JPG (92%) ou pacote completo ZIP para publicação manual.
+- **Fluxo guiado em 3 etapas, prévia ampliada e resumo semanal**: Interface organizada em etapas numeradas (Selecionar objeto, Personalizar arte e Preparar publicação), cartões visuais de formato, abas de legenda, hashtags, Stories e texto alternativo com contador de caracteres, botão para ampliar prévia, alerta de reuso em menos de 7 dias e modo carrossel semanal para itens há mais de 60 dias.
+
+### Correções
+- **Enquadramento automático e proteção contra cortes nas artes**: Reestruturação do layout interno das artes com ajuste progressivo do título e dos espaçamentos em todos os formatos, garantindo que cabeçalho e rodapé nunca fiquem encobertos ou cortados e bloqueando o download quando o texto ultrapassar o limite útil.
+
+### Segurança e Privacidade (LGPD)
+- **Proteção reforçada de dados pessoais (LGPD) nas publicações**: Mascaramento automático de documentos pessoais, remoção de dados sensíveis nas legendas geradas e confirmação obrigatória antes do download quando houver fotografia anexada ao objeto.
+
+### Acessibilidade
+- **Abas acessíveis, prévia ampliada com foco gerenciado e contraste ajustado**: Painel de textos com navegação por abas acessível, janela de prévia ampliada com captura de foco e fechamento por teclado (Esc), áreas de toque ampliadas no celular e contraste preservado nos modos claro e escuro.
+
+### Melhorias
+- **Histórico de novidades padronizado com verificação automática**: Inclusão das categorias de Segurança, Acessibilidade e Desempenho nas novidades da versão, detalhes técnicos complementares opcionais e verificação automática de consistência antes de cada build de produção.
+
+### Detalhes técnicos complementares
+- Estúdio de publicações implementado em `PostsInstagramAdmin` e `InstagramPostPreview` com exportação local em JPEG (qualidade 92%) e pacotes ZIP via JSZip.
+- Grade responsiva controlada por container queries (`@container igstudio`) com reorganização automática para desktop (3 colunas), tablet (2 colunas) e celular.
+- Validação automática de versão e integridade do histórico executada por `scripts/verificar-novidades.mjs` antes de cada build e na suíte de testes.
+
+---
+
+## [4.0.0] — 2026-12-13
+
+**Evolução da Identidade Visual v4.0 — Entre Trilhos e Memórias**
+
+- **[Novo]** Tipografia editorial e superfícies em papel arquitetônico.
+- **[Novo]** Grafismos de planta técnica ferroviária e horizonte no rodapé.
+- **[Melhoria]** Fichas catalográficas refinadas sem cápsulas genéricas.
+- **[Novo]** Redesenho geométrico do símbolo oficial do SIGAP.
+
+## [3.17.0] — 2026-12-13
+
+**Ícone Oficial na Tela Inicial e Instalação como Aplicativo (PWA)**
+
+- **[Novo]** Novo ícone oficial do SIGAP para atalhos em Android, iPhone e iPad.
+- **[Novo]** Botão de instalação direta e guia rápido para Safari (iOS).
+
+## [3.16.0] — 2026-12-13
+
+**Notificações Automáticas de Alegações Diretamente no Login do SIGAP**
+
+- **[Correção]** Acesso automático às alegações para Administrador Geral e Administrador.
+- **[Melhoria]** Sincronização direta entre o acervo público (`/acervo`) e o painel administrativo.
+
+## [3.15.0] — 2026-12-13
+
+**Unidade Visual do Acervo Público (`/acervo`) com o Design System SIGAP**
+
+- **[Melhoria]** Cabeçalho institucional, faixa hero e paleta oficial do SIGAP em `/acervo`.
+- **[Melhoria]** Tipografia Manrope/Inter/JetBrains Mono, grade de etiquetas e animações nativas.
+
+## [3.14.0] — 2026-12-13
+
+**Acervo Público para Estudantes (`/acervo`) e Notificações em Tempo Real**
+
+- **[Novo]** Página pública do estudante (`/acervo`) sem necessidade de login.
+- **[Novo]** Janela acessível "Este objeto é meu" com proteção contra spam.
+- **[Novo]** Sino administrativo em tempo real e alerta de objetos com mais de 60 dias.
+
+## [3.13.0] — 2026-12-08
+
+**Exclusão de Objetos com Senha e Fotos nas Exportações**
+
+- **[Novo]** Exclusão de objetos do acervo protegida por senha.
+- **[Novo]** Fotos incluídas em todos os arquivos exportados.
+
+## [3.12.0] — 2026-12-07
+
+**Refinamento Visual Avançado — Entre Trilhos e Memórias**
+
+- **[Melhoria]** Design System semântico e cartões de objetos mais espaçosos.
+- **[Melhoria]** Barra de filtros, formulário, Painel Administrativo e Minha conta.
+- **[Novo]** Manual da Marca ampliado, Sobre o SIGAP e modais com pré-visualização.
+
+## [3.11.0] — 2026-12-07
+
+**Personalização de Nome e Função + Infraestrutura em Nuvem**
+
+- **[Novo]** Edição de nome de exibição e função em Minha conta.
+- **[Correção]** Identificação correta da sessão do Administrador Geral.
+- **[Melhoria]** Compatibilidade serverless com banco PostgreSQL e proteção distribuída.
+
+## [3.10.0] — 2026-12-06
+
+**Otimização de Desempenho, Carregamento e Economia de Memória**
+
+- **[Melhoria]** Carregamento inicial muito mais leve e módulos sob demanda.
+- **[Melhoria]** Fim das recargas repetidas e compressão automática da API.
+- **[Melhoria]** Renderização otimizada, pré-visualização leve de fotos e Web Vitals.
+
+## [3.9.0] — 2026-12-06
+
+**Auditoria Funcional (QA): Confiabilidade, Rede e Proteção contra Duplo Envio**
+
+- **[Melhoria]** Bloqueio contra cliques repetidos e tempo limite de conexão.
+- **[Correção]** Recuperação automática de sessão expirada, erro de foto e recarga de listas.
+- **[Correção]** Validação de datas reais de calendário e visibilidade correta no Painel Admin.
+
+## [3.8.0] — 2026-12-06
+
+**Acesso por Perfil (E-mail, Matrícula e CPF) e Reforço de Segurança**
+
+- **[Novo]** Login exclusivo por perfil: e-mail, matrícula de servidor e CPF.
+- **[Melhoria]** Painel Administrativo e Minha Conta adaptados ao novo identificador.
+- **[Correção]** Proteção reforçada de sessões, exportações e recuperação de acesso.
+
+## [3.7.0] — 2026-12-06
+
+**Refinamento Visual, Mobile-First Real e Sobre o SIGAP Editorial**
+
+- **[Melhoria]** Experiência mobile-first em 360px, 390px, 430px e tablets.
+- **[Melhoria]** Tipografia Manrope + Inter, contraste e camadas corrigidas.
+- **[Novo]** Página Sobre o SIGAP com navegação interna e histórico de versões.
+- **[Correção]** Proteção de matrícula, CPF e contato nos cartões conforme o perfil.
+
+## [3.6.0] — 2026-12-06
+
+**Registro Automático Vinculado ao Usuário Autenticado**
+
+- **[Correção]** Vínculo automático e imutável com o usuário logado.
+- **[Melhoria]** Transparência no formulário de registro.
+
+## [3.5.0] — 2026-12-06
+
+**Manual Completo da Marca SIGAP e Interface Desktop Mais Limpa**
+
+- **[Novo]** Manual da Marca SIGAP e Identidade Visual em Sobre o SIGAP.
+- **[Melhoria]** Limpeza das marcas d’água e redução de ruído visual no desktop.
+
+## [3.4.0] — 2026-12-05
+
+**Enquadramento Responsivo e Posicionamento Preciso da Interface**
+
+- **[Correção]** Menus flutuantes e popovers sempre dentro da área visível.
+- **[Melhoria]** Adaptação real ao espaço útil com menu lateral expandido.
+- **[Correção]** Ajustes de enquadramento em telas menores e paisagem curta.
+
+## [3.3.0] — 2026-12-05
+
+**Downloads da Logomarca Oficial em SVG, PDF, EPS, AI, PNG, JPG, WebP e ZIP**
+
+- **[Novo]** Download direto nas 8 versões normativas da prancha.
+- **[Novo]** Central interativa de variantes e Kit Completo da Marca (.zip).
+
+## [3.2.0] — 2026-12-05
+
+**Protagonismo Arquitetônico — Fachadas e Conceito em Destaque**
+
+- **[Novo]** Prancha panorâmica das fachadas oficiais em Sobre o SIGAP.
+- **[Melhoria]** Faixa principal de Objetos, vitrine de acesso e diorama renovados.
+- **[Melhoria]** Horizonte arquitetônico reforçado no cabeçalho, abertura e rodapé.
+
+## [3.1.0] — 2026-12-05
+
+**Nova Logomarca Oficial do SIGAP — Entre Trilhos e Memórias**
+
+- **[Novo]** Logomarca vetorial oficial e novo favicon do sistema.
+- **[Novo]** Prancha Oficial de Identidade Visual em Sobre o SIGAP.
+- **[Melhoria]** Lema operacional e alto contraste em modo claro e escuro.
+
+## [3.0.0] — 2026-12-05
+
+**Entre Trilhos e Memórias — Nova Identidade Visual do SIGAP**
+
+- **[Novo]** Coleção exclusiva de ilustrações patrimoniais e emblema radial da Rotunda.
+- **[Melhoria]** Azul Patrimonial complementar, trilha de etapas e acabamentos arquitetônicos.
+- **[Novo]** Seção dedicada ao patrimônio e à arquitetura em Sobre o SIGAP.
+
+## [2.9.0] — 2026-12-05
+
+**Identidade arquitetônica do Campus Natal – Centro Histórico**
+
+- **[Novo]** Fachadas oficiais integradas ao cabeçalho e ao rodapé.
+- **[Novo]** Composição patrimonial na tela de acesso, entrada e Sobre o SIGAP.
+- **[Melhoria]** Arcos nos estados vazios e selo nos relatórios HTML.
+
+## [2.8.0] — 2026-12-05
+
+**Cabeçalho institucional modernizado**
+
+- **[Melhoria]** Filete cromático do IFRN e traço arquitetônico do campus.
+- **[Melhoria]** Assinatura SIGAP em placa esmeralda de alto contraste.
+
+## [2.7.0] — 2026-12-05
+
+**Visual inspirado no SUAP, logo interativa e novo rodapé institucional**
+
+- **[Melhoria]** Interface alinhada ao Design System do SUAP (IFRN).
+- **[Novo]** Acesso direto ao site do campus pela logo oficial.
+- **[Melhoria]** Rodapé institucional redesenhado e sem excesso de blocos.
+
+## [2.6.0] — 2026-12-05
+
+**Identificação por vínculo na devolução de objetos**
+
+- **[Novo]** Opções de vínculo na devolução (Aluno, Servidor, Terceirizado e Público externo).
+- **[Melhoria]** Recibo nos cartões e relatórios atualizados.
+
+## [2.5.0] — 2026-12-05
+
+**Reestruturação visual baseada na anatomia de uma Web Page**
+
+- **[Novo]** Faixa de apresentação na área de Objetos.
+- **[Melhoria]** Formulário em 4 blocos lógicos e vitrine de acesso ampliada.
+- **[Melhoria]** Hierarquia semântica, transições suaves e ajustes no celular.
+
+## [2.4.0] — 2026-12-05
+
+**Exportação em PDF, PNG, JPG, JSON e HTML + ajuste no e-mail da SEAC**
+
+- **[Novo]** Novo menu Exportar com 7 formatos.
+- **[Correção]** E-mail oficial da Secretaria Acadêmica (SEAC).
+
+## [2.3.0] — 2026-12-05
+
+**Contatos oficiais da SEAC e da COAPAC atualizados**
+
+- **[Melhoria]** Canais oficiais da SEAC e da COAPAC no rodapé e em Sobre o SIGAP.
+- **[Melhoria]** Identificação conjunta SEAC · COAPAC nas telas do sistema.
+
+## [2.2.0] — 2026-12-05
+
+**Cabeçalho visual institucional e nova marca tecnológica do SIGAP**
+
+- **[Novo]** Cabeçalho institucional sem opções de navegação.
+- **[Novo]** Novo logotipo tecnológico do SIGAP.
+
+## [2.1.0] — 2026-12-05
+
+**Menu lateral vertical e redesign Green Tech Institucional**
+
+- **[Novo]** Painel lateral com navegação vertical.
+- **[Melhoria]** Visual Green Tech Institucional e tema escuro refinado.
+- **[Novo]** Ampliação de fotos e formulário organizado por seções.
+- **[Melhoria]** Painel administrativo, Minha conta e Sobre o SIGAP aprimorados.
+
+## [2.0.0] — 2026-12-05
+
+**Identidade visual IFRN e aviso automático de atualizações**
+
+- **[Novo]** Aviso automático a cada atualização do site.
+- **[Novo]** Identidade visual em verde e vermelho do IFRN.
+- **[Melhoria]** Vínculo obrigatório e descrição de "Outro local".
+- **[Melhoria]** Tutorial de primeiro acesso e rodapé institucional.
+
+## [1.1.0] — 2026-12-03
+
+**Exportação em Excel, painéis administrativos e tema escuro**
+
+- **[Novo]** Exportação direta em Excel (.xlsx) e CSV.
+- **[Melhoria]** Controle de validade para bolsistas.

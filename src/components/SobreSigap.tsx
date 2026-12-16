@@ -604,28 +604,46 @@ export function SobreSigap({
                   </button>
 
                   {expandida && (
-                    <ul className="sobre-versao-mudancas">
-                      {reg.itens.map((item) => {
-                        const rotuloTipo =
-                          item.tipo === 'novo'
-                            ? 'Novo'
-                            : item.tipo === 'correcao'
-                              ? 'Correção'
-                              : 'Melhoria';
-                        return (
-                          <li key={`${reg.versao}-${item.titulo}`}>
-                            <span
-                              className={`sobre-versao-tipo-tag sobre-versao-tipo-${item.tipo}`}
-                            >
-                              {rotuloTipo}
-                            </span>
-                            <span>
-                              <strong>{item.titulo}:</strong> {item.descricao}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                    <>
+                      <ul className="sobre-versao-mudancas">
+                        {reg.itens.map((item) => {
+                          const rotulosTipo: Record<typeof item.tipo, string> = {
+                            novo: 'Novo',
+                            melhoria: 'Melhoria',
+                            correcao: 'Correção',
+                            seguranca: 'Segurança',
+                            acessibilidade: 'Acessibilidade',
+                            desempenho: 'Desempenho',
+                          };
+                          const rotuloTipo = rotulosTipo[item.tipo];
+                          return (
+                            <li key={`${reg.versao}-${item.titulo}`}>
+                              <span
+                                className={`sobre-versao-tipo-tag sobre-versao-tipo-${item.tipo}`}
+                              >
+                                {rotuloTipo}
+                              </span>
+                              <span>
+                                <strong>{item.titulo}:</strong> {item.descricao}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+
+                      {reg.detalhesTecnicos && reg.detalhesTecnicos.length > 0 && (
+                        <div className="sobre-versao-tecnico-bloco">
+                          <span className="sobre-versao-tecnico-titulo">
+                            Detalhes técnicos complementares
+                          </span>
+                          <ul className="sobre-versao-tecnico-lista">
+                            {reg.detalhesTecnicos.map((detalhe) => (
+                              <li key={detalhe}>{detalhe}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </>
                   )}
                 </article>
               );

@@ -3,12 +3,65 @@ import type { RegistroAtualizacao } from '../types/sigap';
 /**
  * Histórico oficial de atualizações do SIGAP.
  *
- * Sempre que uma nova atualização for publicada no site, adicione um novo
- * registro no início desta lista com uma versão inédita (ex.: "2.1.0").
- * Todos os usuários passarão a ver automaticamente a tela de novidades
- * referente à nova versão na primeira visita após a publicação.
+ * REGRA PERMANENTE:
+ * Toda alteração efetiva no aplicativo deve atualizar este histórico em ordem
+ * cronológica decrescente (mais recente no topo), mantendo integralmente os
+ * registros anteriores e a sincronia com "version" no package.json e CHANGELOG.md.
+ *
+ * Todos os usuários autenticados passam a ver automaticamente o resumo da nova
+ * versão na primeira visita após a publicação.
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
+  {
+    versao: '4.1.0',
+    data: '2026-12-15',
+    titulo: 'SIGAP Studio (Posts do Instagram) e Controle Permanente de Versões',
+    resumo:
+      'Nova central de criação de materiais para o Instagram institucional no painel administrativo, com melhorias de proteção de dados (LGPD), acessibilidade e validação automática do histórico de novidades a cada nova versão.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'SIGAP Studio — Central de Posts para o Instagram',
+        descricao:
+          'Nova área no painel administrativo para selecionar objetos aguardando dono, escolher entre os 4 formatos oficiais (Feed 4:5, Quadrado 1:1, Story/Reels 9:16 com margens de segurança e Paisagem 1,91:1), editar textos e baixar artes em JPG (92%) ou pacote completo ZIP para publicação manual.',
+      },
+      {
+        tipo: 'novo',
+        titulo: 'Fluxo guiado em 3 etapas, prévia ampliada e resumo semanal',
+        descricao:
+          'Interface organizada em etapas numeradas (Selecionar objeto, Personalizar arte e Preparar publicação), cartões visuais de formato, abas de legenda, hashtags, Stories e texto alternativo com contador de caracteres, botão para ampliar prévia, alerta de reuso em menos de 7 dias e modo carrossel semanal para itens há mais de 60 dias.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Enquadramento automático e proteção contra cortes nas artes',
+        descricao:
+          'Reestruturação do layout interno das artes com ajuste progressivo do título e dos espaçamentos em todos os formatos, garantindo que cabeçalho e rodapé nunca fiquem encobertos ou cortados e bloqueando o download quando o texto ultrapassar o limite útil.',
+      },
+      {
+        tipo: 'seguranca',
+        titulo: 'Proteção reforçada de dados pessoais (LGPD) nas publicações',
+        descricao:
+          'Mascaramento automático de documentos pessoais, remoção de dados sensíveis nas legendas geradas e confirmação obrigatória antes do download quando houver fotografia anexada ao objeto.',
+      },
+      {
+        tipo: 'acessibilidade',
+        titulo: 'Abas acessíveis, prévia ampliada com foco gerenciado e contraste ajustado',
+        descricao:
+          'Painel de textos com navegação por abas acessível, janela de prévia ampliada com captura de foco e fechamento por teclado (Esc), áreas de toque ampliadas no celular e contraste preservado nos modos claro e escuro.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Histórico de novidades padronizado com verificação automática',
+        descricao:
+          'Inclusão das categorias de Segurança, Acessibilidade e Desempenho nas novidades da versão, detalhes técnicos complementares opcionais e verificação automática de consistência antes de cada build de produção.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Estúdio de publicações implementado em PostsInstagramAdmin e InstagramPostPreview com exportação local em JPEG (qualidade 92%) e pacotes ZIP via JSZip.',
+      'Grade responsiva controlada por container queries (@container igstudio) com reorganização automática para desktop (3 colunas), tablet (2 colunas) e celular.',
+      'Validação automática de versão e integridade do histórico executada por scripts/verificar-novidades.mjs antes de cada build e na suíte de testes.',
+    ],
+  },
   {
     versao: '4.0.0',
     data: '2026-12-13',

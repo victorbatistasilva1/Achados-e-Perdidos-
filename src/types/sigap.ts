@@ -155,7 +155,13 @@ export const VINCULOS_DONO: TipoDono[] = [
 
 export const TURNOS_OPCOES: Turno[] = ['Matutino', 'Vespertino', 'Noturno'];
 
-export type TipoAtualizacao = 'novo' | 'melhoria' | 'correcao';
+export type TipoAtualizacao =
+  | 'novo'
+  | 'melhoria'
+  | 'correcao'
+  | 'seguranca'
+  | 'acessibilidade'
+  | 'desempenho';
 
 export interface ItemAtualizacao {
   tipo: TipoAtualizacao;
@@ -169,6 +175,7 @@ export interface RegistroAtualizacao {
   titulo: string;
   resumo: string;
   itens: ItemAtualizacao[];
+  detalhesTecnicos?: string[];
 }
 
 export type TipoDireitoLgpd =

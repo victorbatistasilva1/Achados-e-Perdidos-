@@ -4,7 +4,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Eye,
+  Gauge,
   History,
+  ShieldCheck,
   Sparkles,
   Wrench,
   X,
@@ -28,6 +31,9 @@ const ROTULO_TIPO: Record<TipoAtualizacao, string> = {
   novo: 'Novo',
   melhoria: 'Melhoria',
   correcao: 'Correção',
+  seguranca: 'Segurança',
+  acessibilidade: 'Acessibilidade',
+  desempenho: 'Desempenho',
 };
 
 function renderizarIconeTipo(tipo: TipoAtualizacao) {
@@ -38,6 +44,12 @@ function renderizarIconeTipo(tipo: TipoAtualizacao) {
       return <ArrowUpRight size={18} aria-hidden="true" />;
     case 'correcao':
       return <Wrench size={18} aria-hidden="true" />;
+    case 'seguranca':
+      return <ShieldCheck size={18} aria-hidden="true" />;
+    case 'acessibilidade':
+      return <Eye size={18} aria-hidden="true" />;
+    case 'desempenho':
+      return <Gauge size={18} aria-hidden="true" />;
   }
 }
 
@@ -166,6 +178,21 @@ export function TelaAtualizacoes({
             ))}
           </ul>
 
+          {mostrarDetalhes &&
+            atual.detalhesTecnicos &&
+            atual.detalhesTecnicos.length > 0 && (
+              <div className="atualizacoes-tecnico-bloco">
+                <span className="atualizacoes-tecnico-titulo">
+                  Detalhes técnicos complementares
+                </span>
+                <ul className="atualizacoes-tecnico-lista">
+                  {atual.detalhesTecnicos.map((detalhe) => (
+                    <li key={detalhe}>{detalhe}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
           <div className="atualizacoes-anteriores-bloco">
             <button
               type="button"
@@ -238,6 +265,19 @@ export function TelaAtualizacoes({
                           </li>
                         ))}
                       </ul>
+                      {registro.detalhesTecnicos &&
+                        registro.detalhesTecnicos.length > 0 && (
+                          <div className="atualizacoes-tecnico-bloco atualizacoes-tecnico-bloco-compacto">
+                            <span className="atualizacoes-tecnico-titulo">
+                              Detalhes técnicos
+                            </span>
+                            <ul className="atualizacoes-tecnico-lista">
+                              {registro.detalhesTecnicos.map((detalhe) => (
+                                <li key={detalhe}>{detalhe}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                     </section>
                   ))}
                 </div>

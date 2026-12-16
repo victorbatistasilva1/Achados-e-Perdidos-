@@ -7461,6 +7461,54 @@ body {
   color: var(--amber-texto);
 }
 
+.sobre-versao-tipo-seguranca {
+  background-color: var(--vermelho-identidade-suave);
+  border: 1px solid var(--vermelho-identidade-borda);
+  color: var(--vermelho-identidade-texto);
+}
+
+.sobre-versao-tipo-acessibilidade {
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  color: var(--verde-texto);
+}
+
+.sobre-versao-tipo-desempenho {
+  background-color: var(--azul-patrimonio-suave);
+  border: 1px solid var(--azul-patrimonio-borda);
+  color: var(--azul-patrimonio-texto);
+}
+
+.sobre-versao-tecnico-bloco {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--raio-md);
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+}
+
+.sobre-versao-tecnico-titulo {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.sobre-versao-tecnico-lista {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.79rem;
+  line-height: 1.45;
+  color: var(--texto-secundario);
+}
+
 .sobre-versao-rodape {
   margin-top: 14px;
   display: flex;
@@ -7889,6 +7937,24 @@ body {
   color: var(--amber-texto);
 }
 
+.atualizacoes-icone-seguranca {
+  background-color: var(--vermelho-identidade-suave);
+  border: 1px solid var(--vermelho-identidade-borda);
+  color: var(--vermelho-identidade-texto);
+}
+
+.atualizacoes-icone-acessibilidade {
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  color: var(--verde-texto);
+}
+
+.atualizacoes-icone-desempenho {
+  background-color: var(--azul-patrimonio-suave);
+  border: 1px solid var(--azul-patrimonio-borda);
+  color: var(--azul-patrimonio-texto);
+}
+
 .atualizacoes-item-conteudo {
   min-width: 0;
   flex: 1;
@@ -7916,6 +7982,18 @@ body {
   color: var(--amber-texto);
 }
 
+.atualizacoes-tipo-seguranca {
+  color: var(--vermelho-identidade-texto);
+}
+
+.atualizacoes-tipo-acessibilidade {
+  color: var(--verde-texto);
+}
+
+.atualizacoes-tipo-desempenho {
+  color: var(--azul-patrimonio-texto);
+}
+
 .atualizacoes-item-titulo {
   margin: 0 0 3px;
   font-family: var(--fonte-titulo);
@@ -7929,6 +8007,42 @@ body {
   margin: 0;
   font-size: 0.855rem;
   line-height: 1.5;
+  color: var(--texto-secundario);
+}
+
+.atualizacoes-tecnico-bloco {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: var(--raio-md);
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+}
+
+.atualizacoes-tecnico-bloco-compacto {
+  margin-top: 9px;
+  padding: 9px 11px;
+  background-color: var(--cartao-branco);
+}
+
+.atualizacoes-tecnico-titulo {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--fonte-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.atualizacoes-tecnico-lista {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--texto-secundario);
 }
 
