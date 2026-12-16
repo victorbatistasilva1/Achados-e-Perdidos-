@@ -7,10 +7,14 @@ import {
   Download,
   Image as ImageIcon,
   Layers,
+  Loader2,
+  Maximize2,
   Search,
+  ShieldCheck,
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   useCallback,
@@ -20,6 +24,7 @@ import {
   useState,
   type ChangeEvent,
 } from 'react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   gerarKitTextosInstagramApi,
   gerarKitTextosResumoSemanalApi,
@@ -65,12 +70,112 @@ interface PostsInstagramAdminProps {
   aoNotificar: (msg: string) => void;
 }
 
+type AbaConteudoInstagram = 'legenda' | 'hashtags' | 'story' | 'alt';
+
+type EstadoExportacaoInstagram = 'pronto' | 'gerando' | 'concluido' | 'erro';
+
 const OPCOES_TOM: { valor: TomLegendaInstagram; rotulo: string }[] = [
   { valor: 'completa', rotulo: 'Completa' },
   { valor: 'curta', rotulo: 'Curta' },
   { valor: 'institucional', rotulo: 'Institucional' },
   { valor: 'leve', rotulo: 'Leve e engajadora' },
 ];
+
+const ABAS_CONTEUDO_META: {
+  id: AbaConteudoInstagram;
+  rotulo: string;
+  titulo: string;
+  descricao: string;
+}[] = [
+  {
+    id: 'legenda',
+    rotulo: 'Legenda',
+    titulo: 'Legenda principal',
+    descricao:
+      'Escolha o tom institucional e ajuste o texto antes de copiar para a publicação.',
+  },
+  {
+    id: 'hashtags',
+    rotulo: 'Hashtags',
+    titulo: 'Hashtags sugeridas',
+    descricao:
+      'De 5 a 8 etiquetas relevantes para ampliar o alcance entre estudantes e servidores.',
+  },
+  {
+    id: 'story',
+    rotulo: 'Stories',
+    titulo: 'Texto curto para Stories',
+    descricao:
+      'Chamada direta para acompanhar a arte 9:16 ou repostar o card do feed.',
+  },
+  {
+    id: 'alt',
+    rotulo: 'Texto alt',
+    titulo: 'Texto alternativo (acessibilidade)',
+    descricao:
+      'Descrição objetiva da imagem para leitores de tela no campo de acessibilidade do Instagram.',
+  },
+];
+
+function DiagramaProporcaoFormato({
+  formato,
+}: {
+  formato: FormatoArteInstagram;
+}) {
+  switch (formato) {
+    case 'quadrado':
+      return (
+        <svg
+          viewBox="0 0 36 36"
+          className="ig-fmt-diagram"
+          aria-hidden="true"
+        >
+          <rect x="6" y="6" width="24" height="24" rx="2.5" />
+          <line x1="10" y1="13" x2="26" y2="13" />
+          <rect x="10" y="16" width="16" height="10" rx="1.5" />
+        </svg>
+      );
+    case 'story':
+      return (
+        <svg
+          viewBox="0 0 36 36"
+          className="ig-fmt-diagram"
+          aria-hidden="true"
+        >
+          <rect x="10" y="3" width="16" height="30" rx="2.5" />
+          <line x1="13" y1="8" x2="23" y2="8" />
+          <rect x="12.5" y="11" width="11" height="14" rx="1.5" />
+          <line x1="13" y1="28" x2="23" y2="28" />
+        </svg>
+      );
+    case 'paisagem':
+      return (
+        <svg
+          viewBox="0 0 36 36"
+          className="ig-fmt-diagram"
+          aria-hidden="true"
+        >
+          <rect x="3" y="10" width="30" height="16" rx="2.5" />
+          <rect x="6" y="13" width="9" height="10" rx="1.5" />
+          <line x1="18" y1="15.5" x2="29" y2="15.5" />
+          <line x1="18" y1="20.5" x2="26" y2="20.5" />
+        </svg>
+      );
+    default:
+      return (
+        <svg
+          viewBox="0 0 36 36"
+          className="ig-fmt-diagram"
+          aria-hidden="true"
+        >
+          <rect x="7" y="4" width="22" height="28" rx="2.5" />
+          <rect x="10.5" y="9" width="15" height="9" rx="1.5" />
+          <line x1="10.5" y1="22" x2="25.5" y2="22" />
+          <line x1="10.5" y1="26" x2="21" y2="26" />
+        </svg>
+      );
+  }
+}
 
 export function PostsInstagramAdmin({
   itens,
@@ -83,7 +188,9 @@ export function PostsInstagramAdmin({
     () =>
       itens
         .filter((it) => it.status === 'aguardando')
-        .sort((a, b) => String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''))),
+        .sort((a, b) =>
+          String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''))
+        ),
     [itens]
   );
 
@@ -96,13 +203,19 @@ export function PostsInstagramAdmin({
   const [documentoPessoal, setDocumentoPessoal] = useState(false);
   const [nomeArteEditado, setNomeArteEditado] = useState('');
   const [incluirFoto, setIncluirFoto] = useState(true);
-  const [fotosExtrasPorItem, setFotosExtrasPorItem] = useState<Record<string, string[]>>({});
+  const [fotosExtrasPorItem, setFotosExtrasPorItem] = useState<
+    Record<string, string[]>
+  >({});
   const [fotoIndiceSelecionado, setFotoIndiceSelecionado] = useState(0);
-  const [fotosRedimensionadas, setFotosRedimensionadas] = useState<Record<string, string>>({});
+  const [fotosRedimensionadas, setFotosRedimensionadas] = useState<
+    Record<string, string>
+  >({});
   const [confirmouFotoSemPii, setConfirmouFotoSemPii] = useState(false);
   const [transbordoDom, setTransbordoDom] = useState(false);
   const [transbordoResumoDom, setTransbordoResumoDom] = useState(false);
 
+  const [abaConteudo, setAbaConteudo] =
+    useState<AbaConteudoInstagram>('legenda');
   const [tomSelecionado, setTomSelecionado] =
     useState<TomLegendaInstagram>('completa');
   const [kitTextos, setKitTextos] = useState<KitTextosInstagram | null>(null);
@@ -111,11 +224,24 @@ export function PostsInstagramAdmin({
   const [baixando, setBaixando] = useState<'jpg' | 'zip' | 'carrossel' | null>(
     null
   );
+  const [estadoExportacao, setEstadoExportacao] =
+    useState<EstadoExportacaoInstagram>('pronto');
+  const [detalheEstadoExportacao, setDetalheEstadoExportacao] = useState('');
   const [slideResumoAtivo, setSlideResumoAtivo] = useState(0);
   const [campoCopiado, setCampoCopiado] = useState<string | null>(null);
+  const [modalZoomAberto, setModalZoomAberto] = useState(false);
 
   const reqSeqRef = useRef(0);
   const inputFotoRef = useRef<HTMLInputElement | null>(null);
+  const modalZoomRef = useRef<HTMLDivElement | null>(null);
+  const btnFecharZoomRef = useRef<HTMLButtonElement | null>(null);
+
+  useFocusTrap({
+    ativo: modalZoomAberto,
+    containerRef: modalZoomRef,
+    aoFechar: () => setModalZoomAberto(false),
+    focoInicialRef: btnFecharZoomRef,
+  });
 
   const itensFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -136,7 +262,9 @@ export function PostsInstagramAdmin({
   // Aplica item inicial quando vindo do botão "Posts do Instagram" no catálogo
   useEffect(() => {
     if (!itemSelecionadoInicialId) return;
-    const existe = itensAguardando.find((it) => it.id === itemSelecionadoInicialId);
+    const existe = itensAguardando.find(
+      (it) => it.id === itemSelecionadoInicialId
+    );
     if (existe) {
       setModoResumoSemanal(false);
       setItemSelecionadoId(existe.id);
@@ -201,19 +329,41 @@ export function PostsInstagramAdmin({
     const ehDoc = detectarDocumentoPessoal(itemAtual.nome, itemAtual.descricao);
     setDocumentoPessoal(ehDoc);
     setNomeArteEditado(itemAtual.nome);
-    setIncluirFoto(!ehDoc && Boolean(itemAtual.fotoUrl || (fotosExtrasPorItem[itemAtual.id]?.length ?? 0) > 0));
+    setIncluirFoto(
+      !ehDoc &&
+        Boolean(
+          itemAtual.fotoUrl ||
+            (fotosExtrasPorItem[itemAtual.id]?.length ?? 0) > 0
+        )
+    );
     setFotoIndiceSelecionado(0);
     setConfirmouFotoSemPii(false);
     setTransbordoDom(false);
     setVariacaoIa(0);
+    setEstadoExportacao('pronto');
+    setDetalheEstadoExportacao('');
   }, [itemAtual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Reseta status visual de exportação quando há alterações na arte
+  useEffect(() => {
+    setEstadoExportacao((prev) => (prev === 'gerando' ? prev : 'pronto'));
+    setDetalheEstadoExportacao('');
+  }, [
+    formato,
+    nomeArteEditado,
+    documentoPessoal,
+    incluirFoto,
+    fotoIndiceSelecionado,
+    modoResumoSemanal,
+  ]);
+
   const fotoBrutaSelecionada =
-    fotosDisponiveisItem[fotoIndiceSelecionado] ?? fotosDisponiveisItem[0] ?? '';
-  const fotoProcessada =
-    fotoBrutaSelecionada
-      ? fotosRedimensionadas[fotoBrutaSelecionada] || fotoBrutaSelecionada
-      : undefined;
+    fotosDisponiveisItem[fotoIndiceSelecionado] ??
+    fotosDisponiveisItem[0] ??
+    '';
+  const fotoProcessada = fotoBrutaSelecionada
+    ? fotosRedimensionadas[fotoBrutaSelecionada] || fotoBrutaSelecionada
+    : undefined;
 
   const temFotoAtiva =
     !modoResumoSemanal &&
@@ -233,7 +383,10 @@ export function PostsInstagramAdmin({
   }, [itemAtual, nomeArteEditado, documentoPessoal, incluirFoto, fotoProcessada]);
 
   const fitFormatoAtual = useMemo(
-    () => (slideAtual ? verificarFitArteInstagram({ slide: slideAtual, formato }) : null),
+    () =>
+      slideAtual
+        ? verificarFitArteInstagram({ slide: slideAtual, formato })
+        : null,
     [slideAtual, formato]
   );
 
@@ -241,11 +394,15 @@ export function PostsInstagramAdmin({
     () =>
       slideAtual
         ? verificarFitTodosFormatosInstagram(slideAtual)
-        : { valido: true, formatosComTransbordo: [] as FormatoArteInstagram[] },
+        : {
+            valido: true,
+            formatosComTransbordo: [] as FormatoArteInstagram[],
+          },
     [slideAtual]
   );
 
-  const transbordoFormatoAtual = transbordoDom || Boolean(fitFormatoAtual?.transbordou);
+  const transbordoFormatoAtual =
+    transbordoDom || Boolean(fitFormatoAtual?.transbordou);
   const transbordoEmAlgumFormatoZip = transbordoDom || !fitTodosFormatos.valido;
 
   // Carrossel semanal opcional (+60 dias priorizados)
@@ -257,7 +414,9 @@ export function PostsInstagramAdmin({
   const slidesResumoSemanal: SlidePostInstagram[] = useMemo(() => {
     if (itensResumo.length === 0) return [];
     const slidesItens = itensResumo.map((it) => {
-      const f = it.fotoUrl ? fotosRedimensionadas[it.fotoUrl] || it.fotoUrl : undefined;
+      const f = it.fotoUrl
+        ? fotosRedimensionadas[it.fotoUrl] || it.fotoUrl
+        : undefined;
       return construirSlideSeguro(it, {
         incluirFoto: true,
         fotoUrlOverride: f,
@@ -381,12 +540,7 @@ export function PostsInstagramAdmin({
   // Atualiza textos ao mudar item, privacidade, presença de foto ou modo
   useEffect(() => {
     void carregarKitTextos({ usarApi: true, novaVariacao: 0 });
-  }, [
-    itemAtual?.id,
-    documentoPessoal,
-    temFotoAtiva,
-    modoResumoSemanal,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [itemAtual?.id, documentoPessoal, temFotoAtiva, modoResumoSemanal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function aoGerarOutraVersao() {
     const prox = variacaoIa + 1;
@@ -447,19 +601,25 @@ export function PostsInstagramAdmin({
   async function aoBaixarFormatoAtual() {
     if (!slideAtual || baixando) return;
     if (temFotoAtiva && !confirmouFotoSemPii) {
-      aoNotificar(
-        'Confirme que a foto não mostra rostos, documentos ou dados pessoais antes de baixar.'
-      );
+      const msg =
+        'Confirme que a foto não mostra rostos, documentos ou dados pessoais antes de baixar.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
       return;
     }
     if (
       transbordoDom ||
       verificarFitArteInstagram({ slide: slideAtual, formato }).transbordou
     ) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(MENSAGEM_TEXTO_NAO_COUBE);
       aoNotificar(MENSAGEM_TEXTO_NAO_COUBE);
       return;
     }
     setBaixando('jpg');
+    setEstadoExportacao('gerando');
+    setDetalheEstadoExportacao('Renderizando arte JPG em qualidade 92%...');
     try {
       const { blob, nomeArquivo } = await exportarFormatoJpgBlob({
         slide: slideAtual,
@@ -469,11 +629,15 @@ export function PostsInstagramAdmin({
       if (itemAtual) {
         await registrarBaixaObjeto(itemAtual.id);
       }
+      setEstadoExportacao('concluido');
+      setDetalheEstadoExportacao(`${nomeArquivo} salvo com sucesso.`);
       aoNotificar(`Imagem ${nomeArquivo} baixada (JPG 92%).`);
     } catch (err) {
-      aoNotificar(
-        err instanceof Error ? err.message : 'Erro ao gerar imagem JPG.'
-      );
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao gerar imagem JPG.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
     } finally {
       setBaixando(null);
     }
@@ -482,33 +646,46 @@ export function PostsInstagramAdmin({
   async function aoBaixarTodosZip() {
     if (!slideAtual || !kitTextos || baixando) return;
     if (temFotoAtiva && !confirmouFotoSemPii) {
-      aoNotificar(
-        'Confirme que a foto não mostra rostos, documentos ou dados pessoais antes de baixar.'
-      );
+      const msg =
+        'Confirme que a foto não mostra rostos, documentos ou dados pessoais antes de baixar.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
       return;
     }
     const checagemZip = verificarFitTodosFormatosInstagram(slideAtual);
     if (transbordoDom || !checagemZip.valido) {
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(MENSAGEM_TEXTO_NAO_COUBE);
       aoNotificar(MENSAGEM_TEXTO_NAO_COUBE);
       return;
     }
     setBaixando('zip');
+    setEstadoExportacao('gerando');
+    setDetalheEstadoExportacao('Gerando pacote ZIP com os 4 formatos e textos...');
     try {
       const { blob, nomeArquivo } = await gerarPacoteZipInstagram({
         slide: slideAtual,
         kit: kitTextos,
+        legendasAtuais: kitTextos.legendas,
       });
       baixarBlobArquivo(blob, nomeArquivo);
       if (itemAtual) {
         await registrarBaixaObjeto(itemAtual.id);
       }
+      setEstadoExportacao('concluido');
+      setDetalheEstadoExportacao(
+        `${nomeArquivo} baixado com 4 artes e arquivo de textos.`
+      );
       aoNotificar(
         `Pacote ${nomeArquivo} baixado com os 4 formatos JPG e os textos.`
       );
     } catch (err) {
-      aoNotificar(
-        err instanceof Error ? err.message : 'Erro ao gerar pacote ZIP.'
-      );
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao gerar pacote ZIP.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
     } finally {
       setBaixando(null);
     }
@@ -517,23 +694,33 @@ export function PostsInstagramAdmin({
   async function aoBaixarCarrosselSemanalZip() {
     if (slidesResumoSemanal.length === 0 || !kitTextos || baixando) return;
     if (resumoTemAlgumaFoto && !confirmouFotoSemPii) {
-      aoNotificar(
-        'Confirme que as fotos dos objetos não exibem rostos, documentos ou dados pessoais.'
-      );
+      const msg =
+        'Confirme que as fotos dos objetos não exibem rostos, documentos ou dados pessoais.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
       return;
     }
     setBaixando('carrossel');
+    setEstadoExportacao('gerando');
+    setDetalheEstadoExportacao(
+      `Gerando carrossel com ${slidesResumoSemanal.length} slides...`
+    );
     try {
       const { blob, nomeArquivo } = await gerarPacoteZipCarrosselSemanal({
         slides: slidesResumoSemanal,
         kit: kitTextos,
       });
       baixarBlobArquivo(blob, nomeArquivo);
+      setEstadoExportacao('concluido');
+      setDetalheEstadoExportacao(`${nomeArquivo} salvo com sucesso.`);
       aoNotificar(`Carrossel semanal (${nomeArquivo}) baixado.`);
     } catch (err) {
-      aoNotificar(
-        err instanceof Error ? err.message : 'Erro ao gerar carrossel semanal.'
-      );
+      const msg =
+        err instanceof Error ? err.message : 'Erro ao gerar carrossel semanal.';
+      setEstadoExportacao('erro');
+      setDetalheEstadoExportacao(msg);
+      aoNotificar(msg);
     } finally {
       setBaixando(null);
     }
@@ -566,32 +753,123 @@ export function PostsInstagramAdmin({
     [itensResumo]
   );
 
+  const formatoMetaAtivo = modoResumoSemanal
+    ? FORMATOS_INSTAGRAM_META.feed
+    : FORMATOS_INSTAGRAM_META[formato];
+
+  const passo1Concluido = Boolean(modoResumoSemanal || itemAtual);
+  const passo2Concluido = modoResumoSemanal
+    ? !transbordoResumoDom
+    : Boolean(slideAtual && !transbordoFormatoAtual);
+
+  const resumoExportStatus = useMemo(() => {
+    if (estadoExportacao === 'gerando') {
+      return {
+        classe: 'ig-export-status-gerando',
+        titulo: 'Gerando...',
+        detalhe: detalheEstadoExportacao || 'Preparando arquivo para download.',
+      };
+    }
+    if (estadoExportacao === 'concluido') {
+      return {
+        classe: 'ig-export-status-concluido',
+        titulo: 'Download concluído',
+        detalhe:
+          detalheEstadoExportacao ||
+          'Material salvo no dispositivo para publicação manual.',
+      };
+    }
+    if (estadoExportacao === 'erro') {
+      return {
+        classe: 'ig-export-status-erro',
+        titulo: 'Erro na geração',
+        detalhe:
+          detalheEstadoExportacao ||
+          'Verifique os avisos acima e tente novamente.',
+      };
+    }
+    if (
+      (modoResumoSemanal && transbordoResumoDom) ||
+      (!modoResumoSemanal && transbordoFormatoAtual)
+    ) {
+      return {
+        classe: 'ig-export-status-erro',
+        titulo: 'Ajuste necessário na arte',
+        detalhe: 'Encurte o nome do objeto para liberar o download.',
+      };
+    }
+    if (downloadBloqueadoPorFoto) {
+      return {
+        classe: 'ig-export-status-atencao',
+        titulo: 'Revisão de foto pendente',
+        detalhe:
+          'Confirme na verificação LGPD que não há dados pessoais visíveis.',
+      };
+    }
+    return {
+      classe: 'ig-export-status-pronto',
+      titulo: 'Pronto para baixar',
+      detalhe: modoResumoSemanal
+        ? `Carrossel 4:5 · ${slidesResumoSemanal.length} slides em JPG 92%.`
+        : `${formatoMetaAtivo.rotulo} (${formatoMetaAtivo.largura}×${formatoMetaAtivo.altura} px · JPG 92%).`,
+    };
+  }, [
+    estadoExportacao,
+    detalheEstadoExportacao,
+    modoResumoSemanal,
+    transbordoResumoDom,
+    transbordoFormatoAtual,
+    downloadBloqueadoPorFoto,
+    slidesResumoSemanal.length,
+    formatoMetaAtivo,
+  ]);
+
+  const slidesParaZoom = modoResumoSemanal
+    ? slidesResumoSemanal
+    : slideAtual
+      ? [slideAtual]
+      : [];
+  const slideAtivoParaZoom = modoResumoSemanal ? slideResumoAtivo : 0;
+
   return (
     <section
       className="ig-admin-secao"
-      aria-label="Central de Posts para o Instagram"
+      aria-label="SIGAP Studio — Estúdio de Publicações para o Instagram"
       data-testid="central-posts-instagram"
     >
-      <div className="ig-admin-topo-barra">
-        <div className="ig-admin-status-info">
-          <span className="ig-status-badge ig-status-manual">
-            Publicação manual no Instagram
-          </span>
-          <span className="ig-admin-token-nota">
-            O SIGAP gera as artes JPG (92%) e os textos para você baixar e postar
-            manualmente. {itensAguardando.length}{' '}
-            {itensAguardando.length === 1
-              ? 'objeto aguardando dono'
-              : 'objetos aguardando dono'}
-            .
-          </span>
+      {/* Cabeçalho do Estúdio + Alternador de Modo */}
+      <header className="ig-studio-topo">
+        <div className="ig-studio-identidade">
+          <div className="ig-studio-filete-marca" aria-hidden="true" />
+          <div className="ig-studio-titulos">
+            <span className="ig-studio-kicker">
+              SIGAP STUDIO · ESTÚDIO DE PUBLICAÇÕES
+            </span>
+            <h2 className="ig-studio-titulo">
+              Comunicação, Patrimônio e Memória
+            </h2>
+            <p className="ig-studio-subtitulo">
+              Geração de artes em JPG (92%) e textos institucionais para
+              publicação manual no Instagram ·{' '}
+              <span className="ig-num-tabular">
+                {itensAguardando.length}{' '}
+                {itensAguardando.length === 1
+                  ? 'objeto aguardando dono'
+                  : 'objetos aguardando dono'}
+              </span>
+            </p>
+          </div>
         </div>
 
-        <div className="ig-admin-filtros-linha">
+        <div
+          className="ig-studio-modo-switch"
+          role="group"
+          aria-label="Modo de criação"
+        >
           <button
             type="button"
-            className={`btn-secundario btn-compacto btn-com-icone ${
-              !modoResumoSemanal ? 'ig-btn-modo-ativo' : ''
+            className={`ig-modo-btn ${
+              !modoResumoSemanal ? 'ig-modo-btn-ativo' : ''
             }`}
             onClick={() => setModoResumoSemanal(false)}
           >
@@ -601,8 +879,8 @@ export function PostsInstagramAdmin({
 
           <button
             type="button"
-            className={`btn-secundario btn-compacto btn-com-icone ${
-              modoResumoSemanal ? 'ig-btn-modo-ativo' : ''
+            className={`ig-modo-btn ${
+              modoResumoSemanal ? 'ig-modo-btn-ativo' : ''
             }`}
             disabled={itensResumo.length === 0}
             onClick={() => {
@@ -614,11 +892,65 @@ export function PostsInstagramAdmin({
           >
             <Layers size={15} aria-hidden="true" />
             <span>
-              Resumo semanal (+60 dias{qtdMais60 > 0 ? `: ${qtdMais60}` : ''})
+              Resumo semanal (+60 dias
+              {qtdMais60 > 0 ? `: ${qtdMais60}` : ''})
             </span>
           </button>
         </div>
-      </div>
+      </header>
+
+      {/* Indicador compacto de fluxo em 3 etapas */}
+      {itensAguardando.length > 0 && (
+        <nav
+          className="ig-studio-passos"
+          aria-label="Etapas de produção do post"
+        >
+          <div
+            className={`ig-passo-item ${
+              passo1Concluido ? 'ig-passo-concluido' : 'ig-passo-ativo'
+            }`}
+          >
+            <span className="ig-passo-num" aria-hidden="true">
+              {passo1Concluido ? <Check size={12} /> : '1'}
+            </span>
+            <span className="ig-passo-texto">1. Selecionar objeto</span>
+          </div>
+
+          <span className="ig-passo-separador" aria-hidden="true" />
+
+          <div
+            className={`ig-passo-item ${
+              passo2Concluido && passo1Concluido
+                ? 'ig-passo-concluido'
+                : passo1Concluido
+                  ? 'ig-passo-ativo'
+                  : ''
+            }`}
+          >
+            <span className="ig-passo-num" aria-hidden="true">
+              {passo2Concluido && passo1Concluido ? <Check size={12} /> : '2'}
+            </span>
+            <span className="ig-passo-texto">2. Personalizar arte</span>
+          </div>
+
+          <span className="ig-passo-separador" aria-hidden="true" />
+
+          <div
+            className={`ig-passo-item ${
+              estadoExportacao === 'concluido'
+                ? 'ig-passo-concluido'
+                : passo1Concluido
+                  ? 'ig-passo-ativo'
+                  : ''
+            }`}
+          >
+            <span className="ig-passo-num" aria-hidden="true">
+              {estadoExportacao === 'concluido' ? <Check size={12} /> : '3'}
+            </span>
+            <span className="ig-passo-texto">3. Preparar publicação</span>
+          </div>
+        </nav>
+      )}
 
       {itensAguardando.length === 0 ? (
         <div className="cartao-tabela lista-vazia">
@@ -626,20 +958,35 @@ export function PostsInstagramAdmin({
             Nenhum objeto aguardando retirada no momento
           </p>
           <p className="lista-vazia-texto">
-            Somente objetos com status &ldquo;Aguardando dono&rdquo; aparecem aqui
-            para criação de posts. Objetos já devolvidos saem da Central de Posts.
+            Somente objetos com status &ldquo;Aguardando dono&rdquo; aparecem
+            aqui para criação de posts. Objetos já devolvidos saem do estúdio.
           </p>
         </div>
       ) : (
-        <div className="ig-admin-grade">
-          {/* Coluna esquerda: lista de objetos aguardando com busca e filtro por turno */}
+        <div className="ig-studio-grid">
+          {/* ZONA 1: Seleção de objeto */}
           <aside
-            className="ig-fila-coluna"
-            aria-label="Objetos aguardando dono disponíveis para post"
+            className="ig-zona-selecao"
+            aria-label="Etapa 1: Selecionar objeto aguardando dono"
           >
+            <div className="ig-bloco-cabecalho">
+              <div className="ig-bloco-etapa">
+                <span className="ig-etapa-indice">1</span>
+                <h3 className="ig-bloco-titulo">Selecionar objeto</h3>
+              </div>
+              <span className="ig-bloco-contagem ig-num-tabular">
+                {itensFiltrados.length}{' '}
+                {itensFiltrados.length === 1 ? 'item' : 'itens'}
+              </span>
+            </div>
+
             <div className="ig-fila-filtros">
               <div className="ig-busca-wrap">
-                <Search size={15} className="ig-busca-icone" aria-hidden="true" />
+                <Search
+                  size={15}
+                  className="ig-busca-icone"
+                  aria-hidden="true"
+                />
                 <input
                   type="search"
                   className="form-input ig-busca-input"
@@ -651,11 +998,15 @@ export function PostsInstagramAdmin({
                 />
               </div>
 
-              <div className="ig-turnos-filtros" role="group" aria-label="Filtrar por turno">
+              <div
+                className="ig-turnos-filtros"
+                role="group"
+                aria-label="Filtrar por turno"
+              >
                 <button
                   type="button"
-                  className={`ig-turno-chip ${
-                    filtroTurno === 'todos' ? 'ig-turno-chip-ativo' : ''
+                  className={`ig-turno-btn ${
+                    filtroTurno === 'todos' ? 'ig-turno-btn-ativo' : ''
                   }`}
                   onClick={() => setFiltroTurno('todos')}
                 >
@@ -665,8 +1016,8 @@ export function PostsInstagramAdmin({
                   <button
                     key={t}
                     type="button"
-                    className={`ig-turno-chip ${
-                      filtroTurno === t ? 'ig-turno-chip-ativo' : ''
+                    className={`ig-turno-btn ${
+                      filtroTurno === t ? 'ig-turno-btn-ativo' : ''
                     }`}
                     onClick={() => setFiltroTurno(t)}
                   >
@@ -691,7 +1042,9 @@ export function PostsInstagramAdmin({
                     <button
                       key={it.id}
                       type="button"
-                      className={`ig-fila-item ${ativo ? 'ig-fila-item-ativo' : ''}`}
+                      className={`ig-fila-item ${
+                        ativo ? 'ig-fila-item-ativo' : ''
+                      }`}
                       onClick={() => {
                         setModoResumoSemanal(false);
                         setItemSelecionadoId(it.id);
@@ -699,27 +1052,45 @@ export function PostsInstagramAdmin({
                       data-testid={`ig-objeto-item-${it.codigo}`}
                     >
                       <div className="ig-fila-item-topo">
-                        <span className="modal-item-codigo">{it.codigo}</span>
-                        {statusDl.baixadoRecentemente && (
-                          <span
-                            className="ig-status-badge ig-status-baixado"
-                            data-testid={`badge-post-baixado-${it.codigo}`}
-                            title={`Baixado em ${formatarDataBrSimples(statusDl.baixadoEm)} por ${
-                              statusDl.baixadoPor || 'Admin'
-                            }`}
-                          >
-                            Post baixado
-                          </span>
-                        )}
+                        <span className="modal-item-codigo ig-num-tabular">
+                          {it.codigo}
+                        </span>
+
+                        <div className="ig-fila-item-status-grupo">
+                          {statusDl.baixadoRecentemente ? (
+                            <span
+                              className="ig-status-texto ig-status-texto-baixado"
+                              data-testid={`badge-post-baixado-${it.codigo}`}
+                              title={`Baixado em ${formatarDataBrSimples(
+                                statusDl.baixadoEm
+                              )} por ${statusDl.baixadoPor || 'Admin'}`}
+                            >
+                              Post baixado
+                            </span>
+                          ) : (
+                            <span className="ig-status-texto">Aguardando</span>
+                          )}
+
+                          {ativo && (
+                            <span
+                              className="ig-fila-selecionado-marca"
+                              aria-label="Selecionado"
+                            >
+                              <Check size={13} aria-hidden="true" />
+                            </span>
+                          )}
+                        </div>
                       </div>
+
                       <strong className="ig-fila-item-titulo">
                         {ehDoc ? 'Documento pessoal' : it.nome}
                       </strong>
-                      <div className="ig-fila-item-meta">
+
+                      <div className="ig-fila-item-meta ig-num-tabular">
                         <span>{it.local}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{it.turno}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>{formatarDataBrSimples(it.dataAchado)}</span>
                       </div>
                     </button>
@@ -729,59 +1100,61 @@ export function PostsInstagramAdmin({
             </div>
           </aside>
 
-          {/* Coluna direita: estúdio de arte e textos */}
-          <div className="ig-studio-painel">
+          {/* ZONA 2: Personalizar arte & Palco de Pré-visualização */}
+          <div className="ig-zona-palco">
             {modoResumoSemanal ? (
-              <div className="ig-studio-colunas">
-                <div className="ig-studio-previa-col">
-                  <div className="ig-studio-controles-topo">
-                    <p className="ig-editor-auditoria" style={{ margin: 0 }}>
-                      Carrossel semanal <strong>4:5 · 1080×1350</strong> com capa e até{' '}
-                      {slidesResumoSemanal.length - 1} objetos mais antigos (objetos de
-                      +60 dias em primeiro lugar).
-                    </p>
-                  </div>
-
-                  {resumoTemAlgumaFoto && (
-                    <div className="ig-aviso-foto-confirmacao">
-                      <div className="ig-aviso-foto-texto">
-                        <AlertTriangle size={16} aria-hidden="true" />
-                        <span>
-                          Confira se nenhuma foto do carrossel mostra rostos, documentos
-                          ou textos com dados pessoais.
-                        </span>
-                      </div>
-                      <label className="ig-check-privacidade">
-                        <input
-                          type="checkbox"
-                          checked={confirmouFotoSemPii}
-                          onChange={(e) => setConfirmouFotoSemPii(e.target.checked)}
-                          data-testid="check-confirmar-foto-sem-pii"
-                        />
-                        <span>
-                          Confirmo que conferi as fotos e não há dados pessoais visíveis.
-                        </span>
-                      </label>
+              <>
+                <div className="ig-studio-bloco ig-bloco-config">
+                  <div className="ig-bloco-cabecalho">
+                    <div className="ig-bloco-etapa">
+                      <span className="ig-etapa-indice">2</span>
+                      <h3 className="ig-bloco-titulo">Personalizar arte</h3>
                     </div>
-                  )}
-
-                  <InstagramPostPreview
-                    slides={slidesResumoSemanal}
-                    formato="feed"
-                    slideAtivo={slideResumoAtivo}
-                    aoMudarSlide={setSlideResumoAtivo}
-                    aoAlterarEstadoAjuste={(st) => setTransbordoResumoDom(st.transbordou)}
-                  />
+                    <span className="ig-bloco-contagem ig-num-tabular">
+                      4:5 · 1080×1350 px
+                    </span>
+                  </div>
+                  <p className="ig-config-resumo-nota">
+                    Carrossel institucional automático no formato Feed Retrato
+                    com capa e até{' '}
+                    <strong>{slidesResumoSemanal.length - 1}</strong> objetos
+                    prioritários (itens com +60 dias no acervo aparecem
+                    primeiro).
+                  </p>
                 </div>
 
-                <div className="ig-studio-editor-col">
-                  <div className="ig-editor-cab">
-                    <span className="ig-editor-rotulo">
-                      Carrossel semanal ({slidesResumoSemanal.length} slides)
-                    </span>
-                    <p className="ig-editor-auditoria">
-                      Capa institucional + itens mais antigos do acervo aguardando dono.
-                    </p>
+                <div className="ig-studio-bloco ig-bloco-previa">
+                  <div className="ig-previa-barra">
+                    <div className="ig-previa-barra-texto">
+                      <span className="ig-previa-kicker">
+                        PRÉ-VISUALIZAÇÃO DA ARTE
+                      </span>
+                      <span className="ig-previa-dimensao ig-num-tabular">
+                        Slide {slideResumoAtivo + 1} de{' '}
+                        {slidesResumoSemanal.length} · 1080×1350
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-secundario btn-compacto btn-com-icone"
+                      onClick={() => setModalZoomAberto(true)}
+                    >
+                      <Maximize2 size={14} aria-hidden="true" />
+                      <span>Ampliar prévia</span>
+                    </button>
+                  </div>
+
+                  <div className="ig-previa-superficie">
+                    <InstagramPostPreview
+                      slides={slidesResumoSemanal}
+                      formato="feed"
+                      slideAtivo={slideResumoAtivo}
+                      larguraMaxima={460}
+                      aoMudarSlide={setSlideResumoAtivo}
+                      aoAlterarEstadoAjuste={(st) =>
+                        setTransbordoResumoDom(st.transbordou)
+                      }
+                    />
                   </div>
 
                   {transbordoResumoDom && (
@@ -790,99 +1163,87 @@ export function PostsInstagramAdmin({
                       <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
                     </div>
                   )}
-
-                  <div className="ig-acoes-principais">
-                    <button
-                      type="button"
-                      className="btn-primario btn-com-icone"
-                      disabled={
-                        Boolean(baixando) ||
-                        downloadBloqueadoPorFoto ||
-                        transbordoResumoDom
-                      }
-                      onClick={() => void aoBaixarCarrosselSemanalZip()}
-                      data-testid="btn-ig-baixar-carrossel-zip"
-                    >
-                      <Archive size={16} aria-hidden="true" />
-                      <span>
-                        {baixando === 'carrossel'
-                          ? 'Gerando carrossel...'
-                          : 'Baixar carrossel (ZIP)'}
-                      </span>
-                    </button>
-                  </div>
-
-                  {kitTextos && (
-                    <EditorTextosInstagram
-                      kit={kitTextos}
-                      tom={tomSelecionado}
-                      gerandoIa={gerandoIa}
-                      campoCopiado={campoCopiado}
-                      aoMudarTom={setTomSelecionado}
-                      aoAlterarKit={setKitTextos}
-                      aoGerarOutraVersao={() => void aoGerarOutraVersao()}
-                      aoCopiar={(chave, txt) => void aoCopiarCampo(chave, txt)}
-                    />
-                  )}
+                </div>
+              </>
+            ) : !itemAtual || !slideAtual ? (
+              <div className="ig-studio-bloco ig-bloco-previa">
+                <div className="lista-vazia">
+                  <p className="lista-vazia-titulo">Selecione um objeto</p>
+                  <p className="lista-vazia-texto">
+                    Escolha um objeto na lista para personalizar a arte e
+                    preparar a publicação no Instagram.
+                  </p>
                 </div>
               </div>
-            ) : !itemAtual || !slideAtual ? (
-              <div className="lista-vazia">
-                <p className="lista-vazia-titulo">Selecione um objeto</p>
-                <p className="lista-vazia-texto">
-                  Escolha um objeto na lista ao lado para visualizar as artes e gerar os
-                  textos do Instagram.
-                </p>
-              </div>
             ) : (
-              <div className="ig-studio-colunas">
-                {/* Coluna da prévia + controles de privacidade, foto e formato */}
-                <div className="ig-studio-previa-col">
-                  {statusDownloadAtual?.baixadoRecentemente && (
-                    <div
-                      className="ig-alerta-repeticao"
-                      role="status"
-                      data-testid="ig-alerta-baixado-7dias"
-                    >
-                      <AlertTriangle size={16} aria-hidden="true" />
-                      <span>
-                        <strong>Post baixado</strong> em{' '}
-                        {formatarDataBrSimples(statusDownloadAtual.baixadoEm)} por{' '}
-                        {statusDownloadAtual.baixadoPor || 'administrador'}. Evite
-                        repetir a postagem em menos de 7 dias (faltam{' '}
-                        {statusDownloadAtual.diasRestantes}{' '}
-                        {statusDownloadAtual.diasRestantes === 1 ? 'dia' : 'dias'}).
-                      </span>
+              <>
+                {/* Configuração da arte (Formatos visuais, nome e foto) */}
+                <div className="ig-studio-bloco ig-bloco-config">
+                  <div className="ig-bloco-cabecalho">
+                    <div className="ig-bloco-etapa">
+                      <span className="ig-etapa-indice">2</span>
+                      <h3 className="ig-bloco-titulo">Personalizar arte</h3>
                     </div>
-                  )}
+                    <span className="ig-bloco-codigo-ativo ig-num-tabular">
+                      {itemAtual.codigo}
+                    </span>
+                  </div>
 
-                  <div className="ig-studio-controles-topo">
-                    <label className="ig-check-privacidade">
-                      <input
-                        type="checkbox"
-                        checked={documentoPessoal}
-                        onChange={(e) => {
-                          const prox = e.target.checked;
-                          setDocumentoPessoal(prox);
-                          if (prox) {
-                            setIncluirFoto(false);
-                            setConfirmouFotoSemPii(false);
-                          } else if (fotosDisponiveisItem.length > 0) {
-                            setIncluirFoto(true);
-                          }
-                        }}
-                        data-testid="ig-check-documento-pessoal"
-                      />
-                      <span>
-                        Documento pessoal (exibe só &ldquo;Documento pessoal&rdquo;,
-                        sem foto nem detalhes)
-                      </span>
-                    </label>
+                  <fieldset className="ig-campo-formato">
+                    <legend className="form-label">Formato da publicação</legend>
+                    <div className="ig-formato-cards-grid">
+                      {ORDEM_FORMATOS_INSTAGRAM.map((fmt) => {
+                        const meta = FORMATOS_INSTAGRAM_META[fmt];
+                        const ativo = formato === fmt;
+                        return (
+                          <label
+                            key={fmt}
+                            className={`ig-formato-card ${
+                              ativo ? 'ig-formato-card-ativo' : ''
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="ig-formato-arte"
+                              value={fmt}
+                              checked={ativo}
+                              onChange={() => setFormato(fmt)}
+                              data-testid={`ig-formato-${fmt}`}
+                            />
+                            <div className="ig-formato-card-visual">
+                              <DiagramaProporcaoFormato formato={fmt} />
+                            </div>
+                            <div className="ig-formato-card-info">
+                              <strong>{meta.rotulo}</strong>
+                              <span className="ig-num-tabular">
+                                {meta.proporcao}
+                              </span>
+                              <small className="ig-num-tabular">
+                                {meta.largura}×{meta.altura} px
+                              </small>
+                            </div>
+                            {ativo && (
+                              <span
+                                className="ig-formato-card-check"
+                                aria-hidden="true"
+                              >
+                                <Check size={12} />
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
 
-                    {!documentoPessoal && (
+                  {!documentoPessoal && (
+                    <div className="ig-config-campos-duplos">
                       <div className="ig-nome-editavel-grupo">
                         <div className="ig-nome-editavel-cab">
-                          <label htmlFor="ig-nome-arte-input" className="form-label">
+                          <label
+                            htmlFor="ig-nome-arte-input"
+                            className="form-label"
+                          >
                             Nome do objeto na arte
                           </label>
                           {nomeArteEditado !== itemAtual.nome && (
@@ -905,9 +1266,7 @@ export function PostsInstagramAdmin({
                           data-testid="ig-input-nome-arte"
                         />
                       </div>
-                    )}
 
-                    {!documentoPessoal && (
                       <div className="ig-foto-controles">
                         {fotosDisponiveisItem.length > 0 ? (
                           <>
@@ -922,25 +1281,25 @@ export function PostsInstagramAdmin({
                                 data-testid="ig-check-incluir-foto"
                               />
                               <span>
-                                Incluir foto no post (oculta a descrição no cartão para
-                                ajustar o layout)
+                                Exibir foto do objeto na arte (oculta a
+                                descrição no cartão)
                               </span>
                             </label>
 
                             {fotosDisponiveisItem.length > 1 && incluirFoto && (
                               <div className="ig-seletor-fotos">
-                                <span className="ig-nota-pequena">
-                                  Foto exibida ({fotoIndiceSelecionado + 1} de{' '}
-                                  {fotosDisponiveisItem.length}):
+                                <span className="ig-nota-pequena ig-num-tabular">
+                                  Foto selecionada ({fotoIndiceSelecionado + 1}{' '}
+                                  de {fotosDisponiveisItem.length}):
                                 </span>
                                 <div className="ig-seletor-fotos-btns">
                                   {fotosDisponiveisItem.map((_, idx) => (
                                     <button
                                       key={idx}
                                       type="button"
-                                      className={`ig-turno-chip ${
+                                      className={`ig-turno-btn ${
                                         fotoIndiceSelecionado === idx
-                                          ? 'ig-turno-chip-ativo'
+                                          ? 'ig-turno-btn-ativo'
                                           : ''
                                       }`}
                                       onClick={() => {
@@ -956,9 +1315,9 @@ export function PostsInstagramAdmin({
                             )}
                           </>
                         ) : (
-                          <p className="ig-nota-pequena" style={{ margin: 0 }}>
-                            Este objeto não possui foto anexada: o post usa apenas o
-                            cartão tipográfico.
+                          <p className="ig-nota-pequena ig-nota-sem-margem">
+                            Sem foto anexada: a arte utiliza o cartão
+                            tipográfico institucional.
                           </p>
                         )}
 
@@ -995,88 +1354,73 @@ export function PostsInstagramAdmin({
                           )}
                         </div>
                       </div>
-                    )}
+                    </div>
+                  )}
+                </div>
 
-                    <fieldset className="ig-campo-formato">
-                      <legend className="form-label">Formato da imagem</legend>
-                      <div className="ig-chips-grid">
-                        {ORDEM_FORMATOS_INSTAGRAM.map((fmt) => {
-                          const meta = FORMATOS_INSTAGRAM_META[fmt];
-                          return (
-                            <label
-                              key={fmt}
-                              className={`ig-chip-opcao ${
-                                formato === fmt ? 'ig-chip-opcao-ativa' : ''
-                              }`}
-                            >
-                              <input
-                                type="radio"
-                                name="ig-formato-arte"
-                                value={fmt}
-                                checked={formato === fmt}
-                                onChange={() => setFormato(fmt)}
-                                data-testid={`ig-formato-${fmt}`}
-                              />
-                              <strong>{meta.rotulo}</strong>
-                              <small>{meta.proporcao}</small>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
+                {/* Palco de Pré-visualização */}
+                <div className="ig-studio-bloco ig-bloco-previa">
+                  <div className="ig-previa-barra">
+                    <div className="ig-previa-barra-texto">
+                      <span className="ig-previa-kicker">
+                        PRÉ-VISUALIZAÇÃO DA ARTE
+                      </span>
+                      <span className="ig-previa-dimensao ig-num-tabular">
+                        {formatoMetaAtivo.rotulo} · {formatoMetaAtivo.proporcao}{' '}
+                        ({formatoMetaAtivo.largura}×{formatoMetaAtivo.altura})
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-secundario btn-compacto btn-com-icone"
+                      onClick={() => setModalZoomAberto(true)}
+                    >
+                      <Maximize2 size={14} aria-hidden="true" />
+                      <span>Ampliar prévia</span>
+                    </button>
                   </div>
 
-                  {temFotoAtiva && (
+                  {statusDownloadAtual?.baixadoRecentemente && (
                     <div
-                      className="ig-aviso-foto-confirmacao"
-                      role="alert"
-                      data-testid="ig-aviso-confirmar-foto"
+                      className="ig-alerta-repeticao"
+                      role="status"
+                      data-testid="ig-alerta-baixado-7dias"
                     >
-                      <div className="ig-aviso-foto-texto">
-                        <AlertTriangle size={16} aria-hidden="true" />
-                        <span>
-                          Confira se a foto não mostra rostos, documentos ou textos com
-                          dados pessoais.
-                        </span>
-                      </div>
-                      <label className="ig-check-privacidade">
-                        <input
-                          type="checkbox"
-                          checked={confirmouFotoSemPii}
-                          onChange={(e) => setConfirmouFotoSemPii(e.target.checked)}
-                          data-testid="check-confirmar-foto-sem-pii"
-                        />
-                        <span>
-                          Confirmo que conferi a foto e ela não exibe dados pessoais.
-                        </span>
-                      </label>
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>
+                        <strong>Post baixado</strong> em{' '}
+                        <span className="ig-num-tabular">
+                          {formatarDataBrSimples(statusDownloadAtual.baixadoEm)}
+                        </span>{' '}
+                        por {statusDownloadAtual.baixadoPor || 'administrador'}.
+                        Evite repetir em menos de 7 dias (faltam{' '}
+                        <span className="ig-num-tabular">
+                          {statusDownloadAtual.diasRestantes}
+                        </span>{' '}
+                        {statusDownloadAtual.diasRestantes === 1
+                          ? 'dia'
+                          : 'dias'}
+                        ).
+                      </span>
                     </div>
                   )}
 
-                  <InstagramPostPreview
-                    slides={[slideAtual]}
-                    formato={formato}
-                    slideAtivo={0}
-                    aoAlterarEstadoAjuste={(st) => setTransbordoDom(st.transbordou)}
-                  />
-                </div>
-
-                {/* Coluna de download e textos para copiar */}
-                <div className="ig-studio-editor-col">
-                  <div className="ig-editor-cab">
-                    <span className="ig-editor-rotulo">
-                      {itemAtual.codigo} ·{' '}
-                      {documentoPessoal
-                        ? 'Documento pessoal'
-                        : nomeArteEditado.trim() || itemAtual.nome}
-                    </span>
-                    <p className="ig-editor-auditoria">
-                      {statusDownloadAtual?.baixadoEm
-                        ? `Último download em ${formatarDataBrSimples(
-                            statusDownloadAtual.baixadoEm
-                          )} por ${statusDownloadAtual.baixadoPor || 'administrador'}`
-                        : 'Ainda não baixado para publicação manual.'}
-                    </p>
+                  <div className="ig-previa-superficie">
+                    <InstagramPostPreview
+                      slides={[slideAtual]}
+                      formato={formato}
+                      slideAtivo={0}
+                      larguraMaxima={
+                        formato === 'story'
+                          ? 340
+                          : formato === 'quadrado'
+                            ? 430
+                            : 480
+                      }
+                      aoAlterarEstadoAjuste={(st) =>
+                        setTransbordoDom(st.transbordou)
+                      }
+                    />
                   </div>
 
                   {(transbordoFormatoAtual || transbordoEmAlgumFormatoZip) && (
@@ -1090,10 +1434,12 @@ export function PostsInstagramAdmin({
                         <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
                         {!transbordoFormatoAtual &&
                           fitTodosFormatos.formatosComTransbordo.length > 0 && (
-                            <span style={{ display: 'block', marginTop: 2, fontWeight: 500 }}>
+                            <span className="ig-alerta-transbordo-detalhe">
                               Formatos afetados no ZIP:{' '}
                               {fitTodosFormatos.formatosComTransbordo
-                                .map((fmt) => FORMATOS_INSTAGRAM_META[fmt].rotulo)
+                                .map(
+                                  (fmt) => FORMATOS_INSTAGRAM_META[fmt].rotulo
+                                )
                                 .join(', ')}
                               .
                             </span>
@@ -1101,11 +1447,189 @@ export function PostsInstagramAdmin({
                       </div>
                     </div>
                   )}
+                </div>
+              </>
+            )}
+          </div>
 
-                  <div className="ig-acoes-principais">
+          {/* ZONA 3: Preparar publicação (Conteúdo, Privacidade e Exportação) */}
+          {(modoResumoSemanal || (itemAtual && slideAtual)) && (
+            <div className="ig-zona-publicacao">
+              {/* Bloco 3A: Painel de Conteúdos em Abas */}
+              <div className="ig-studio-bloco ig-bloco-conteudo">
+                <div className="ig-bloco-cabecalho">
+                  <div className="ig-bloco-etapa">
+                    <span className="ig-etapa-indice">3</span>
+                    <h3 className="ig-bloco-titulo">Preparar publicação</h3>
+                  </div>
+                  {kitTextos && (
+                    <span className="ig-origem-legenda">
+                      {kitTextos.origem === 'ia'
+                        ? 'Sugestão IA editável'
+                        : 'Modelo SIGAP editável'}
+                    </span>
+                  )}
+                </div>
+
+                {kitTextos && (
+                  <EditorTextosEmAbas
+                    kit={kitTextos}
+                    abaAtiva={abaConteudo}
+                    aoMudarAba={setAbaConteudo}
+                    tom={tomSelecionado}
+                    gerandoIa={gerandoIa}
+                    campoCopiado={campoCopiado}
+                    aoMudarTom={setTomSelecionado}
+                    aoAlterarKit={setKitTextos}
+                    aoGerarOutraVersao={() => void aoGerarOutraVersao()}
+                    aoCopiar={(chave, txt) => void aoCopiarCampo(chave, txt)}
+                  />
+                )}
+              </div>
+
+              {/* Bloco 3B: Privacidade & LGPD */}
+              <div className="ig-studio-bloco ig-bloco-privacidade">
+                <div className="ig-privacidade-cab">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  <h4 className="ig-privacidade-titulo">
+                    Privacidade e proteção de dados (LGPD)
+                  </h4>
+                </div>
+
+                {!modoResumoSemanal && itemAtual && (
+                  <label className="ig-check-privacidade ig-check-doc-destaque">
+                    <input
+                      type="checkbox"
+                      checked={documentoPessoal}
+                      onChange={(e) => {
+                        const prox = e.target.checked;
+                        setDocumentoPessoal(prox);
+                        if (prox) {
+                          setIncluirFoto(false);
+                          setConfirmouFotoSemPii(false);
+                        } else if (fotosDisponiveisItem.length > 0) {
+                          setIncluirFoto(true);
+                        }
+                      }}
+                      data-testid="ig-check-documento-pessoal"
+                    />
+                    <span>
+                      <strong>Documento pessoal</strong> — exibe somente
+                      &ldquo;Documento pessoal&rdquo;, sem foto nem detalhes
+                      identificáveis.
+                    </span>
+                  </label>
+                )}
+
+                <p className="ig-privacidade-regras">
+                  Posts públicos nunca devem expor matrícula, CPF, telefones,
+                  e-mails pessoais, nomes de possíveis donos ou imagens de
+                  documentos.
+                </p>
+
+                {(temFotoAtiva || resumoTemAlgumaFoto) && (
+                  <div
+                    className="ig-aviso-foto-confirmacao"
+                    role="alert"
+                    data-testid="ig-aviso-confirmar-foto"
+                  >
+                    <div className="ig-aviso-foto-texto">
+                      <AlertTriangle size={15} aria-hidden="true" />
+                      <span>
+                        {modoResumoSemanal
+                          ? 'Confira se nenhuma foto do carrossel mostra rostos, documentos ou dados pessoais.'
+                          : 'Confira se a foto não mostra rostos, documentos ou textos com dados pessoais.'}
+                      </span>
+                    </div>
+                    <label className="ig-check-privacidade">
+                      <input
+                        type="checkbox"
+                        checked={confirmouFotoSemPii}
+                        onChange={(e) =>
+                          setConfirmouFotoSemPii(e.target.checked)
+                        }
+                        data-testid="check-confirmar-foto-sem-pii"
+                      />
+                      <span>
+                        Confirmo que conferi a(s) imagem(ns) e não há dados
+                        pessoais visíveis.
+                      </span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {/* Bloco 3C: Download e Exportação */}
+              <div className="ig-studio-bloco ig-bloco-download">
+                <div className="ig-download-cab">
+                  <div className="ig-download-titulos">
+                    <h4 className="ig-download-titulo">
+                      Exportar material para o Instagram
+                    </h4>
+                    <p className="ig-download-auditoria ig-num-tabular">
+                      {modoResumoSemanal
+                        ? `${slidesResumoSemanal.length} slides (JPG 92%) + arquivo .txt`
+                        : statusDownloadAtual?.baixadoEm
+                          ? `Último download em ${formatarDataBrSimples(
+                              statusDownloadAtual.baixadoEm
+                            )} por ${
+                              statusDownloadAtual.baixadoPor || 'administrador'
+                            }`
+                          : 'Ainda não baixado para publicação manual.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  className={`ig-export-status ${resumoExportStatus.classe}`}
+                  role="status"
+                  aria-live="polite"
+                >
+                  <div className="ig-export-status-linha">
+                    {estadoExportacao === 'gerando' ? (
+                      <Loader2
+                        size={15}
+                        className="ig-icone-girando"
+                        aria-hidden="true"
+                      />
+                    ) : estadoExportacao === 'concluido' ? (
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                    ) : estadoExportacao === 'erro' ? (
+                      <AlertTriangle size={15} aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                    )}
+                    <strong>{resumoExportStatus.titulo}</strong>
+                  </div>
+                  <span>{resumoExportStatus.detalhe}</span>
+                </div>
+
+                {modoResumoSemanal ? (
+                  <div className="ig-download-acoes">
                     <button
                       type="button"
-                      className="btn-primario btn-com-icone"
+                      className="btn-primario ig-btn-export-primario"
+                      disabled={
+                        Boolean(baixando) ||
+                        downloadBloqueadoPorFoto ||
+                        transbordoResumoDom
+                      }
+                      onClick={() => void aoBaixarCarrosselSemanalZip()}
+                      data-testid="btn-ig-baixar-carrossel-zip"
+                    >
+                      <Archive size={16} aria-hidden="true" />
+                      <span>
+                        {baixando === 'carrossel'
+                          ? 'Gerando carrossel...'
+                          : 'Baixar carrossel semanal (ZIP)'}
+                      </span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="ig-download-acoes">
+                    <button
+                      type="button"
+                      className="btn-primario ig-btn-export-primario"
                       disabled={
                         Boolean(baixando) ||
                         downloadBloqueadoPorFoto ||
@@ -1117,14 +1641,14 @@ export function PostsInstagramAdmin({
                       <Download size={16} aria-hidden="true" />
                       <span>
                         {baixando === 'jpg'
-                          ? 'Gerando JPG...'
-                          : 'Baixar este formato (JPG)'}
+                          ? 'Gerando arte JPG...'
+                          : 'Baixar arte no formato selecionado'}
                       </span>
                     </button>
 
                     <button
                       type="button"
-                      className="btn-secundario btn-com-icone"
+                      className="btn-secundario ig-btn-export-secundario"
                       disabled={
                         Boolean(baixando) ||
                         !kitTextos ||
@@ -1134,37 +1658,78 @@ export function PostsInstagramAdmin({
                       onClick={() => void aoBaixarTodosZip()}
                       data-testid="btn-ig-baixar-zip"
                     >
-                      <Archive size={16} aria-hidden="true" />
+                      <Archive size={15} aria-hidden="true" />
                       <span>
                         {baixando === 'zip'
-                          ? 'Gerando ZIP...'
-                          : 'Baixar todos (ZIP)'}
+                          ? 'Gerando pacote ZIP...'
+                          : 'Baixar pacote completo ZIP'}
                       </span>
                     </button>
-                  </div>
-
-                  {downloadBloqueadoPorFoto && (
-                    <p className="ig-nota-bloqueio-foto">
-                      Marque a confirmação acima após conferir a foto para liberar o
-                      download.
+                    <p className="ig-download-ajuda">
+                      O pacote ZIP reúne os 4 formatos em JPG (4:5, 1:1, 9:16 e
+                      1,91:1) e o arquivo <code>.txt</code> com todas as
+                      legendas, hashtags, Stories e texto alternativo.
                     </p>
-                  )}
+                  </div>
+                )}
 
-                  {kitTextos && (
-                    <EditorTextosInstagram
-                      kit={kitTextos}
-                      tom={tomSelecionado}
-                      gerandoIa={gerandoIa}
-                      campoCopiado={campoCopiado}
-                      aoMudarTom={setTomSelecionado}
-                      aoAlterarKit={setKitTextos}
-                      aoGerarOutraVersao={() => void aoGerarOutraVersao()}
-                      aoCopiar={(chave, txt) => void aoCopiarCampo(chave, txt)}
-                    />
-                  )}
-                </div>
+                <p className="ig-revisao-discreta">
+                  Revise a arte e os textos antes de postar manualmente no
+                  Instagram oficial.
+                </p>
               </div>
-            )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Modal de prévia ampliada */}
+      {modalZoomAberto && slidesParaZoom.length > 0 && (
+        <div
+          className="modal-fundo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalZoomAberto(false);
+          }}
+        >
+          <div
+            ref={modalZoomRef}
+            className="modal-cartao ig-modal-zoom-cartao"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ig-modal-zoom-titulo"
+          >
+            <div className="modal-cabecalho">
+              <div>
+                <h2 id="ig-modal-zoom-titulo" className="modal-titulo">
+                  Pré-visualização ampliada
+                </h2>
+                <p className="modal-subtitulo ig-num-tabular">
+                  {formatoMetaAtivo.rotulo} · {formatoMetaAtivo.largura}×
+                  {formatoMetaAtivo.altura} px (JPG 92%)
+                </p>
+              </div>
+              <button
+                ref={btnFecharZoomRef}
+                type="button"
+                className="btn-fechar-modal"
+                onClick={() => setModalZoomAberto(false)}
+                aria-label="Fechar pré-visualização ampliada"
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="ig-modal-zoom-palco">
+              <InstagramPostPreview
+                slides={slidesParaZoom}
+                formato={modoResumoSemanal ? 'feed' : formato}
+                slideAtivo={slideAtivoParaZoom}
+                larguraMaxima={540}
+                aoMudarSlide={
+                  modoResumoSemanal ? setSlideResumoAtivo : undefined
+                }
+              />
+            </div>
           </div>
         </div>
       )}
@@ -1172,8 +1737,10 @@ export function PostsInstagramAdmin({
   );
 }
 
-interface EditorTextosInstagramProps {
+interface EditorTextosEmAbasProps {
   kit: KitTextosInstagram;
+  abaAtiva: AbaConteudoInstagram;
+  aoMudarAba: (aba: AbaConteudoInstagram) => void;
   tom: TomLegendaInstagram;
   gerandoIa: boolean;
   campoCopiado: string | null;
@@ -1183,8 +1750,10 @@ interface EditorTextosInstagramProps {
   aoCopiar: (chave: string, texto: string) => void;
 }
 
-function EditorTextosInstagram({
+function EditorTextosEmAbas({
   kit,
+  abaAtiva,
+  aoMudarAba,
   tom,
   gerandoIa,
   campoCopiado,
@@ -1192,70 +1761,96 @@ function EditorTextosInstagram({
   aoAlterarKit,
   aoGerarOutraVersao,
   aoCopiar,
-}: EditorTextosInstagramProps) {
+}: EditorTextosEmAbasProps) {
+  const legendaAtual = kit.legendas[tom] || '';
+  const hashtagsAtuais = kit.hashtags || '';
+  const storyAtual = kit.textoStory || '';
+  const altAtual = kit.altText || '';
+
   return (
     <div className="ig-textos-bloco">
-      <div className="ig-textos-cab">
-        <div>
-          <label htmlFor="ig-tom-legenda" className="form-label">
-            Tom da legenda
-          </label>
-          <select
-            id="ig-tom-legenda"
-            className="form-input"
-            value={tom}
-            onChange={(e) => aoMudarTom(e.target.value as TomLegendaInstagram)}
-            data-testid="ig-select-tom"
-          >
-            {OPCOES_TOM.map((op) => (
-              <option key={op.valor} value={op.valor}>
-                {op.rotulo}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="button"
-          className="btn-secundario btn-compacto btn-com-icone"
-          disabled={gerandoIa}
-          onClick={aoGerarOutraVersao}
-          data-testid="btn-ig-regerar-textos"
-        >
-          <Sparkles size={15} aria-hidden="true" />
-          <span>{gerandoIa ? 'Gerando...' : 'Gerar outra versão'}</span>
-        </button>
+      <div
+        className="ig-conteudo-tabs"
+        role="tablist"
+        aria-label="Campos de texto da publicação"
+      >
+        {ABAS_CONTEUDO_META.map((aba) => {
+          const ativa = abaAtiva === aba.id;
+          return (
+            <button
+              key={aba.id}
+              type="button"
+              role="tab"
+              id={`ig-tab-${aba.id}`}
+              aria-selected={ativa}
+              aria-controls={`ig-panel-${aba.id}`}
+              className={`ig-conteudo-tab ${
+                ativa ? 'ig-conteudo-tab-ativa' : ''
+              }`}
+              onClick={() => aoMudarAba(aba.id)}
+            >
+              {aba.rotulo}
+            </button>
+          );
+        })}
       </div>
 
-      <span className="ig-origem-legenda">
-        {kit.origem === 'ia'
-          ? 'Sugestão gerada com IA (editável)'
-          : 'Modelo institucional SIGAP (editável)'}
-      </span>
+      {/* Painel: Legenda */}
+      <div
+        role="tabpanel"
+        id="ig-panel-legenda"
+        aria-labelledby="ig-tab-legenda"
+        hidden={abaAtiva !== 'legenda'}
+        className="ig-conteudo-painel"
+      >
+        <div className="ig-conteudo-cab">
+          <div>
+            <h4 className="ig-conteudo-titulo">
+              {ABAS_CONTEUDO_META[0].titulo}
+            </h4>
+            <p className="ig-conteudo-desc">
+              {ABAS_CONTEUDO_META[0].descricao}
+            </p>
+          </div>
+        </div>
 
-      <div>
-        <div className="ig-label-linha">
-          <label htmlFor="ig-campo-legenda" className="form-label">
-            Legenda
-          </label>
+        <div className="ig-textos-cab">
+          <div className="ig-tom-campo">
+            <label htmlFor="ig-tom-legenda" className="form-label">
+              Tom da legenda
+            </label>
+            <select
+              id="ig-tom-legenda"
+              className="form-input"
+              value={tom}
+              onChange={(e) => aoMudarTom(e.target.value as TomLegendaInstagram)}
+              data-testid="ig-select-tom"
+            >
+              {OPCOES_TOM.map((op) => (
+                <option key={op.valor} value={op.valor}>
+                  {op.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             type="button"
-            className="btn-link-inline btn-com-icone"
-            onClick={() => aoCopiar('legenda', kit.legendas[tom] || '')}
-            data-testid="btn-ig-copiar-legenda"
+            className="btn-secundario btn-compacto btn-com-icone"
+            disabled={gerandoIa}
+            onClick={aoGerarOutraVersao}
+            data-testid="btn-ig-regerar-textos"
           >
-            {campoCopiado === 'legenda' ? (
-              <Check size={14} aria-hidden="true" />
-            ) : (
-              <Copy size={14} aria-hidden="true" />
-            )}
-            <span>{campoCopiado === 'legenda' ? 'Copiada' : 'Copiar'}</span>
+            <Sparkles size={14} aria-hidden="true" />
+            <span>{gerandoIa ? 'Gerando...' : 'Gerar outra versão'}</span>
           </button>
         </div>
+
         <textarea
           id="ig-campo-legenda"
+          aria-label="Legenda da publicação"
           className="form-input ig-textarea-legenda"
-          value={kit.legendas[tom] || ''}
+          value={legendaAtual}
           onChange={(e) =>
             aoAlterarKit({
               ...kit,
@@ -1267,17 +1862,68 @@ function EditorTextosInstagram({
           }
           data-testid="ig-textarea-legenda"
         />
-      </div>
 
-      <div>
-        <div className="ig-label-linha">
-          <label htmlFor="ig-campo-hashtags" className="form-label">
-            Hashtags (5 a 8)
-          </label>
+        <div className="ig-conteudo-rodape">
+          <span className="ig-char-contador ig-num-tabular">
+            {legendaAtual.length} caracteres
+          </span>
           <button
             type="button"
-            className="btn-link-inline btn-com-icone"
-            onClick={() => aoCopiar('hashtags', kit.hashtags)}
+            className={`btn-secundario btn-compacto btn-com-icone ${
+              campoCopiado === 'legenda' ? 'ig-btn-copiado' : ''
+            }`}
+            onClick={() => aoCopiar('legenda', legendaAtual)}
+            data-testid="btn-ig-copiar-legenda"
+          >
+            {campoCopiado === 'legenda' ? (
+              <Check size={14} aria-hidden="true" />
+            ) : (
+              <Copy size={14} aria-hidden="true" />
+            )}
+            <span>{campoCopiado === 'legenda' ? 'Copiado' : 'Copiar legenda'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Painel: Hashtags */}
+      <div
+        role="tabpanel"
+        id="ig-panel-hashtags"
+        aria-labelledby="ig-tab-hashtags"
+        hidden={abaAtiva !== 'hashtags'}
+        className="ig-conteudo-painel"
+      >
+        <div className="ig-conteudo-cab">
+          <div>
+            <h4 className="ig-conteudo-titulo">
+              {ABAS_CONTEUDO_META[1].titulo}
+            </h4>
+            <p className="ig-conteudo-desc">
+              {ABAS_CONTEUDO_META[1].descricao}
+            </p>
+          </div>
+        </div>
+
+        <textarea
+          id="ig-campo-hashtags"
+          aria-label="Hashtags sugeridas"
+          className="form-input ig-textarea-apoio"
+          rows={4}
+          value={hashtagsAtuais}
+          onChange={(e) => aoAlterarKit({ ...kit, hashtags: e.target.value })}
+          data-testid="ig-textarea-hashtags"
+        />
+
+        <div className="ig-conteudo-rodape">
+          <span className="ig-char-contador ig-num-tabular">
+            {hashtagsAtuais.length} caracteres
+          </span>
+          <button
+            type="button"
+            className={`btn-secundario btn-compacto btn-com-icone ${
+              campoCopiado === 'hashtags' ? 'ig-btn-copiado' : ''
+            }`}
+            onClick={() => aoCopiar('hashtags', hashtagsAtuais)}
             data-testid="btn-ig-copiar-hashtags"
           >
             {campoCopiado === 'hashtags' ? (
@@ -1285,28 +1931,52 @@ function EditorTextosInstagram({
             ) : (
               <Copy size={14} aria-hidden="true" />
             )}
-            <span>{campoCopiado === 'hashtags' ? 'Copiadas' : 'Copiar'}</span>
+            <span>
+              {campoCopiado === 'hashtags' ? 'Copiado' : 'Copiar hashtags'}
+            </span>
           </button>
         </div>
-        <textarea
-          id="ig-campo-hashtags"
-          className="form-input"
-          rows={2}
-          value={kit.hashtags}
-          onChange={(e) => aoAlterarKit({ ...kit, hashtags: e.target.value })}
-          data-testid="ig-textarea-hashtags"
-        />
       </div>
 
-      <div>
-        <div className="ig-label-linha">
-          <label htmlFor="ig-campo-story" className="form-label">
-            Texto curto para Story
-          </label>
+      {/* Painel: Stories */}
+      <div
+        role="tabpanel"
+        id="ig-panel-story"
+        aria-labelledby="ig-tab-story"
+        hidden={abaAtiva !== 'story'}
+        className="ig-conteudo-painel"
+      >
+        <div className="ig-conteudo-cab">
+          <div>
+            <h4 className="ig-conteudo-titulo">
+              {ABAS_CONTEUDO_META[2].titulo}
+            </h4>
+            <p className="ig-conteudo-desc">
+              {ABAS_CONTEUDO_META[2].descricao}
+            </p>
+          </div>
+        </div>
+
+        <textarea
+          id="ig-campo-story"
+          aria-label="Texto curto para Stories"
+          className="form-input ig-textarea-apoio"
+          rows={4}
+          value={storyAtual}
+          onChange={(e) => aoAlterarKit({ ...kit, textoStory: e.target.value })}
+          data-testid="ig-textarea-story"
+        />
+
+        <div className="ig-conteudo-rodape">
+          <span className="ig-char-contador ig-num-tabular">
+            {storyAtual.length} caracteres
+          </span>
           <button
             type="button"
-            className="btn-link-inline btn-com-icone"
-            onClick={() => aoCopiar('story', kit.textoStory)}
+            className={`btn-secundario btn-compacto btn-com-icone ${
+              campoCopiado === 'story' ? 'ig-btn-copiado' : ''
+            }`}
+            onClick={() => aoCopiar('story', storyAtual)}
             data-testid="btn-ig-copiar-story"
           >
             {campoCopiado === 'story' ? (
@@ -1314,28 +1984,50 @@ function EditorTextosInstagram({
             ) : (
               <Copy size={14} aria-hidden="true" />
             )}
-            <span>{campoCopiado === 'story' ? 'Copiado' : 'Copiar'}</span>
+            <span>{campoCopiado === 'story' ? 'Copiado' : 'Copiar texto'}</span>
           </button>
         </div>
-        <textarea
-          id="ig-campo-story"
-          className="form-input"
-          rows={3}
-          value={kit.textoStory}
-          onChange={(e) => aoAlterarKit({ ...kit, textoStory: e.target.value })}
-          data-testid="ig-textarea-story"
-        />
       </div>
 
-      <div>
-        <div className="ig-label-linha">
-          <label htmlFor="ig-campo-alt" className="form-label">
-            Texto alternativo da imagem
-          </label>
+      {/* Painel: Texto alternativo */}
+      <div
+        role="tabpanel"
+        id="ig-panel-alt"
+        aria-labelledby="ig-tab-alt"
+        hidden={abaAtiva !== 'alt'}
+        className="ig-conteudo-painel"
+      >
+        <div className="ig-conteudo-cab">
+          <div>
+            <h4 className="ig-conteudo-titulo">
+              {ABAS_CONTEUDO_META[3].titulo}
+            </h4>
+            <p className="ig-conteudo-desc">
+              {ABAS_CONTEUDO_META[3].descricao}
+            </p>
+          </div>
+        </div>
+
+        <textarea
+          id="ig-campo-alt"
+          aria-label="Texto alternativo da imagem"
+          className="form-input ig-textarea-apoio"
+          rows={4}
+          value={altAtual}
+          onChange={(e) => aoAlterarKit({ ...kit, altText: e.target.value })}
+          data-testid="ig-textarea-alt"
+        />
+
+        <div className="ig-conteudo-rodape">
+          <span className="ig-char-contador ig-num-tabular">
+            {altAtual.length} caracteres
+          </span>
           <button
             type="button"
-            className="btn-link-inline btn-com-icone"
-            onClick={() => aoCopiar('alt', kit.altText)}
+            className={`btn-secundario btn-compacto btn-com-icone ${
+              campoCopiado === 'alt' ? 'ig-btn-copiado' : ''
+            }`}
+            onClick={() => aoCopiar('alt', altAtual)}
             data-testid="btn-ig-copiar-alt"
           >
             {campoCopiado === 'alt' ? (
@@ -1343,28 +2035,12 @@ function EditorTextosInstagram({
             ) : (
               <Copy size={14} aria-hidden="true" />
             )}
-            <span>{campoCopiado === 'alt' ? 'Copiado' : 'Copiar'}</span>
+            <span>
+              {campoCopiado === 'alt' ? 'Copiado' : 'Copiar texto alt'}
+            </span>
           </button>
         </div>
-        <textarea
-          id="ig-campo-alt"
-          className="form-input"
-          rows={3}
-          value={kit.altText}
-          onChange={(e) => aoAlterarKit({ ...kit, altText: e.target.value })}
-          data-testid="ig-textarea-alt"
-        />
       </div>
-
-      <p className="ig-nota-pequena" style={{ margin: 0 }}>
-        <CheckCircle2
-          size={13}
-          style={{ display: 'inline', verticalAlign: '-2px', marginRight: 4 }}
-          aria-hidden="true"
-        />
-        Revise a arte e os textos antes de postar manualmente. Nunca publique nome ou
-        matrícula de quem alegou ser dono.
-      </p>
     </div>
   );
 }

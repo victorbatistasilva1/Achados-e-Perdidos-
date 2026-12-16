@@ -7,6 +7,7 @@ import {
   EyeOff,
   FileText,
   GraduationCap,
+  Image as ImageIcon,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -561,74 +562,83 @@ export function PainelAdmin({
 
   return (
     <main className="conteudo-secao" aria-labelledby="titulo-painel-admin">
-      <div className="secao-cabecalho">
-        <div>
+      <div className="secao-cabecalho admin-cabecalho-refinado">
+        <div className="admin-cabecalho-titulo-grupo">
           <h1 id="titulo-painel-admin" className="lista-titulo">
             Painel administrativo
           </h1>
           <p className="secao-subtitulo">
-            Gerencie administradores, bolsistas, posts do Instagram e pedidos de titulares de dados (LGPD).
+            Gerencie administradores, bolsistas, estúdio de publicações e pedidos de titulares de dados (LGPD).
           </p>
         </div>
 
         <div className="admin-acoes-topo">
-          <div className="filtro-segmentado" role="tablist" aria-label="Visão do painel">
+          <div
+            className="filtro-segmentado admin-nav-abas"
+            role="tablist"
+            aria-label="Áreas do painel administrativo"
+          >
             <button
               type="button"
               role="tab"
               aria-selected={abaPainel === 'usuarios'}
-              className={`filtro-seg-btn ${
-                abaPainel === 'usuarios' ? 'filtro-seg-ativo' : ''
+              className={`filtro-seg-btn admin-nav-aba-btn ${
+                abaPainel === 'usuarios' ? 'filtro-seg-ativo admin-nav-aba-ativa' : ''
               }`}
               onClick={() => setAbaPainel('usuarios')}
             >
-              Usuários e bolsistas
+              <Users size={15} aria-hidden="true" />
+              <span>Usuários e bolsistas</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={abaPainel === 'instagram'}
-              className={`filtro-seg-btn ${
-                abaPainel === 'instagram' ? 'filtro-seg-ativo' : ''
+              className={`filtro-seg-btn admin-nav-aba-btn ${
+                abaPainel === 'instagram' ? 'filtro-seg-ativo admin-nav-aba-ativa' : ''
               }`}
               onClick={() => setAbaPainel('instagram')}
               data-testid="tab-admin-instagram"
             >
-              Posts do Instagram
+              <ImageIcon size={15} aria-hidden="true" />
+              <span>Posts do Instagram</span>
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={abaPainel === 'lgpd'}
-              className={`filtro-seg-btn ${
-                abaPainel === 'lgpd' ? 'filtro-seg-ativo' : ''
+              className={`filtro-seg-btn admin-nav-aba-btn ${
+                abaPainel === 'lgpd' ? 'filtro-seg-ativo admin-nav-aba-ativa' : ''
               }`}
               onClick={() => setAbaPainel('lgpd')}
               data-testid="tab-admin-lgpd"
             >
-              Pedidos LGPD{pendentesLgpd > 0 ? ` (${pendentesLgpd})` : ''}
+              <FileText size={15} aria-hidden="true" />
+              <span>Pedidos LGPD{pendentesLgpd > 0 ? ` (${pendentesLgpd})` : ''}</span>
             </button>
           </div>
 
-          {abaPainel === 'usuarios' && podeCriarPerfil(usuarioAtual.perfil, 'admin') && (
-            <button
-              type="button"
-              className="btn-secundario"
-              onClick={() => abrirCadastro('admin')}
-            >
-              <ShieldCheck size={16} aria-hidden="true" />
-              <span>Cadastrar administrador</span>
-            </button>
-          )}
           {abaPainel === 'usuarios' && (
-            <button
-              type="button"
-              className="btn-primario btn-primario-auto"
-              onClick={() => abrirCadastro('bolsista')}
-            >
-              <UserPlus size={16} aria-hidden="true" />
-              <span>Cadastrar bolsista</span>
-            </button>
+            <div className="admin-nav-acoes-usuarios">
+              {podeCriarPerfil(usuarioAtual.perfil, 'admin') && (
+                <button
+                  type="button"
+                  className="btn-secundario"
+                  onClick={() => abrirCadastro('admin')}
+                >
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  <span>Cadastrar administrador</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-primario btn-primario-auto"
+                onClick={() => abrirCadastro('bolsista')}
+              >
+                <UserPlus size={16} aria-hidden="true" />
+                <span>Cadastrar bolsista</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

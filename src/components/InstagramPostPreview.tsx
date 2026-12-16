@@ -19,6 +19,7 @@ interface InstagramPostPreviewProps {
   slides: readonly SlidePostInstagram[];
   formato: FormatoArteInstagram;
   slideAtivo: number;
+  larguraMaxima?: number;
   aoMudarSlide?: (novoIndice: number) => void;
   aoAlterarEstadoAjuste?: (estado: EstadoAjustePreviewInstagram) => void;
 }
@@ -68,6 +69,7 @@ export function InstagramPostPreview({
   slides,
   formato,
   slideAtivo,
+  larguraMaxima,
   aoMudarSlide,
   aoAlterarEstadoAjuste,
 }: InstagramPostPreviewProps) {
@@ -86,7 +88,7 @@ export function InstagramPostPreview({
   const aoAlterarRef = useRef(aoAlterarEstadoAjuste);
   aoAlterarRef.current = aoAlterarEstadoAjuste;
 
-  const [larguraContainer, setLarguraContainer] = useState(380);
+  const [larguraContainer, setLarguraContainer] = useState(460);
   const [versaoFonte, setVersaoFonte] = useState(0);
 
   useEffect(() => {
@@ -209,8 +211,9 @@ export function InstagramPostPreview({
   if (!slide) return null;
 
   const alturaBase540 = ALTURAS_BASE_540[formato];
-  const larguraMaxVisual =
-    formato === 'story' ? 320 : formato === 'quadrado' ? 360 : 380;
+  const larguraMaxPadrao =
+    formato === 'story' ? 340 : formato === 'quadrado' ? 430 : 480;
+  const larguraMaxVisual = larguraMaxima ?? larguraMaxPadrao;
   const escala = Math.min(
     1,
     Math.max(200, larguraContainer) / LARGURA_BASE_540,
