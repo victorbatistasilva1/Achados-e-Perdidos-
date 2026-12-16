@@ -160,20 +160,52 @@ function retanguloArredondado(
   ctx.closePath();
 }
 
+export type MedidorTexto = (texto: string, fonteCss: string) => number;
+
+function criarMedidorTextoCanvas(ctx: CanvasRenderingContext2D): MedidorTexto {
+  return (texto: string, fonteCss: string) => {
+    ctx.font = fonteCss;
+    return ctx.measureText(texto).width;
+  };
+}
+
+/**
+ * Estimador determinístico de largura de texto para execução em ambiente headless/Node sem Canvas.
+ * Retorna uma estimativa conservadora compatível com Plus Jakarta Sans / Manrope / Inter.
+ */
+export function estimarLarguraTextoSemCanvas(texto: string, fonteCss: string): number {
+  const m = /(\d+(?:\.\d+)?)px/.exec(fonteCss);
+  const px = m ? Number(m[1]) : 24;
+  const ehBold = /\b[78]00\b/.test(fonteCss);
+  const fator = ehBold ? 0.56 : 0.51;
+  let soma = 0;
+  for (const ch of texto) {
+    if (ch === ' ') soma += px * 0.28;
+    else if (/[ilI1.,:;!|]/.test(ch)) soma += px * 0.26;
+    else if (/[mwMW@]/.test(ch)) soma += px * 0.82;
+    else if (/[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(ch)) soma += px * (ehBold ? 0.68 : 0.62);
+    else soma += px * fator;
+  }
+  return soma;
+}
+
 function quebrarLinhas(
-  ctx: CanvasRenderingContext2D,
+  medir: MedidorTexto,
+  fonteCss: string,
   texto: string,
   larguraMax: number,
   maxLinhas: number
-): string[] {
+): { linhas: string[]; truncado: boolean } {
   const palavras = (texto || '').trim().split(/\s+/).filter(Boolean);
-  if (palavras.length === 0) return [];
+  if (palavras.length === 0) return { linhas: [], truncado: false };
   const linhas: string[] = [];
   let atual = '';
+  let truncado = false;
 
-  for (const palavra of palavras) {
+  for (let idx = 0; idx < palavras.length; idx += 1) {
+    const palavra = palavras[idx];
     const candidato = atual ? `${atual} ${palavra}` : palavra;
-    if (ctx.measureText(candidato).width <= larguraMax) {
+    if (medir(candidato, fonteCss) <= larguraMax) {
       atual = candidato;
       continue;
     }
@@ -182,27 +214,29 @@ function quebrarLinhas(
       if (linhas.length >= maxLinhas) {
         const ultima = linhas[maxLinhas - 1];
         let cortada = ultima;
-        while (cortada.length > 3 && ctx.measureText(`${cortada}…`).width > larguraMax) {
+        while (cortada.length > 3 && medir(`${cortada}…`, fonteCss) > larguraMax) {
           cortada = cortada.slice(0, -1).trimEnd();
         }
         linhas[maxLinhas - 1] = `${cortada}…`;
-        return linhas;
+        truncado = true;
+        return { linhas, truncado };
       }
       atual = palavra;
     } else {
       let pedaco = palavra;
-      while (pedaco.length > 3 && ctx.measureText(`${pedaco}…`).width > larguraMax) {
+      while (pedaco.length > 3 && medir(`${pedaco}…`, fonteCss) > larguraMax) {
         pedaco = pedaco.slice(0, -1);
       }
       linhas.push(`${pedaco}…`);
-      if (linhas.length >= maxLinhas) return linhas;
+      truncado = true;
+      if (linhas.length >= maxLinhas) return { linhas, truncado };
       atual = '';
     }
   }
   if (atual && linhas.length < maxLinhas) {
     linhas.push(atual);
   }
-  return linhas;
+  return { linhas, truncado };
 }
 
 function desenharImagemCoverArredondada(
@@ -240,12 +274,529 @@ function desenharImagemCoverArredondada(
   ctx.restore();
 }
 
+export interface ResultadoAvaliacaoLayoutInstagram {
+  transbordou: boolean;
+  ocultarBioRodape: boolean;
+  logoNoRodape: boolean;
+  tituloFontPx540: number;
+  clamp3: boolean;
+  ocultarDescricao: boolean;
+}
+
+export const MENSAGEM_TEXTO_NAO_COUBE =
+  'O texto não coube na arte. Edite o nome do objeto para encurtá-lo.';
+
+export function resolverLayoutInstagram(params: {
+  medirTexto: MedidorTexto;
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+  temFoto: boolean;
+  logoCampusDimensoes?: { largura: number; altura: number } | null;
+}) {
+  const { medirTexto, slide, formato, temFoto, logoCampusDimensoes } = params;
+  const spec = FORMATOS_INSTAGRAM_META[formato];
+  const W = spec.largura;
+  const H = spec.altura;
+  const ehPaisagem = formato === 'paisagem';
+
+  const fileteH = ehPaisagem ? 10 : 14;
+  const padX = ehPaisagem ? 56 : formato === 'quadrado' ? 64 : 72;
+  const padTop =
+    formato === 'story' ? 240 : ehPaisagem ? 26 : formato === 'quadrado' ? 56 : 64;
+  const padBottom =
+    formato === 'story' ? 260 : ehPaisagem ? 20 : formato === 'quadrado' ? 44 : 52;
+  const areaW = W - padX * 2;
+
+  // Bloco 1: Cabeçalho (flex: none)
+  const logoSize = ehPaisagem ? 48 : 64; // 24px / 32px na escala 540px
+  const logoFonte = `800 ${logoSize}px "Plus Jakarta Sans", "Trebuchet MS", sans-serif`;
+  const logoW = medirTexto('SIGAP', logoFonte);
+  const gapLogoDiv = ehPaisagem ? 16 : 22;
+  const divX = padX + logoW + gapLogoDiv;
+  const subX = divX + 20;
+
+  const subFontSize = 22; // 11px na escala 540px (mínimo exigido)
+  const subLineH = 28;
+  const maxLogoCabW = Math.floor(areaW * 0.28);
+  let cabLogoW = 0;
+  let cabLogoH = 0;
+  if (logoCampusDimensoes && logoCampusDimensoes.largura > 0 && logoCampusDimensoes.altura > 0) {
+    const hAlvo = ehPaisagem ? 38 : 50;
+    cabLogoH = hAlvo;
+    cabLogoW = Math.round(
+      (logoCampusDimensoes.largura / logoCampusDimensoes.altura) * cabLogoH
+    );
+    if (cabLogoW > maxLogoCabW) {
+      cabLogoW = maxLogoCabW;
+      cabLogoH = Math.round(
+        (logoCampusDimensoes.altura / logoCampusDimensoes.largura) * cabLogoW
+      );
+    }
+  }
+
+  const subFonte = `500 ${subFontSize}px "Inter", "Segoe UI", sans-serif`;
+  const subMaxWComLogo = Math.max(
+    100,
+    W - padX - subX - (cabLogoW > 0 ? cabLogoW + 20 : 0)
+  );
+  const subMaxWSemLogo = Math.max(100, W - padX - subX);
+
+  const linhasSubCampusComLogo = quebrarLinhas(
+    medirTexto,
+    subFonte,
+    'IFRN Campus Natal – Centro Histórico',
+    subMaxWComLogo,
+    6
+  ).linhas;
+
+  // Move o logo do IFRN para o rodapé se faltar espaço no cabeçalho (especialmente Quadrado/Paisagem)
+  const moverLogoParaRodape =
+    Boolean(logoCampusDimensoes && logoCampusDimensoes.largura > 0) &&
+    (linhasSubCampusComLogo.length > 2 ||
+      ((formato === 'quadrado' || ehPaisagem) && linhasSubCampusComLogo.length > 1));
+
+  const subMaxW = moverLogoParaRodape ? subMaxWSemLogo : subMaxWComLogo;
+  const linhasSubCampus = quebrarLinhas(
+    medirTexto,
+    subFonte,
+    'IFRN Campus Natal – Centro Histórico',
+    subMaxW,
+    3
+  ).linhas;
+  const linhasSubtitulo = ['Achados & Perdidos', ...linhasSubCampus];
+  const subBlocoH = linhasSubtitulo.length * subLineH;
+  const divH = Math.max(ehPaisagem ? 38 : 48, subBlocoH - 4);
+  const cabContentH = Math.max(logoSize, subBlocoH, moverLogoParaRodape ? 0 : cabLogoH);
+  const cabPadBottom = ehPaisagem ? 12 : 20;
+  const cabBottomY = padTop + cabContentH + cabPadBottom;
+
+  const tituloTexto = slide.ehCapaResumo
+    ? slide.nome
+    : slide.documentoPessoal
+      ? 'Documento pessoal'
+      : slide.nome;
+
+  const descOriginal = slide.ehCapaResumo
+    ? slide.descricao
+    : slide.documentoPessoal || temFoto || ehPaisagem
+      ? ''
+      : (slide.descricao || '').trim();
+
+  const tituloInicial = slide.ehCapaResumo
+    ? 56
+    : formato === 'story'
+      ? temFoto
+        ? 58
+        : 68
+      : formato === 'quadrado'
+        ? temFoto
+          ? 46
+          : 54
+        : ehPaisagem
+          ? 42
+          : temFoto
+            ? 50
+            : 60;
+
+  const tituloMin = 40; // 20px na escala 540px
+
+  function tentarComRodape(ocultarBioRodape: boolean) {
+    // Bloco 3: Rodapé (flex: none)
+    const rodPadTop = ehPaisagem ? 10 : 18;
+    const rodTituloFont = ehPaisagem ? 22 : formato === 'story' ? 32 : 28;
+    const rodSubFont = ehPaisagem ? 20 : formato === 'story' ? 28 : 24;
+    const rodTituloH = Math.round(rodTituloFont * 1.2);
+    const rodSubLineH = Math.round(rodSubFont * 1.32);
+    const numSubLinhas = ehPaisagem ? 0 : ocultarBioRodape ? 1 : 2;
+    const rodTextosH = rodTituloH + numSubLinhas * rodSubLineH + (numSubLinhas > 0 ? 4 : 0);
+
+    let rodLogoW = 0;
+    let rodLogoH = 0;
+    if (
+      moverLogoParaRodape &&
+      logoCampusDimensoes &&
+      logoCampusDimensoes.largura > 0 &&
+      logoCampusDimensoes.altura > 0
+    ) {
+      rodLogoH = ehPaisagem ? 32 : 46;
+      rodLogoW = Math.round(
+        (logoCampusDimensoes.largura / logoCampusDimensoes.altura) * rodLogoH
+      );
+      const maxRodLogoW = Math.floor(areaW * 0.28);
+      if (rodLogoW > maxRodLogoW) {
+        rodLogoW = maxRodLogoW;
+        rodLogoH = Math.round(
+          (logoCampusDimensoes.altura / logoCampusDimensoes.largura) * rodLogoW
+        );
+      }
+    }
+
+    const rodContentH = Math.max(rodTextosH, rodLogoH);
+    const rodTopY = H - padBottom - rodContentH - rodPadTop;
+
+    // Bloco 2: Miolo com espaço mínimo de 28px (14px na escala 540px)
+    const gapBlocos = 28;
+    const midTop = cabBottomY + gapBlocos;
+    const midBottom = rodTopY - gapBlocos;
+    const midH = Math.max(80, midBottom - midTop);
+
+    const seloH = ehPaisagem ? 32 : 46;
+    const fotoColLargura = ehPaisagem ? 240 : 340;
+    const colGap = ehPaisagem ? 22 : 34;
+    const ehDoisColunas = temFoto && (formato === 'quadrado' || ehPaisagem);
+
+    function medirEstado(opts: {
+      tituloFont: number;
+      compacto: boolean;
+      clamp3: boolean;
+      ocultarDesc: boolean;
+    }) {
+      const gapSeloCard = opts.compacto ? (ehPaisagem ? 10 : 14) : ehPaisagem ? 14 : 22;
+      const cardMaxH = Math.max(40, midH - seloH - gapSeloCard);
+      const cardPadX = opts.compacto
+        ? ehPaisagem
+          ? 20
+          : 30
+        : ehPaisagem
+          ? temFoto
+            ? 24
+            : 32
+          : formato === 'quadrado'
+            ? 40
+            : 44;
+      const cardPadY = opts.compacto
+        ? ehPaisagem
+          ? 14
+          : 22
+        : ehPaisagem
+          ? 18
+          : formato === 'quadrado'
+            ? 32
+            : 38;
+      const textoAreaW = ehDoisColunas
+        ? areaW - cardPadX * 2 - fotoColLargura - colGap
+        : areaW - cardPadX * 2;
+
+      const tituloLineH = Math.round(opts.tituloFont * (opts.compacto ? 1.05 : 1.12));
+      const tituloFonte = `800 ${opts.tituloFont}px "Manrope", "Trebuchet MS", sans-serif`;
+      const maxLinhas = opts.clamp3 ? 3 : 20;
+      const resTitulo = quebrarLinhas(
+        medirTexto,
+        tituloFonte,
+        tituloTexto,
+        textoAreaW,
+        maxLinhas
+      );
+
+      const descFontSize = opts.compacto
+        ? formato === 'story'
+          ? 28
+          : 24
+        : formato === 'story'
+          ? 32
+          : 28;
+      const descLineH = Math.round(descFontSize * (opts.compacto ? 1.24 : 1.38));
+      const descAtiva = opts.ocultarDesc ? '' : descOriginal;
+      const descFonte = `400 ${descFontSize}px "Inter", "Segoe UI", sans-serif`;
+      const linhasDesc = descAtiva
+        ? quebrarLinhas(medirTexto, descFonte, descAtiva, textoAreaW, 3).linhas
+        : [];
+
+      const codigoH = opts.compacto ? (ehPaisagem ? 30 : 42) : ehPaisagem ? 34 : 46;
+      const gapCod = opts.compacto ? (ehPaisagem ? 6 : 10) : ehPaisagem ? 10 : 16;
+      const gapDesc = opts.compacto ? (ehPaisagem ? 4 : 8) : ehPaisagem ? 6 : 14;
+      const gapMeta = opts.compacto ? (ehPaisagem ? 6 : 10) : ehPaisagem ? 8 : 16;
+
+      const metaFontSize = opts.compacto
+        ? ehPaisagem
+          ? 20
+          : 24
+        : ehPaisagem
+          ? 22
+          : formato === 'story'
+            ? 30
+            : 26;
+      const metaLineH = opts.compacto
+        ? ehPaisagem
+          ? 26
+          : 32
+        : ehPaisagem
+          ? 28
+          : formato === 'story'
+            ? 40
+            : 35;
+      const metaPadTop = ehPaisagem ? 4 : opts.compacto ? 10 : 16;
+
+      const dataFmt = formatarDataBrSimples(slide.dataAchado);
+      const itensMeta: [string, string][] = [
+        ['Achado em:', slide.local],
+        ['Turno:', slide.turno],
+        ['Data:', dataFmt],
+      ];
+      const metaRotFonte = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      const metaValFonte = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+
+      let metaLinhasCount = 0;
+      if (slide.ehCapaResumo) {
+        metaLinhasCount = 2;
+      } else if (ehPaisagem) {
+        let metaX = 0;
+        let rows = 0;
+        for (const [rotulo, valor] of itensMeta) {
+          const wRot = medirTexto(rotulo, metaRotFonte);
+          const wVal = medirTexto(valor, metaValFonte);
+          const espacoDispLinha = Math.max(40, textoAreaW - wRot - 8);
+          if (wRot + 8 + wVal > textoAreaW) {
+            if (metaX > 0) rows += 1;
+            const linhasVal = Math.max(
+              1,
+              quebrarLinhas(medirTexto, metaValFonte, valor, espacoDispLinha, 12).linhas
+                .length
+            );
+            rows += linhasVal;
+            metaX = 0;
+          } else {
+            if (rows === 0) rows = 1;
+            if (metaX + wRot + 8 + wVal > textoAreaW && metaX > 0) {
+              rows += 1;
+              metaX = 0;
+            }
+            metaX += wRot + 8 + wVal + 24;
+          }
+        }
+        metaLinhasCount = Math.max(1, rows);
+      } else {
+        for (const [rotulo, valor] of itensMeta) {
+          const wRot = medirTexto(rotulo, metaRotFonte);
+          const espacoVal = Math.max(60, textoAreaW - wRot - 12);
+          const linhasVal = Math.max(
+            1,
+            quebrarLinhas(medirTexto, metaValFonte, valor, espacoVal, 10).linhas.length
+          );
+          metaLinhasCount += linhasVal;
+        }
+      }
+      const metaBlocoH = metaPadTop + metaLinhasCount * metaLineH;
+
+      const fotoTopoH =
+        temFoto && !ehDoisColunas
+          ? opts.compacto
+            ? formato === 'story'
+              ? 360
+              : 220
+            : formato === 'story'
+              ? 440
+              : 280
+          : 0;
+
+      let conteudoTextoH =
+        codigoH +
+        gapCod +
+        resTitulo.linhas.length * tituloLineH +
+        (linhasDesc.length > 0 ? gapDesc + linhasDesc.length * descLineH : 0) +
+        gapMeta +
+        metaBlocoH;
+
+      if (ehDoisColunas) {
+        const minFotoH = ehPaisagem ? 160 : 250;
+        conteudoTextoH = Math.max(conteudoTextoH, minFotoH);
+      }
+
+      const cardNeededH =
+        cardPadY * 2 +
+        fotoTopoH +
+        (fotoTopoH > 0 ? (opts.compacto ? 12 : 18) : 0) +
+        conteudoTextoH;
+
+      const cabe = cardNeededH <= cardMaxH;
+      return {
+        ...opts,
+        cabe,
+        gapSeloCard,
+        cardMaxH,
+        cardNeededH,
+        cardH: Math.min(cardMaxH, cardNeededH),
+        cardPadX,
+        cardPadY,
+        textoAreaW,
+        tituloLineH,
+        linhasTitulo: resTitulo.linhas,
+        descFontSize,
+        descLineH,
+        linhasDesc,
+        codigoH,
+        gapCod,
+        gapDesc,
+        gapMeta,
+        metaFontSize,
+        metaLineH,
+        metaPadTop,
+        fotoTopoH,
+      };
+    }
+
+    // Sequência obrigatória de ajuste (1 -> 2 -> 3 -> 4)
+    let escolhido = medirEstado({
+      tituloFont: tituloInicial,
+      compacto: false,
+      clamp3: false,
+      ocultarDesc: false,
+    });
+
+    // (1) Reduzir gradualmente a fonte do nome até o mínimo de 20px (40px @1080w)
+    if (!escolhido.cabe) {
+      for (let f = tituloInicial - 2; f >= tituloMin; f -= 2) {
+        escolhido = medirEstado({
+          tituloFont: f,
+          compacto: false,
+          clamp3: false,
+          ocultarDesc: false,
+        });
+        if (escolhido.cabe) break;
+      }
+    }
+
+    // (2) Reduzir espaçamentos internos do cartão e entre linhas
+    if (!escolhido.cabe) {
+      escolhido = medirEstado({
+        tituloFont: Math.min(escolhido.tituloFont, tituloMin),
+        compacto: true,
+        clamp3: false,
+        ocultarDesc: false,
+      });
+    }
+
+    // (3) Limitar o nome a 3 linhas com reticências
+    if (!escolhido.cabe) {
+      escolhido = medirEstado({
+        tituloFont: Math.min(escolhido.tituloFont, tituloMin),
+        compacto: true,
+        clamp3: true,
+        ocultarDesc: false,
+      });
+    }
+
+    // (4) Ocultar a descrição
+    if (!escolhido.cabe) {
+      escolhido = medirEstado({
+        tituloFont: Math.min(escolhido.tituloFont, tituloMin),
+        compacto: true,
+        clamp3: true,
+        ocultarDesc: true,
+      });
+    }
+
+    return {
+      ocultarBioRodape,
+      rodPadTop,
+      rodTituloFont,
+      rodSubFont,
+      rodTituloH,
+      rodSubLineH,
+      rodLogoW,
+      rodLogoH,
+      rodTopY,
+      midTop,
+      midBottom,
+      midH,
+      seloH,
+      ehDoisColunas,
+      fotoColLargura,
+      colGap,
+      ...escolhido,
+    };
+  }
+
+  let layoutFinal = tentarComRodape(false);
+  if (!layoutFinal.cabe && !ehPaisagem) {
+    const semBio = tentarComRodape(true);
+    if (semBio.cabe || semBio.cardNeededH < layoutFinal.cardNeededH) {
+      layoutFinal = semBio;
+    }
+  }
+
+  return {
+    W,
+    H,
+    ehPaisagem,
+    fileteH,
+    padX,
+    padTop,
+    padBottom,
+    areaW,
+    logoSize,
+    divX,
+    subX,
+    subFontSize,
+    subLineH,
+    linhasSubtitulo,
+    divH,
+    cabLogoW,
+    cabLogoH,
+    cabBottomY,
+    moverLogoParaRodape,
+    ...layoutFinal,
+  };
+}
+
+/**
+ * Avalia se a arte do slide cabe na área útil do formato informado após os 4 passos de ajuste.
+ */
+export function verificarFitArteInstagram(params: {
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+}): ResultadoAvaliacaoLayoutInstagram {
+  const temFoto = Boolean(
+    !params.slide.documentoPessoal && !params.slide.ehCapaResumo && params.slide.fotoUrl
+  );
+  let medirTexto: MedidorTexto = estimarLarguraTextoSemCanvas;
+  if (typeof document !== 'undefined') {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      medirTexto = criarMedidorTextoCanvas(ctx);
+    }
+  }
+  const layout = resolverLayoutInstagram({
+    medirTexto,
+    slide: params.slide,
+    formato: params.formato,
+    temFoto,
+    logoCampusDimensoes: { largura: 970, altura: 255 },
+  });
+
+  return {
+    transbordou: !layout.cabe,
+    ocultarBioRodape: layout.ocultarBioRodape,
+    logoNoRodape: layout.moverLogoParaRodape,
+    tituloFontPx540: Math.round(layout.tituloFont / 2),
+    clamp3: layout.clamp3,
+    ocultarDescricao: layout.ocultarDesc,
+  };
+}
+
+export function verificarFitTodosFormatosInstagram(
+  slide: SlidePostInstagram
+): { valido: boolean; formatosComTransbordo: FormatoArteInstagram[] } {
+  const formatosComTransbordo: FormatoArteInstagram[] = [];
+  for (const fmt of ORDEM_FORMATOS_INSTAGRAM) {
+    const res = verificarFitArteInstagram({ slide, formato: fmt });
+    if (res.transbordou) {
+      formatosComTransbordo.push(fmt);
+    }
+  }
+  return {
+    valido: formatosComTransbordo.length === 0,
+    formatosComTransbordo,
+  };
+}
+
 export async function renderizarArteInstagramCanvas(params: {
   slide: SlidePostInstagram;
   formato: FormatoArteInstagram;
   indiceSlide?: number;
   totalSlides?: number;
-}): Promise<HTMLCanvasElement> {
+}): Promise<{ canvas: HTMLCanvasElement; transbordou: boolean }> {
   const { slide, formato, indiceSlide, totalSlides } = params;
   const spec = FORMATOS_INSTAGRAM_META[formato];
   const W = spec.largura;
@@ -280,98 +831,7 @@ export async function renderizarArteInstagramCanvas(params: {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Filete tricolor institucional no topo (76% #087B49 / 10% #2C699A / 14% #C52B40)
-  const fileteH = formato === 'paisagem' ? 12 : 16;
-  ctx.fillStyle = '#087B49';
-  ctx.fillRect(0, 0, Math.round(W * 0.76), fileteH);
-  ctx.fillStyle = '#2C699A';
-  ctx.fillRect(Math.round(W * 0.76), 0, Math.round(W * 0.1), fileteH);
-  ctx.fillStyle = '#C52B40';
-  ctx.fillRect(Math.round(W * 0.86), 0, W - Math.round(W * 0.86), fileteH);
-
-  // Margens (Story respeita zonas de interface do Instagram ~240px topo / ~280px base)
-  const padX = formato === 'paisagem' ? 56 : formato === 'quadrado' ? 72 : 80;
-  const padTop =
-    formato === 'story' ? 240 : formato === 'paisagem' ? 44 : formato === 'quadrado' ? 74 : 88;
-  const padBottom =
-    formato === 'story' ? 280 : formato === 'paisagem' ? 28 : formato === 'quadrado' ? 56 : 68;
-  const areaW = W - padX * 2;
-
-  // Cabeçalho
   const logoCampus = await carregarElementoImagem('/assets/logos/logo-campus-negativa.png');
-  const ehPaisagem = formato === 'paisagem';
-  const logoSize = ehPaisagem ? 44 : 68;
-  const cabPadBottom = ehPaisagem ? 14 : 28;
-
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `800 ${logoSize}px "Plus Jakarta Sans", "Trebuchet MS", sans-serif`;
-  ctx.fillText('SIGAP', padX, padTop);
-  const logoW = ctx.measureText('SIGAP').width;
-
-  const divX = padX + logoW + (ehPaisagem ? 20 : 28);
-  const divH = ehPaisagem ? 38 : 54;
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(divX, padTop + 4, 4, divH);
-
-  ctx.fillStyle = '#CFE6D5';
-  ctx.font = `500 ${ehPaisagem ? 18 : 22}px "Inter", "Segoe UI", sans-serif`;
-  ctx.fillText('Achados & Perdidos', divX + 20, padTop + 2);
-  ctx.fillText(
-    'IFRN Campus Natal – Centro Histórico',
-    divX + 20,
-    padTop + (ehPaisagem ? 22 : 30)
-  );
-
-  if (logoCampus && logoCampus.naturalWidth > 0) {
-    const hLogo = ehPaisagem ? 38 : 56;
-    const wLogo = Math.round((logoCampus.naturalWidth / logoCampus.naturalHeight) * hLogo);
-    ctx.drawImage(logoCampus, W - padX - wLogo, padTop + 2, wLogo, hLogo);
-  }
-
-  const cabBottomY = padTop + Math.max(logoSize, divH) + cabPadBottom;
-  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(padX, cabBottomY);
-  ctx.lineTo(W - padX, cabBottomY);
-  ctx.stroke();
-
-  // Rodapé
-  const rodPadTop = ehPaisagem ? 10 : 26;
-  const rodTextoH = ehPaisagem ? 26 : 114;
-  const rodTopY = H - padBottom - rodTextoH - rodPadTop;
-
-  if (!ehPaisagem) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(padX, rodTopY);
-    ctx.lineTo(W - padX, rodTopY);
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `800 ${ehPaisagem ? 22 : formato === 'story' ? 34 : 30}px "Manrope", "Trebuchet MS", sans-serif`;
-  ctx.fillText('ENCONTRE. IDENTIFIQUE. RECUPERE.', padX, rodTopY + rodPadTop);
-
-  if (!ehPaisagem) {
-    ctx.fillStyle = '#CFE6D5';
-    ctx.font = `500 ${formato === 'story' ? 30 : 26}px "Inter", "Segoe UI", sans-serif`;
-    ctx.fillText(
-      'É seu? Retire na Sala D3 · seg–sex, 07h30–21h00',
-      padX,
-      rodTopY + rodPadTop + 42
-    );
-    ctx.fillText('Acervo completo: link na bio', padX, rodTopY + rodPadTop + 78);
-  }
-
-  // Área central entre cabeçalho e rodapé
-  const midTop = cabBottomY + (ehPaisagem ? 12 : 24);
-  const midBottom = rodTopY - (ehPaisagem ? 12 : 24);
-  const midH = Math.max(120, midBottom - midTop);
-
-  // Carrega foto do objeto apenas se existir e NÃO for documento pessoal nem capa de resumo
   const fotoSegura =
     !slide.documentoPessoal && !slide.ehCapaResumo && slide.fotoUrl
       ? await redimensionarImagemParaPost(slide.fotoUrl, 1400)
@@ -379,104 +839,115 @@ export async function renderizarArteInstagramCanvas(params: {
   const imgFoto = fotoSegura ? await carregarElementoImagem(fotoSegura) : null;
   const temFoto = Boolean(imgFoto && imgFoto.naturalWidth > 0);
 
-  // Mede o cartão branco primeiro para centralizar verticalmente na zona central
-  const seloH = ehPaisagem ? 34 : 50;
-  const gapSeloCard = ehPaisagem ? 12 : 24;
+  const medirTexto = criarMedidorTextoCanvas(ctx);
+  const L = resolverLayoutInstagram({
+    medirTexto,
+    slide,
+    formato,
+    temFoto,
+    logoCampusDimensoes:
+      logoCampus && logoCampus.naturalWidth > 0 && logoCampus.naturalHeight > 0
+        ? { largura: logoCampus.naturalWidth, altura: logoCampus.naturalHeight }
+        : null,
+  });
 
-  const ehDoisColunas =
-    temFoto && (formato === 'quadrado' || formato === 'paisagem');
-  const cardPadX = ehPaisagem ? (temFoto ? 24 : 32) : formato === 'quadrado' ? 44 : 48;
-  const cardPadY = ehPaisagem ? (temFoto ? 20 : 24) : formato === 'quadrado' ? 38 : 44;
+  // Filete tricolor institucional no topo (76% #087B49 / 10% #2C699A / 14% #C52B40)
+  ctx.fillStyle = '#087B49';
+  ctx.fillRect(0, 0, Math.round(W * 0.76), L.fileteH);
+  ctx.fillStyle = '#2C699A';
+  ctx.fillRect(Math.round(W * 0.76), 0, Math.round(W * 0.1), L.fileteH);
+  ctx.fillStyle = '#C52B40';
+  ctx.fillRect(Math.round(W * 0.86), 0, W - Math.round(W * 0.86), L.fileteH);
 
-  const tituloTexto = slide.ehCapaResumo
-    ? slide.nome
-    : slide.documentoPessoal
-      ? 'Documento pessoal'
-      : slide.nome;
+  // BLOCO 1: Cabeçalho
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 ${L.logoSize}px "Plus Jakarta Sans", "Trebuchet MS", sans-serif`;
+  ctx.fillText('SIGAP', L.padX, L.padTop);
 
-  const descTexto =
-    slide.ehCapaResumo
-      ? slide.descricao
-      : slide.documentoPessoal || temFoto || ehPaisagem
-        ? ''
-        : (slide.descricao || '').trim();
+  ctx.fillStyle = '#22C55E';
+  ctx.fillRect(L.divX, L.padTop + 4, 4, L.divH);
 
-  const tituloFontSize = slide.ehCapaResumo
-    ? 60
-    : formato === 'story'
-      ? temFoto
-        ? 64
-        : 76
-      : formato === 'quadrado'
-        ? temFoto
-          ? 48
-          : 58
-        : formato === 'paisagem'
-          ? temFoto
-            ? 34
-            : 40
-          : temFoto
-            ? 54
-            : 66;
-  const tituloLineH = Math.round(tituloFontSize * 1.12);
+  ctx.fillStyle = '#CFE6D5';
+  ctx.font = `500 ${L.subFontSize}px "Inter", "Segoe UI", sans-serif`;
+  L.linhasSubtitulo.forEach((linha, i) => {
+    ctx.fillText(linha, L.subX, L.padTop + i * L.subLineH);
+  });
 
-  const fotoColLargura = formato === 'paisagem' ? 240 : 340;
-  const colGap = formato === 'paisagem' ? 24 : 36;
-  const textoAreaW = ehDoisColunas
-    ? areaW - cardPadX * 2 - fotoColLargura - colGap
-    : areaW - cardPadX * 2;
-
-  ctx.font = `800 ${tituloFontSize}px "Manrope", "Trebuchet MS", sans-serif`;
-  const maxLinhasTitulo = ehPaisagem ? 2 : 3;
-  const linhasTitulo = quebrarLinhas(ctx, tituloTexto, textoAreaW, maxLinhasTitulo);
-
-  const descFontSize = formato === 'story' ? 32 : 28;
-  const descLineH = Math.round(descFontSize * 1.38);
-  ctx.font = `400 ${descFontSize}px "Inter", "Segoe UI", sans-serif`;
-  const linhasDesc = descTexto ? quebrarLinhas(ctx, descTexto, textoAreaW, 3) : [];
-
-  const codigoH = ehPaisagem ? 36 : 50;
-  const metaFontSize = ehPaisagem ? 22 : formato === 'story' ? 31 : 27;
-  const metaLineH = ehPaisagem ? 30 : formato === 'story' ? 42 : 36;
-  const metaPadTop = ehPaisagem ? 6 : 22;
-  const metaBlocoH = slide.ehCapaResumo
-    ? metaPadTop + metaLineH * 2
-    : ehPaisagem
-      ? metaPadTop + metaLineH
-      : metaPadTop + metaLineH * 3;
-
-  const fotoTopoH =
-    temFoto && !ehDoisColunas ? (formato === 'story' ? 460 : 300) : 0;
-
-  let conteudoTextoH =
-    codigoH +
-    (ehPaisagem ? 10 : 18) +
-    linhasTitulo.length * tituloLineH +
-    (linhasDesc.length > 0 ? (ehPaisagem ? 8 : 16) + linhasDesc.length * descLineH : 0) +
-    (ehPaisagem ? 8 : 16) +
-    metaBlocoH;
-
-  if (ehDoisColunas) {
-    const minFotoH = formato === 'paisagem' ? 180 : 280;
-    conteudoTextoH = Math.max(conteudoTextoH, minFotoH);
+  if (!L.moverLogoParaRodape && logoCampus && logoCampus.naturalWidth > 0 && L.cabLogoW > 0) {
+    ctx.drawImage(
+      logoCampus,
+      W - L.padX - L.cabLogoW,
+      L.padTop + 2,
+      L.cabLogoW,
+      L.cabLogoH
+    );
   }
 
-  const cardH = Math.min(
-    midH - seloH - gapSeloCard,
-    cardPadY * 2 + fotoTopoH + (fotoTopoH > 0 ? 20 : 0) + conteudoTextoH
-  );
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(L.padX, L.cabBottomY);
+  ctx.lineTo(W - L.padX, L.cabBottomY);
+  ctx.stroke();
 
-  const blocoTotalH = seloH + gapSeloCard + cardH;
-  const inicioY = Math.max(midTop, midTop + Math.round((midH - blocoTotalH) / 2));
+  // BLOCO 3: Rodapé (desenhado antes do clip do miolo, garantindo nunca ser coberto)
+  if (!L.ehPaisagem) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(L.padX, L.rodTopY);
+    ctx.lineTo(W - L.padX, L.rodTopY);
+    ctx.stroke();
+  }
 
-  // Selo âmbar "AGUARDANDO DONO" (ou "RESUMO SEMANAL" na capa)
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 ${L.rodTituloFont}px "Manrope", "Trebuchet MS", sans-serif`;
+  ctx.fillText('ENCONTRE. IDENTIFIQUE. RECUPERE.', L.padX, L.rodTopY + L.rodPadTop);
+
+  if (!L.ehPaisagem) {
+    ctx.fillStyle = '#CFE6D5';
+    ctx.font = `500 ${L.rodSubFont}px "Inter", "Segoe UI", sans-serif`;
+    ctx.fillText(
+      'É seu? Retire na Sala D3 · seg–sex, 07h30–21h00',
+      L.padX,
+      L.rodTopY + L.rodPadTop + L.rodTituloH + 4
+    );
+    if (!L.ocultarBioRodape) {
+      ctx.fillText(
+        'Acervo completo: link na bio',
+        L.padX,
+        L.rodTopY + L.rodPadTop + L.rodTituloH + 4 + L.rodSubLineH
+      );
+    }
+  }
+
+  if (L.moverLogoParaRodape && logoCampus && logoCampus.naturalWidth > 0 && L.rodLogoW > 0) {
+    ctx.drawImage(
+      logoCampus,
+      W - L.padX - L.rodLogoW,
+      L.rodTopY + L.rodPadTop,
+      L.rodLogoW,
+      L.rodLogoH
+    );
+  }
+
+  // BLOCO 2: Miolo (clipado estritamente entre midTop e midBottom)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, L.midTop, W, L.midH);
+  ctx.clip();
+
+  const blocoTotalH = L.seloH + L.gapSeloCard + L.cardH;
+  const inicioY = Math.max(L.midTop, L.midTop + Math.round((L.midH - blocoTotalH) / 2));
+
   const seloTexto = slide.ehCapaResumo
     ? 'RESUMO SEMANAL DO ACERVO'
     : 'AGUARDANDO DONO';
-  ctx.font = `700 ${ehPaisagem ? 18 : 24}px "Inter", "Segoe UI", sans-serif`;
+  ctx.font = `700 ${L.ehPaisagem ? 18 : 22}px "Inter", "Segoe UI", sans-serif`;
   const seloTextoW = ctx.measureText(seloTexto).width;
-  const seloW = Math.round(seloTextoW + (ehPaisagem ? 36 : 56));
-  retanguloArredondado(ctx, padX, inicioY, seloW, seloH, 999);
+  const seloW = Math.round(seloTextoW + (L.ehPaisagem ? 36 : 52));
+  retanguloArredondado(ctx, L.padX, inicioY, seloW, L.seloH, 999);
   ctx.fillStyle = '#FFFBEB';
   ctx.fill();
   ctx.strokeStyle = '#F5D9A8';
@@ -485,109 +956,115 @@ export async function renderizarArteInstagramCanvas(params: {
 
   ctx.fillStyle = '#B45309';
   ctx.textBaseline = 'middle';
-  ctx.fillText(seloTexto, padX + (ehPaisagem ? 18 : 28), inicioY + seloH / 2 + 1);
+  ctx.fillText(seloTexto, L.padX + (L.ehPaisagem ? 18 : 26), inicioY + L.seloH / 2 + 1);
   ctx.textBaseline = 'top';
 
   if (
     typeof indiceSlide === 'number' &&
     typeof totalSlides === 'number' &&
     totalSlides > 1 &&
-    !ehPaisagem
+    !L.ehPaisagem
   ) {
     const indicador = `Slide ${indiceSlide + 1} de ${totalSlides}`;
-    ctx.font = '600 24px "Inter", "Segoe UI", sans-serif';
+    ctx.font = '600 22px "Inter", "Segoe UI", sans-serif';
     ctx.fillStyle = '#CFE6D5';
     const wInd = ctx.measureText(indicador).width;
-    ctx.fillText(indicador, W - padX - wInd, inicioY + 12);
+    ctx.fillText(indicador, W - L.padX - wInd, inicioY + 10);
   }
 
-  // Cartão branco
-  const cardY = inicioY + seloH + gapSeloCard;
+  const cardY = inicioY + L.seloH + L.gapSeloCard;
   ctx.save();
   ctx.shadowColor = 'rgba(7, 82, 52, 0.25)';
-  ctx.shadowBlur = 32;
-  ctx.shadowOffsetY = 12;
-  retanguloArredondado(ctx, padX, cardY, areaW, cardH, ehPaisagem ? 18 : 24);
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  retanguloArredondado(ctx, L.padX, cardY, L.areaW, L.cardH, L.ehPaisagem ? 18 : 24);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
   ctx.restore();
 
-  let cursorX = padX + cardPadX;
-  let cursorY = cardY + cardPadY;
+  // Clip interno no cartão branco
+  ctx.save();
+  retanguloArredondado(ctx, L.padX, cardY, L.areaW, L.cardH, L.ehPaisagem ? 18 : 24);
+  ctx.clip();
+
+  let cursorX = L.padX + L.cardPadX;
+  let cursorY = cardY + L.cardPadY;
 
   if (temFoto && imgFoto) {
-    if (ehDoisColunas) {
-      const fotoH = cardH - cardPadY * 2;
+    if (L.ehDoisColunas) {
+      const fotoH = Math.max(80, L.cardH - L.cardPadY * 2);
       desenharImagemCoverArredondada(
         ctx,
         imgFoto,
-        padX + cardPadX,
-        cardY + cardPadY,
-        fotoColLargura,
+        L.padX + L.cardPadX,
+        cardY + L.cardPadY,
+        L.fotoColLargura,
         fotoH,
         16
       );
-      cursorX = padX + cardPadX + fotoColLargura + colGap;
+      cursorX = L.padX + L.cardPadX + L.fotoColLargura + L.colGap;
     } else {
       desenharImagemCoverArredondada(
         ctx,
         imgFoto,
-        padX + cardPadX,
+        L.padX + L.cardPadX,
         cursorY,
-        areaW - cardPadX * 2,
-        fotoTopoH,
+        L.areaW - L.cardPadX * 2,
+        L.fotoTopoH,
         16
       );
-      cursorY += fotoTopoH + 20;
+      cursorY += L.fotoTopoH + (L.compacto ? 12 : 18);
     }
   }
 
-  // Etiqueta código SIG-XXXX (JetBrains Mono)
+  // Etiqueta código SIG-XXXX
   const codTexto = slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo;
-  ctx.font = `600 ${ehPaisagem ? 22 : 28}px "JetBrains Mono", Consolas, monospace`;
+  ctx.font = `600 ${L.ehPaisagem ? 22 : 26}px "JetBrains Mono", Consolas, monospace`;
   const codTextW = ctx.measureText(codTexto).width;
-  const codPadX = ehPaisagem ? 14 : 20;
-  retanguloArredondado(ctx, cursorX, cursorY, codTextW + codPadX * 2, codigoH, 12);
+  const codPadX = L.ehPaisagem ? 14 : 18;
+  retanguloArredondado(ctx, cursorX, cursorY, codTextW + codPadX * 2, L.codigoH, 12);
   ctx.fillStyle = '#D5E9DC';
   ctx.fill();
 
   ctx.fillStyle = '#075234';
   ctx.textBaseline = 'middle';
-  ctx.fillText(codTexto, cursorX + codPadX, cursorY + codigoH / 2 + 1);
+  ctx.fillText(codTexto, cursorX + codPadX, cursorY + L.codigoH / 2 + 1);
   ctx.textBaseline = 'top';
-  cursorY += codigoH + (ehPaisagem ? 10 : 18);
+  cursorY += L.codigoH + L.gapCod;
 
-  // Nome do objeto (Manrope 800)
+  // Nome do objeto
   ctx.fillStyle = '#1E293B';
-  ctx.font = `800 ${tituloFontSize}px "Manrope", "Trebuchet MS", sans-serif`;
-  for (const linha of linhasTitulo) {
+  ctx.font = `800 ${L.tituloFont}px "Manrope", "Trebuchet MS", sans-serif`;
+  for (const linha of L.linhasTitulo) {
     ctx.fillText(linha, cursorX, cursorY);
-    cursorY += tituloLineH;
+    cursorY += L.tituloLineH;
   }
 
-  // Descrição (apenas quando não houver foto e não for documento pessoal nem paisagem)
-  if (linhasDesc.length > 0) {
-    cursorY += ehPaisagem ? 6 : 14;
+  // Descrição
+  if (L.linhasDesc.length > 0) {
+    cursorY += L.gapDesc;
     ctx.fillStyle = '#475569';
-    ctx.font = `400 ${descFontSize}px "Inter", "Segoe UI", sans-serif`;
-    for (const linha of linhasDesc) {
+    ctx.font = `400 ${L.descFontSize}px "Inter", "Segoe UI", sans-serif`;
+    for (const linha of L.linhasDesc) {
       ctx.fillText(linha, cursorX, cursorY);
-      cursorY += descLineH;
+      cursorY += L.descLineH;
     }
   }
 
-  // Metadados (Achado em / Turno / Data)
-  cursorY += ehPaisagem ? 8 : 16;
-  if (!ehPaisagem) {
+  // Metadados
+  cursorY += L.gapMeta;
+  if (!L.ehPaisagem) {
     ctx.strokeStyle = '#DBE2DE';
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
     ctx.moveTo(cursorX, cursorY);
-    ctx.lineTo(cursorX + textoAreaW, cursorY);
+    ctx.lineTo(cursorX + L.textoAreaW, cursorY);
     ctx.stroke();
     ctx.setLineDash([]);
-    cursorY += 18;
+    cursorY += L.metaPadTop;
+  } else {
+    cursorY += L.metaPadTop;
   }
 
   const dataFmt = formatarDataBrSimples(slide.dataAchado);
@@ -597,17 +1074,16 @@ export async function renderizarArteInstagramCanvas(params: {
       ['Mais de 60 dias:', `${slide.qtdMais60Dias ?? 0} prioritário(s)`],
     ];
     for (const [rotulo, valor] of linhasCapa) {
-      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `400 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#64748B';
       ctx.fillText(rotulo, cursorX, cursorY);
       const wRot = ctx.measureText(rotulo).width;
-      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `600 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#1E293B';
       ctx.fillText(valor, cursorX + wRot + 12, cursorY);
-      cursorY += metaLineH;
+      cursorY += L.metaLineH;
     }
-  } else if (ehPaisagem) {
-    // Em Paisagem, mantém a linha compacta lado a lado como no HTML
+  } else if (L.ehPaisagem) {
     let metaX = cursorX;
     const itensMeta = [
       ['Achado em:', slide.local],
@@ -615,19 +1091,19 @@ export async function renderizarArteInstagramCanvas(params: {
       ['Data:', dataFmt],
     ];
     for (const [rotulo, valor] of itensMeta) {
-      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `400 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#64748B';
       const wRot = ctx.measureText(rotulo).width;
-      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `600 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       const wVal = ctx.measureText(valor).width;
-      if (metaX + wRot + 8 + wVal > cursorX + textoAreaW && metaX > cursorX) {
-        cursorY += metaLineH;
+      if (metaX + wRot + 8 + wVal > cursorX + L.textoAreaW && metaX > cursorX) {
+        cursorY += L.metaLineH;
         metaX = cursorX;
       }
-      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `400 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#64748B';
       ctx.fillText(rotulo, metaX, cursorY);
-      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `600 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#1E293B';
       ctx.fillText(valor, metaX + wRot + 8, cursorY);
       metaX += wRot + 8 + wVal + 24;
@@ -639,19 +1115,29 @@ export async function renderizarArteInstagramCanvas(params: {
       ['Data:', dataFmt],
     ];
     for (const [rotulo, valor] of linhasMeta) {
-      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `400 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#64748B';
       ctx.fillText(rotulo, cursorX, cursorY);
       const wRot = ctx.measureText(rotulo).width;
-      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.font = `600 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`;
       ctx.fillStyle = '#1E293B';
-      const disp = quebrarLinhas(ctx, valor, Math.max(80, textoAreaW - wRot - 12), 1)[0] || valor;
+      const disp =
+        quebrarLinhas(
+          medirTexto,
+          `600 ${L.metaFontSize}px "Inter", "Segoe UI", sans-serif`,
+          valor,
+          Math.max(80, L.textoAreaW - wRot - 12),
+          1
+        ).linhas[0] || valor;
       ctx.fillText(disp, cursorX + wRot + 12, cursorY);
-      cursorY += metaLineH;
+      cursorY += L.metaLineH;
     }
   }
 
-  return canvas;
+  ctx.restore();
+  ctx.restore();
+
+  return { canvas, transbordou: !L.cabe };
 }
 
 export async function exportarFormatoJpgBlob(params: {
@@ -660,7 +1146,10 @@ export async function exportarFormatoJpgBlob(params: {
   indiceSlide?: number;
   totalSlides?: number;
 }): Promise<{ blob: Blob; nomeArquivo: string }> {
-  const canvas = await renderizarArteInstagramCanvas(params);
+  const { canvas, transbordou } = await renderizarArteInstagramCanvas(params);
+  if (transbordou) {
+    throw new Error(MENSAGEM_TEXTO_NAO_COUBE);
+  }
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => {

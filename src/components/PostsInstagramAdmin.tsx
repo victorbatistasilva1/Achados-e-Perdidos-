@@ -36,12 +36,15 @@ import {
 } from '../types/sigap';
 import {
   FORMATOS_INSTAGRAM_META,
+  MENSAGEM_TEXTO_NAO_COUBE,
   ORDEM_FORMATOS_INSTAGRAM,
   baixarBlobArquivo,
   exportarFormatoJpgBlob,
   gerarPacoteZipCarrosselSemanal,
   gerarPacoteZipInstagram,
   redimensionarImagemParaPost,
+  verificarFitArteInstagram,
+  verificarFitTodosFormatosInstagram,
 } from '../utils/instagramArtGenerator';
 import {
   construirSlideSeguro,
@@ -91,11 +94,14 @@ export function PostsInstagramAdmin({
 
   const [formato, setFormato] = useState<FormatoArteInstagram>('feed');
   const [documentoPessoal, setDocumentoPessoal] = useState(false);
+  const [nomeArteEditado, setNomeArteEditado] = useState('');
   const [incluirFoto, setIncluirFoto] = useState(true);
   const [fotosExtrasPorItem, setFotosExtrasPorItem] = useState<Record<string, string[]>>({});
   const [fotoIndiceSelecionado, setFotoIndiceSelecionado] = useState(0);
   const [fotosRedimensionadas, setFotosRedimensionadas] = useState<Record<string, string>>({});
   const [confirmouFotoSemPii, setConfirmouFotoSemPii] = useState(false);
+  const [transbordoDom, setTransbordoDom] = useState(false);
+  const [transbordoResumoDom, setTransbordoResumoDom] = useState(false);
 
   const [tomSelecionado, setTomSelecionado] =
     useState<TomLegendaInstagram>('completa');
@@ -189,14 +195,16 @@ export function PostsInstagramAdmin({
     };
   }, [fotosDisponiveisItem, fotosRedimensionadas]);
 
-  // Ao trocar de objeto, inicializa estado de privacidade e foto
+  // Ao trocar de objeto, inicializa estado de privacidade, nome editável e foto
   useEffect(() => {
     if (!itemAtual) return;
     const ehDoc = detectarDocumentoPessoal(itemAtual.nome, itemAtual.descricao);
     setDocumentoPessoal(ehDoc);
+    setNomeArteEditado(itemAtual.nome);
     setIncluirFoto(!ehDoc && Boolean(itemAtual.fotoUrl || (fotosExtrasPorItem[itemAtual.id]?.length ?? 0) > 0));
     setFotoIndiceSelecionado(0);
     setConfirmouFotoSemPii(false);
+    setTransbordoDom(false);
     setVariacaoIa(0);
   }, [itemAtual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -213,12 +221,32 @@ export function PostsInstagramAdmin({
 
   const slideAtual: SlidePostInstagram | null = useMemo(() => {
     if (!itemAtual) return null;
-    return construirSlideSeguro(itemAtual, {
-      documentoPessoal,
-      incluirFoto: !documentoPessoal && incluirFoto,
-      fotoUrlOverride: fotoProcessada,
-    });
-  }, [itemAtual, documentoPessoal, incluirFoto, fotoProcessada]);
+    const nomeParaArte = nomeArteEditado.trim() || itemAtual.nome;
+    return construirSlideSeguro(
+      { ...itemAtual, nome: nomeParaArte },
+      {
+        documentoPessoal,
+        incluirFoto: !documentoPessoal && incluirFoto,
+        fotoUrlOverride: fotoProcessada,
+      }
+    );
+  }, [itemAtual, nomeArteEditado, documentoPessoal, incluirFoto, fotoProcessada]);
+
+  const fitFormatoAtual = useMemo(
+    () => (slideAtual ? verificarFitArteInstagram({ slide: slideAtual, formato }) : null),
+    [slideAtual, formato]
+  );
+
+  const fitTodosFormatos = useMemo(
+    () =>
+      slideAtual
+        ? verificarFitTodosFormatosInstagram(slideAtual)
+        : { valido: true, formatosComTransbordo: [] as FormatoArteInstagram[] },
+    [slideAtual]
+  );
+
+  const transbordoFormatoAtual = transbordoDom || Boolean(fitFormatoAtual?.transbordou);
+  const transbordoEmAlgumFormatoZip = transbordoDom || !fitTodosFormatos.valido;
 
   // Carrossel semanal opcional (+60 dias priorizados)
   const itensResumo = useMemo(
@@ -424,6 +452,13 @@ export function PostsInstagramAdmin({
       );
       return;
     }
+    if (
+      transbordoDom ||
+      verificarFitArteInstagram({ slide: slideAtual, formato }).transbordou
+    ) {
+      aoNotificar(MENSAGEM_TEXTO_NAO_COUBE);
+      return;
+    }
     setBaixando('jpg');
     try {
       const { blob, nomeArquivo } = await exportarFormatoJpgBlob({
@@ -450,6 +485,11 @@ export function PostsInstagramAdmin({
       aoNotificar(
         'Confirme que a foto não mostra rostos, documentos ou dados pessoais antes de baixar.'
       );
+      return;
+    }
+    const checagemZip = verificarFitTodosFormatosInstagram(slideAtual);
+    if (transbordoDom || !checagemZip.valido) {
+      aoNotificar(MENSAGEM_TEXTO_NAO_COUBE);
       return;
     }
     setBaixando('zip');
@@ -730,6 +770,7 @@ export function PostsInstagramAdmin({
                     formato="feed"
                     slideAtivo={slideResumoAtivo}
                     aoMudarSlide={setSlideResumoAtivo}
+                    aoAlterarEstadoAjuste={(st) => setTransbordoResumoDom(st.transbordou)}
                   />
                 </div>
 
@@ -743,11 +784,22 @@ export function PostsInstagramAdmin({
                     </p>
                   </div>
 
+                  {transbordoResumoDom && (
+                    <div className="ig-alerta-transbordo" role="alert">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
+                    </div>
+                  )}
+
                   <div className="ig-acoes-principais">
                     <button
                       type="button"
                       className="btn-primario btn-com-icone"
-                      disabled={Boolean(baixando) || downloadBloqueadoPorFoto}
+                      disabled={
+                        Boolean(baixando) ||
+                        downloadBloqueadoPorFoto ||
+                        transbordoResumoDom
+                      }
                       onClick={() => void aoBaixarCarrosselSemanalZip()}
                       data-testid="btn-ig-baixar-carrossel-zip"
                     >
@@ -826,6 +878,34 @@ export function PostsInstagramAdmin({
                         sem foto nem detalhes)
                       </span>
                     </label>
+
+                    {!documentoPessoal && (
+                      <div className="ig-nome-editavel-grupo">
+                        <div className="ig-nome-editavel-cab">
+                          <label htmlFor="ig-nome-arte-input" className="form-label">
+                            Nome do objeto na arte
+                          </label>
+                          {nomeArteEditado !== itemAtual.nome && (
+                            <button
+                              type="button"
+                              className="btn-link-inline"
+                              onClick={() => setNomeArteEditado(itemAtual.nome)}
+                            >
+                              Restaurar original
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          id="ig-nome-arte-input"
+                          type="text"
+                          className="form-input"
+                          value={nomeArteEditado}
+                          onChange={(e) => setNomeArteEditado(e.target.value)}
+                          placeholder={itemAtual.nome}
+                          data-testid="ig-input-nome-arte"
+                        />
+                      </div>
+                    )}
 
                     {!documentoPessoal && (
                       <div className="ig-foto-controles">
@@ -977,6 +1057,7 @@ export function PostsInstagramAdmin({
                     slides={[slideAtual]}
                     formato={formato}
                     slideAtivo={0}
+                    aoAlterarEstadoAjuste={(st) => setTransbordoDom(st.transbordou)}
                   />
                 </div>
 
@@ -985,7 +1066,9 @@ export function PostsInstagramAdmin({
                   <div className="ig-editor-cab">
                     <span className="ig-editor-rotulo">
                       {itemAtual.codigo} ·{' '}
-                      {documentoPessoal ? 'Documento pessoal' : itemAtual.nome}
+                      {documentoPessoal
+                        ? 'Documento pessoal'
+                        : nomeArteEditado.trim() || itemAtual.nome}
                     </span>
                     <p className="ig-editor-auditoria">
                       {statusDownloadAtual?.baixadoEm
@@ -996,11 +1079,38 @@ export function PostsInstagramAdmin({
                     </p>
                   </div>
 
+                  {(transbordoFormatoAtual || transbordoEmAlgumFormatoZip) && (
+                    <div
+                      className="ig-alerta-transbordo"
+                      role="alert"
+                      data-testid="ig-alerta-transbordo"
+                    >
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <div>
+                        <span>{MENSAGEM_TEXTO_NAO_COUBE}</span>
+                        {!transbordoFormatoAtual &&
+                          fitTodosFormatos.formatosComTransbordo.length > 0 && (
+                            <span style={{ display: 'block', marginTop: 2, fontWeight: 500 }}>
+                              Formatos afetados no ZIP:{' '}
+                              {fitTodosFormatos.formatosComTransbordo
+                                .map((fmt) => FORMATOS_INSTAGRAM_META[fmt].rotulo)
+                                .join(', ')}
+                              .
+                            </span>
+                          )}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="ig-acoes-principais">
                     <button
                       type="button"
                       className="btn-primario btn-com-icone"
-                      disabled={Boolean(baixando) || downloadBloqueadoPorFoto}
+                      disabled={
+                        Boolean(baixando) ||
+                        downloadBloqueadoPorFoto ||
+                        transbordoFormatoAtual
+                      }
                       onClick={() => void aoBaixarFormatoAtual()}
                       data-testid="btn-ig-baixar-formato"
                     >
@@ -1015,7 +1125,12 @@ export function PostsInstagramAdmin({
                     <button
                       type="button"
                       className="btn-secundario btn-com-icone"
-                      disabled={Boolean(baixando) || !kitTextos || downloadBloqueadoPorFoto}
+                      disabled={
+                        Boolean(baixando) ||
+                        !kitTextos ||
+                        downloadBloqueadoPorFoto ||
+                        transbordoEmAlgumFormatoZip
+                      }
                       onClick={() => void aoBaixarTodosZip()}
                       data-testid="btn-ig-baixar-zip"
                     >
