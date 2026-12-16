@@ -1,27 +1,145 @@
+import JSZip from 'jszip';
 import type {
-  FormatoPostInstagram,
-  PostInstagram,
+  FormatoArteInstagram,
+  KitTextosInstagram,
   SlidePostInstagram,
-  TipoPostInstagram,
+  TomLegendaInstagram,
 } from '../types/sigap';
-import { formatarDataBR } from './sigapLogic';
+import { formatarDataBrSimples } from './instagramLogic';
 
-const LARGURA_ARTE = 1080;
-const ALTURA_FEED = 1350;
-const ALTURA_STORY = 1920;
-const QUALIDADE_JPEG = 0.92;
-const LIMITE_BYTES_INSTAGRAM = 8 * 1024 * 1024;
+export interface DimensoesFormatoInstagram {
+  largura: number;
+  altura: number;
+  rotulo: string;
+  proporcao: string;
+  sufixoArquivo: string;
+}
 
-function carregarImagem(src: string): Promise<HTMLImageElement | null> {
+export const FORMATOS_INSTAGRAM_META: Record<
+  FormatoArteInstagram,
+  DimensoesFormatoInstagram
+> = {
+  feed: {
+    largura: 1080,
+    altura: 1350,
+    rotulo: 'Feed retrato',
+    proporcao: '4:5 · 1080×1350',
+    sufixoArquivo: 'feed-4x5',
+  },
+  quadrado: {
+    largura: 1080,
+    altura: 1080,
+    rotulo: 'Quadrado',
+    proporcao: '1:1 · 1080×1080',
+    sufixoArquivo: 'quadrado-1x1',
+  },
+  story: {
+    largura: 1080,
+    altura: 1920,
+    rotulo: 'Story / Reels',
+    proporcao: '9:16 · 1080×1920',
+    sufixoArquivo: 'story-9x16',
+  },
+  paisagem: {
+    largura: 1080,
+    altura: 566,
+    rotulo: 'Paisagem',
+    proporcao: '1,91:1 · 1080×566',
+    sufixoArquivo: 'paisagem-1.91x1',
+  },
+};
+
+export const ORDEM_FORMATOS_INSTAGRAM: readonly FormatoArteInstagram[] = [
+  'feed',
+  'quadrado',
+  'story',
+  'paisagem',
+];
+
+const ROTULOS_TONS: Record<TomLegendaInstagram, string> = {
+  completa: 'Completa',
+  curta: 'Curta',
+  institucional: 'Institucional',
+  leve: 'Leve e engajadora',
+};
+
+function blobParaDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Falha ao ler imagem.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function carregarElementoImagem(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    if (!src.startsWith('data:') && !src.startsWith('/')) {
+    if (!src.startsWith('data:') && !src.startsWith('blob:')) {
       img.crossOrigin = 'anonymous';
     }
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+/**
+ * Converte imagem externa via fetch CORS (ou lê data/blob local) e redimensiona
+ * para no máximo `maxLado` px (padrão 1400 px), evitando taint de canvas e arquivos pesados.
+ */
+export async function redimensionarImagemParaPost(
+  fonte: string | File,
+  maxLado = 1400
+): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  let origemUrl: string;
+  let precisaRevogar = false;
+
+  if (typeof fonte !== 'string') {
+    origemUrl = URL.createObjectURL(fonte);
+    precisaRevogar = true;
+  } else {
+    const limpa = fonte.trim();
+    if (!limpa) return null;
+    if (limpa.startsWith('data:') || limpa.startsWith('blob:')) {
+      origemUrl = limpa;
+    } else {
+      try {
+        const resp = await fetch(limpa, { mode: 'cors', credentials: 'omit' });
+        if (!resp.ok) return null;
+        const blob = await resp.blob();
+        origemUrl = await blobParaDataUrl(blob);
+      } catch {
+        origemUrl = limpa;
+      }
+    }
+  }
+
+  try {
+    const img = await carregarElementoImagem(origemUrl);
+    if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+    const maior = Math.max(img.naturalWidth, img.naturalHeight);
+    const escala = maior > maxLado ? maxLado / maior : 1;
+    const largura = Math.max(1, Math.round(img.naturalWidth * escala));
+    const altura = Math.max(1, Math.round(img.naturalHeight * escala));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = largura;
+    canvas.height = altura;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, largura, altura);
+    ctx.drawImage(img, 0, 0, largura, altura);
+    return canvas.toDataURL('image/jpeg', 0.88);
+  } catch {
+    return null;
+  } finally {
+    if (precisaRevogar) {
+      URL.revokeObjectURL(origemUrl);
+    }
+  }
 }
 
 function retanguloArredondado(
@@ -31,7 +149,7 @@ function retanguloArredondado(
   w: number,
   h: number,
   r: number
-): void {
+) {
   const raio = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + raio, y);
@@ -48,29 +166,37 @@ function quebrarLinhas(
   larguraMax: number,
   maxLinhas: number
 ): string[] {
-  const palavras = texto.trim().split(/\s+/).filter(Boolean);
+  const palavras = (texto || '').trim().split(/\s+/).filter(Boolean);
   if (palavras.length === 0) return [];
   const linhas: string[] = [];
   let atual = '';
 
   for (const palavra of palavras) {
-    const tentativa = atual ? `${atual} ${palavra}` : palavra;
-    if (ctx.measureText(tentativa).width <= larguraMax) {
-      atual = tentativa;
-    } else {
-      if (atual) {
-        linhas.push(atual);
-        if (linhas.length >= maxLinhas) {
-          const ultima = linhas[linhas.length - 1];
-          linhas[linhas.length - 1] = `${ultima.slice(0, Math.max(1, ultima.length - 1))}…`;
-          return linhas;
+    const candidato = atual ? `${atual} ${palavra}` : palavra;
+    if (ctx.measureText(candidato).width <= larguraMax) {
+      atual = candidato;
+      continue;
+    }
+    if (atual) {
+      linhas.push(atual);
+      if (linhas.length >= maxLinhas) {
+        const ultima = linhas[maxLinhas - 1];
+        let cortada = ultima;
+        while (cortada.length > 3 && ctx.measureText(`${cortada}…`).width > larguraMax) {
+          cortada = cortada.slice(0, -1).trimEnd();
         }
-        atual = palavra;
-      } else {
-        linhas.push(`${palavra.slice(0, 26)}…`);
-        if (linhas.length >= maxLinhas) return linhas;
-        atual = '';
+        linhas[maxLinhas - 1] = `${cortada}…`;
+        return linhas;
       }
+      atual = palavra;
+    } else {
+      let pedaco = palavra;
+      while (pedaco.length > 3 && ctx.measureText(`${pedaco}…`).width > larguraMax) {
+        pedaco = pedaco.slice(0, -1);
+      }
+      linhas.push(`${pedaco}…`);
+      if (linhas.length >= maxLinhas) return linhas;
+      atual = '';
     }
   }
   if (atual && linhas.length < maxLinhas) {
@@ -79,7 +205,7 @@ function quebrarLinhas(
   return linhas;
 }
 
-function desenharImagemCover(
+function desenharImagemCoverArredondada(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   x: number,
@@ -87,384 +213,564 @@ function desenharImagemCover(
   w: number,
   h: number,
   raio: number
-): void {
+) {
   ctx.save();
   retanguloArredondado(ctx, x, y, w, h, raio);
   ctx.clip();
-  const proporcaoAlvo = w / h;
-  const proporcaoImg = img.width / img.height;
+
+  ctx.fillStyle = '#D5E9DC';
+  ctx.fillRect(x, y, w, h);
+
+  const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const boxRatio = w / Math.max(1, h);
   let sx = 0;
   let sy = 0;
-  let sw = img.width;
-  let sh = img.height;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
 
-  if (proporcaoImg > proporcaoAlvo) {
-    sw = img.height * proporcaoAlvo;
-    sx = (img.width - sw) / 2;
+  if (imgRatio > boxRatio) {
+    sw = img.naturalHeight * boxRatio;
+    sx = (img.naturalWidth - sw) / 2;
   } else {
-    sh = img.width / proporcaoAlvo;
-    sy = (img.height - sh) / 2;
+    sh = img.naturalWidth / boxRatio;
+    sy = (img.naturalHeight - sh) / 2;
   }
+
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
   ctx.restore();
 }
 
-export async function renderizarSlideCanvasInstagram(params: {
+export async function renderizarArteInstagramCanvas(params: {
   slide: SlidePostInstagram;
-  tipo: TipoPostInstagram;
-  formato: FormatoPostInstagram;
+  formato: FormatoArteInstagram;
   indiceSlide?: number;
   totalSlides?: number;
 }): Promise<HTMLCanvasElement> {
+  const { slide, formato, indiceSlide, totalSlides } = params;
+  const spec = FORMATOS_INSTAGRAM_META[formato];
+  const W = spec.largura;
+  const H = spec.altura;
+
   if (typeof document !== 'undefined' && document.fonts?.ready) {
-    await document.fonts.ready;
-  }
-
-  const ehStory = params.formato === 'story';
-  const largura = LARGURA_ARTE;
-  const altura = ehStory ? ALTURA_STORY : ALTURA_FEED;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = largura;
-  canvas.height = altura;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Contexto Canvas 2D indisponível para gerar a arte.');
-  }
-
-  // Fundo em degradê 145deg fiel ao Manual v3.17.0 / HTML referência (#075234)
-  const rad = (145 * Math.PI) / 180;
-  const cx = largura / 2;
-  const cy = altura / 2;
-  const diag = Math.hypot(largura, altura) / 2;
-  const dx = Math.sin(rad) * diag;
-  const dy = -Math.cos(rad) * diag;
-  const grad = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
-  grad.addColorStop(0, '#075234');
-  grad.addColorStop(0.5, '#0B422B');
-  grad.addColorStop(1, '#123629');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, largura, altura);
-
-  // Textura sutil geométrica ferroviária ao fundo (muito discreta)
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-  ctx.lineWidth = 2;
-  for (let offset = -200; offset < altura + 200; offset += 140) {
-    ctx.beginPath();
-    ctx.moveTo(0, offset);
-    ctx.lineTo(largura, offset - 260);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Filete tricolor superior (76% #087B49 / 10% #2C699A / 14% #C52B40)
-  const alturaFilete = 16;
-  ctx.fillStyle = '#087B49';
-  ctx.fillRect(0, 0, largura * 0.76, alturaFilete);
-  ctx.fillStyle = '#2C699A';
-  ctx.fillRect(largura * 0.76, 0, largura * 0.1, alturaFilete);
-  ctx.fillStyle = '#C52B40';
-  ctx.fillRect(largura * 0.86, 0, largura * 0.14, alturaFilete);
-
-  const padX = 80;
-  const topY = ehStory ? 116 : 88;
-  const bottomPad = ehStory ? 110 : 68;
-  const larguraUtil = largura - padX * 2;
-
-  // Cabeçalho institucional: "SIGAP" exclusivo em Plus Jakarta Sans 800
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 68px "Plus Jakarta Sans", "Trebuchet MS", sans-serif';
-  const sigapLargura = ctx.measureText('SIGAP').width;
-  ctx.fillText('SIGAP', padX, topY);
-
-  const divX = padX + sigapLargura + 26;
-  ctx.fillStyle = '#22C55E';
-  ctx.fillRect(divX, topY + 6, 4, 56);
-
-  ctx.fillStyle = '#CFE6D5';
-  ctx.font = '600 22px "Inter", "Segoe UI", sans-serif';
-  ctx.fillText('Achados & Perdidos', divX + 22, topY + 6);
-  ctx.fillText('IFRN Campus Natal – Centro Histórico', divX + 22, topY + 35);
-
-  // Logo oficial do campus no canto direito (se disponível localmente)
-  const logoImg = await carregarImagem('/assets/logos/logo-campus-negativa.png');
-  if (logoImg && logoImg.width > 0 && logoImg.height > 0) {
-    const logoH = 54;
-    const logoW = (logoImg.width / logoImg.height) * logoH;
-    ctx.drawImage(logoImg, largura - padX - logoW, topY + 6, logoW, logoH);
-  }
-
-  // Linha divisória do cabeçalho
-  const headerBottomY = topY + 96;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(padX, headerBottomY);
-  ctx.lineTo(largura - padX, headerBottomY);
-  ctx.stroke();
-
-  // Rodapé institucional
-  const footerHeight = 140;
-  const footerTopY = altura - bottomPad - footerHeight;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(padX, footerTopY);
-  ctx.lineTo(largura - padX, footerTopY);
-  ctx.stroke();
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 30px "Manrope", "Trebuchet MS", sans-serif';
-  ctx.fillText('ENCONTRE. IDENTIFIQUE. RECUPERE.', padX, footerTopY + 26);
-
-  ctx.fillStyle = '#CFE6D5';
-  ctx.font = '500 26px "Inter", "Segoe UI", sans-serif';
-  ctx.fillText(
-    'É seu? Retire na Sala D3 · seg–sex, 07h30–21h00',
-    padX,
-    footerTopY + 72
-  );
-  ctx.fillText('Acervo completo: link na bio', padX, footerTopY + 108);
-
-  // Área central (selo + cartão branco)
-  const midTop = headerBottomY + 36;
-  const midBottom = footerTopY - 36;
-
-  const ehVoltou = params.tipo === 'voltou_para_casa';
-  const textoSelo = ehVoltou ? 'VOLTOU PARA CASA' : 'AGUARDANDO DONO';
-
-  // Mede conteúdo do card antes de posicionar verticalmente no centro da área útil
-  const slide = params.slide;
-  const docPessoal = slide.documentoPessoal;
-  const tituloTexto = docPessoal ? 'Documento pessoal encontrado' : slide.nome;
-  const descTexto = docPessoal ? '' : (slide.descricao || '').trim();
-  const temFoto = !docPessoal && Boolean(slide.fotoUrl);
-  const imgFoto = temFoto && slide.fotoUrl ? await carregarImagem(slide.fotoUrl) : null;
-  const exibirFotoNoCard = Boolean(imgFoto && imgFoto.width > 0);
-
-  const cardPadX = 52;
-  const cardPadTop = 48;
-  const cardPadBottom = 42;
-  const cardInternoW = larguraUtil - cardPadX * 2;
-
-  const fotoAltura = exibirFotoNoCard ? (ehStory ? 440 : 310) : 0;
-  const fotoEspaco = exibirFotoNoCard ? fotoAltura + 28 : 0;
-
-  ctx.font = '800 58px "Manrope", "Trebuchet MS", sans-serif';
-  const linhasTitulo = quebrarLinhas(ctx, tituloTexto, cardInternoW, 3);
-  const tituloAltura = linhasTitulo.length * 68;
-
-  ctx.font = '400 29px "Inter", "Segoe UI", sans-serif';
-  const linhasDesc = descTexto ? quebrarLinhas(ctx, descTexto, cardInternoW, 3) : [];
-  const descAltura = linhasDesc.length > 0 ? linhasDesc.length * 40 + 18 : 0;
-
-  const codigoAltura = 50;
-  const metaAltura = 176;
-  const cardHeight =
-    cardPadTop +
-    codigoAltura +
-    22 +
-    fotoEspaco +
-    tituloAltura +
-    descAltura +
-    26 +
-    metaAltura +
-    cardPadBottom;
-
-  const seloHeight = 52;
-  const gapSeloCard = 26;
-  const totalBlocoMid = seloHeight + gapSeloCard + cardHeight;
-  const disponivelMid = midBottom - midTop;
-  const blocoStartY =
-    midTop + Math.max(0, Math.round((disponivelMid - totalBlocoMid) / 2));
-
-  // Desenha selo superior
-  ctx.font = '700 23px "Inter", "Segoe UI", sans-serif';
-  const seloW = ctx.measureText(textoSelo).width + 54;
-  ctx.save();
-  retanguloArredondado(ctx, padX, blocoStartY, seloW, seloHeight, 26);
-  ctx.fillStyle = ehVoltou ? '#ECFDF5' : '#FFFBEB';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = ehVoltou ? '#A7F3D0' : '#F5D9A8';
-  ctx.stroke();
-  ctx.restore();
-
-  ctx.fillStyle = ehVoltou ? '#047857' : '#B45309';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(textoSelo, padX + 27, blocoStartY + seloHeight / 2 + 1);
-
-  // Indicador de slide em carrossel ou +60 dias
-  const ehCarrossel = (params.totalSlides || 1) > 1;
-  const diasAcervo = slide.diasNoAcervo ?? 0;
-  if (ehCarrossel || diasAcervo >= 60) {
-    const infoExtra = [
-      ehCarrossel
-        ? `Slide ${(params.indiceSlide ?? 0) + 1} de ${params.totalSlides}`
-        : null,
-      diasAcervo >= 60 ? `+60 dias no acervo` : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    ctx.font = '600 22px "Inter", "Segoe UI", sans-serif';
-    const extraW = ctx.measureText(infoExtra).width;
-    ctx.fillStyle = '#CFE6D5';
-    ctx.fillText(infoExtra, largura - padX - extraW, blocoStartY + seloHeight / 2 + 1);
-  }
-
-  // Cartão branco principal
-  const cardY = blocoStartY + seloHeight + gapSeloCard;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
-  ctx.shadowBlur = 32;
-  ctx.shadowOffsetY = 14;
-  retanguloArredondado(ctx, padX, cardY, larguraUtil, cardHeight, 24);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.restore();
-
-  let cursorY = cardY + cardPadTop;
-  const contentX = padX + cardPadX;
-
-  // Código SIG-XXXX em JetBrains Mono
-  ctx.textBaseline = 'middle';
-  ctx.font = '600 28px "JetBrains Mono", Consolas, monospace';
-  const codW = ctx.measureText(slide.codigo).width + 40;
-  ctx.save();
-  retanguloArredondado(ctx, contentX, cursorY, codW, codigoAltura, 12);
-  ctx.fillStyle = '#D5E9DC';
-  ctx.fill();
-  ctx.restore();
-
-  ctx.fillStyle = '#075234';
-  ctx.fillText(slide.codigo, contentX + 20, cursorY + codigoAltura / 2 + 1);
-  cursorY += codigoAltura + 24;
-
-  // Foto do item SOMENTE quando houver foto e não for documento pessoal (sem caixa vazia!)
-  if (exibirFotoNoCard && imgFoto) {
-    desenharImagemCover(
-      ctx,
-      imgFoto,
-      contentX,
-      cursorY,
-      cardInternoW,
-      fotoAltura,
-      16
-    );
-    cursorY += fotoAltura + 26;
-  }
-
-  // Título (Manrope 800)
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#1E293B';
-  ctx.font = '800 58px "Manrope", "Trebuchet MS", sans-serif';
-  for (const linha of linhasTitulo) {
-    ctx.fillText(linha, contentX, cursorY);
-    cursorY += 68;
-  }
-
-  // Descrição (Inter 400) — oculta para documento pessoal
-  if (linhasDesc.length > 0) {
-    cursorY += 14;
-    ctx.fillStyle = '#475569';
-    ctx.font = '400 29px "Inter", "Segoe UI", sans-serif';
-    for (const linha of linhasDesc) {
-      ctx.fillText(linha, contentX, cursorY);
-      cursorY += 40;
+    try {
+      await document.fonts.ready;
+    } catch {
+      // continua com fontes carregadas
     }
   }
 
-  cursorY += 26;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Contexto Canvas 2D indisponível.');
+  }
 
-  // Linha tracejada separadora dos metadados
-  ctx.save();
-  ctx.setLineDash([8, 8]);
-  ctx.strokeStyle = '#DBE2DE';
+  // Fundo verde-floresta em degradê 145deg (Manual v3.17.0 / HTML de referência)
+  const rad = (145 * Math.PI) / 180;
+  const x1 = W * 0.5 - Math.sin(rad) * (W * 0.65);
+  const y1 = H * 0.5 - Math.cos(rad) * (H * 0.65);
+  const x2 = W * 0.5 + Math.sin(rad) * (W * 0.65);
+  const y2 = H * 0.5 + Math.cos(rad) * (H * 0.65);
+  const bg = ctx.createLinearGradient(x1, y1, x2, y2);
+  bg.addColorStop(0, '#075234');
+  bg.addColorStop(0.5, '#0B422B');
+  bg.addColorStop(1, '#123629');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Filete tricolor institucional no topo (76% #087B49 / 10% #2C699A / 14% #C52B40)
+  const fileteH = formato === 'paisagem' ? 12 : 16;
+  ctx.fillStyle = '#087B49';
+  ctx.fillRect(0, 0, Math.round(W * 0.76), fileteH);
+  ctx.fillStyle = '#2C699A';
+  ctx.fillRect(Math.round(W * 0.76), 0, Math.round(W * 0.1), fileteH);
+  ctx.fillStyle = '#C52B40';
+  ctx.fillRect(Math.round(W * 0.86), 0, W - Math.round(W * 0.86), fileteH);
+
+  // Margens (Story respeita zonas de interface do Instagram ~240px topo / ~280px base)
+  const padX = formato === 'paisagem' ? 56 : formato === 'quadrado' ? 72 : 80;
+  const padTop =
+    formato === 'story' ? 240 : formato === 'paisagem' ? 44 : formato === 'quadrado' ? 74 : 88;
+  const padBottom =
+    formato === 'story' ? 280 : formato === 'paisagem' ? 28 : formato === 'quadrado' ? 56 : 68;
+  const areaW = W - padX * 2;
+
+  // Cabeçalho
+  const logoCampus = await carregarElementoImagem('/assets/logos/logo-campus-negativa.png');
+  const ehPaisagem = formato === 'paisagem';
+  const logoSize = ehPaisagem ? 44 : 68;
+  const cabPadBottom = ehPaisagem ? 14 : 28;
+
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 ${logoSize}px "Plus Jakarta Sans", "Trebuchet MS", sans-serif`;
+  ctx.fillText('SIGAP', padX, padTop);
+  const logoW = ctx.measureText('SIGAP').width;
+
+  const divX = padX + logoW + (ehPaisagem ? 20 : 28);
+  const divH = ehPaisagem ? 38 : 54;
+  ctx.fillStyle = '#22C55E';
+  ctx.fillRect(divX, padTop + 4, 4, divH);
+
+  ctx.fillStyle = '#CFE6D5';
+  ctx.font = `500 ${ehPaisagem ? 18 : 22}px "Inter", "Segoe UI", sans-serif`;
+  ctx.fillText('Achados & Perdidos', divX + 20, padTop + 2);
+  ctx.fillText(
+    'IFRN Campus Natal – Centro Histórico',
+    divX + 20,
+    padTop + (ehPaisagem ? 22 : 30)
+  );
+
+  if (logoCampus && logoCampus.naturalWidth > 0) {
+    const hLogo = ehPaisagem ? 38 : 56;
+    const wLogo = Math.round((logoCampus.naturalWidth / logoCampus.naturalHeight) * hLogo);
+    ctx.drawImage(logoCampus, W - padX - wLogo, padTop + 2, wLogo, hLogo);
+  }
+
+  const cabBottomY = padTop + Math.max(logoSize, divH) + cabPadBottom;
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(contentX, cursorY);
-  ctx.lineTo(contentX + cardInternoW, cursorY);
+  ctx.moveTo(padX, cabBottomY);
+  ctx.lineTo(W - padX, cabBottomY);
   ctx.stroke();
+
+  // Rodapé
+  const rodPadTop = ehPaisagem ? 10 : 26;
+  const rodTextoH = ehPaisagem ? 26 : 114;
+  const rodTopY = H - padBottom - rodTextoH - rodPadTop;
+
+  if (!ehPaisagem) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(padX, rodTopY);
+    ctx.lineTo(W - padX, rodTopY);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 ${ehPaisagem ? 22 : formato === 'story' ? 34 : 30}px "Manrope", "Trebuchet MS", sans-serif`;
+  ctx.fillText('ENCONTRE. IDENTIFIQUE. RECUPERE.', padX, rodTopY + rodPadTop);
+
+  if (!ehPaisagem) {
+    ctx.fillStyle = '#CFE6D5';
+    ctx.font = `500 ${formato === 'story' ? 30 : 26}px "Inter", "Segoe UI", sans-serif`;
+    ctx.fillText(
+      'É seu? Retire na Sala D3 · seg–sex, 07h30–21h00',
+      padX,
+      rodTopY + rodPadTop + 42
+    );
+    ctx.fillText('Acervo completo: link na bio', padX, rodTopY + rodPadTop + 78);
+  }
+
+  // Área central entre cabeçalho e rodapé
+  const midTop = cabBottomY + (ehPaisagem ? 12 : 24);
+  const midBottom = rodTopY - (ehPaisagem ? 12 : 24);
+  const midH = Math.max(120, midBottom - midTop);
+
+  // Carrega foto do objeto apenas se existir e NÃO for documento pessoal nem capa de resumo
+  const fotoSegura =
+    !slide.documentoPessoal && !slide.ehCapaResumo && slide.fotoUrl
+      ? await redimensionarImagemParaPost(slide.fotoUrl, 1400)
+      : null;
+  const imgFoto = fotoSegura ? await carregarElementoImagem(fotoSegura) : null;
+  const temFoto = Boolean(imgFoto && imgFoto.naturalWidth > 0);
+
+  // Mede o cartão branco primeiro para centralizar verticalmente na zona central
+  const seloH = ehPaisagem ? 34 : 50;
+  const gapSeloCard = ehPaisagem ? 12 : 24;
+
+  const ehDoisColunas =
+    temFoto && (formato === 'quadrado' || formato === 'paisagem');
+  const cardPadX = ehPaisagem ? (temFoto ? 24 : 32) : formato === 'quadrado' ? 44 : 48;
+  const cardPadY = ehPaisagem ? (temFoto ? 20 : 24) : formato === 'quadrado' ? 38 : 44;
+
+  const tituloTexto = slide.ehCapaResumo
+    ? slide.nome
+    : slide.documentoPessoal
+      ? 'Documento pessoal'
+      : slide.nome;
+
+  const descTexto =
+    slide.ehCapaResumo
+      ? slide.descricao
+      : slide.documentoPessoal || temFoto || ehPaisagem
+        ? ''
+        : (slide.descricao || '').trim();
+
+  const tituloFontSize = slide.ehCapaResumo
+    ? 60
+    : formato === 'story'
+      ? temFoto
+        ? 64
+        : 76
+      : formato === 'quadrado'
+        ? temFoto
+          ? 48
+          : 58
+        : formato === 'paisagem'
+          ? temFoto
+            ? 34
+            : 40
+          : temFoto
+            ? 54
+            : 66;
+  const tituloLineH = Math.round(tituloFontSize * 1.12);
+
+  const fotoColLargura = formato === 'paisagem' ? 240 : 340;
+  const colGap = formato === 'paisagem' ? 24 : 36;
+  const textoAreaW = ehDoisColunas
+    ? areaW - cardPadX * 2 - fotoColLargura - colGap
+    : areaW - cardPadX * 2;
+
+  ctx.font = `800 ${tituloFontSize}px "Manrope", "Trebuchet MS", sans-serif`;
+  const maxLinhasTitulo = ehPaisagem ? 2 : 3;
+  const linhasTitulo = quebrarLinhas(ctx, tituloTexto, textoAreaW, maxLinhasTitulo);
+
+  const descFontSize = formato === 'story' ? 32 : 28;
+  const descLineH = Math.round(descFontSize * 1.38);
+  ctx.font = `400 ${descFontSize}px "Inter", "Segoe UI", sans-serif`;
+  const linhasDesc = descTexto ? quebrarLinhas(ctx, descTexto, textoAreaW, 3) : [];
+
+  const codigoH = ehPaisagem ? 36 : 50;
+  const metaFontSize = ehPaisagem ? 22 : formato === 'story' ? 31 : 27;
+  const metaLineH = ehPaisagem ? 30 : formato === 'story' ? 42 : 36;
+  const metaPadTop = ehPaisagem ? 6 : 22;
+  const metaBlocoH = slide.ehCapaResumo
+    ? metaPadTop + metaLineH * 2
+    : ehPaisagem
+      ? metaPadTop + metaLineH
+      : metaPadTop + metaLineH * 3;
+
+  const fotoTopoH =
+    temFoto && !ehDoisColunas ? (formato === 'story' ? 460 : 300) : 0;
+
+  let conteudoTextoH =
+    codigoH +
+    (ehPaisagem ? 10 : 18) +
+    linhasTitulo.length * tituloLineH +
+    (linhasDesc.length > 0 ? (ehPaisagem ? 8 : 16) + linhasDesc.length * descLineH : 0) +
+    (ehPaisagem ? 8 : 16) +
+    metaBlocoH;
+
+  if (ehDoisColunas) {
+    const minFotoH = formato === 'paisagem' ? 180 : 280;
+    conteudoTextoH = Math.max(conteudoTextoH, minFotoH);
+  }
+
+  const cardH = Math.min(
+    midH - seloH - gapSeloCard,
+    cardPadY * 2 + fotoTopoH + (fotoTopoH > 0 ? 20 : 0) + conteudoTextoH
+  );
+
+  const blocoTotalH = seloH + gapSeloCard + cardH;
+  const inicioY = Math.max(midTop, midTop + Math.round((midH - blocoTotalH) / 2));
+
+  // Selo âmbar "AGUARDANDO DONO" (ou "RESUMO SEMANAL" na capa)
+  const seloTexto = slide.ehCapaResumo
+    ? 'RESUMO SEMANAL DO ACERVO'
+    : 'AGUARDANDO DONO';
+  ctx.font = `700 ${ehPaisagem ? 18 : 24}px "Inter", "Segoe UI", sans-serif`;
+  const seloTextoW = ctx.measureText(seloTexto).width;
+  const seloW = Math.round(seloTextoW + (ehPaisagem ? 36 : 56));
+  retanguloArredondado(ctx, padX, inicioY, seloW, seloH, 999);
+  ctx.fillStyle = '#FFFBEB';
+  ctx.fill();
+  ctx.strokeStyle = '#F5D9A8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#B45309';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(seloTexto, padX + (ehPaisagem ? 18 : 28), inicioY + seloH / 2 + 1);
+  ctx.textBaseline = 'top';
+
+  if (
+    typeof indiceSlide === 'number' &&
+    typeof totalSlides === 'number' &&
+    totalSlides > 1 &&
+    !ehPaisagem
+  ) {
+    const indicador = `Slide ${indiceSlide + 1} de ${totalSlides}`;
+    ctx.font = '600 24px "Inter", "Segoe UI", sans-serif';
+    ctx.fillStyle = '#CFE6D5';
+    const wInd = ctx.measureText(indicador).width;
+    ctx.fillText(indicador, W - padX - wInd, inicioY + 12);
+  }
+
+  // Cartão branco
+  const cardY = inicioY + seloH + gapSeloCard;
+  ctx.save();
+  ctx.shadowColor = 'rgba(7, 82, 52, 0.25)';
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 12;
+  retanguloArredondado(ctx, padX, cardY, areaW, cardH, ehPaisagem ? 18 : 24);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
   ctx.restore();
 
-  cursorY += 28;
+  let cursorX = padX + cardPadX;
+  let cursorY = cardY + cardPadY;
 
-  const linhasMeta: Array<[string, string]> = [
-    ['Achado em:', slide.local],
-    ['Turno:', slide.turno],
-    ['Data:', formatarDataBR(slide.dataAchado)],
-  ];
+  if (temFoto && imgFoto) {
+    if (ehDoisColunas) {
+      const fotoH = cardH - cardPadY * 2;
+      desenharImagemCoverArredondada(
+        ctx,
+        imgFoto,
+        padX + cardPadX,
+        cardY + cardPadY,
+        fotoColLargura,
+        fotoH,
+        16
+      );
+      cursorX = padX + cardPadX + fotoColLargura + colGap;
+    } else {
+      desenharImagemCoverArredondada(
+        ctx,
+        imgFoto,
+        padX + cardPadX,
+        cursorY,
+        areaW - cardPadX * 2,
+        fotoTopoH,
+        16
+      );
+      cursorY += fotoTopoH + 20;
+    }
+  }
 
-  for (const [rotulo, valor] of linhasMeta) {
-    ctx.font = '500 27px "Inter", "Segoe UI", sans-serif';
-    ctx.fillStyle = '#64748B';
-    ctx.fillText(rotulo, contentX, cursorY);
-    const rotuloW = ctx.measureText(rotulo).width;
+  // Etiqueta código SIG-XXXX (JetBrains Mono)
+  const codTexto = slide.ehCapaResumo ? 'ACERVO SIGAP' : slide.codigo;
+  ctx.font = `600 ${ehPaisagem ? 22 : 28}px "JetBrains Mono", Consolas, monospace`;
+  const codTextW = ctx.measureText(codTexto).width;
+  const codPadX = ehPaisagem ? 14 : 20;
+  retanguloArredondado(ctx, cursorX, cursorY, codTextW + codPadX * 2, codigoH, 12);
+  ctx.fillStyle = '#D5E9DC';
+  ctx.fill();
 
-    ctx.font = '600 27px "Inter", "Segoe UI", sans-serif';
-    ctx.fillStyle = '#1E293B';
-    ctx.fillText(valor, contentX + rotuloW + 14, cursorY);
-    cursorY += 48;
+  ctx.fillStyle = '#075234';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(codTexto, cursorX + codPadX, cursorY + codigoH / 2 + 1);
+  ctx.textBaseline = 'top';
+  cursorY += codigoH + (ehPaisagem ? 10 : 18);
+
+  // Nome do objeto (Manrope 800)
+  ctx.fillStyle = '#1E293B';
+  ctx.font = `800 ${tituloFontSize}px "Manrope", "Trebuchet MS", sans-serif`;
+  for (const linha of linhasTitulo) {
+    ctx.fillText(linha, cursorX, cursorY);
+    cursorY += tituloLineH;
+  }
+
+  // Descrição (apenas quando não houver foto e não for documento pessoal nem paisagem)
+  if (linhasDesc.length > 0) {
+    cursorY += ehPaisagem ? 6 : 14;
+    ctx.fillStyle = '#475569';
+    ctx.font = `400 ${descFontSize}px "Inter", "Segoe UI", sans-serif`;
+    for (const linha of linhasDesc) {
+      ctx.fillText(linha, cursorX, cursorY);
+      cursorY += descLineH;
+    }
+  }
+
+  // Metadados (Achado em / Turno / Data)
+  cursorY += ehPaisagem ? 8 : 16;
+  if (!ehPaisagem) {
+    ctx.strokeStyle = '#DBE2DE';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(cursorX, cursorY);
+    ctx.lineTo(cursorX + textoAreaW, cursorY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    cursorY += 18;
+  }
+
+  const dataFmt = formatarDataBrSimples(slide.dataAchado);
+  if (slide.ehCapaResumo) {
+    const linhasCapa = [
+      ['Itens no resumo:', `${slide.totalItensResumo ?? 0} objeto(s)`],
+      ['Mais de 60 dias:', `${slide.qtdMais60Dias ?? 0} prioritário(s)`],
+    ];
+    for (const [rotulo, valor] of linhasCapa) {
+      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#64748B';
+      ctx.fillText(rotulo, cursorX, cursorY);
+      const wRot = ctx.measureText(rotulo).width;
+      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#1E293B';
+      ctx.fillText(valor, cursorX + wRot + 12, cursorY);
+      cursorY += metaLineH;
+    }
+  } else if (ehPaisagem) {
+    // Em Paisagem, mantém a linha compacta lado a lado como no HTML
+    let metaX = cursorX;
+    const itensMeta = [
+      ['Achado em:', slide.local],
+      ['Turno:', slide.turno],
+      ['Data:', dataFmt],
+    ];
+    for (const [rotulo, valor] of itensMeta) {
+      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#64748B';
+      const wRot = ctx.measureText(rotulo).width;
+      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      const wVal = ctx.measureText(valor).width;
+      if (metaX + wRot + 8 + wVal > cursorX + textoAreaW && metaX > cursorX) {
+        cursorY += metaLineH;
+        metaX = cursorX;
+      }
+      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#64748B';
+      ctx.fillText(rotulo, metaX, cursorY);
+      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#1E293B';
+      ctx.fillText(valor, metaX + wRot + 8, cursorY);
+      metaX += wRot + 8 + wVal + 24;
+    }
+  } else {
+    const linhasMeta = [
+      ['Achado em:', slide.local],
+      ['Turno:', slide.turno],
+      ['Data:', dataFmt],
+    ];
+    for (const [rotulo, valor] of linhasMeta) {
+      ctx.font = `400 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#64748B';
+      ctx.fillText(rotulo, cursorX, cursorY);
+      const wRot = ctx.measureText(rotulo).width;
+      ctx.font = `600 ${metaFontSize}px "Inter", "Segoe UI", sans-serif`;
+      ctx.fillStyle = '#1E293B';
+      const disp = quebrarLinhas(ctx, valor, Math.max(80, textoAreaW - wRot - 12), 1)[0] || valor;
+      ctx.fillText(disp, cursorX + wRot + 12, cursorY);
+      cursorY += metaLineH;
+    }
   }
 
   return canvas;
 }
 
-export async function canvasParaJpegBlob(
-  canvas: HTMLCanvasElement
-): Promise<Blob> {
-  const converter = (qualidade: number) =>
-    new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => {
-          if (blob) resolve(blob);
-          else reject(new Error('Falha ao exportar imagem JPEG.'));
-        },
-        'image/jpeg',
-        qualidade
-      );
-    });
-
-  let blob = await converter(QUALIDADE_JPEG);
-  if (blob.size > LIMITE_BYTES_INSTAGRAM) {
-    blob = await converter(0.84);
-  }
-  return blob;
-}
-
-export async function blobParaDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Falha ao ler arquivo JPEG.'));
-    reader.onload = () => resolve(String(reader.result));
-    reader.readAsDataURL(blob);
+export async function exportarFormatoJpgBlob(params: {
+  slide: SlidePostInstagram;
+  formato: FormatoArteInstagram;
+  indiceSlide?: number;
+  totalSlides?: number;
+}): Promise<{ blob: Blob; nomeArquivo: string }> {
+  const canvas = await renderizarArteInstagramCanvas(params);
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => {
+        if (!b) {
+          reject(new Error('Falha ao converter arte em JPEG.'));
+          return;
+        }
+        resolve(b);
+      },
+      'image/jpeg',
+      0.92
+    );
   });
+
+  const meta = FORMATOS_INSTAGRAM_META[params.formato];
+  const prefixo = params.slide.ehCapaResumo
+    ? 'sigap-resumo-semanal-capa'
+    : params.slide.codigo.toLowerCase();
+  const sufixoIdx =
+    typeof params.indiceSlide === 'number' ? `-slide-${params.indiceSlide + 1}` : '';
+  return {
+    blob,
+    nomeArquivo: `${prefixo}${sufixoIdx}-${meta.sufixoArquivo}.jpg`,
+  };
 }
 
-export async function gerarJpegsPostInstagram(
-  post: PostInstagram
-): Promise<Array<{ arquivoSugerido: string; blob: Blob; dataUrl: string }>> {
-  const saida: Array<{ arquivoSugerido: string; blob: Blob; dataUrl: string }> =
-    [];
-  const slides = post.slides;
+export function montarArquivoTextosInstagramTxt(
+  kit: KitTextosInstagram,
+  legendaEditada?: Partial<Record<TomLegendaInstagram, string>>
+): string {
+  const blocos: string[] = ['LEGENDAS SUGERIDAS', ''];
+  (['completa', 'curta', 'institucional', 'leve'] as TomLegendaInstagram[]).forEach(
+    (tom) => {
+      const texto = (legendaEditada?.[tom] ?? kit.legendas[tom] ?? '').trim();
+      blocos.push(`--- ${ROTULOS_TONS[tom]} ---`, texto, '');
+    }
+  );
+  blocos.push('HASHTAGS', kit.hashtags.trim(), '');
+  blocos.push('TEXTO CURTO PARA STORY', kit.textoStory.trim(), '');
+  blocos.push('TEXTO ALTERNATIVO (ACESSIBILIDADE)', kit.altText.trim(), '');
+  return blocos.join('\n');
+}
 
-  for (let i = 0; i < slides.length; i += 1) {
-    const canvas = await renderizarSlideCanvasInstagram({
-      slide: slides[i],
-      tipo: post.tipo,
-      formato: post.formato,
-      indiceSlide: i,
-      totalSlides: slides.length,
+export async function gerarPacoteZipInstagram(params: {
+  slide: SlidePostInstagram;
+  kit: KitTextosInstagram;
+  legendasAtuais?: Partial<Record<TomLegendaInstagram, string>>;
+}): Promise<{ blob: Blob; nomeArquivo: string }> {
+  const zip = new JSZip();
+  const codigoLimpo = params.slide.codigo.toLowerCase();
+
+  for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+    const { blob, nomeArquivo } = await exportarFormatoJpgBlob({
+      slide: params.slide,
+      formato,
     });
-    const blob = await canvasParaJpegBlob(canvas);
-    const dataUrl = await blobParaDataUrl(blob);
-    const sufixo =
-      slides.length > 1 ? `-slide-${String(i + 1).padStart(2, '0')}` : '';
-    const arquivoSugerido = `${post.codigoPrincipal.toLowerCase()}-${post.formato}${sufixo}-instagram.jpg`;
-    saida.push({ arquivoSugerido, blob, dataUrl });
+    zip.file(nomeArquivo, blob);
   }
 
-  return saida;
+  const conteudoTxt = montarArquivoTextosInstagramTxt(
+    params.kit,
+    params.legendasAtuais
+  );
+  zip.file(`${codigoLimpo}-textos.txt`, conteudoTxt);
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  return {
+    blob: zipBlob,
+    nomeArquivo: `${codigoLimpo}-posts-instagram.zip`,
+  };
+}
+
+export async function gerarPacoteZipCarrosselSemanal(params: {
+  slides: readonly SlidePostInstagram[];
+  kit: KitTextosInstagram;
+}): Promise<{ blob: Blob; nomeArquivo: string }> {
+  const zip = new JSZip();
+  const total = params.slides.length;
+
+  for (let i = 0; i < total; i += 1) {
+    const slide = params.slides[i];
+    const { blob } = await exportarFormatoJpgBlob({
+      slide,
+      formato: 'feed',
+      indiceSlide: i,
+      totalSlides: total,
+    });
+    const num = String(i + 1).padStart(2, '0');
+    const sufixo = slide.ehCapaResumo ? 'capa' : slide.codigo.toLowerCase();
+    zip.file(`carrossel-${num}-${sufixo}-1080x1350.jpg`, blob);
+  }
+
+  zip.file(
+    'resumo-semanal-textos.txt',
+    montarArquivoTextosInstagramTxt(params.kit)
+  );
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  return {
+    blob: zipBlob,
+    nomeArquivo: 'sigap-resumo-semanal-instagram.zip',
+  };
+}
+
+export function baixarBlobArquivo(blob: Blob, nomeArquivo: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nomeArquivo;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }

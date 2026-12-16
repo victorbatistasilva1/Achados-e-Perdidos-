@@ -1,16 +1,16 @@
 import type {
   ItemAchado,
+  KitTextosInstagram,
   SlidePostInstagram,
-  TipoPostInstagram,
 } from '../types/sigap';
 
-export const DIAS_COOLDOWN_POST_INSTAGRAM = 7;
+export const DIAS_JANELA_REPETICAO_INSTAGRAM = 7;
 export const MAX_SLIDES_CARROSSEL_INSTAGRAM = 10;
 
 const REGEX_DOCUMENTO_PESSOAL =
   /\b(rg|cnh|cpf|passaporte|identidade|crach[aá]|carteirinha|cart[aã]o|documento|t[ií]tulo\s+de\s+eleitor|carteira\s+de\s+(estudante|trabalho|identidade|motorista|habilita[cç][aã]o|vacina[cç][aã]o)|bilhete\s+[uú]nico|vale[\s-]+transporte|passe\s+estudantil)\b/i;
 
-const HASHTAGS_BASE = [
+export const HASHTAGS_BASE_INSTAGRAM = [
   '#SIGAP',
   '#AchadosEPerdidos',
   '#IFRN',
@@ -18,7 +18,7 @@ const HASHTAGS_BASE = [
   '#CampusNatalCentroHistorico',
 ];
 
-function formatarDataBrSimples(valor?: string | null): string {
+export function formatarDataBrSimples(valor?: string | null): string {
   if (!valor) return '';
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
   if (match) {
@@ -77,44 +77,67 @@ export function calcularDiasNoAcervoISO(
   return Math.max(0, diffDias);
 }
 
-export function podeGerarPostParaItem(
-  item: Pick<ItemAchado, 'status' | 'postadoEm'>,
+export interface StatusDownloadInstagram {
+  elegivel: boolean;
+  motivo?: string;
+  baixadoRecentemente: boolean;
+  diasRestantes?: number;
+  baixadoEm?: string;
+  baixadoPor?: string;
+}
+
+/**
+ * Verifica elegibilidade de um item para a Central de Posts e sinaliza
+ * se o material já foi baixado há menos de 7 dias ("Post baixado").
+ */
+export function obterStatusDownloadInstagram(
+  item: Pick<ItemAchado, 'status' | 'baixadoEm' | 'baixadoPor'>,
   agora: Date = new Date()
-): { permitido: boolean; diasRestantes?: number; motivo?: string } {
+): StatusDownloadInstagram {
   if (item.status !== 'aguardando') {
     return {
-      permitido: false,
-      motivo: 'Este objeto já foi devolvido e saiu da fila de publicações.',
+      elegivel: false,
+      motivo: 'Objetos já devolvidos não ficam disponíveis na Central de Posts.',
+      baixadoRecentemente: false,
     };
   }
-  if (!item.postadoEm) {
-    return { permitido: true };
+
+  if (!item.baixadoEm) {
+    return { elegivel: true, baixadoRecentemente: false };
   }
-  const dtPost = new Date(item.postadoEm);
-  if (Number.isNaN(dtPost.getTime())) {
-    return { permitido: true };
+
+  const dtBaixa = new Date(item.baixadoEm);
+  if (Number.isNaN(dtBaixa.getTime())) {
+    return { elegivel: true, baixadoRecentemente: false };
   }
-  const diffMs = agora.getTime() - dtPost.getTime();
-  const limiteMs = DIAS_COOLDOWN_POST_INSTAGRAM * 24 * 60 * 60 * 1000;
-  if (diffMs < limiteMs) {
+
+  const diffMs = agora.getTime() - dtBaixa.getTime();
+  const janelaMs = DIAS_JANELA_REPETICAO_INSTAGRAM * 24 * 60 * 60 * 1000;
+  if (diffMs >= 0 && diffMs < janelaMs) {
     const diasRestantes = Math.max(
       1,
-      Math.ceil((limiteMs - diffMs) / (24 * 60 * 60 * 1000))
+      Math.ceil((janelaMs - diffMs) / (24 * 60 * 60 * 1000))
     );
     return {
-      permitido: false,
+      elegivel: true,
+      baixadoRecentemente: true,
       diasRestantes,
-      motivo: `Este objeto já recebeu um post recentemente. Aguarde ${diasRestantes} ${
-        diasRestantes === 1 ? 'dia' : 'dias'
-      } para evitar repetição em menos de 7 dias.`,
+      baixadoEm: item.baixadoEm,
+      baixadoPor: item.baixadoPor,
     };
   }
-  return { permitido: true };
+
+  return {
+    elegivel: true,
+    baixadoRecentemente: false,
+    baixadoEm: item.baixadoEm,
+    baixadoPor: item.baixadoPor,
+  };
 }
 
 /**
  * Constrói um slide sanitizado para o Instagram, garantindo remoção integral de
- * dados pessoais (dono, quem encontrou, alegações) e mascaramento completo para documentos.
+ * dados pessoais e exibindo apenas "Documento pessoal" (sem foto nem detalhes) quando marcado.
  */
 export function construirSlideSeguro(
   item: Pick<
@@ -133,6 +156,7 @@ export function construirSlideSeguro(
   opcoes: {
     documentoPessoal?: boolean;
     incluirFoto?: boolean;
+    fotoUrlOverride?: string;
     agora?: Date;
   } = {}
 ): SlidePostInstagram {
@@ -141,12 +165,13 @@ export function construirSlideSeguro(
       ? opcoes.documentoPessoal
       : detectarDocumentoPessoal(item.nome, item.descricao);
   const incluirFoto = !docPessoal && opcoes.incluirFoto !== false;
-  const fotoSegura = incluirFoto && item.fotoUrl ? item.fotoUrl : undefined;
+  const fonteFoto = opcoes.fotoUrlOverride ?? item.fotoUrl;
+  const fotoSegura = incluirFoto && fonteFoto ? fonteFoto : undefined;
 
   return {
     itemId: item.id,
     codigo: item.codigo,
-    nome: docPessoal ? 'Documento pessoal encontrado' : item.nome,
+    nome: docPessoal ? 'Documento pessoal' : item.nome,
     descricao: docPessoal ? '' : (item.descricao || '').trim(),
     local: formatarLocalSeguroPost(item),
     turno: item.turno,
@@ -159,19 +184,20 @@ export function construirSlideSeguro(
 
 /**
  * Seleciona até 10 itens aguardando retirada para o resumo semanal em carrossel,
- * priorizando os objetos há mais tempo no acervo (começando pelos de +60 dias).
+ * priorizando os objetos há mais tempo no acervo (+60 dias primeiro).
  */
 export function selecionarItensResumoSemanal<
   T extends Pick<
     ItemAchado,
-    'id' | 'status' | 'dataAchado' | 'criadoEm' | 'postadoEm'
+    'id' | 'status' | 'dataAchado' | 'criadoEm' | 'baixadoEm'
   >,
->(itens: readonly T[], agora: Date = new Date(), max = MAX_SLIDES_CARROSSEL_INSTAGRAM): T[] {
+>(
+  itens: readonly T[],
+  agora: Date = new Date(),
+  max = MAX_SLIDES_CARROSSEL_INSTAGRAM
+): T[] {
   return itens
-    .filter(
-      (item) =>
-        item.status === 'aguardando' && podeGerarPostParaItem(item, agora).permitido
-    )
+    .filter((item) => item.status === 'aguardando')
     .map((item) => ({
       item,
       dias: calcularDiasNoAcervoISO(item.dataAchado, agora),
@@ -189,102 +215,158 @@ export function selecionarItensResumoSemanal<
     .map((entry) => entry.item);
 }
 
-export function gerarLegendaFallbackInstagram(params: {
-  tipo: TipoPostInstagram;
-  slides: readonly SlidePostInstagram[];
-}): string {
-  const { tipo, slides } = params;
-  if (slides.length === 0) {
-    return [
-      'Confira os objetos que aguardam retirada no setor de Achados & Perdidos do IFRN Campus Natal – Centro Histórico.',
-      'É seu? Retire na Sala D3 com documento com foto.',
-      'Acervo completo: link na bio.',
-      HASHTAGS_BASE.join(' '),
-    ].join('\n\n');
+export function normalizarHashtagsInstagram(
+  tagsBrutas?: string,
+  documentoPessoal = false
+): string {
+  const encontradas = (tagsBrutas || '')
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => /^#[A-Za-zÀ-ÿ0-9_]{2,40}$/.test(t));
+
+  const conjunto: string[] = [];
+  const vistos = new Set<string>();
+
+  for (const base of HASHTAGS_BASE_INSTAGRAM) {
+    const chave = base.toLowerCase();
+    if (!vistos.has(chave)) {
+      vistos.add(chave);
+      conjunto.push(base);
+    }
   }
 
-  if (tipo === 'voltou_para_casa') {
-    const s = slides[0];
-    const rotulo = s.documentoPessoal ? 'Documento pessoal' : s.nome;
-    const tags = [...HASHTAGS_BASE, '#VoltouParaCasa', '#Devolvido'].join(' ');
-    return [
-      `Mais um item voltou para casa! O registro ${s.codigo} (${rotulo}), encontrado em ${s.local} no turno ${s.turno.toLowerCase()} em ${formatarDataBrSimples(s.dataAchado)}, já foi devolvido com segurança.`,
-      'Perdeu algo pelo campus? Passe na Sala D3 (SEAC, seg–sex, 07h30–21h00) ou acompanhe o acervo completo: link na bio.',
-      tags,
-    ].join('\n\n');
+  for (const tag of encontradas) {
+    if (conjunto.length >= 8) break;
+    const chave = tag.toLowerCase();
+    if (!vistos.has(chave)) {
+      vistos.add(chave);
+      conjunto.push(tag);
+    }
   }
 
-  if (tipo === 'resumo_semanal') {
-    const qtdMais60 = slides.filter((s) => (s.diasNoAcervo ?? 0) >= 60).length;
-    const resumoItens = slides
-      .slice(0, 5)
-      .map(
-        (s) =>
-          `• ${s.codigo}: ${s.documentoPessoal ? 'Documento pessoal encontrado' : s.nome} (${s.local}, ${formatarDataBrSimples(s.dataAchado)})`
-      )
-      .join('\n');
-    const trechoMais60 =
-      qtdMais60 > 0
-        ? ` Dando prioridade aos ${qtdMais60} ${
-            qtdMais60 === 1 ? 'item que já passa de 60 dias' : 'itens que já passam de 60 dias'
-          } aguardando retirada.`
-        : '';
-    const tags = [...HASHTAGS_BASE, '#ResumoSemanal', '#NatalRN'].join(' ');
-    return [
-      `Resumo semanal do SIGAP! Reunimos ${slides.length} ${
-        slides.length === 1 ? 'objeto encontrado' : 'objetos encontrados'
-      } no campus que ainda procuram quem os perdeu.${trechoMais60}`,
-      resumoItens,
-      'É seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.',
-      tags,
-    ].join('\n\n');
+  const extras = documentoPessoal
+    ? ['#DocumentoEncontrado', '#NatalRN']
+    : ['#ObjetosEncontrados', '#NatalRN'];
+  for (const extra of extras) {
+    if (conjunto.length >= 7) break;
+    const chave = extra.toLowerCase();
+    if (!vistos.has(chave)) {
+      vistos.add(chave);
+      conjunto.push(extra);
+    }
   }
 
-  const s = slides[0];
-  const dataFmt = formatarDataBrSimples(s.dataAchado);
-  const chamada = s.documentoPessoal
-    ? `Um documento pessoal encontrado foi recolhido pela equipe do campus no espaço ${s.local}, durante o turno ${s.turno.toLowerCase()}, em ${dataFmt} (${s.codigo}).`
-    : `Encontramos este item por aqui: ${s.nome}. Ele foi recolhido em ${s.local}, no turno ${s.turno.toLowerCase()}, em ${dataFmt} (código ${s.codigo}).`;
-
-  const tags = [
-    ...HASHTAGS_BASE,
-    s.documentoPessoal ? '#DocumentoEncontrado' : '#ObjetosEncontrados',
-    '#NatalRN',
-  ].join(' ');
-
-  return [
-    `${chamada} Por cuidado e respeito à privacidade, sua retirada é confirmada presencialmente.`,
-    'É seu? Retire na Sala D3 com documento com foto, de segunda a sexta, das 07h30 às 21h00. Acervo completo: link na bio.',
-    tags,
-  ].join('\n\n');
+  return conjunto.slice(0, 8).join(' ');
 }
 
-export function gerarAltTextFallbackInstagram(params: {
-  tipo: TipoPostInstagram;
-  slides: readonly SlidePostInstagram[];
-}): string {
-  const { tipo, slides } = params;
-  if (slides.length === 0) {
-    return 'Card institucional do SIGAP IFRN Campus Natal – Centro Histórico informando sobre objetos no acervo de Achados e Perdidos.';
-  }
+/**
+ * Gera os 4 tons de legenda, hashtags (5 a 8), texto curto para Story e texto alternativo
+ * seguindo rigorosamente o padrão visual e de privacidade do SIGAP.
+ */
+export function gerarKitTextosFallbackInstagram(params: {
+  slide: SlidePostInstagram;
+  temFoto?: boolean;
+  variacao?: number;
+}): KitTextosInstagram {
+  const { slide, variacao = 0 } = params;
+  const comFoto = Boolean((params.temFoto ?? Boolean(slide.fotoUrl)) && !slide.documentoPessoal);
+  const dataBR = formatarDataBrSimples(slide.dataAchado);
+  const turnoLower = slide.turno.toLowerCase();
+  const obj = slide.documentoPessoal ? 'um documento pessoal' : slide.nome;
+  const onde = `Encontrado em ${slide.local} (turno ${turnoLower}), em ${dataBR}.`;
+  const comoRetirar =
+    'É seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00).';
 
-  if (tipo === 'voltou_para_casa') {
-    const s = slides[0];
-    const objeto = s.documentoPessoal ? 'Documento pessoal' : s.nome;
-    return `Card verde institucional do SIGAP com o selo Voltou para casa informando que o registro ${s.codigo} (${objeto}), encontrado em ${s.local} em ${formatarDataBrSimples(s.dataAchado)}, foi devolvido na Sala D3.`;
-  }
+  const aberturasCompleta = [
+    slide.documentoPessoal
+      ? 'Um documento pessoal foi encontrado e está guardado em segurança no campus.'
+      : `Achado no campus: ${slide.nome}.`,
+    slide.documentoPessoal
+      ? 'Recolhemos um documento pessoal no campus e ele aguarda retirada na Secretaria Acadêmica.'
+      : `Item aguardando dono no acervo: ${slide.nome}.`,
+  ];
+  const abCompleta = aberturasCompleta[Math.abs(variacao) % aberturasCompleta.length];
 
-  if (tipo === 'resumo_semanal') {
-    const codigos = slides.map((s) => s.codigo).join(', ');
-    return `Carrossel institucional do SIGAP com ${slides.length} cards em fundo verde do IFRN destacando objetos aguardando retirada na Sala D3 (${codigos}).`;
-  }
+  const completas = [
+    `${abCompleta}\n\n${onde} Código ${slide.codigo}.\n\n${comoRetirar} Acervo completo: link na bio.`,
+    `${abCompleta} O registro ${slide.codigo} foi recolhido em ${slide.local} no turno ${turnoLower} (${dataBR}).\n\n${comoRetirar} Acervo completo: link na bio.`,
+  ];
 
-  const s = slides[0];
-  if (s.documentoPessoal) {
-    return `Card institucional do SIGAP em fundo verde com o selo Aguardando dono, código ${s.codigo}, texto Documento pessoal encontrado em ${s.local} no turno ${s.turno} em ${formatarDataBrSimples(s.dataAchado)}, sem foto nem dados pessoais, orientando retirada na Sala D3.`;
-  }
-  const obsFoto = s.fotoUrl ? ' com foto do item' : '';
-  return `Card institucional do SIGAP em fundo verde com o selo Aguardando dono${obsFoto}, código ${s.codigo}, título ${s.nome}, encontrado em ${s.local} no turno ${s.turno} em ${formatarDataBrSimples(s.dataAchado)}, orientando retirada na Sala D3.`;
+  const curtas = [
+    `Achado: ${obj} (${slide.codigo}). ${onde} É seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
+    `${slide.codigo} · ${slide.documentoPessoal ? 'Documento pessoal' : slide.nome} encontrado em ${slide.local} (${turnoLower}, ${dataBR}). É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+  ];
+
+  const institucionais = [
+    `A SEAC do IFRN Campus Natal – Centro Histórico informa que ${obj} (${slide.codigo}) encontra-se sob guarda do SIGAP. ${onde}\n\nÉ seu? Retire na Sala D3 com documento com foto, de segunda a sexta, das 07h30 às 21h00. Acervo completo: link na bio.`,
+    `Comunicado SIGAP — IFRN Campus Natal – Centro Histórico: ${obj} (${slide.codigo}) foi registrado em ${slide.local}, turno ${turnoLower}, em ${dataBR}.\n\nÉ seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
+  ];
+
+  const leves = [
+    `Será que alguém está procurando ${obj}? Ele está esperando pelo dono na Sala D3!\n\n${onde} Código ${slide.codigo}.\n\nCompartilhe nos stories para ajudar! É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+    `Alô, Campus Natal – Centro Histórico! Encontramos ${obj} (${slide.codigo}) em ${slide.local} no turno ${turnoLower} (${dataBR}).\n\nAjude a espalhar: é seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+  ];
+
+  const idx = Math.abs(variacao) % 2;
+  const hashtags = normalizarHashtagsInstagram('', slide.documentoPessoal);
+  const textoStory = slide.documentoPessoal
+    ? `ACHADO: Documento pessoal\n${slide.codigo} · ${slide.local}\nRetire na Sala D3`
+    : `ACHADO: ${slide.nome}\n${slide.codigo} · ${slide.local}\nRetire na Sala D3`;
+
+  const altText = slide.documentoPessoal
+    ? `Arte do SIGAP em verde-escuro com filete tricolor no topo e cartão branco sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`
+    : `Arte do SIGAP em verde-escuro com filete tricolor no topo e cartão branco${
+        comFoto ? ' com a foto do objeto' : ''
+      }: ${slide.nome}, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
+
+  return {
+    legendas: {
+      completa: completas[idx],
+      curta: curtas[idx],
+      institucional: institucionais[idx],
+      leve: leves[idx],
+    },
+    hashtags,
+    textoStory,
+    altText,
+    origem: 'modelo',
+  };
+}
+
+export function gerarKitTextosResumoSemanalFallback(
+  slides: readonly SlidePostInstagram[]
+): KitTextosInstagram {
+  const qtdMais60 = slides.filter((s) => (s.diasNoAcervo ?? 0) >= 60).length;
+  const resumoLista = slides
+    .slice(0, 6)
+    .map(
+      (s) =>
+        `• ${s.codigo}: ${s.documentoPessoal ? 'Documento pessoal' : s.nome} (${s.local}, ${formatarDataBrSimples(s.dataAchado)})`
+    )
+    .join('\n');
+  const trecho60 =
+    qtdMais60 > 0
+      ? ` Priorizando ${qtdMais60} ${
+          qtdMais60 === 1 ? 'item que já passou de 60 dias' : 'itens que já passaram de 60 dias'
+        } no acervo.`
+      : '';
+
+  const legendaBase = `Resumo semanal do SIGAP! Reunimos ${slides.length} ${
+    slides.length === 1 ? 'objeto encontrado' : 'objetos encontrados'
+  } no IFRN Campus Natal – Centro Histórico que ainda aguardam retirada.${trecho60}\n\n${resumoLista}\n\nÉ seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`;
+
+  return {
+    legendas: {
+      completa: legendaBase,
+      curta: `Resumo semanal SIGAP: ${slides.length} itens aguardando dono na Sala D3 (prioridade +60 dias). É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+      institucional: `A SEAC do IFRN Campus Natal – Centro Histórico divulga o resumo semanal do SIGAP com ${slides.length} objetos antigos aguardando retirada.\n\n${resumoLista}\n\nÉ seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
+      leve: `Olha a lista da semana do SIGAP! ${slides.length} objetos ainda procuram quem os perdeu pelo campus.${trecho60}\n\nArraste para ver os códigos! É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+    },
+    hashtags: normalizarHashtagsInstagram('#ResumoSemanal #NatalRN', false),
+    textoStory: `RESUMO SEMANAL SIGAP\n${slides.length} objetos aguardando dono\nRetire na Sala D3`,
+    altText: `Carrossel institucional do SIGAP em verde-escuro com capa de resumo semanal e ${slides.length} cards de objetos antigos aguardando retirada na Sala D3.`,
+    origem: 'modelo',
+  };
 }
 
 /**

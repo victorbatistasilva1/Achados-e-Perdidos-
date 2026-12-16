@@ -26,7 +26,6 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
   const [donoMatricula, setDonoMatricula] = useState('');
   const [donoCpf, setDonoCpf] = useState('');
   const [donoContato, setDonoContato] = useState('');
-  const [gerarPostDevolucao, setGerarPostDevolucao] = useState(false);
   const [erros, setErros] = useState<Partial<Record<keyof DevolucaoInput, string>>>({});
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -112,10 +111,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     enviandoRef.current = true;
     setEnviando(true);
     try {
-      await aoConfirmar({
-        ...validacao.dadosLimpos,
-        gerarPostDevolucao,
-      });
+      await aoConfirmar(validacao.dadosLimpos);
     } catch (err) {
       setErroEnvio(
         err instanceof Error
@@ -351,19 +347,6 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
               Confira um documento oficial com foto ou crachá funcional antes de confirmar a entrega na Sala D3.
             </p>
           )}
-
-          <label className="modal-check-devolucao">
-            <input
-              type="checkbox"
-              checked={gerarPostDevolucao}
-              disabled={enviando}
-              onChange={(e) => setGerarPostDevolucao(e.target.checked)}
-              data-testid="check-gerar-post-devolucao"
-            />
-            <span>
-              Gerar rascunho &ldquo;Voltou para casa&rdquo; para o Instagram (sem dados pessoais)
-            </span>
-          </label>
 
           <div className="modal-acoes">
             <button

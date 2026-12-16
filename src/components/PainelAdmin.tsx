@@ -72,9 +72,13 @@ type AbaPainelAdmin = 'usuarios' | 'instagram' | 'lgpd';
 
 interface PainelAdminProps {
   usuarioAtual: UsuarioSessao;
+  itens: ItemAchado[];
+  aoAtualizarItem: (item: ItemAchado) => void;
   aoNotificar: (msg: string) => void;
   abaInicial?: AbaPainelAdmin;
   solicitarAbaTick?: number;
+  itemInstagramInicialId?: string | null;
+  aoLimparItemInstagramInicial?: () => void;
 }
 
 type FiltroPerfilAdmin = 'todos' | 'admin' | 'bolsista';
@@ -107,9 +111,13 @@ function descreverValidadeDetalhe(diasRestantes: number | null, ativo: boolean):
  */
 export function PainelAdmin({
   usuarioAtual,
+  itens,
+  aoAtualizarItem,
   aoNotificar,
   abaInicial = 'usuarios',
   solicitarAbaTick = 0,
+  itemInstagramInicialId = null,
+  aoLimparItemInstagramInicial,
 }: PainelAdminProps) {
   const temPermissao =
     usuarioAtual.perfil === 'superadmin' || usuarioAtual.perfil === 'admin';
@@ -147,7 +155,6 @@ export function PainelAdmin({
   const btnCancelarConfirmacaoRef = useRef<HTMLButtonElement | null>(null);
 
   const [abaPainel, setAbaPainel] = useState<AbaPainelAdmin>(abaInicial);
-  const [rascunhosInstagram, setRascunhosInstagram] = useState(0);
   const [solicitacoesLgpd, setSolicitacoesLgpd] = useState<SolicitacaoLgpd[]>([]);
   const [carregandoLgpd, setCarregandoLgpd] = useState(false);
   const [erroLgpd, setErroLgpd] = useState<string | null>(null);
@@ -179,8 +186,7 @@ export function PainelAdmin({
     void Promise.allSettled([
       listarUsuariosApi(),
       listarSolicitacoesLgpdApi(),
-      listarPostsInstagramApi(),
-    ]).then(([resUsuarios, resLgpd, resInstagram]) => {
+    ]).then(([resUsuarios, resLgpd]) => {
       if (!ativo) return;
 
       if (resUsuarios.status === 'fulfilled') {
@@ -207,12 +213,6 @@ export function PainelAdmin({
         );
       }
       setCarregandoLgpd(false);
-
-      if (resInstagram.status === 'fulfilled') {
-        setRascunhosInstagram(
-          resInstagram.value.filter((p) => p.status === 'rascunho').length
-        );
-      }
     });
 
     return () => {
@@ -595,7 +595,6 @@ export function PainelAdmin({
               data-testid="tab-admin-instagram"
             >
               Posts do Instagram
-              {rascunhosInstagram > 0 ? ` (${rascunhosInstagram})` : ''}
             </button>
             <button
               type="button"
@@ -638,13 +637,16 @@ export function PainelAdmin({
         <Suspense
           fallback={
             <div className="cartao-tabela lista-vazia">
-              <IndicadorCarregamento mensagem="Carregando estúdio de posts do Instagram..." />
+              <IndicadorCarregamento mensagem="Carregando Central de Posts do Instagram..." />
             </div>
           }
         >
           <PostsInstagramAdmin
+            itens={itens}
+            itemSelecionadoInicialId={itemInstagramInicialId}
+            aoLimparItemInicial={aoLimparItemInstagramInicial}
+            aoItemAtualizado={aoAtualizarItem}
             aoNotificar={aoNotificar}
-            aoAtualizarContadores={({ rascunhos }) => setRascunhosInstagram(rascunhos)}
           />
         </Suspense>
       ) : abaPainel === 'lgpd' ? (

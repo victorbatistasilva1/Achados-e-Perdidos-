@@ -90,7 +90,8 @@ export interface ItemAchadoServidor {
   devolvidoEm?: string;
   devolvidoPor?: string;
   devolvidoPorUid?: string;
-  postadoEm?: string;
+  baixadoEm?: string;
+  baixadoPor?: string;
 }
 
 export function sanitizarTexto(valor: unknown, maxLength?: number): string {

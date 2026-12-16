@@ -13,32 +13,12 @@ import {
   verificarHashSenhaServidor,
 } from './crypto.ts';
 import { criarRateLimiter, obterModoRateLimit } from './rateLimit.ts';
-import type {
-  FormatoPostInstagram,
-  PostInstagram,
-} from '../src/types/sigap';
 import {
-  gerarAltTextFallbackInstagram,
-  gerarLegendaFallbackInstagram,
-  podeGerarPostParaItem,
+  construirSlideSeguro,
   selecionarItensResumoSemanal,
   textoContemPiiProibida,
 } from '../src/utils/instagramLogic';
-import { gerarLegendaEAltTextInstagram } from './instagramAi.ts';
-import {
-  montarStatusIntegracaoInstagram,
-  obterConfiguracaoInstagramEnv,
-  publicarNoInstagramGraphApi,
-  validarEExtrairJpegBase64,
-  validarNomeArquivoMidiaInstagram,
-} from './instagramGraph.ts';
-import {
-  agendarEnriquecimentoGemini,
-  criarRascunhoItemNoEstado,
-  criarRascunhoResumoSemanalNoEstado,
-  recalcularSlidesPost,
-  removerItemDaFilaInstagram,
-} from './instagramService.ts';
+import { gerarKitTextosInstagram } from './instagramAi.ts';
 import {
   ErroBancoSigap,
   StoreSigap,
@@ -649,7 +629,6 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     next();
   });
 
-  app.use('/api/instagram/midia', express.json({ limit: '12mb' }));
   app.use(express.json({ limit: '3mb' }));
   app.use(
     (err: unknown, _req: Request, res: Response, next: NextFunction): void => {
@@ -2010,12 +1989,6 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         estado.itens.unshift(novo);
         estado.contadorItens = proximoNumero;
 
-        const rascunhoIg = criarRascunhoItemNoEstado(estado, novo, {
-          tipo: 'achado',
-          formato: 'feed',
-          criadoPor: responsavel,
-        });
-
         store.registrarAuditoria(estado, {
           acao: 'ITEM_REGISTRADO',
           atorUid: usuario.uid,
@@ -2026,16 +1999,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           detalhes: `Objeto "${novo.nome}" registrado no catálogo (${novo.local}).`,
         });
 
-        return { novo, rascunhoIgId: rascunhoIg.id };
+        return novo;
       });
 
-      agendarEnriquecimentoGemini(store, novoItem.rascunhoIgId);
-
       res.status(201).json({
-        item: projetarItemParaPerfil(novoItem.novo, usuario.perfil),
-        ...(usuario.perfil === 'superadmin' || usuario.perfil === 'admin'
-          ? { postInstagramId: novoItem.rascunhoIgId }
-          : {}),
+        item: projetarItemParaPerfil(novoItem, usuario.perfil),
       });
     })
   );
@@ -2137,18 +2105,6 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           }
         }
 
-        removerItemDaFilaInstagram(estado, atualizado.id, agoraIso);
-
-        let postDevolucaoId: string | undefined;
-        if (body.gerarPostDevolucao === true) {
-          const postDevolucao = criarRascunhoItemNoEstado(estado, atualizado, {
-            tipo: 'voltou_para_casa',
-            formato: 'feed',
-            criadoPor: responsavel,
-          });
-          postDevolucaoId = postDevolucao.id;
-        }
-
         store.registrarAuditoria(estado, {
           acao: 'ITEM_DEVOLVIDO',
           atorUid: usuario.uid,
@@ -2159,7 +2115,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           detalhes: `Devolução registrada para ${atualizado.donoNome} (${atualizado.donoTipo}).`,
         });
 
-        return { status: 200 as const, item: atualizado, postDevolucaoId };
+        return { status: 200 as const, item: atualizado };
       });
 
       if (resultado.status !== 200) {
@@ -2167,15 +2123,8 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
 
-      if (resultado.postDevolucaoId) {
-        agendarEnriquecimentoGemini(store, resultado.postDevolucaoId);
-      }
-
       res.json({
         item: projetarItemParaPerfil(resultado.item, usuario.perfil),
-        ...(resultado.postDevolucaoId
-          ? { postDevolucaoId: resultado.postDevolucaoId }
-          : {}),
       });
     })
   );
@@ -2272,8 +2221,6 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             aleg.analisadaEm = agoraExclusaoIso;
           }
         }
-
-        removerItemDaFilaInstagram(estado, alvo.id, agoraExclusaoIso);
 
         store.registrarAuditoria(estado, {
           acao: 'ITEM_EXCLUIDO',
@@ -2930,8 +2877,6 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           }
         }
 
-        removerItemDaFilaInstagram(estado, itemAtualizado.id, agoraIso);
-
         store.registrarAuditoria(estado, {
           acao: 'ALEGACAO_APROVADA',
           atorUid: ator.uid,
@@ -3212,123 +3157,79 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     })
   );
 
-  // ==================== INSTAGRAM (POSTS AUTOMÁTICOS) ====================
-
-  const FORMATOS_INSTAGRAM_VALIDOS = new Set<FormatoPostInstagram>([
-    'feed',
-    'carrossel',
-    'story',
-  ]);
-
-  function obterBasePublicaRequisicao(req: Request): string {
-    const appUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
-    if (appUrl) {
-      try {
-        const parsed = new URL(appUrl);
-        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-          return parsed.origin;
-        }
-      } catch {
-        // usa cabeçalhos da requisição
-      }
-    }
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
-      .split(',')[0]
-      .trim();
-    const host = String(req.headers['x-forwarded-host'] || req.get('host') || '')
-      .split(',')[0]
-      .trim();
-    if (!host || /[\s/\\@]/.test(host)) {
-      return '';
-    }
-    const protocoloSeguro = proto === 'http' ? 'http' : 'https';
-    return `${protocoloSeguro}://${host}`;
-  }
-
-  app.get(
-    '/api/instagram/midia/:arquivo',
-    asyncHandler(async (req, res) => {
-      const arquivo = sanitizarTexto(req.params.arquivo, 100);
-      if (!validarNomeArquivoMidiaInstagram(arquivo)) {
-        res.status(400).json({ erro: 'Nome de mídia inválido.' });
-        return;
-      }
-      const buffer = await store.obterMidiaInstagram(arquivo);
-      if (!buffer) {
-        res.status(404).json({ erro: 'Imagem não encontrada.' });
-        return;
-      }
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.send(buffer);
-    })
-  );
-
-  app.get(
-    '/api/instagram/status',
-    exigirAutenticacao,
-    exigirAdmin,
-    asyncHandler(async (_req: RequisicaoAutenticada, res) => {
-      const snapshot = await store.obterSnapshotAsync();
-      res.json(montarStatusIntegracaoInstagram(snapshot.postsInstagram || []));
-    })
-  );
-
-  app.get(
-    '/api/instagram/posts',
-    exigirAutenticacao,
-    exigirAdmin,
-    asyncHandler(async (_req: RequisicaoAutenticada, res) => {
-      const snapshot = await store.obterSnapshotAsync();
-      const posts = [...(snapshot.postsInstagram || [])].sort((a, b) =>
-        String(b.criadoEm || '').localeCompare(String(a.criadoEm || ''))
-      );
-      res.json({ posts });
-    })
-  );
+  // ==================== INSTAGRAM (CENTRAL DE POSTS MANUAL) ====================
 
   app.post(
-    '/api/instagram/posts/item/:itemId',
+    '/api/instagram/gerar-textos',
     exigirAutenticacao,
     exigirAdmin,
     limitadorEscrita,
     asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      const ator = req.usuario!;
-      const itemId = limparParametroId(req.params.itemId);
-      const body = ehObjetoJson(req.body) ? req.body : {};
-      const tipo =
-        body.tipo === 'voltou_para_casa' ? 'voltou_para_casa' : 'achado';
-      const formato: FormatoPostInstagram =
-        body.formato === 'story' ? 'story' : 'feed';
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+      const body = req.body;
+      const modoResumo = body.modo === 'resumo_semanal';
+      const variacao =
+        typeof body.variacao === 'number' && Number.isFinite(body.variacao)
+          ? Math.max(0, Math.floor(body.variacao))
+          : 0;
 
       const snapshot = await store.obterSnapshotAsync();
+
+      if (modoResumo) {
+        const selecionados = selecionarItensResumoSemanal(snapshot.itens);
+        if (selecionados.length === 0) {
+          res.status(409).json({
+            erro: 'Nenhum objeto aguardando retirada está disponível para o resumo semanal.',
+          });
+          return;
+        }
+        const slides = selecionados.map((it) =>
+          construirSlideSeguro(it, { incluirFoto: true })
+        );
+        const kit = await gerarKitTextosInstagram({
+          slidesResumo: slides,
+          variacao,
+        });
+
+        for (const it of selecionados) {
+          const textos = [
+            ...Object.values(kit.legendas),
+            kit.hashtags,
+            kit.textoStory,
+            kit.altText,
+          ].join('\n');
+          if (textoContemPiiProibida(textos, it)) {
+            res.status(400).json({
+              erro: 'Conteúdo bloqueado por conter dados pessoais proibidos.',
+            });
+            return;
+          }
+        }
+
+        res.json({ kit, totalItens: slides.length });
+        return;
+      }
+
+      const itemId = sanitizarTexto(body.itemId, 120);
+      if (!itemId) {
+        res.status(400).json({ erro: 'Informe o identificador do objeto.' });
+        return;
+      }
+
       const item = snapshot.itens.find((i) => i.id === itemId);
       if (!item) {
         res.status(404).json({ erro: 'Objeto não encontrado.' });
         return;
       }
-
-      if (tipo === 'achado') {
-        const check = podeGerarPostParaItem(item);
-        if (!check.permitido) {
-          res.status(409).json({
-            erro:
-              check.motivo ||
-              'Este objeto não pode gerar novo post no momento.',
-          });
-          return;
-        }
-      } else if (item.status !== 'devolvido') {
+      if (item.status !== 'aguardando') {
         res.status(409).json({
-          erro: 'O post "Voltou para casa" só pode ser criado após a devolução do objeto.',
+          erro: 'Este objeto já foi devolvido e não pode gerar material para o Instagram.',
         });
         return;
       }
-
-      const responsavel =
-        sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) ||
-        'Administrador SIGAP';
 
       const docPessoal =
         typeof body.documentoPessoal === 'boolean'
@@ -3336,732 +3237,88 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           : undefined;
       const incluirFoto =
         typeof body.incluirFoto === 'boolean' ? body.incluirFoto : true;
+      const temFotoInformada =
+        typeof body.temFoto === 'boolean'
+          ? body.temFoto
+          : Boolean(item.fotoUrl && incluirFoto);
 
-      // Gera legenda com Gemini (ou fallback em 3 tentativas) antes de gravar
-      const tempEstado = { postsInstagram: [] as PostInstagram[] } as Parameters<
-        typeof criarRascunhoItemNoEstado
-      >[0];
-      const previewPost = criarRascunhoItemNoEstado(tempEstado, item, {
-        tipo,
-        formato,
+      const slide = construirSlideSeguro(item, {
         documentoPessoal: docPessoal,
-        incluirFoto,
-        criadoPor: responsavel,
+        incluirFoto: temFotoInformada,
       });
 
-      const ia = await gerarLegendaEAltTextInstagram({
-        tipo,
-        slides: previewPost.slides,
+      const kit = await gerarKitTextosInstagram({
+        slide,
+        temFoto: !slide.documentoPessoal && temFotoInformada,
+        variacao,
       });
+
+      const combinado = [
+        ...Object.values(kit.legendas),
+        kit.hashtags,
+        kit.textoStory,
+        kit.altText,
+      ].join('\n');
+      if (textoContemPiiProibida(combinado, item)) {
+        res.status(400).json({
+          erro: 'Conteúdo bloqueado por conter dados pessoais proibidos.',
+        });
+        return;
+      }
+
+      res.json({ kit });
+    })
+  );
+
+  app.post(
+    '/api/instagram/itens/:itemId/baixado',
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      const ator = req.usuario!;
+      const itemId = limparParametroId(req.params.itemId);
+      if (!itemId) {
+        res.status(400).json({ erro: 'Identificador do objeto inválido.' });
+        return;
+      }
+
+      const responsavel =
+        sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) ||
+        'Administrador SIGAP';
 
       const resultado = await store.executarExclusivo(async (estado) => {
-        const alvoItem = estado.itens.find((i) => i.id === itemId);
-        if (!alvoItem) {
+        const idx = estado.itens.findIndex((i) => i.id === itemId);
+        if (idx === -1) {
           return { status: 404 as const, erro: 'Objeto não encontrado.' };
         }
-        if (tipo === 'achado') {
-          const check = podeGerarPostParaItem(alvoItem);
-          if (!check.permitido) {
-            return {
-              status: 409 as const,
-              erro:
-                check.motivo ||
-                'Este objeto não pode gerar novo post no momento.',
-            };
-          }
-        }
-
-        const postCriado = criarRascunhoItemNoEstado(estado, alvoItem, {
-          tipo,
-          formato,
-          documentoPessoal: docPessoal,
-          incluirFoto,
-          criadoPor: responsavel,
-          legenda: ia.legenda,
-          altText: ia.altText,
-          origemLegenda: ia.origemLegenda,
-        });
-
-        store.registrarAuditoria(estado, {
-          acao: 'INSTAGRAM_RASCUNHO_GERADO',
-          atorUid: ator.uid,
-          atorEmail: obterIdentificadorConta(ator),
-          atorPerfil: ator.perfil,
-          alvoTipo: 'instagram',
-          alvoId: postCriado.codigoPrincipal,
-          detalhes: `Rascunho de post (${tipo}/${formato}) gerado para ${alvoItem.codigo}.`,
-        });
-
-        return { status: 201 as const, post: postCriado };
-      });
-
-      if (resultado.status !== 201) {
-        res.status(resultado.status).json({ erro: resultado.erro });
-        return;
-      }
-
-      res.status(201).json({ post: resultado.post });
-    })
-  );
-
-  app.post(
-    '/api/instagram/posts/resumo-semanal',
-    exigirAutenticacao,
-    exigirAdmin,
-    limitadorEscrita,
-    asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      const ator = req.usuario!;
-      const snapshot = await store.obterSnapshotAsync();
-      const selecionados = selecionarItensResumoSemanal(snapshot.itens);
-      if (selecionados.length === 0) {
-        res.status(409).json({
-          erro: 'Nenhum objeto aguardando retirada é elegível para o resumo semanal no momento (itens postados nos últimos 7 dias são ignorados).',
-        });
-        return;
-      }
-
-      const responsavel =
-        sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) ||
-        'Administrador SIGAP';
-
-      const tempEstado = { postsInstagram: [] as PostInstagram[] } as Parameters<
-        typeof criarRascunhoResumoSemanalNoEstado
-      >[0];
-      const preview = criarRascunhoResumoSemanalNoEstado(tempEstado, {
-        criadoPor: responsavel,
-        itensSelecionados: selecionados,
-      });
-      if (!preview) {
-        res.status(409).json({ erro: 'Sem itens para o resumo semanal.' });
-        return;
-      }
-
-      const ia = await gerarLegendaEAltTextInstagram({
-        tipo: 'resumo_semanal',
-        slides: preview.slides,
-      });
-
-      const resultado = await store.executarExclusivo(async (estado) => {
-        const selecionadosAtual = selecionarItensResumoSemanal(estado.itens);
-        if (selecionadosAtual.length === 0) {
+        const atual = estado.itens[idx];
+        if (atual.status !== 'aguardando') {
           return {
             status: 409 as const,
-            erro: 'Nenhum objeto elegível para o resumo semanal.',
+            erro: 'Objetos já devolvidos não podem registrar download de postagem.',
           };
-        }
-
-        const postCriado = criarRascunhoResumoSemanalNoEstado(estado, {
-          criadoPor: responsavel,
-          itensSelecionados: selecionadosAtual,
-          legenda: ia.legenda,
-          altText: ia.altText,
-          origemLegenda: ia.origemLegenda,
-        });
-        if (!postCriado) {
-          return {
-            status: 409 as const,
-            erro: 'Não foi possível montar o carrossel semanal.',
-          };
-        }
-
-        store.registrarAuditoria(estado, {
-          acao: 'INSTAGRAM_RESUMO_SEMANAL_GERADO',
-          atorUid: ator.uid,
-          atorEmail: obterIdentificadorConta(ator),
-          atorPerfil: ator.perfil,
-          alvoTipo: 'instagram',
-          alvoId: postCriado.codigoPrincipal,
-          detalhes: `Resumo semanal gerado com ${postCriado.slides.length} slide(s).`,
-        });
-
-        return { status: 201 as const, post: postCriado };
-      });
-
-      if (resultado.status !== 201) {
-        res.status(resultado.status).json({ erro: resultado.erro });
-        return;
-      }
-
-      res.status(201).json({ post: resultado.post });
-    })
-  );
-
-  app.patch(
-    '/api/instagram/posts/:id',
-    exigirAutenticacao,
-    exigirAdmin,
-    limitadorEscrita,
-    asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      if (!ehObjetoJson(req.body)) {
-        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
-        return;
-      }
-      const ator = req.usuario!;
-      const postId = limparParametroId(req.params.id);
-      const body = req.body;
-
-      const snapshot = await store.obterSnapshotAsync();
-      const postInicial = snapshot.postsInstagram.find((p) => p.id === postId);
-      if (!postInicial) {
-        res.status(404).json({ erro: 'Post não encontrado.' });
-        return;
-      }
-      if (postInicial.status === 'publicado') {
-        res.status(409).json({
-          erro: 'Posts já publicados não podem ser editados.',
-        });
-        return;
-      }
-
-      const novoFormato =
-        typeof body.formato === 'string' &&
-        FORMATOS_INSTAGRAM_VALIDOS.has(body.formato as FormatoPostInstagram)
-          ? (body.formato as FormatoPostInstagram)
-          : postInicial.formato;
-
-      if (novoFormato === 'carrossel' && postInicial.slides.length < 2) {
-        res.status(400).json({
-          erro: 'Carrossel requer pelo menos 2 objetos (use Resumo semanal).',
-        });
-        return;
-      }
-
-      const alteradoPrivacidade =
-        typeof body.documentoPessoal === 'boolean' ||
-        typeof body.incluirFoto === 'boolean';
-
-      const postRecalculado = recalcularSlidesPost(
-        { ...postInicial, formato: novoFormato },
-        snapshot.itens,
-        {
-          documentoPessoal:
-            typeof body.documentoPessoal === 'boolean'
-              ? body.documentoPessoal
-              : undefined,
-          incluirFoto:
-            typeof body.incluirFoto === 'boolean'
-              ? body.incluirFoto
-              : undefined,
-        }
-      );
-
-      let legendaFinal =
-        typeof body.legenda === 'string'
-          ? sanitizarTexto(body.legenda, 2200)
-          : postRecalculado.legenda;
-      let altTextFinal =
-        typeof body.altText === 'string'
-          ? sanitizarTexto(body.altText, 1000)
-          : postRecalculado.altText;
-      let origemFinal = postRecalculado.origemLegenda;
-
-      if (body.regerarLegenda === true) {
-        const ia = await gerarLegendaEAltTextInstagram({
-          tipo: postRecalculado.tipo,
-          slides: postRecalculado.slides,
-        });
-        legendaFinal = ia.legenda;
-        altTextFinal = ia.altText;
-        origemFinal = ia.origemLegenda;
-      } else if (
-        typeof body.documentoPessoal === 'boolean' &&
-        body.documentoPessoal !== postInicial.documentoPessoal &&
-        typeof body.legenda !== 'string'
-      ) {
-        // Garante remoção imediata de detalhes na legenda ao marcar documento pessoal
-        legendaFinal = gerarLegendaFallbackInstagram({
-          tipo: postRecalculado.tipo,
-          slides: postRecalculado.slides,
-        });
-        altTextFinal = gerarAltTextFallbackInstagram({
-          tipo: postRecalculado.tipo,
-          slides: postRecalculado.slides,
-        });
-        origemFinal = 'modelo';
-      } else if (
-        typeof body.legenda === 'string' ||
-        typeof body.altText === 'string'
-      ) {
-        origemFinal = 'manual';
-      }
-
-      if (!legendaFinal || legendaFinal.length < 15) {
-        res.status(400).json({
-          erro: 'Informe uma legenda válida com pelo menos 15 caracteres.',
-        });
-        return;
-      }
-
-      // Bloqueio obrigatório contra vazamento acidental de dados pessoais de donos/alegações
-      const itensVinculados = snapshot.itens.filter((i) =>
-        postRecalculado.itemIds.includes(i.id)
-      );
-      for (const it of itensVinculados) {
-        if (
-          textoContemPiiProibida(legendaFinal, it) ||
-          textoContemPiiProibida(altTextFinal, it)
-        ) {
-          res.status(400).json({
-            erro: 'A legenda ou texto alternativo contém dados pessoais proibidos (nome, matrícula, CPF ou contato). Remova-os antes de salvar.',
-          });
-          return;
-        }
-      }
-
-      const resultado = await store.executarExclusivo(async (estado) => {
-        const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
-        if (idx === -1) {
-          return { status: 404 as const, erro: 'Post não encontrado.' };
-        }
-        const atual = estado.postsInstagram[idx];
-        if (atual.status === 'publicado') {
-          return {
-            status: 409 as const,
-            erro: 'Posts já publicados não podem ser alterados.',
-          };
-        }
-
-        const recalculadoNoEstado = recalcularSlidesPost(
-          { ...atual, formato: novoFormato },
-          estado.itens,
-          {
-            documentoPessoal:
-              typeof body.documentoPessoal === 'boolean'
-                ? body.documentoPessoal
-                : undefined,
-            incluirFoto:
-              typeof body.incluirFoto === 'boolean'
-                ? body.incluirFoto
-                : undefined,
-          }
-        );
-
-        const atualizado: PostInstagram = {
-          ...recalculadoNoEstado,
-          legenda: legendaFinal,
-          altText: altTextFinal,
-          origemLegenda: origemFinal,
-          status:
-            atual.status === 'descartado' ? 'rascunho' : atual.status,
-          atualizadoEm: new Date().toISOString(),
-        };
-
-        estado.postsInstagram[idx] = atualizado;
-
-        if (alteradoPrivacidade || body.regerarLegenda === true) {
-          store.registrarAuditoria(estado, {
-            acao: 'INSTAGRAM_POST_EDITADO',
-            atorUid: ator.uid,
-            atorEmail: obterIdentificadorConta(ator),
-            atorPerfil: ator.perfil,
-            alvoTipo: 'instagram',
-            alvoId: atualizado.codigoPrincipal,
-            detalhes: `Post ${atualizado.codigoPrincipal} atualizado por administrador.`,
-          });
-        }
-
-        return { status: 200 as const, post: atualizado };
-      });
-
-      if (resultado.status !== 200) {
-        res.status(resultado.status).json({ erro: resultado.erro });
-        return;
-      }
-
-      res.json({ post: resultado.post });
-    })
-  );
-
-  app.post(
-    '/api/instagram/midia',
-    exigirAutenticacao,
-    exigirAdmin,
-    limitadorEscrita,
-    asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      if (!ehObjetoJson(req.body)) {
-        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
-        return;
-      }
-      const validacao = validarEExtrairJpegBase64(req.body.imagemBase64);
-      if (!validacao.valido || !validacao.base64) {
-        res.status(400).json({ erro: validacao.erro || 'JPEG inválido.' });
-        return;
-      }
-
-      const arquivo = `ig-${Date.now()}-${gerarTokenAleatorioHex(6)}.jpg`;
-      await store.salvarMidiaInstagram({
-        arquivo,
-        conteudoBase64: validacao.base64,
-        mime: 'image/jpeg',
-        criadoEm: new Date().toISOString(),
-      });
-
-      res.status(201).json({
-        arquivo,
-        caminho: `/api/instagram/midia/${arquivo}`,
-        tamanhoBytes: validacao.tamanhoBytes,
-      });
-    })
-  );
-
-  app.post(
-    '/api/instagram/posts/:id/aprovar',
-    exigirAutenticacao,
-    exigirAdmin,
-    limitadorEscrita,
-    asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      const ator = req.usuario!;
-      const postId = limparParametroId(req.params.id);
-      const responsavel =
-        sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) ||
-        'Administrador SIGAP';
-
-      const resultado = await store.executarExclusivo(async (estado) => {
-        const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
-        if (idx === -1) {
-          return { status: 404 as const, erro: 'Post não encontrado.' };
-        }
-        const post = estado.postsInstagram[idx];
-        if (post.status === 'publicado') {
-          return {
-            status: 409 as const,
-            erro: 'Este post já foi publicado.',
-          };
-        }
-        if (post.status === 'descartado') {
-          return {
-            status: 409 as const,
-            erro: 'Posts descartados precisam ser restaurados/editados antes da aprovação.',
-          };
-        }
-
-        const itensVinculados = estado.itens.filter((i) =>
-          post.itemIds.includes(i.id)
-        );
-        for (const it of itensVinculados) {
-          if (
-            textoContemPiiProibida(post.legenda, it) ||
-            textoContemPiiProibida(post.altText, it)
-          ) {
-            return {
-              status: 400 as const,
-              erro: 'Não é possível aprovar: há dados pessoais proibidos na legenda ou alt-text.',
-            };
-          }
         }
 
         const agoraIso = new Date().toISOString();
-        const atualizado: PostInstagram = {
-          ...post,
-          status: 'aprovado',
-          aprovadoPor: responsavel,
-          aprovadoPorUid: ator.uid,
-          aprovadoEm: agoraIso,
-          atualizadoEm: agoraIso,
-          erroPublicacao: undefined,
-        };
-        estado.postsInstagram[idx] = atualizado;
-
-        store.registrarAuditoria(estado, {
-          acao: 'INSTAGRAM_POST_APROVADO',
-          atorUid: ator.uid,
-          atorEmail: obterIdentificadorConta(ator),
-          atorPerfil: ator.perfil,
-          alvoTipo: 'instagram',
-          alvoId: atualizado.codigoPrincipal,
-          detalhes: `Post ${atualizado.codigoPrincipal} aprovado por ${responsavel}.`,
-        });
-
-        return { status: 200 as const, post: atualizado };
-      });
-
-      if (resultado.status !== 200) {
-        res.status(resultado.status).json({ erro: resultado.erro });
-        return;
-      }
-
-      res.json({ post: resultado.post });
-    })
-  );
-
-  app.post(
-    '/api/instagram/posts/:id/publicar',
-    exigirAutenticacao,
-    exigirAdmin,
-    limitadorEscrita,
-    asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      const ator = req.usuario!;
-      const postId = limparParametroId(req.params.id);
-      const body = ehObjetoJson(req.body) ? req.body : {};
-      const modo = body.modo === 'automatico' ? 'automatico' : 'manual';
-      const responsavel =
-        sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) ||
-        'Administrador SIGAP';
-
-      const snapshot = await store.obterSnapshotAsync();
-      const postAlvo = snapshot.postsInstagram.find((p) => p.id === postId);
-      if (!postAlvo) {
-        res.status(404).json({ erro: 'Post não encontrado.' });
-        return;
-      }
-      if (postAlvo.status !== 'aprovado') {
-        res.status(409).json({
-          erro: 'Nenhum post pode ser publicado sem aprovação prévia de um administrador.',
-        });
-        return;
-      }
-
-      if (modo === 'manual') {
-        const agoraIso = new Date().toISOString();
-        const resultadoManual = await store.executarExclusivo(async (estado) => {
-          const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
-          if (idx === -1) {
-            return { status: 404 as const, erro: 'Post não encontrado.' };
-          }
-          const atual = estado.postsInstagram[idx];
-          if (atual.status !== 'aprovado') {
-            return {
-              status: 409 as const,
-              erro: 'O post precisa estar aprovado antes da publicação.',
-            };
-          }
-
-          const atualizado: PostInstagram = {
-            ...atual,
-            status: 'publicado',
-            modoPublicacao: 'manual',
-            publicadoEm: agoraIso,
-            publicadoPor: responsavel,
-            atualizadoEm: agoraIso,
-            erroPublicacao: undefined,
-          };
-          estado.postsInstagram[idx] = atualizado;
-
-          if (atualizado.tipo !== 'voltou_para_casa') {
-            for (const item of estado.itens) {
-              if (atualizado.itemIds.includes(item.id)) {
-                item.postadoEm = agoraIso;
-              }
-            }
-          }
-
-          store.registrarAuditoria(estado, {
-            acao: 'INSTAGRAM_POST_PUBLICADO_MANUAL',
-            atorUid: ator.uid,
-            atorEmail: obterIdentificadorConta(ator),
-            atorPerfil: ator.perfil,
-            alvoTipo: 'instagram',
-            alvoId: atualizado.codigoPrincipal,
-            detalhes: `Post ${atualizado.codigoPrincipal} marcado como publicado manualmente por ${responsavel}.`,
-          });
-
-          return { status: 200 as const, post: atualizado };
-        });
-
-        if (resultadoManual.status !== 200) {
-          res.status(resultadoManual.status).json({ erro: resultadoManual.erro });
-          return;
-        }
-        res.json({ post: resultadoManual.post });
-        return;
-      }
-
-      // Publicação automática via Instagram Graph API
-      const cfg = obterConfiguracaoInstagramEnv();
-      if (!cfg.autoPublicacaoAtiva) {
-        res.status(409).json({
-          erro: 'A publicação automática no Instagram está desligada. Utilize "Baixar JPG" e "Copiar legenda" para publicar manualmente.',
-        });
-        return;
-      }
-
-      const arquivosRecebidos = Array.isArray(body.arquivos)
-        ? body.arquivos.filter(
-            (a): a is string =>
-              typeof a === 'string' && validarNomeArquivoMidiaInstagram(a)
-          )
-        : [];
-
-      const imagensInline = Array.isArray(body.imagensBase64)
-        ? body.imagensBase64.slice(0, 10)
-        : [];
-
-      const caminhosPublicos: string[] = [];
-      for (const arq of arquivosRecebidos.slice(0, 10)) {
-        const existe = await store.obterMidiaInstagram(arq);
-        if (existe) {
-          caminhosPublicos.push(`/api/instagram/midia/${arq}`);
-        }
-      }
-
-      if (caminhosPublicos.length === 0 && imagensInline.length > 0) {
-        for (let i = 0; i < imagensInline.length; i += 1) {
-          const check = validarEExtrairJpegBase64(imagensInline[i]);
-          if (!check.valido || !check.base64) {
-            res.status(400).json({
-              erro: check.erro || `Imagem JPEG do slide ${i + 1} inválida.`,
-            });
-            return;
-          }
-          const nomeArq = `ig-${Date.now()}-${i + 1}-${gerarTokenAleatorioHex(4)}.jpg`;
-          await store.salvarMidiaInstagram({
-            arquivo: nomeArq,
-            conteudoBase64: check.base64,
-            mime: 'image/jpeg',
-            criadoEm: new Date().toISOString(),
-          });
-          caminhosPublicos.push(`/api/instagram/midia/${nomeArq}`);
-        }
-      }
-
-      if (caminhosPublicos.length === 0) {
-        res.status(400).json({
-          erro: 'Envie ao menos uma imagem JPEG gerada para publicar no Instagram.',
-        });
-        return;
-      }
-
-      const origemPublica = obterBasePublicaRequisicao(req);
-      if (!origemPublica) {
-        res.status(500).json({
-          erro: 'Não foi possível determinar a URL pública da imagem para o Instagram (configure APP_URL).',
-        });
-        return;
-      }
-
-      const urlsPublicas = caminhosPublicos.map((c) => `${origemPublica}${c}`);
-
-      try {
-        const { instagramMediaId } = await publicarNoInstagramGraphApi({
-          formato: postAlvo.formato,
-          urlsPublicas,
-          legenda: postAlvo.legenda,
-          altText: postAlvo.altText,
-        });
-
-        const agoraIso = new Date().toISOString();
-        const salvo = await store.executarExclusivo(async (estado) => {
-          const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
-          if (idx === -1) return null;
-          const atualizado: PostInstagram = {
-            ...estado.postsInstagram[idx],
-            status: 'publicado',
-            modoPublicacao: 'automatico',
-            instagramMediaId,
-            midiasPublicas: caminhosPublicos,
-            publicadoEm: agoraIso,
-            publicadoPor: responsavel,
-            atualizadoEm: agoraIso,
-            erroPublicacao: undefined,
-            tentativasPublicacao:
-              (estado.postsInstagram[idx].tentativasPublicacao || 0) + 1,
-          };
-          estado.postsInstagram[idx] = atualizado;
-
-          if (atualizado.tipo !== 'voltou_para_casa') {
-            for (const item of estado.itens) {
-              if (atualizado.itemIds.includes(item.id)) {
-                item.postadoEm = agoraIso;
-              }
-            }
-          }
-
-          store.registrarAuditoria(estado, {
-            acao: 'INSTAGRAM_POST_PUBLICADO_AUTO',
-            atorUid: ator.uid,
-            atorEmail: obterIdentificadorConta(ator),
-            atorPerfil: ator.perfil,
-            alvoTipo: 'instagram',
-            alvoId: atualizado.codigoPrincipal,
-            detalhes: `Post ${atualizado.codigoPrincipal} publicado automaticamente no Instagram (media_id ${instagramMediaId}).`,
-          });
-
-          return atualizado;
-        });
-
-        res.json({ post: salvo });
-      } catch (err) {
-        const msgErro =
-          err instanceof Error
-            ? sanitizarTexto(err.message, 280)
-            : 'Falha ao publicar pela Instagram Graph API.';
-        const agoraIso = new Date().toISOString();
-
-        const falhaSalva = await store.executarExclusivo(async (estado) => {
-          const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
-          if (idx === -1) return null;
-          const atualizado: PostInstagram = {
-            ...estado.postsInstagram[idx],
-            midiasPublicas: caminhosPublicos,
-            erroPublicacao: msgErro,
-            tentativasPublicacao:
-              (estado.postsInstagram[idx].tentativasPublicacao || 0) + 1,
-            atualizadoEm: agoraIso,
-          };
-          estado.postsInstagram[idx] = atualizado;
-
-          store.registrarAuditoria(estado, {
-            acao: 'INSTAGRAM_POST_FALHA_PUBLICACAO',
-            atorUid: ator.uid,
-            atorEmail: obterIdentificadorConta(ator),
-            atorPerfil: ator.perfil,
-            alvoTipo: 'instagram',
-            alvoId: atualizado.codigoPrincipal,
-            detalhes: `Falha na publicação automática de ${atualizado.codigoPrincipal}: ${msgErro}`,
-          });
-
-          return atualizado;
-        });
-
-        res.status(502).json({
-          erro: `Não foi possível publicar automaticamente (${msgErro}). Você ainda pode baixar o JPG e copiar a legenda.`,
-          ...(falhaSalva ? { post: falhaSalva } : {}),
-        });
-      }
-    })
-  );
-
-  app.post(
-    '/api/instagram/posts/:id/descartar',
-    exigirAutenticacao,
-    exigirAdmin,
-    limitadorEscrita,
-    asyncHandler(async (req: RequisicaoAutenticada, res) => {
-      const ator = req.usuario!;
-      const postId = limparParametroId(req.params.id);
-
-      const resultado = await store.executarExclusivo(async (estado) => {
-        const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
-        if (idx === -1) {
-          return { status: 404 as const, erro: 'Post não encontrado.' };
-        }
-        const atual = estado.postsInstagram[idx];
-        if (atual.status === 'publicado') {
-          return {
-            status: 409 as const,
-            erro: 'Posts já publicados não podem ser descartados.',
-          };
-        }
-
-        const atualizado: PostInstagram = {
+        const atualizado: ItemAchadoServidor = {
           ...atual,
-          status: 'descartado',
-          erroPublicacao: undefined,
-          atualizadoEm: new Date().toISOString(),
+          baixadoEm: agoraIso,
+          baixadoPor: responsavel,
         };
-        estado.postsInstagram[idx] = atualizado;
+        estado.itens[idx] = atualizado;
 
         store.registrarAuditoria(estado, {
-          acao: 'INSTAGRAM_POST_DESCARTADO',
+          acao: 'INSTAGRAM_POST_BAIXADO',
           atorUid: ator.uid,
           atorEmail: obterIdentificadorConta(ator),
           atorPerfil: ator.perfil,
-          alvoTipo: 'instagram',
-          alvoId: atualizado.codigoPrincipal,
-          detalhes: `Post ${atualizado.codigoPrincipal} descartado da fila do Instagram.`,
+          alvoTipo: 'item',
+          alvoId: atualizado.codigo,
+          detalhes: `Material de post para o Instagram (${atualizado.codigo}) baixado por ${responsavel}.`,
         });
 
-        return { status: 200 as const, post: atualizado };
+        return { status: 200 as const, item: atualizado };
       });
 
       if (resultado.status !== 200) {
@@ -4069,7 +3326,9 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
 
-      res.json({ post: resultado.post });
+      res.json({
+        item: projetarItemParaPerfil(resultado.item, ator.perfil),
+      });
     })
   );
 

@@ -1,24 +1,20 @@
 import { GoogleGenAI } from '@google/genai';
 import type {
-  OrigemLegendaInstagram,
+  KitTextosInstagram,
   SlidePostInstagram,
-  TipoPostInstagram,
 } from '../src/types/sigap';
 import {
-  gerarAltTextFallbackInstagram,
-  gerarLegendaFallbackInstagram,
+  formatarDataBrSimples,
+  gerarKitTextosFallbackInstagram,
+  gerarKitTextosResumoSemanalFallback,
+  normalizarHashtagsInstagram,
 } from '../src/utils/instagramLogic';
 
-export interface ResultadoLegendaIa {
-  legenda: string;
-  altText: string;
-  origemLegenda: OrigemLegendaInstagram;
-  tentativas: number;
-}
-
-export interface OpcoesGeracaoLegenda {
-  tipo: TipoPostInstagram;
-  slides: readonly SlidePostInstagram[];
+export interface OpcoesGeracaoKitTextos {
+  slide?: SlidePostInstagram;
+  slidesResumo?: readonly SlidePostInstagram[];
+  temFoto?: boolean;
+  variacao?: number;
   apiKey?: string;
   atrasosMs?: readonly number[];
   executor?: (prompt: string, apiKey: string) => Promise<string>;
@@ -55,40 +51,57 @@ function aguardarMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function formatarDataBrPrompt(dataISO: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dataISO || '').trim());
-  if (!m) return dataISO;
-  return `${m[3]}/${m[2]}/${m[1]}`;
-}
+export function montarPromptKitInstagramSeguro(params: {
+  slide?: SlidePostInstagram;
+  slidesResumo?: readonly SlidePostInstagram[];
+  temFoto: boolean;
+  variacao: number;
+}): string {
+  const { slide, slidesResumo, temFoto, variacao } = params;
+  const ehResumo = Boolean(slidesResumo && slidesResumo.length > 0);
+  const lista = ehResumo
+    ? (slidesResumo || []).map((s) => ({
+        codigo: s.codigo,
+        objeto: s.documentoPessoal ? 'Documento pessoal' : s.nome,
+        detalhes: s.documentoPessoal ? '' : s.descricao,
+        local: s.local,
+        turno: s.turno,
+        data: formatarDataBrSimples(s.dataAchado),
+        documentoPessoal: s.documentoPessoal,
+        diasNoAcervo: s.diasNoAcervo ?? 0,
+      }))
+    : slide
+      ? [
+          {
+            codigo: slide.codigo,
+            objeto: slide.documentoPessoal ? 'Documento pessoal' : slide.nome,
+            detalhes: slide.documentoPessoal ? '' : slide.descricao,
+            local: slide.local,
+            turno: slide.turno,
+            data: formatarDataBrSimples(slide.dataAchado),
+            documentoPessoal: slide.documentoPessoal,
+            temFoto: Boolean(temFoto && !slide.documentoPessoal),
+          },
+        ]
+      : [];
 
-export function montarPromptInstagramSeguro(
-  tipo: TipoPostInstagram,
-  slides: readonly SlidePostInstagram[]
-): string {
-  const resumoSlides = slides.map((s) => ({
-    codigo: s.codigo,
-    objeto: s.documentoPessoal ? 'Documento pessoal encontrado' : s.nome,
-    detalhes: s.documentoPessoal ? '' : s.descricao,
-    local: s.local,
-    turno: s.turno,
-    data: formatarDataBrPrompt(s.dataAchado),
-    documentoPessoal: s.documentoPessoal,
-    temFotoNoCard: Boolean(s.fotoUrl && !s.documentoPessoal),
-    diasNoAcervo: s.diasNoAcervo ?? 0,
-  }));
+  const documentoPessoal = !ehResumo && Boolean(slide?.documentoPessoal);
+  const incluiFoto = !ehResumo && !documentoPessoal && temFoto;
 
   return [
-    'Você escreve legendas institucionais em português do Brasil para o Instagram do SIGAP (Sistema de Gestão de Achados & Perdidos do IFRN Campus Natal – Centro Histórico).',
-    `Tipo do post: ${tipo}.`,
-    `Dados sanitizados (NUNCA invente nomes, matrículas, CPFs ou dados de pessoas): ${JSON.stringify(resumoSlides)}.`,
-    'Regras obrigatórias para o campo "legenda":',
-    '- Escreva 2 a 3 frases acolhedoras, claras e objetivas em português do Brasil.',
-    '- Inclua o código (SIG-XXXX), local, turno e data de cada objeto (ou resumo dos itens quando for carrossel semanal).',
-    '- Se documentoPessoal for true, NUNCA descreva detalhes nem nome do documento; diga apenas que um documento pessoal foi encontrado.',
-    '- Inclua exatamente a orientação: "É seu? Retire na Sala D3 com documento com foto" e "Acervo completo: link na bio".',
-    '- Finalize com 5 a 8 hashtags relevantes, começando por #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico.',
-    'Regras obrigatórias para o campo "altText":',
-    '- Escreva um texto alternativo curto e acessível (máximo 350 caracteres) descrevendo o card visual sem citar dados pessoais.',
+    'Você gera textos em português do Brasil para a Central de Posts do Instagram do SIGAP (Achados & Perdidos do IFRN Campus Natal – Centro Histórico).',
+    `Modo: ${ehResumo ? 'resumo_semanal' : 'objeto_unico'}. Variação criativa #${variacao}.`,
+    `Dados sanitizados (NUNCA invente nomes, matrículas, CPFs ou dados de pessoas): ${JSON.stringify(lista)}.`,
+    'Regras obrigatórias:',
+    '- Escreva legendas claras e acolhedoras com código SIG-XXXX, local, turno e data.',
+    '- Inclua "É seu? Retire na Sala D3 com documento com foto" e "Acervo completo: link na bio" nas legendas.',
+    '- Se documentoPessoal for true, NUNCA descreva nome ou detalhes do documento; use apenas "documento pessoal".',
+    '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento).',
+    '- Em "hashtags": retorne 5 a 8 hashtags separadas por espaço, começando obrigatoriamente por #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico.',
+    '- Em "textoStory": retorne texto curto de 3 linhas para overlay no Story (título curto, código + local, Retire na Sala D3).',
+    incluiFoto
+      ? '- Em "altText": descreva o card visual e inclua literalmente a expressão "com a foto do objeto" (até 350 caracteres).'
+      : '- Em "altText": descreva o card tipográfico sem mencionar foto e sem dados pessoais (até 350 caracteres).',
   ].join('\n');
 }
 
@@ -108,16 +121,23 @@ async function chamarGeminiInteractions(
   const schemaResposta = {
     type: 'object',
     properties: {
-      legenda: {
-        type: 'string',
-        description: 'Legenda em português do Brasil pronta para o Instagram.',
-      },
-      altText: {
-        type: 'string',
-        description: 'Texto alternativo curto para acessibilidade da imagem.',
-      },
+      completa: { type: 'string' },
+      curta: { type: 'string' },
+      institucional: { type: 'string' },
+      leve: { type: 'string' },
+      hashtags: { type: 'string' },
+      textoStory: { type: 'string' },
+      altText: { type: 'string' },
     },
-    required: ['legenda', 'altText'],
+    required: [
+      'completa',
+      'curta',
+      'institucional',
+      'leve',
+      'hashtags',
+      'textoStory',
+      'altText',
+    ],
   };
 
   const interaction = await ai.interactions.create({
@@ -135,8 +155,9 @@ async function chamarGeminiInteractions(
 }
 
 function normalizarRespostaJsonGemini(
-  bruto: string
-): { legenda: string; altText: string } | null {
+  bruto: string,
+  opcoes: { documentoPessoal: boolean; incluiFoto: boolean }
+): Omit<KitTextosInstagram, 'origem'> | null {
   if (!bruto || typeof bruto !== 'string') return null;
   try {
     const limpo = bruto
@@ -145,16 +166,46 @@ function normalizarRespostaJsonGemini(
       .replace(/```$/i, '')
       .trim();
     const parsed = JSON.parse(limpo) as Record<string, unknown>;
-    const legenda =
-      typeof parsed.legenda === 'string' ? parsed.legenda.trim() : '';
-    const altText =
-      typeof parsed.altText === 'string' ? parsed.altText.trim() : '';
-    if (legenda.length < 30 || altText.length < 15) {
+    const completa = typeof parsed.completa === 'string' ? parsed.completa.trim() : '';
+    const curta = typeof parsed.curta === 'string' ? parsed.curta.trim() : '';
+    const institucional =
+      typeof parsed.institucional === 'string' ? parsed.institucional.trim() : '';
+    const leve = typeof parsed.leve === 'string' ? parsed.leve.trim() : '';
+    const textoStory =
+      typeof parsed.textoStory === 'string' ? parsed.textoStory.trim() : '';
+    let altText = typeof parsed.altText === 'string' ? parsed.altText.trim() : '';
+    const hashtagsRaw =
+      typeof parsed.hashtags === 'string' ? parsed.hashtags.trim() : '';
+
+    if (
+      completa.length < 25 ||
+      curta.length < 20 ||
+      institucional.length < 25 ||
+      leve.length < 25 ||
+      textoStory.length < 10 ||
+      altText.length < 15
+    ) {
       return null;
     }
+
+    if (
+      opcoes.incluiFoto &&
+      !opcoes.documentoPessoal &&
+      !altText.toLowerCase().includes('com a foto do objeto')
+    ) {
+      altText = `${altText.replace(/\.$/, '')}, com a foto do objeto.`;
+    }
+
     return {
-      legenda: legenda.slice(0, 2100),
-      altText: altText.slice(0, 950),
+      legendas: {
+        completa: completa.slice(0, 2100),
+        curta: curta.slice(0, 1200),
+        institucional: institucional.slice(0, 2100),
+        leve: leve.slice(0, 1600),
+      },
+      hashtags: normalizarHashtagsInstagram(hashtagsRaw, opcoes.documentoPessoal),
+      textoStory: textoStory.slice(0, 300),
+      altText: altText.slice(0, 500),
     };
   } catch {
     return null;
@@ -162,46 +213,68 @@ function normalizarRespostaJsonGemini(
 }
 
 /**
- * Gera legenda e alt-text com Gemini (`gemini-4-hydrogen`), tentando até 3 vezes
- * com backoff exponencial em erros 429/503 e usando modelo determinístico em fallback.
+ * Gera os 4 tons de legenda, hashtags, texto curto para Story e alt-text com Gemini
+ * (`gemini-4-hydrogen`), tentando até 3 vezes com espera crescente em 429/503
+ * antes de recorrer ao modelo determinístico.
  */
-export async function gerarLegendaEAltTextInstagram(
-  opcoes: OpcoesGeracaoLegenda
-): Promise<ResultadoLegendaIa> {
-  const apiKey = (opcoes.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
-  const fallback = {
-    legenda: gerarLegendaFallbackInstagram({
-      tipo: opcoes.tipo,
-      slides: opcoes.slides,
-    }),
-    altText: gerarAltTextFallbackInstagram({
-      tipo: opcoes.tipo,
-      slides: opcoes.slides,
-    }),
-  };
+export async function gerarKitTextosInstagram(
+  opcoes: OpcoesGeracaoKitTextos
+): Promise<KitTextosInstagram> {
+  const variacao = opcoes.variacao ?? 0;
+  const ehResumo = Boolean(opcoes.slidesResumo && opcoes.slidesResumo.length > 0);
+  const documentoPessoal = !ehResumo && Boolean(opcoes.slide?.documentoPessoal);
+  const incluiFoto =
+    !ehResumo &&
+    !documentoPessoal &&
+    Boolean(opcoes.temFoto ?? opcoes.slide?.fotoUrl);
 
-  if (!apiKey || opcoes.slides.length === 0) {
-    return {
-      ...fallback,
-      origemLegenda: 'modelo',
-      tentativas: 0,
-    };
+  const fallback = ehResumo
+    ? gerarKitTextosResumoSemanalFallback(opcoes.slidesResumo || [])
+    : opcoes.slide
+      ? gerarKitTextosFallbackInstagram({
+          slide: opcoes.slide,
+          temFoto: incluiFoto,
+          variacao,
+        })
+      : {
+          legendas: {
+            completa: '',
+            curta: '',
+            institucional: '',
+            leve: '',
+          },
+          hashtags: normalizarHashtagsInstagram('', false),
+          textoStory: '',
+          altText: '',
+          origem: 'modelo' as const,
+        };
+
+  const apiKey = (opcoes.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
+  if (!apiKey || (!opcoes.slide && !ehResumo)) {
+    return fallback;
   }
 
-  const prompt = montarPromptInstagramSeguro(opcoes.tipo, opcoes.slides);
+  const prompt = montarPromptKitInstagramSeguro({
+    slide: opcoes.slide,
+    slidesResumo: opcoes.slidesResumo,
+    temFoto: incluiFoto,
+    variacao,
+  });
   const atrasos = opcoes.atrasosMs ?? ATRASOS_PADRAO_MS;
   const executor = opcoes.executor ?? chamarGeminiInteractions;
   const maxTentativas = 3;
 
   for (let tentativa = 1; tentativa <= maxTentativas; tentativa += 1) {
     try {
-      const texto = await executor(prompt, apiKey);
-      const parsed = normalizarRespostaJsonGemini(texto);
+      const resposta = await executor(prompt, apiKey);
+      const parsed = normalizarRespostaJsonGemini(resposta, {
+        documentoPessoal,
+        incluiFoto,
+      });
       if (parsed) {
         return {
           ...parsed,
-          origemLegenda: 'ia',
-          tentativas: tentativa,
+          origem: 'ia',
         };
       }
       break;
@@ -216,9 +289,5 @@ export async function gerarLegendaEAltTextInstagram(
     }
   }
 
-  return {
-    ...fallback,
-    origemLegenda: 'modelo',
-    tentativas: maxTentativas,
-  };
+  return fallback;
 }

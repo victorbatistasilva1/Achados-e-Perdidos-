@@ -4,7 +4,6 @@ import {
   Clock,
   ImageOff,
   Instagram,
-  Loader2,
   MapPin,
   Trash2,
   User,
@@ -13,7 +12,7 @@ import {
 } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
-import { podeGerarPostParaItem } from '../utils/instagramLogic';
+import { obterStatusDownloadInstagram } from '../utils/instagramLogic';
 import {
   formatarDataBR,
   formatarDonoItemSeguro,
@@ -27,11 +26,10 @@ interface EtiquetaObjetoProps {
   item: ItemAchado;
   podeVerDadosSensiveis?: boolean;
   podeExcluir?: boolean;
-  podeGerarPost?: boolean;
-  gerandoPost?: boolean;
+  podeAbrirInstagram?: boolean;
   aoSolicitarDevolucao: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoSolicitarExclusao?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
-  aoGerarPost?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
+  aoAbrirCentralInstagram?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoAmpliarFoto?: (
     item: ItemAchado,
     fotoUrl: string,
@@ -47,11 +45,10 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
   item,
   podeVerDadosSensiveis = true,
   podeExcluir = false,
-  podeGerarPost = false,
-  gerandoPost = false,
+  podeAbrirInstagram = false,
   aoSolicitarDevolucao,
   aoSolicitarExclusao,
-  aoGerarPost,
+  aoAbrirCentralInstagram,
   aoAmpliarFoto,
 }: EtiquetaObjetoProps) {
   const [falhaFoto, setFalhaFoto] = useState(false);
@@ -258,30 +255,30 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
             <span>Devolver objeto</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </button>
-          {podeGerarPost && aoGerarPost && (
-            <button
-              type="button"
-              className={`btn-etiqueta-instagram ${
-                podeGerarPostParaItem(item).permitido ? '' : 'btn-etiqueta-instagram-recente'
-              }`.trim()}
-              aria-label={`Gerar post para o Instagram do objeto ${item.codigo} ${item.nome}`}
-              title={
-                podeGerarPostParaItem(item).permitido
-                  ? 'Gerar rascunho de post para o Instagram'
-                  : podeGerarPostParaItem(item).motivo
-              }
-              disabled={gerandoPost}
-              onClick={(e) => aoGerarPost(item, e.currentTarget)}
-              data-testid={`btn-gerar-post-${item.codigo}`}
-            >
-              {gerandoPost ? (
-                <Loader2 size={15} className="girar-icone" aria-hidden="true" />
-              ) : (
+          {podeAbrirInstagram && aoAbrirCentralInstagram && (() => {
+            const statusIg = obterStatusDownloadInstagram(item);
+            return (
+              <button
+                type="button"
+                className={`btn-etiqueta-instagram ${
+                  statusIg.baixadoRecentemente ? 'btn-etiqueta-instagram-recente' : ''
+                }`.trim()}
+                aria-label={`Posts do Instagram para o objeto ${item.codigo} ${item.nome}`}
+                title={
+                  statusIg.baixadoRecentemente
+                    ? `Post baixado há menos de 7 dias (restam ${statusIg.diasRestantes} dia(s))`
+                    : 'Abrir Central de Posts para o Instagram com este objeto'
+                }
+                onClick={(e) => aoAbrirCentralInstagram(item, e.currentTarget)}
+                data-testid={`btn-posts-instagram-${item.codigo}`}
+              >
                 <Instagram size={15} aria-hidden="true" />
-              )}
-              <span>{gerandoPost ? 'Gerando...' : 'Gerar post'}</span>
-            </button>
-          )}
+                <span>
+                  {statusIg.baixadoRecentemente ? 'Post baixado' : 'Posts do Instagram'}
+                </span>
+              </button>
+            );
+          })()}
           {podeExcluir && aoSolicitarExclusao && (
             <button
               type="button"

@@ -18,7 +18,6 @@ interface CabecalhoProps {
   btnMenuMobileRef?: RefObject<HTMLButtonElement | null>;
   exibirNotificacoesAdmin?: boolean;
   totalAlegacoesPendentes?: number;
-  totalAlertasInstagram?: number;
   totalItensMais60Dias?: number;
   painelNotificacoesAberto?: boolean;
   aoAbrirNotificacoes?: () => void;
@@ -36,23 +35,19 @@ export function Cabecalho({
   btnMenuMobileRef,
   exibirNotificacoesAdmin = false,
   totalAlegacoesPendentes = 0,
-  totalAlertasInstagram = 0,
   totalItensMais60Dias = 0,
   painelNotificacoesAberto = false,
   aoAbrirNotificacoes,
   btnNotificacoesRef,
 }: CabecalhoProps) {
   const escuro = tema === 'escuro';
-  const totalNotificacoes = totalAlegacoesPendentes + totalAlertasInstagram;
+  const totalNotificacoes = totalAlegacoesPendentes;
 
   const labelSino = [
     'Notificações administrativas',
     totalAlegacoesPendentes > 0
       ? `${totalAlegacoesPendentes} alegação(ões) pendente(s)`
       : 'nenhuma alegação pendente',
-    totalAlertasInstagram > 0
-      ? `${totalAlertasInstagram} alerta(s) do Instagram`
-      : null,
     totalItensMais60Dias > 0
       ? `${totalItensMais60Dias} objeto(s) há mais de 60 dias`
       : null,

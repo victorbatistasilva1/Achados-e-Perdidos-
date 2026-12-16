@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pg, { type Pool, type PoolClient } from 'pg';
 import { gerarHashSenhaServidor, hashSha256Hex } from './crypto.ts';
-import type { PostInstagram } from '../src/types/sigap';
 import {
   CAMPUS_ID,
   sanitizarTexto,
@@ -17,10 +16,6 @@ import {
   type TipoEncontradoPor,
   type Turno,
 } from './validation.ts';
-import {
-  validarNomeArquivoMidiaInstagram,
-  type MidiaInstagramArmazenada,
-} from './instagramGraph.ts';
 
 const { Pool: PgPool } = pg;
 
@@ -106,7 +101,6 @@ export interface EstadoBancoSigap {
   usuarios: UsuarioArmazenado[];
   itens: ItemAchadoServidor[];
   alegacoes: AlegacaoServidor[];
-  postsInstagram: PostInstagram[];
   contadorItens: number;
   resetTokens: ResetTokenArmazenado[];
   sessoes: SessaoArmazenada[];
@@ -241,7 +235,6 @@ function criarEstadoVazio(): EstadoBancoSigap {
     usuarios: [],
     itens: [],
     alegacoes: [],
-    postsInstagram: [],
     contadorItens: 0,
     resetTokens: [],
     sessoes: [],
@@ -273,12 +266,6 @@ function podarRetencaoEstado(estado: EstadoBancoSigap): void {
   }
   if (estado.lgpdRequests.length > 500) {
     estado.lgpdRequests = estado.lgpdRequests.slice(0, 500);
-  }
-  if (!Array.isArray(estado.postsInstagram)) {
-    estado.postsInstagram = [];
-  }
-  if (estado.postsInstagram.length > 500) {
-    estado.postsInstagram = estado.postsInstagram.slice(0, 500);
   }
 }
 
@@ -396,24 +383,12 @@ export class StoreSigap {
           devolvido_em TEXT,
           devolvido_por TEXT,
           devolvido_por_uid TEXT,
-          postado_em TEXT
+          baixado_em TEXT,
+          baixado_por TEXT
         );
 
-        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS postado_em TEXT;
-
-        CREATE TABLE IF NOT EXISTS sigap_posts_instagram (
-          id TEXT PRIMARY KEY,
-          dados JSONB NOT NULL,
-          criado_em TEXT NOT NULL,
-          atualizado_em TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS sigap_midias_instagram (
-          arquivo TEXT PRIMARY KEY,
-          conteudo_base64 TEXT NOT NULL,
-          mime TEXT NOT NULL DEFAULT 'image/jpeg',
-          criado_em TEXT NOT NULL
-        );
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS baixado_em TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS baixado_por TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_sessoes (
           token_hash TEXT PRIMARY KEY,
@@ -490,7 +465,6 @@ export class StoreSigap {
         CREATE INDEX IF NOT EXISTS idx_sigap_audit_criado_em ON sigap_audit_logs(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_criado_em ON sigap_alegacoes(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_item_id ON sigap_alegacoes(item_id);
-        CREATE INDEX IF NOT EXISTS idx_sigap_posts_ig_criado_em ON sigap_posts_instagram(criado_em DESC);
       `);
 
       const seedCheck = await client.query<{ valor: string }>(
@@ -547,7 +521,6 @@ export class StoreSigap {
       auditRes,
       lgpdRes,
       contadoresRes,
-      postsInstagramRes,
     ] = await Promise.all([
       executor.query<Record<string, unknown>>(
         'SELECT * FROM sigap_usuarios ORDER BY criado_em ASC'
@@ -568,9 +541,6 @@ export class StoreSigap {
       ),
       executor.query<{ chave: string; valor: string }>(
         'SELECT chave, valor FROM sigap_contadores'
-      ),
-      executor.query<{ dados: PostInstagram }>(
-        'SELECT dados FROM sigap_posts_instagram ORDER BY criado_em DESC LIMIT 500'
       ),
     ]);
 
@@ -641,7 +611,8 @@ export class StoreSigap {
       ...(r.devolvido_por_uid != null
         ? { devolvidoPorUid: String(r.devolvido_por_uid) }
         : {}),
-      ...(r.postado_em != null ? { postadoEm: String(r.postado_em) } : {}),
+      ...(r.baixado_em != null ? { baixadoEm: String(r.baixado_em) } : {}),
+      ...(r.baixado_por != null ? { baixadoPor: String(r.baixado_por) } : {}),
     }));
 
     const sessoes: SessaoArmazenada[] = sessoesRes.rows.map((r) => ({
@@ -725,15 +696,10 @@ export class StoreSigap {
         : {}),
     }));
 
-    const postsInstagram: PostInstagram[] = postsInstagramRes.rows
-      .map((r) => r.dados)
-      .filter((p): p is PostInstagram => Boolean(p && typeof p.id === 'string'));
-
     return {
       usuarios,
       itens,
       alegacoes,
-      postsInstagram,
       contadorItens,
       resetTokens,
       sessoes,
@@ -817,14 +783,14 @@ export class StoreSigap {
         encontrado_por_tipo, encontrado_por_matricula, registrado_por,
         registrado_por_uid, criado_em, dono_nome, dono_tipo, dono_matricula,
         dono_cpf, dono_contato, devolvido_em, devolvido_por, devolvido_por_uid,
-        postado_em
+        baixado_em, baixado_por
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8,
         $9, $10, $11, $12, $13,
         $14, $15, $16,
         $17, $18, $19, $20, $21,
         $22, $23, $24, $25, $26,
-        $27
+        $27, $28
       )
       ON CONFLICT (id) DO UPDATE SET
         codigo = EXCLUDED.codigo,
@@ -852,7 +818,8 @@ export class StoreSigap {
         devolvido_em = EXCLUDED.devolvido_em,
         devolvido_por = EXCLUDED.devolvido_por,
         devolvido_por_uid = EXCLUDED.devolvido_por_uid,
-        postado_em = EXCLUDED.postado_em`,
+        baixado_em = EXCLUDED.baixado_em,
+        baixado_por = EXCLUDED.baixado_por`,
       [
         i.id,
         i.codigo,
@@ -880,7 +847,8 @@ export class StoreSigap {
         i.devolvidoEm ?? null,
         i.devolvidoPor ?? null,
         i.devolvidoPorUid ?? null,
-        i.postadoEm ?? null,
+        i.baixadoEm ?? null,
+        i.baixadoPor ?? null,
       ]
     );
   }
@@ -1092,28 +1060,6 @@ export class StoreSigap {
         [depois.contadorLgpd]
       );
     }
-
-    const antesIgMap = new Map(
-      (antes.postsInstagram || []).map((p) => [p.id, JSON.stringify(p)])
-    );
-    const depoisIgSet = new Set((depois.postsInstagram || []).map((p) => p.id));
-    for (const p of antes.postsInstagram || []) {
-      if (!depoisIgSet.has(p.id)) {
-        await client.query('DELETE FROM sigap_posts_instagram WHERE id = $1', [p.id]);
-      }
-    }
-    for (const p of depois.postsInstagram || []) {
-      if (antesIgMap.get(p.id) !== JSON.stringify(p)) {
-        await client.query(
-          `INSERT INTO sigap_posts_instagram (id, dados, criado_em, atualizado_em)
-           VALUES ($1, $2::jsonb, $3, $4)
-           ON CONFLICT (id) DO UPDATE SET
-             dados = EXCLUDED.dados,
-             atualizado_em = EXCLUDED.atualizado_em`,
-          [p.id, JSON.stringify(p), p.criadoEm, p.atualizadoEm]
-        );
-      }
-    }
   }
 
   private carregarOuInicializarArquivo(): EstadoBancoSigap {
@@ -1130,9 +1076,6 @@ export class StoreSigap {
           usuarios: Array.isArray(parsed.usuarios) ? parsed.usuarios : [],
           itens: Array.isArray(parsed.itens) ? parsed.itens : criarItensIniciais(),
           alegacoes: Array.isArray(parsed.alegacoes) ? parsed.alegacoes : [],
-          postsInstagram: Array.isArray(parsed.postsInstagram)
-            ? parsed.postsInstagram
-            : [],
           contadorItens:
             typeof parsed.contadorItens === 'number' ? parsed.contadorItens : 3,
           resetTokens: Array.isArray(parsed.resetTokens) ? parsed.resetTokens : [],
@@ -1151,7 +1094,6 @@ export class StoreSigap {
       usuarios: [],
       itens: criarItensIniciais(),
       alegacoes: [],
-      postsInstagram: [],
       contadorItens: 3,
       resetTokens: [],
       sessoes: [],
@@ -1310,86 +1252,6 @@ export class StoreSigap {
       ...evento,
     };
     estado.auditLogs.unshift(registro);
-  }
-
-  private obterDiretorioMidiaInstagram(): string {
-    return path.resolve(path.dirname(this.arquivo), 'instagram-media');
-  }
-
-  async salvarMidiaInstagram(midia: MidiaInstagramArmazenada): Promise<void> {
-    if (!validarNomeArquivoMidiaInstagram(midia.arquivo)) {
-      throw new ErroBancoSigap('Nome de arquivo de mídia inválido.', 400);
-    }
-    const pool = this.obterPool();
-    if (pool) {
-      await this.inicializar();
-      await pool.query(
-        `INSERT INTO sigap_midias_instagram (arquivo, conteudo_base64, mime, criado_em)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (arquivo) DO UPDATE SET
-           conteudo_base64 = EXCLUDED.conteudo_base64,
-           mime = EXCLUDED.mime,
-           criado_em = EXCLUDED.criado_em`,
-        [midia.arquivo, midia.conteudoBase64, midia.mime, midia.criadoEm]
-      );
-      await pool.query(
-        `DELETE FROM sigap_midias_instagram
-         WHERE arquivo IN (
-           SELECT arquivo FROM sigap_midias_instagram
-           ORDER BY criado_em DESC
-           OFFSET 80
-         )`
-      );
-      return;
-    }
-
-    if (this.serverless) {
-      throw new ErroBancoSigap(
-        'Banco de dados PostgreSQL não configurado para armazenar mídia pública.',
-        503
-      );
-    }
-
-    const dir = this.obterDiretorioMidiaInstagram();
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    }
-    const destino = path.resolve(dir, midia.arquivo);
-    if (!destino.startsWith(`${dir}${path.sep}`)) {
-      throw new ErroBancoSigap('Caminho de mídia inválido.', 400);
-    }
-    fs.writeFileSync(destino, Buffer.from(midia.conteudoBase64, 'base64'), {
-      mode: 0o644,
-    });
-  }
-
-  async obterMidiaInstagram(arquivo: string): Promise<Buffer | null> {
-    if (!validarNomeArquivoMidiaInstagram(arquivo)) {
-      return null;
-    }
-    const pool = this.obterPool();
-    if (pool) {
-      await this.inicializar();
-      const res = await pool.query<{ conteudo_base64: string }>(
-        'SELECT conteudo_base64 FROM sigap_midias_instagram WHERE arquivo = $1',
-        [arquivo]
-      );
-      if (res.rowCount === 0 || !res.rows[0]?.conteudo_base64) {
-        return null;
-      }
-      return Buffer.from(res.rows[0].conteudo_base64, 'base64');
-    }
-
-    if (this.serverless) {
-      return null;
-    }
-
-    const dir = this.obterDiretorioMidiaInstagram();
-    const destino = path.resolve(dir, arquivo);
-    if (!destino.startsWith(`${dir}${path.sep}`) || !fs.existsSync(destino)) {
-      return null;
-    }
-    return fs.readFileSync(destino);
   }
 
   async sincronizarSuperAdminDeEnv(): Promise<void> {
