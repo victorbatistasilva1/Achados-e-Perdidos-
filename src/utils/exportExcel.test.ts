@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PALETA_SIGAP } from '../config/identidadeVisual';
 import {
   gerarPlanilhaExcelItens,
   montarDadosPlanilhaExcel,
@@ -68,6 +69,30 @@ test('montarDadosPlanilhaExcel inclui cabeçalho e todas as colunas esperadas in
   assert.equal((linhas[2][1] as { value: string }).value, 'Sem foto');
   assert.equal((linhas[2][4] as { value: string }).value, 'Outro · Banco do estacionamento');
   assert.equal((linhas[2][8] as { value: string }).value, 'José Carlos (Terceirizado)');
+
+  const cabecalhoCodigo = linhas[0][0] as {
+    backgroundColor?: string;
+    bottomBorderColor?: string;
+  };
+  assert.equal(cabecalhoCodigo.backgroundColor, PALETA_SIGAP.verdeHistorico);
+  assert.equal(cabecalhoCodigo.bottomBorderColor, PALETA_SIGAP.vermelhoInstitucional);
+
+  const celulaAguardando = linhas[1][11] as {
+    backgroundColor?: string;
+    textColor?: string;
+  };
+  assert.equal(celulaAguardando.backgroundColor, PALETA_SIGAP.ambarSuave);
+  assert.equal(celulaAguardando.textColor, PALETA_SIGAP.ambarTexto);
+
+  const linhasDevolvido = montarDadosPlanilhaExcel([
+    { ...itensTeste[0], status: 'devolvido', devolvidoEm: '2026-12-06', devolvidoPor: 'Victor Batista' },
+  ]);
+  const celulaDevolvido = linhasDevolvido[1][11] as {
+    backgroundColor?: string;
+    textColor?: string;
+  };
+  assert.equal(celulaDevolvido.backgroundColor, PALETA_SIGAP.verdeSuave);
+  assert.equal(celulaDevolvido.textColor, PALETA_SIGAP.verdeHistorico);
 });
 
 test('gerarPlanilhaExcelItens gera arquivo .xlsx válido com imagem embutida (xl/media/)', async () => {

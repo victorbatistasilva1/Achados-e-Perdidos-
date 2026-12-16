@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PALETA_SIGAP } from '../config/identidadeVisual';
 import {
   gerarHtmlRelatorioItens,
   gerarJsonItens,
@@ -96,4 +97,18 @@ test('gerarHtmlRelatorioItens inclui foto segura, neutraliza tags perigosas e ex
   assert.ok(html.includes('Sem foto'));
   assert.ok(html.includes('seac.ch@ifrn.edu.br'));
   assert.ok(html.includes('coapac.ch@ifrn.edu.br'));
+  for (const corV4 of [
+    PALETA_SIGAP.verdeProfundo,
+    PALETA_SIGAP.verdeHistorico,
+    PALETA_SIGAP.vermelhoInstitucional,
+    PALETA_SIGAP.verdeAcao,
+    PALETA_SIGAP.cinzaNeutro,
+    PALETA_SIGAP.ambarSuave,
+    PALETA_SIGAP.verdeSuave,
+  ]) {
+    assert.ok(html.includes(corV4), `HTML deve aplicar cor oficial ${corV4}`);
+  }
+  for (const legado of ['#2e7d32', '#f4f7f5', '#0E5A2A', '#C81E2B', '#075234']) {
+    assert.ok(!html.toLowerCase().includes(legado.toLowerCase()), `HTML não deve usar ${legado}`);
+  }
 });

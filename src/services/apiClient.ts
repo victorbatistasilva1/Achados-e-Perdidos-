@@ -57,9 +57,11 @@ export async function requisitarApi<T>(
     corpo?: unknown;
     autenticado?: boolean;
     silencioso401?: boolean;
+    timeoutMs?: number;
   } = {}
 ): Promise<T> {
   const metodo = opcoes.metodo || 'GET';
+  const timeoutMs = opcoes.timeoutMs ?? REQUEST_TIMEOUT_MS;
   const headers: Record<string, string> = {
     'X-Requested-With': 'SIGAP-SPA',
   };
@@ -75,8 +77,8 @@ export async function requisitarApi<T>(
   const controller = new AbortController();
   const timeoutId =
     typeof window !== 'undefined'
-      ? window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-      : setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      ? window.setTimeout(() => controller.abort(), timeoutMs)
+      : setTimeout(() => controller.abort(), timeoutMs);
 
   let resposta: Response;
   try {

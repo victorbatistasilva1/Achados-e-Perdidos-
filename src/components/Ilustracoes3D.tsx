@@ -92,36 +92,36 @@ export function IlustracaoLogin3D() {
         </linearGradient>
       </defs>
 
-      <ellipse cx="182" cy="236" rx="126" ry="20" fill="rgba(4, 24, 12, 0.36)" />
-      <ellipse cx="182" cy="232" rx="108" ry="15" fill="rgba(34, 197, 94, 0.16)" />
+      <ellipse cx="182" cy="236" rx="126" ry="20" fill="rgba(16, 44, 34, 0.38)" />
+      <ellipse cx="182" cy="232" rx="108" ry="15" fill="rgba(46, 139, 60, 0.18)" />
 
       {/* Arcada radial da Rotunda e linha de trilhos paralelos no plano de fundo */}
       <path
         d="M36 202V132C36 62 96 24 180 24C264 24 324 62 324 132V202"
-        stroke="rgba(124, 192, 245, 0.28)"
+        stroke="rgba(186, 230, 253, 0.28)"
         strokeWidth="1.4"
         strokeDasharray="5 4"
       />
       <path
         d="M52 202V136C52 74 106 40 180 40C254 40 308 74 308 136V202"
-        stroke="rgba(187, 247, 208, 0.22)"
+        stroke="rgba(126, 227, 168, 0.24)"
         strokeWidth="1.2"
       />
-      <line x1="28" y1="214" x2="332" y2="214" stroke="rgba(124, 192, 245, 0.3)" strokeWidth="1.4" />
-      <line x1="40" y1="220" x2="320" y2="220" stroke="rgba(187, 247, 208, 0.22)" strokeWidth="1" />
+      <line x1="28" y1="214" x2="332" y2="214" stroke="rgba(186, 230, 253, 0.30)" strokeWidth="1.4" />
+      <line x1="40" y1="220" x2="320" y2="220" stroke="rgba(126, 227, 168, 0.22)" strokeWidth="1" />
       <path
         d="M46 212V222M74 212V222M102 212V222M258 212V222M286 212V222M314 212V222"
-        stroke="rgba(187, 247, 208, 0.25)"
+        stroke="rgba(213, 232, 218, 0.25)"
         strokeWidth="1.2"
       />
 
       <path
         d="M44 184L180 116L316 184"
-        stroke="rgba(187, 247, 208, 0.20)"
+        stroke="rgba(126, 227, 168, 0.20)"
         strokeWidth="1.2"
         strokeDasharray="4 4"
       />
-      <circle cx="72" cy="54" r="24" stroke="rgba(124, 192, 245, 0.22)" strokeWidth="1.2" />
+      <circle cx="72" cy="54" r="24" stroke="rgba(186, 230, 253, 0.22)" strokeWidth="1.2" />
       <circle cx="298" cy="142" r="18" stroke="rgba(248, 113, 113, 0.28)" strokeWidth="1.2" />
 
       <g>
@@ -207,20 +207,20 @@ export function IlustracaoConceitualSigap3D() {
       {/* Arco da Rotunda e eixos radiais ao fundo */}
       <path
         d="M36 174V112C36 48 92 14 170 14C248 14 304 48 304 112V174"
-        stroke="rgba(124, 192, 245, 0.34)"
+        stroke="rgba(186, 230, 253, 0.34)"
         strokeWidth="1.4"
         strokeDasharray="5 4"
       />
       <path
         d="M52 174V114C52 58 102 28 170 28C238 28 288 58 288 114V174"
-        stroke="rgba(134, 239, 172, 0.28)"
+        stroke="rgba(126, 227, 168, 0.28)"
         strokeWidth="1.1"
       />
 
       {/* Silhueta discreta do frontão histórico do campus ao fundo */}
       <path
         d="M118 42H154L162 29C165 24 175 24 178 29L186 42H222"
-        stroke="rgba(213, 233, 220, 0.36)"
+        stroke="rgba(213, 232, 218, 0.36)"
         strokeWidth="1.2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -230,20 +230,20 @@ export function IlustracaoConceitualSigap3D() {
       <path
         d="M170 120L304 176L170 226L36 176L170 120Z"
         fill="url(#sobreBaseGrad)"
-        stroke="rgba(187, 247, 208, 0.28)"
+        stroke="rgba(158, 234, 185, 0.28)"
         strokeWidth="1.2"
       />
       <path
         d="M170 132L276 176L170 214L64 176L170 132Z"
-        stroke="rgba(134, 239, 172, 0.28)"
+        stroke="rgba(126, 227, 168, 0.28)"
         strokeWidth="1"
         strokeDasharray="4 4"
       />
-      <line x1="28" y1="198" x2="312" y2="198" stroke="rgba(124, 192, 245, 0.42)" strokeWidth="1.4" />
-      <line x1="42" y1="205" x2="298" y2="205" stroke="rgba(187, 247, 208, 0.26)" strokeWidth="1.1" />
+      <line x1="28" y1="198" x2="312" y2="198" stroke="rgba(186, 230, 253, 0.42)" strokeWidth="1.4" />
+      <line x1="42" y1="205" x2="298" y2="205" stroke="rgba(158, 234, 185, 0.26)" strokeWidth="1.1" />
       <path
         d="M54 196V207M82 196V207M110 196V207M230 196V207M258 196V207M286 196V207"
-        stroke="rgba(213, 233, 220, 0.34)"
+        stroke="rgba(213, 232, 218, 0.34)"
         strokeWidth="1.3"
       />
 
@@ -256,7 +256,7 @@ export function IlustracaoConceitualSigap3D() {
           height="122"
           rx="16"
           fill="url(#sobreCardFront)"
-          stroke="rgba(22, 163, 74, 0.35)"
+          stroke="rgba(46, 139, 60, 0.38)"
           strokeWidth="1.5"
         />
         <path d="M74 58C74 49.163 81.163 42 90 42H230C238.837 42 246 49.163 246 58V68H74V58Z" fill="var(--verde-historico)" />

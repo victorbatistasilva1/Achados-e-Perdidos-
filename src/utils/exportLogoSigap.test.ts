@@ -10,6 +10,7 @@ import {
   PATH_PINO_SIGAP,
   obterCamadasEmblemaSigap,
 } from '../config/marcaSigapVetores';
+import { PALETA_SIGAP } from '../config/identidadeVisual';
 import {
   PRESETS_VERSOES_OFICIAIS,
   analisarPathSvg,
@@ -96,7 +97,17 @@ test('gerarSvgLogo gera SVG autônomo válido para todas as 8 versões oficiais'
     if (preset.opcoes.modo === 'app-icone') {
       assert.ok(svg.includes('<rect '));
     }
+    for (const legado of ['#075234', '#087B49', '#085233', '#C81E2B', '#A65D45']) {
+      assert.ok(!svg.toUpperCase().includes(legado), `SVG não deve conter cor legada ${legado}`);
+    }
   }
+
+  const svgPadrao = gerarSvgLogo({ modo: 'emblema', variante: 'padrao' });
+  assert.ok(svgPadrao.includes(PALETA_SIGAP.verdeHistorico));
+  assert.ok(svgPadrao.includes(PALETA_SIGAP.vermelhoInstitucional));
+
+  const svgMono = gerarSvgLogo({ modo: 'emblema', variante: 'mono-verde' });
+  assert.ok(svgMono.includes(PALETA_SIGAP.verdeHistorico));
 });
 
 test('gerarEpsLogo gera EPS PostScript Level 2 com BoundingBox, eofill e EOF', () => {
@@ -132,11 +143,11 @@ test('resolverCorFundoExportacao protege visibilidade da variante branca em JPG 
   );
   assert.equal(
     resolverCorFundoExportacao({ modo: 'vertical', variante: 'branca' }, 'jpg'),
-    '#075234'
+    PALETA_SIGAP.verdeProfundo
   );
   assert.equal(
     resolverCorFundoExportacao({ modo: 'vertical', variante: 'branca' }, 'pdf'),
-    '#075234'
+    PALETA_SIGAP.verdeProfundo
   );
   assert.equal(
     resolverCorFundoExportacao(

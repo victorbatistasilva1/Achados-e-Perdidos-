@@ -18,6 +18,7 @@ interface CabecalhoProps {
   btnMenuMobileRef?: RefObject<HTMLButtonElement | null>;
   exibirNotificacoesAdmin?: boolean;
   totalAlegacoesPendentes?: number;
+  totalAlertasInstagram?: number;
   totalItensMais60Dias?: number;
   painelNotificacoesAberto?: boolean;
   aoAbrirNotificacoes?: () => void;
@@ -35,18 +36,23 @@ export function Cabecalho({
   btnMenuMobileRef,
   exibirNotificacoesAdmin = false,
   totalAlegacoesPendentes = 0,
+  totalAlertasInstagram = 0,
   totalItensMais60Dias = 0,
   painelNotificacoesAberto = false,
   aoAbrirNotificacoes,
   btnNotificacoesRef,
 }: CabecalhoProps) {
   const escuro = tema === 'escuro';
+  const totalNotificacoes = totalAlegacoesPendentes + totalAlertasInstagram;
 
   const labelSino = [
-    'Alegações recebidas',
+    'Notificações administrativas',
     totalAlegacoesPendentes > 0
-      ? `${totalAlegacoesPendentes} pendente(s)`
-      : 'nenhuma pendente',
+      ? `${totalAlegacoesPendentes} alegação(ões) pendente(s)`
+      : 'nenhuma alegação pendente',
+    totalAlertasInstagram > 0
+      ? `${totalAlertasInstagram} alerta(s) do Instagram`
+      : null,
     totalItensMais60Dias > 0
       ? `${totalItensMais60Dias} objeto(s) há mais de 60 dias`
       : null,
@@ -122,7 +128,7 @@ export function Cabecalho({
               ref={btnNotificacoesRef}
               type="button"
               className={`cabecalho-btn-sino ${
-                totalAlegacoesPendentes > 0 ? 'cabecalho-btn-sino-pendente' : ''
+                totalNotificacoes > 0 ? 'cabecalho-btn-sino-pendente' : ''
               }`.trim()}
               onClick={aoAbrirNotificacoes}
               aria-expanded={painelNotificacoesAberto}
@@ -131,12 +137,12 @@ export function Cabecalho({
               data-testid="btn-notificacoes-admin"
             >
               <Bell size={19} className="cabecalho-sino-icone" aria-hidden="true" />
-              {totalAlegacoesPendentes > 0 && (
+              {totalNotificacoes > 0 && (
                 <span
                   className="cabecalho-sino-badge"
                   data-testid="badge-alegacoes-pendentes"
                 >
-                  {totalAlegacoesPendentes > 99 ? '99+' : totalAlegacoesPendentes}
+                  {totalNotificacoes > 99 ? '99+' : totalNotificacoes}
                 </span>
               )}
               {totalItensMais60Dias > 0 && (

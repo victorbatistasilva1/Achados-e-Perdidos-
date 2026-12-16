@@ -15,8 +15,8 @@ export interface LogoSigapProps {
   modo?: Exclude<ModoLogoSigap, 'app-icone'>;
   /**
    * 'padrao': cores chapadas oficiais (adaptável a fundos claros e modo escuro)
-   * 'clara': fundo escuro institucional (verde-floresta / grafite)
-   * 'mono-verde': versão monocromática em verde institucional (#087B49)
+   * 'clara': fundo escuro institucional (verde profundo / histórico)
+   * 'mono-verde': versão monocromática em verde histórico (#174C36)
    * 'branca': versão totalmente branca para fundos escuros
    * 'preta': versão monocromática preta para documentos institucionais
    */

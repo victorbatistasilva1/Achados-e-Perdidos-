@@ -16,6 +16,10 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import {
+  ARQUIVO_MANUAL_IDENTIDADE_PDF,
+  PALETA_SIGAP,
+} from '../config/identidadeVisual';
 import { CAMPUS_NOME, SALA_ENTREGA } from '../config/instituicao';
 import {
   PALETA_EXPORTACAO_SIGAP,
@@ -65,65 +69,65 @@ const CAPITULOS_MANUAL = [
 const CORES_NUCLEO_MARCA = [
   {
     nome: 'Verde profundo',
-    hex: '#102C22',
-    fundo: '#102C22',
+    hex: PALETA_SIGAP.verdeProfundo,
+    fundo: PALETA_SIGAP.verdeProfundo,
     papel: 'Barra lateral, superfícies escuras e texto principal',
     escuro: true,
   },
   {
     nome: 'Verde histórico',
-    hex: '#174C36',
-    fundo: '#174C36',
+    hex: PALETA_SIGAP.verdeHistorico,
+    fundo: PALETA_SIGAP.verdeHistorico,
     papel: 'Estrutura da marca, cabeçalhos e destaque institucional',
     escuro: true,
   },
   {
     nome: 'Verde de ação',
-    hex: '#2E8B3C',
-    fundo: '#2E8B3C',
+    hex: PALETA_SIGAP.verdeAcao,
+    fundo: PALETA_SIGAP.verdeAcao,
     papel: 'Ações primárias, seleções, ícones e sinalização',
     escuro: true,
     precisaPilulaContraste: true,
   },
   {
     nome: 'Branco',
-    hex: '#FFFFFF',
-    fundo: '#FFFFFF',
+    hex: PALETA_SIGAP.branco,
+    fundo: PALETA_SIGAP.branco,
     papel: 'Cartões, formulários e contraste limpo',
     escuro: false,
   },
   {
     nome: 'Cinza neutro',
-    hex: '#F4F6F8',
-    fundo: '#F4F6F8',
+    hex: PALETA_SIGAP.cinzaNeutro,
+    fundo: PALETA_SIGAP.cinzaNeutro,
     papel: 'Fundo base da interface no tema claro',
     escuro: false,
   },
   {
     nome: 'Areia arquitetônica',
-    hex: '#D9D3BD',
-    fundo: '#D9D3BD',
+    hex: PALETA_SIGAP.areiaArquitetonica,
+    fundo: PALETA_SIGAP.areiaArquitetonica,
     papel: 'Apoio complementar em papéis e selos editoriais',
     escuro: false,
   },
   {
     nome: 'Vermelho institucional',
-    hex: '#C52B40',
-    fundo: '#C52B40',
+    hex: PALETA_SIGAP.vermelhoInstitucional,
+    fundo: PALETA_SIGAP.vermelhoInstitucional,
     papel: 'Cor normativa da marca (pino, bordas e acento pontual)',
     escuro: true,
   },
   {
     nome: 'Vermelho complementar',
-    hex: '#A61B2B',
-    fundo: '#A61B2B',
+    hex: PALETA_SIGAP.vermelhoComplementar,
+    fundo: PALETA_SIGAP.vermelhoComplementar,
     papel: 'Token de texto AA e selos sobre fundo claro',
     escuro: true,
   },
   {
     nome: 'Vermelho claro (adaptado)',
-    hex: '#F87171',
-    fundo: '#F87171',
+    hex: PALETA_SIGAP.vermelhoClaro,
+    fundo: PALETA_SIGAP.vermelhoClaro,
     papel: 'Token adaptado da interface sobre verde profundo no tema escuro',
     escuro: false,
   },
@@ -132,30 +136,30 @@ const CORES_NUCLEO_MARCA = [
 const CORES_SISTEMA_APOIO = [
   {
     nome: 'Sucesso (Via Livre)',
-    hex: '#2E8B3C',
-    fundo: '#2E8B3C',
+    hex: PALETA_SIGAP.verdeAcao,
+    fundo: PALETA_SIGAP.verdeAcao,
     papel: 'Confirmações, entregas concluídas e estados positivos',
     escuro: true,
     precisaPilulaContraste: true,
   },
   {
     nome: 'Alerta (Atenção)',
-    hex: '#B45309',
-    fundo: '#B45309',
+    hex: PALETA_SIGAP.ambar,
+    fundo: PALETA_SIGAP.ambar,
     papel: 'Avisos operacionais e prazos próximos ao vencimento',
     escuro: true,
   },
   {
     nome: 'Erro & Sinalizador',
-    hex: '#C52B40',
-    fundo: '#C52B40',
+    hex: PALETA_SIGAP.vermelhoInstitucional,
+    fundo: PALETA_SIGAP.vermelhoInstitucional,
     papel: 'Erros críticos, exclusões e detalhe pontual da marca',
     escuro: true,
   },
   {
     nome: 'Informação Patrimonial',
-    hex: '#25638D',
-    fundo: '#25638D',
+    hex: PALETA_SIGAP.azulPatrimonio,
+    fundo: PALETA_SIGAP.azulPatrimonio,
     papel: 'Estados informativos, conferência e trilhas auxiliares',
     escuro: true,
   },
@@ -187,11 +191,11 @@ const VARIANTES_ESTUDIO: ReadonlyArray<{
   rotulo: string;
   amostra: string;
 }> = [
-  { id: 'padrao', rotulo: 'Padrão oficial', amostra: '#174C36' },
-  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: '#7EE3A8' },
-  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: '#2E8B3C' },
-  { id: 'branca', rotulo: 'Branca pura', amostra: '#FFFFFF' },
-  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: '#111827' },
+  { id: 'padrao', rotulo: 'Padrão oficial', amostra: PALETA_SIGAP.verdeHistorico },
+  { id: 'clara', rotulo: 'Clara (fundos escuros)', amostra: PALETA_SIGAP.verdeDestaqueEscuro },
+  { id: 'mono-verde', rotulo: 'Monocromática verde', amostra: PALETA_SIGAP.verdeHistorico },
+  { id: 'branca', rotulo: 'Branca pura', amostra: PALETA_SIGAP.branco },
+  { id: 'preta', rotulo: 'Preta (ofícios)', amostra: PALETA_SIGAP.pretoOficio },
 ];
 
 const FUNDOS_ESTUDIO: ReadonlyArray<{
@@ -477,7 +481,9 @@ export function PranchaMarcaSigap({
     setBaixandoItem('guia-visual-pdf');
     try {
       await baixarGuiaIdentidadeVisualPdf();
-      setMensagemStatus('Guia da Identidade Visual (SIGAP-Identidade-Visual-v3.17.0.pdf) baixado com sucesso.');
+      setMensagemStatus(
+        `Guia da Identidade Visual (${ARQUIVO_MANUAL_IDENTIDADE_PDF}) baixado com sucesso.`
+      );
     } catch (err) {
       setMensagemStatus(
         err instanceof Error ? err.message : 'Não foi possível baixar o Guia da Identidade Visual.'

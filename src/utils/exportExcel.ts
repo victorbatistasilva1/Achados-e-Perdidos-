@@ -3,6 +3,7 @@ import writeXlsxFile, {
   type Row,
   type SheetData,
 } from 'write-excel-file/universal';
+import { PALETA_SIGAP } from '../config/identidadeVisual';
 import type { ItemAchado } from '../types/sigap';
 import {
   detectarTipoImagemPorBytes,
@@ -28,8 +29,12 @@ export function sanitizarCelulaPlanilha(valor: string): string {
 
 const ESTILO_CABECALHO = {
   fontWeight: 'bold' as const,
-  textColor: '#FFFFFF',
-  backgroundColor: '#0E5A2A',
+  textColor: PALETA_SIGAP.branco,
+  backgroundColor: PALETA_SIGAP.verdeHistorico,
+  borderColor: PALETA_SIGAP.verdeProfundo,
+  borderStyle: 'thin' as const,
+  bottomBorderColor: PALETA_SIGAP.vermelhoInstitucional,
+  bottomBorderStyle: 'medium' as const,
   alignVertical: 'center' as const,
   height: 26,
   wrap: true,
@@ -252,9 +257,31 @@ export function montarDadosPlanilhaExcel(
   const linhasDados: Row[] = itens.map((item, idx) => {
     const devolvido = item.status === 'devolvido';
     const situacao = devolvido ? 'Devolvido' : 'Aguardando dono';
+    const fundoLinha = idx % 2 === 1 ? '#F9FBFC' : PALETA_SIGAP.branco;
+    const estiloCelula = {
+      backgroundColor: fundoLinha,
+      textColor: PALETA_SIGAP.textoPrincipal,
+      borderColor: PALETA_SIGAP.borda,
+      borderStyle: 'thin' as const,
+      alignVertical: 'center' as const,
+    };
     const estiloSituacao = devolvido
-      ? { backgroundColor: '#EEF6EF', textColor: '#0E5A2A', fontWeight: 'bold' as const }
-      : { backgroundColor: '#FDF1F2', textColor: '#9E1520', fontWeight: 'bold' as const };
+      ? {
+          backgroundColor: PALETA_SIGAP.verdeSuave,
+          textColor: PALETA_SIGAP.verdeHistorico,
+          borderColor: PALETA_SIGAP.verdeClaroBorda,
+          borderStyle: 'thin' as const,
+          fontWeight: 'bold' as const,
+          alignVertical: 'center' as const,
+        }
+      : {
+          backgroundColor: PALETA_SIGAP.ambarSuave,
+          textColor: PALETA_SIGAP.ambarTexto,
+          borderColor: PALETA_SIGAP.ambarBorda,
+          borderStyle: 'thin' as const,
+          fontWeight: 'bold' as const,
+          alignVertical: 'center' as const,
+        };
     const fotoEmbutida = opcoes?.linhasComImagemEmbutida?.has(idx) ?? false;
     const fotoSegura = sanitizarUrlImagem(item.fotoUrl);
     const valorCelulaFoto = fotoEmbutida
@@ -262,58 +289,65 @@ export function montarDadosPlanilhaExcel(
       : fotoSegura
         ? sanitizarCelulaPlanilha(fotoSegura)
         : 'Sem foto';
-    const estiloLinhaFoto = fotoEmbutida
-      ? { height: 56, alignVertical: 'center' as const }
-      : {};
+    const estiloLinhaFoto = fotoEmbutida ? { height: 56 } : {};
 
     return [
       {
+        ...estiloCelula,
         value: sanitizarCelulaPlanilha(item.codigo),
         type: String,
         fontWeight: 'bold',
+        textColor: PALETA_SIGAP.verdeHistorico,
         ...estiloLinhaFoto,
       },
       {
+        ...estiloCelula,
         value: valorCelulaFoto,
         type: String,
-        textColor: fotoEmbutida ? '#0D1F15' : '#607568',
+        textColor: fotoEmbutida
+          ? PALETA_SIGAP.textoPrincipal
+          : PALETA_SIGAP.textoSuave,
         align: 'center' as const,
-        alignVertical: 'center' as const,
       },
-      { value: sanitizarCelulaPlanilha(item.nome), type: String, wrap: true },
-      { value: sanitizarCelulaPlanilha(item.descricao || ''), type: String, wrap: true },
-      { value: sanitizarCelulaPlanilha(formatarLocalItem(item, false)), type: String },
-      { value: sanitizarCelulaPlanilha(item.sala || ''), type: String },
-      { value: sanitizarCelulaPlanilha(item.turno), type: String },
-      { value: sanitizarCelulaPlanilha(formatarDataBR(item.dataAchado)), type: String },
-      { value: sanitizarCelulaPlanilha(formatarEncontradoPorItem(item)), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.nome), type: String, wrap: true },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.descricao || ''), type: String, wrap: true },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(formatarLocalItem(item, false)), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.sala || ''), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.turno), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(formatarDataBR(item.dataAchado)), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(formatarEncontradoPorItem(item)), type: String },
       {
+        ...estiloCelula,
         value: sanitizarCelulaPlanilha(
           mascararMatricula(item.encontradoPorMatricula, exibirSensiveis)
         ),
         type: String,
       },
-      { value: sanitizarCelulaPlanilha(item.registradoPor || ''), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.registradoPor || ''), type: String },
       { value: situacao, type: String, ...estiloSituacao },
-      { value: sanitizarCelulaPlanilha(item.donoNome || ''), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.donoNome || ''), type: String },
       {
+        ...estiloCelula,
         value: sanitizarCelulaPlanilha(
           mascararMatricula(item.donoMatricula, exibirSensiveis)
         ),
         type: String,
       },
       {
+        ...estiloCelula,
         value: sanitizarCelulaPlanilha(
           item.devolvidoEm ? formatarDataBR(item.devolvidoEm) : ''
         ),
         type: String,
       },
-      { value: sanitizarCelulaPlanilha(item.donoTipo || ''), type: String },
+      { ...estiloCelula, value: sanitizarCelulaPlanilha(item.donoTipo || ''), type: String },
       {
+        ...estiloCelula,
         value: sanitizarCelulaPlanilha(mascararCpf(item.donoCpf, exibirSensiveis)),
         type: String,
       },
       {
+        ...estiloCelula,
         value: sanitizarCelulaPlanilha(
           mascararContato(item.donoContato, exibirSensiveis)
         ),
@@ -360,7 +394,7 @@ export async function gerarPlanilhaExcelItens(
       ...(images.length > 0 ? { images } : {}),
     },
     {
-      fontFamily: 'Calibri',
+      fontFamily: 'Inter',
       fontSize: 11,
     }
   ).toBlob();

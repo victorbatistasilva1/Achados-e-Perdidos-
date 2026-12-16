@@ -18,10 +18,19 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { TIPOS_SOLICITACAO_LGPD } from '../config/privacidade';
+import { listarPostsInstagramApi } from '../services/instagramService';
 import {
   alternarAtivoUsuarioApi,
   arquivarUsuarioApi,
@@ -53,9 +62,19 @@ import {
 } from '../utils/sigapLogic';
 import { IlustracaoVazia3D, IndicadorCarregamento } from './Ilustracoes3D';
 
+const PostsInstagramAdmin = lazy(() =>
+  import('./PostsInstagramAdmin').then((m) => ({
+    default: m.PostsInstagramAdmin,
+  }))
+);
+
+type AbaPainelAdmin = 'usuarios' | 'instagram' | 'lgpd';
+
 interface PainelAdminProps {
   usuarioAtual: UsuarioSessao;
   aoNotificar: (msg: string) => void;
+  abaInicial?: AbaPainelAdmin;
+  solicitarAbaTick?: number;
 }
 
 type FiltroPerfilAdmin = 'todos' | 'admin' | 'bolsista';
@@ -86,7 +105,12 @@ function descreverValidadeDetalhe(diasRestantes: number | null, ativo: boolean):
 /**
  * Painel administrativo exclusivo para "superadmin" e "admin".
  */
-export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
+export function PainelAdmin({
+  usuarioAtual,
+  aoNotificar,
+  abaInicial = 'usuarios',
+  solicitarAbaTick = 0,
+}: PainelAdminProps) {
   const temPermissao =
     usuarioAtual.perfil === 'superadmin' || usuarioAtual.perfil === 'admin';
 
@@ -122,11 +146,18 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
   const modalConfirmacaoRef = useRef<HTMLDivElement | null>(null);
   const btnCancelarConfirmacaoRef = useRef<HTMLButtonElement | null>(null);
 
-  const [abaPainel, setAbaPainel] = useState<'usuarios' | 'lgpd'>('usuarios');
+  const [abaPainel, setAbaPainel] = useState<AbaPainelAdmin>(abaInicial);
+  const [rascunhosInstagram, setRascunhosInstagram] = useState(0);
   const [solicitacoesLgpd, setSolicitacoesLgpd] = useState<SolicitacaoLgpd[]>([]);
   const [carregandoLgpd, setCarregandoLgpd] = useState(false);
   const [erroLgpd, setErroLgpd] = useState<string | null>(null);
   const [atualizandoLgpdId, setAtualizandoLgpdId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (solicitarAbaTick > 0) {
+      setAbaPainel(abaInicial);
+    }
+  }, [abaInicial, solicitarAbaTick]);
 
   const atorRbac = useMemo(
     () => ({ email: usuarioAtual.email, perfil: usuarioAtual.perfil }),
@@ -145,36 +176,44 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
     setCarregandoLgpd(true);
     setErroLgpd(null);
 
-    void Promise.allSettled([listarUsuariosApi(), listarSolicitacoesLgpdApi()]).then(
-      ([resUsuarios, resLgpd]) => {
-        if (!ativo) return;
+    void Promise.allSettled([
+      listarUsuariosApi(),
+      listarSolicitacoesLgpdApi(),
+      listarPostsInstagramApi(),
+    ]).then(([resUsuarios, resLgpd, resInstagram]) => {
+      if (!ativo) return;
 
-        if (resUsuarios.status === 'fulfilled') {
-          setUsuarios(resUsuarios.value);
-          setErroLista(null);
-        } else {
-          const msg =
-            resUsuarios.reason instanceof Error
-              ? resUsuarios.reason.message
-              : 'Não foi possível carregar os usuários.';
-          setErroLista(msg);
-          aoNotificar(msg);
-        }
-        setCarregando(false);
-
-        if (resLgpd.status === 'fulfilled') {
-          setSolicitacoesLgpd(resLgpd.value);
-          setErroLgpd(null);
-        } else {
-          setErroLgpd(
-            resLgpd.reason instanceof Error
-              ? resLgpd.reason.message
-              : 'Não foi possível carregar os pedidos LGPD.'
-          );
-        }
-        setCarregandoLgpd(false);
+      if (resUsuarios.status === 'fulfilled') {
+        setUsuarios(resUsuarios.value);
+        setErroLista(null);
+      } else {
+        const msg =
+          resUsuarios.reason instanceof Error
+            ? resUsuarios.reason.message
+            : 'Não foi possível carregar os usuários.';
+        setErroLista(msg);
+        aoNotificar(msg);
       }
-    );
+      setCarregando(false);
+
+      if (resLgpd.status === 'fulfilled') {
+        setSolicitacoesLgpd(resLgpd.value);
+        setErroLgpd(null);
+      } else {
+        setErroLgpd(
+          resLgpd.reason instanceof Error
+            ? resLgpd.reason.message
+            : 'Não foi possível carregar os pedidos LGPD.'
+        );
+      }
+      setCarregandoLgpd(false);
+
+      if (resInstagram.status === 'fulfilled') {
+        setRascunhosInstagram(
+          resInstagram.value.filter((p) => p.status === 'rascunho').length
+        );
+      }
+    });
 
     return () => {
       ativo = false;
@@ -528,7 +567,7 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
             Painel administrativo
           </h1>
           <p className="secao-subtitulo">
-            Gerencie administradores, bolsistas e pedidos de titulares de dados (LGPD).
+            Gerencie administradores, bolsistas, posts do Instagram e pedidos de titulares de dados (LGPD).
           </p>
         </div>
 
@@ -544,6 +583,19 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
               onClick={() => setAbaPainel('usuarios')}
             >
               Usuários e bolsistas
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={abaPainel === 'instagram'}
+              className={`filtro-seg-btn ${
+                abaPainel === 'instagram' ? 'filtro-seg-ativo' : ''
+              }`}
+              onClick={() => setAbaPainel('instagram')}
+              data-testid="tab-admin-instagram"
+            >
+              Posts do Instagram
+              {rascunhosInstagram > 0 ? ` (${rascunhosInstagram})` : ''}
             </button>
             <button
               type="button"
@@ -582,7 +634,20 @@ export function PainelAdmin({ usuarioAtual, aoNotificar }: PainelAdminProps) {
         </div>
       </div>
 
-      {abaPainel === 'lgpd' ? (
+      {abaPainel === 'instagram' ? (
+        <Suspense
+          fallback={
+            <div className="cartao-tabela lista-vazia">
+              <IndicadorCarregamento mensagem="Carregando estúdio de posts do Instagram..." />
+            </div>
+          }
+        >
+          <PostsInstagramAdmin
+            aoNotificar={aoNotificar}
+            aoAtualizarContadores={({ rascunhos }) => setRascunhosInstagram(rascunhos)}
+          />
+        </Suspense>
+      ) : abaPainel === 'lgpd' ? (
         <section
           key="aba-lgpd"
           className="cartao-tabela sigap-aba-conteudo"

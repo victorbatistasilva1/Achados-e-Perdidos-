@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Instagram,
   PackageCheck,
   RefreshCw,
   ShieldCheck,
@@ -16,7 +17,12 @@ import {
   aprovarEDevolverAlegacaoApi,
   recusarAlegacaoApi,
 } from '../services/alegacoesService';
-import type { AlegacaoItem, ItemAchado, UsuarioSessao } from '../types/sigap';
+import type {
+  AlegacaoItem,
+  ItemAchado,
+  StatusIntegracaoInstagram,
+  UsuarioSessao,
+} from '../types/sigap';
 import {
   calcularDiasNoAcervo,
   formatarDataBR,
@@ -32,6 +38,8 @@ interface NotificacoesAdminProps {
   erroAlegacoes: string | null;
   aoRecarregarAlegacoes: () => Promise<void>;
   itensMaisDe60Dias: ItemAchado[];
+  statusInstagram?: StatusIntegracaoInstagram | null;
+  aoAbrirPostsInstagram?: () => void;
   usuarioSessao: UsuarioSessao;
   aoAtualizarAposAcao: (params: {
     alegacoes: AlegacaoItem[];
@@ -73,6 +81,8 @@ export function NotificacoesAdmin({
   erroAlegacoes,
   aoRecarregarAlegacoes,
   itensMaisDe60Dias,
+  statusInstagram = null,
+  aoAbrirPostsInstagram,
   usuarioSessao,
   aoAtualizarAposAcao,
   aoNotificar,
@@ -242,6 +252,51 @@ export function NotificacoesAdmin({
             <span>{erroAcao}</span>
           </div>
         )}
+
+        {statusInstagram &&
+          (statusInstagram.avisoTokenExpirando ||
+            statusInstagram.tokenExpirado ||
+            statusInstagram.falhasPublicacao.length > 0) && (
+            <section
+              className={`notif-ig-alerta ${
+                statusInstagram.falhasPublicacao.length > 0 || statusInstagram.tokenExpirado
+                  ? 'notif-ig-alerta-erro'
+                  : 'notif-ig-alerta-atencao'
+              }`}
+              aria-label="Alertas do Instagram do SIGAP"
+              data-testid="notif-alertas-instagram"
+            >
+              <div className="notif-revisao-topo">
+                <Instagram size={17} aria-hidden="true" />
+                <strong>Alertas da integração com o Instagram</strong>
+              </div>
+              {(statusInstagram.avisoTokenExpirando || statusInstagram.tokenExpirado) &&
+                statusInstagram.mensagemToken && (
+                  <p className="notif-ig-texto">{statusInstagram.mensagemToken}</p>
+                )}
+              {statusInstagram.falhasPublicacao.length > 0 && (
+                <ul className="notif-revisao-lista">
+                  {statusInstagram.falhasPublicacao.slice(0, 5).map((falha) => (
+                    <li key={falha.postId}>
+                      <span className="modal-item-codigo">{falha.codigoPrincipal}</span>
+                      <span>{falha.erro}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {aoAbrirPostsInstagram && (
+                <div className="notif-ig-acoes">
+                  <button
+                    type="button"
+                    className="btn-secundario btn-compacto"
+                    onClick={aoAbrirPostsInstagram}
+                  >
+                    Abrir Posts do Instagram
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
 
         {itensMaisDe60Dias.length > 0 && (
           <section

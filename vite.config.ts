@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+import {PWA_SIGAP_CONFIG} from './src/config/identidadeVisual.ts';
 
 export default defineConfig(() => {
   return {
@@ -22,12 +23,12 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'SIGAP — Achados & Perdidos | IFRN',
-          short_name: 'SIGAP',
+          name: PWA_SIGAP_CONFIG.nomeCompleto,
+          short_name: PWA_SIGAP_CONFIG.nomeCurto,
           description:
             'Sistema de Gestão de Achados & Perdidos da Secretaria Acadêmica (SEAC) e Coordenação de Apoio Acadêmico (COAPAC) do IFRN Campus Natal – Centro Histórico.',
-          theme_color: '#075234',
-          background_color: '#085233',
+          theme_color: PWA_SIGAP_CONFIG.themeColor,
+          background_color: PWA_SIGAP_CONFIG.backgroundColor,
           display: 'standalone',
           orientation: 'any',
           start_url: '/',

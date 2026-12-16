@@ -6,6 +6,129 @@ import net from "node:net";
 import path2 from "node:path";
 import { gzipSync } from "node:zlib";
 
+// src/config/identidadeVisual.ts
+var VERSAO_IDENTIDADE_VISUAL = "4.0.0";
+var ARQUIVO_MANUAL_IDENTIDADE_PDF = `SIGAP-Identidade-Visual-v${VERSAO_IDENTIDADE_VISUAL}.pdf`;
+function hexParaRgbTupla(hex) {
+  const limpo = hex.replace("#", "").trim();
+  const expandido = limpo.length === 3 ? limpo.split("").map((c) => c + c).join("") : limpo;
+  const num = Number.parseInt(expandido, 16);
+  if (Number.isNaN(num)) return [16, 44, 34];
+  return [num >> 16 & 255, num >> 8 & 255, num & 255];
+}
+var PALETA_SIGAP = {
+  // Verdes dominantes
+  verdeProfundo: "#102C22",
+  verdeHistorico: "#174C36",
+  verdeAcao: "#2E8B3C",
+  verdePrincipalBotao: "#237432",
+  verdeTextoClaro: "#1E6B2D",
+  verdeSuave: "#EDF6EF",
+  verdeSuaveHover: "#DFEFE3",
+  verdeClaroBorda: "#B4D7BC",
+  verdeClaroMarca: "#D5E8DA",
+  verdeDestaqueEscuro: "#7EE3A8",
+  verdeUiEscuro: "#9EEAB9",
+  verdeAcaoEscuro: "#247834",
+  // Vermelhos institucionais (acento complementar e erro — nunca sucesso)
+  vermelhoInstitucional: "#C52B40",
+  vermelhoComplementar: "#A61B2B",
+  vermelhoClaro: "#F87171",
+  vermelhoClaroTexto: "#FCA5A5",
+  vermelhoSuave: "#FDF2F4",
+  vermelhoBorda: "#F2BCC4",
+  // Complementares e superfícies neutras
+  azulPatrimonio: "#25638D",
+  azulPatrimonioTexto: "#1A4E73",
+  azulPatrimonioSuave: "#EFF6FB",
+  azulPatrimonioBorda: "#B8D5EA",
+  azulPatrimonioEscuro: "#60A5FA",
+  azulPatrimonioEscuroInfo: "#BAE6FD",
+  branco: "#FFFFFF",
+  cinzaNeutro: "#F4F6F8",
+  fundoSutil: "#E9EDF1",
+  areiaArquitetonica: "#D9D3BD",
+  papelArquitetonico: "#F7F5EE",
+  papelBorda: "#C8DDD0",
+  papelBordaForte: "#97C7A9",
+  papelSuave: "#EBF5EE",
+  papelTextoSecundario: "#2E4B3E",
+  // Semântica funcional (Aguardando / Atenção em âmbar; Devolvido / Sucesso em verde)
+  ambar: "#B45309",
+  ambarTexto: "#8A3D06",
+  ambarSuave: "#FDF7EB",
+  ambarBorda: "#E6C98E",
+  ambarEscuro: "#F59E0B",
+  // Tipografia, bordas e tema escuro
+  textoPrincipal: "#102C22",
+  textoSecundario: "#2C443A",
+  textoSuave: "#4A6058",
+  borda: "#D4DCE2",
+  bordaForte: "#AEB9C2",
+  bordaDivisoria: "#E3E8EC",
+  escuroFundo: "#0A1B15",
+  escuroCabecalho: "#0E251D",
+  escuroSutil: "#153629",
+  escuroBorda: "#1F4A39",
+  escuroTextoSuave: "#CCD8D1",
+  escuroTextoDiscreto: "#A7BAB0",
+  pretoOficio: "#111827"
+};
+var PALETA_SIGAP_RGB = {
+  verdeProfundo: hexParaRgbTupla(PALETA_SIGAP.verdeProfundo),
+  verdeHistorico: hexParaRgbTupla(PALETA_SIGAP.verdeHistorico),
+  verdeAcao: hexParaRgbTupla(PALETA_SIGAP.verdeAcao),
+  verdePrincipalBotao: hexParaRgbTupla(PALETA_SIGAP.verdePrincipalBotao),
+  verdeTextoClaro: hexParaRgbTupla(PALETA_SIGAP.verdeTextoClaro),
+  verdeSuave: hexParaRgbTupla(PALETA_SIGAP.verdeSuave),
+  verdeClaroBorda: hexParaRgbTupla(PALETA_SIGAP.verdeClaroBorda),
+  verdeClaroMarca: hexParaRgbTupla(PALETA_SIGAP.verdeClaroMarca),
+  verdeDestaqueEscuro: hexParaRgbTupla(PALETA_SIGAP.verdeDestaqueEscuro),
+  verdeUiEscuro: hexParaRgbTupla(PALETA_SIGAP.verdeUiEscuro),
+  verdeAcaoEscuro: hexParaRgbTupla(PALETA_SIGAP.verdeAcaoEscuro),
+  vermelhoInstitucional: hexParaRgbTupla(PALETA_SIGAP.vermelhoInstitucional),
+  vermelhoComplementar: hexParaRgbTupla(PALETA_SIGAP.vermelhoComplementar),
+  vermelhoClaro: hexParaRgbTupla(PALETA_SIGAP.vermelhoClaro),
+  vermelhoSuave: hexParaRgbTupla(PALETA_SIGAP.vermelhoSuave),
+  vermelhoBorda: hexParaRgbTupla(PALETA_SIGAP.vermelhoBorda),
+  azulPatrimonio: hexParaRgbTupla(PALETA_SIGAP.azulPatrimonio),
+  azulPatrimonioSuave: hexParaRgbTupla(PALETA_SIGAP.azulPatrimonioSuave),
+  azulPatrimonioEscuro: hexParaRgbTupla(PALETA_SIGAP.azulPatrimonioEscuro),
+  branco: hexParaRgbTupla(PALETA_SIGAP.branco),
+  cinzaNeutro: hexParaRgbTupla(PALETA_SIGAP.cinzaNeutro),
+  fundoSutil: hexParaRgbTupla(PALETA_SIGAP.fundoSutil),
+  areiaArquitetonica: hexParaRgbTupla(PALETA_SIGAP.areiaArquitetonica),
+  papelArquitetonico: hexParaRgbTupla(PALETA_SIGAP.papelArquitetonico),
+  ambar: hexParaRgbTupla(PALETA_SIGAP.ambar),
+  ambarTexto: hexParaRgbTupla(PALETA_SIGAP.ambarTexto),
+  ambarSuave: hexParaRgbTupla(PALETA_SIGAP.ambarSuave),
+  ambarBorda: hexParaRgbTupla(PALETA_SIGAP.ambarBorda),
+  ambarEscuro: hexParaRgbTupla(PALETA_SIGAP.ambarEscuro),
+  textoPrincipal: hexParaRgbTupla(PALETA_SIGAP.textoPrincipal),
+  textoSecundario: hexParaRgbTupla(PALETA_SIGAP.textoSecundario),
+  textoSuave: hexParaRgbTupla(PALETA_SIGAP.textoSuave),
+  borda: hexParaRgbTupla(PALETA_SIGAP.borda),
+  bordaForte: hexParaRgbTupla(PALETA_SIGAP.bordaForte),
+  bordaDivisoria: hexParaRgbTupla(PALETA_SIGAP.bordaDivisoria),
+  escuroFundo: hexParaRgbTupla(PALETA_SIGAP.escuroFundo),
+  escuroSutil: hexParaRgbTupla(PALETA_SIGAP.escuroSutil),
+  escuroBorda: hexParaRgbTupla(PALETA_SIGAP.escuroBorda),
+  escuroTextoSuave: hexParaRgbTupla(PALETA_SIGAP.escuroTextoSuave),
+  pretoOficio: hexParaRgbTupla(PALETA_SIGAP.pretoOficio)
+};
+var FILETE_TRICOLOR_SIGAP = [
+  { proporcao: 0.78, percentual: "78%", cor: PALETA_SIGAP.verdeAcao, nome: "Verde de a\xE7\xE3o" },
+  { proporcao: 0.12, percentual: "12%", cor: PALETA_SIGAP.areiaArquitetonica, nome: "Areia arquitet\xF4nica" },
+  { proporcao: 0.1, percentual: "10%", cor: PALETA_SIGAP.vermelhoInstitucional, nome: "Vermelho institucional" }
+];
+var PWA_SIGAP_CONFIG = {
+  nomeCompleto: "SIGAP \u2014 Achados & Perdidos | IFRN",
+  nomeCurto: "SIGAP",
+  themeColor: PALETA_SIGAP.verdeProfundo,
+  themeColorEscuro: PALETA_SIGAP.escuroFundo,
+  backgroundColor: PALETA_SIGAP.verdeProfundo
+};
+
 // server/crypto.ts
 import {
   createHash,
@@ -485,6 +608,255 @@ function validarAlegacaoServidor(input) {
   };
 }
 
+// server/instagramGraph.ts
+var GRAPH_API_BASE = "https://graph.facebook.com/v21.0";
+var MAX_JPEG_BYTES = 8 * 1024 * 1024;
+var REGEX_NOME_ARQUIVO_MIDIA = /^ig-[a-zA-Z0-9_-]{4,80}\.jpg$/;
+var DIAS_VALIDADE_TOKEN_LONGA_DURACAO = 60;
+var DIAS_AVISO_EXPIRACAO_TOKEN = 10;
+function validarNomeArquivoMidiaInstagram(arquivo) {
+  return REGEX_NOME_ARQUIVO_MIDIA.test(arquivo);
+}
+function validarEExtrairJpegBase64(bruto) {
+  if (typeof bruto !== "string" || !bruto.trim()) {
+    return { valido: false, erro: "Envie a imagem JPEG gerada para publica\xE7\xE3o." };
+  }
+  const aparada = bruto.trim();
+  let base64 = aparada;
+  const matchDataUrl = /^data:image\/jpe?g;base64,([A-Za-z0-9+/=]+)$/i.exec(aparada);
+  if (matchDataUrl) {
+    base64 = matchDataUrl[1];
+  } else if (/^data:/i.test(aparada) || !/^[A-Za-z0-9+/=]+$/.test(aparada)) {
+    return {
+      valido: false,
+      erro: "Formato inv\xE1lido: a API do Instagram aceita apenas imagens JPEG."
+    };
+  }
+  const buffer = Buffer.from(base64, "base64");
+  if (buffer.length < 32) {
+    return { valido: false, erro: "Imagem JPEG vazia ou corrompida." };
+  }
+  if (buffer.length > MAX_JPEG_BYTES) {
+    return {
+      valido: false,
+      erro: "A imagem JPEG excede o limite de 8 MB aceito pelo Instagram."
+    };
+  }
+  if (buffer[0] !== 255 || buffer[1] !== 216 || buffer[2] !== 255) {
+    return {
+      valido: false,
+      erro: "O conte\xFAdo enviado n\xE3o corresponde a um arquivo JPEG v\xE1lido."
+    };
+  }
+  return {
+    valido: true,
+    base64,
+    tamanhoBytes: buffer.length
+  };
+}
+function obterConfiguracaoInstagramEnv() {
+  const accountId = (process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID || "").trim();
+  const accessToken = (process.env.INSTAGRAM_ACCESS_TOKEN || "").trim();
+  const autoPublishEnv = (process.env.INSTAGRAM_AUTO_PUBLISH || "").trim().toLowerCase() === "true";
+  const tokenCreatedAt = (process.env.INSTAGRAM_TOKEN_CREATED_AT || "").trim();
+  const tokenExpiresAt = (process.env.INSTAGRAM_TOKEN_EXPIRES_AT || "").trim();
+  return {
+    accountId,
+    accessToken,
+    credenciaisConfiguradas: Boolean(accountId && accessToken),
+    autoPublicacaoAtiva: autoPublishEnv && Boolean(accountId && accessToken),
+    tokenCreatedAt,
+    tokenExpiresAt
+  };
+}
+function calcularStatusTokenInstagram(agora = /* @__PURE__ */ new Date()) {
+  const cfg = obterConfiguracaoInstagramEnv();
+  if (!cfg.credenciaisConfiguradas) {
+    return {
+      autoPublicacaoAtiva: false,
+      credenciaisConfiguradas: false,
+      avisoTokenExpirando: false,
+      tokenExpirado: false,
+      mensagemToken: "Publica\xE7\xE3o autom\xE1tica desligada (credenciais do Instagram n\xE3o configuradas). Fluxo manual ativo."
+    };
+  }
+  let dataExpiracao = null;
+  if (cfg.tokenExpiresAt) {
+    const dt = new Date(cfg.tokenExpiresAt);
+    if (!Number.isNaN(dt.getTime())) dataExpiracao = dt;
+  } else if (cfg.tokenCreatedAt) {
+    const criado = new Date(cfg.tokenCreatedAt);
+    if (!Number.isNaN(criado.getTime())) {
+      dataExpiracao = new Date(
+        criado.getTime() + DIAS_VALIDADE_TOKEN_LONGA_DURACAO * 24 * 60 * 60 * 1e3
+      );
+    }
+  }
+  if (!dataExpiracao) {
+    return {
+      autoPublicacaoAtiva: cfg.autoPublicacaoAtiva,
+      credenciaisConfiguradas: true,
+      avisoTokenExpirando: false,
+      tokenExpirado: false,
+      mensagemToken: cfg.autoPublicacaoAtiva ? "Publica\xE7\xE3o autom\xE1tica ativa. Configure INSTAGRAM_TOKEN_CREATED_AT para monitorar o vencimento de 60 dias." : "Credenciais configuradas com publica\xE7\xE3o autom\xE1tica desligada (fluxo manual)."
+    };
+  }
+  const diffDias = Math.ceil(
+    (dataExpiracao.getTime() - agora.getTime()) / (24 * 60 * 60 * 1e3)
+  );
+  const tokenExpirado = diffDias <= 0;
+  const avisoTokenExpirando = !tokenExpirado && diffDias <= DIAS_AVISO_EXPIRACAO_TOKEN;
+  const isoExpira = dataExpiracao.toISOString();
+  let mensagemToken;
+  if (tokenExpirado) {
+    mensagemToken = "O token de longa dura\xE7\xE3o do Instagram venceu (ciclo de 60 dias). Renove INSTAGRAM_ACCESS_TOKEN.";
+  } else if (avisoTokenExpirando) {
+    mensagemToken = `O token de longa dura\xE7\xE3o do Instagram vence em ${diffDias} ${diffDias === 1 ? "dia" : "dias"}. Renove antes de expirar.`;
+  } else {
+    mensagemToken = cfg.autoPublicacaoAtiva ? `Publica\xE7\xE3o autom\xE1tica ativa (token v\xE1lido por mais ${diffDias} dias).` : `Publica\xE7\xE3o autom\xE1tica desligada (token v\xE1lido por mais ${diffDias} dias).`;
+  }
+  return {
+    autoPublicacaoAtiva: cfg.autoPublicacaoAtiva,
+    credenciaisConfiguradas: true,
+    tokenExpiraEm: isoExpira,
+    diasParaExpirarToken: diffDias,
+    avisoTokenExpirando,
+    tokenExpirado,
+    mensagemToken
+  };
+}
+function montarStatusIntegracaoInstagram(posts, agora = /* @__PURE__ */ new Date()) {
+  const tokenInfo = calcularStatusTokenInstagram(agora);
+  const falhasPublicacao = posts.filter((p) => p.status !== "descartado" && p.status !== "publicado" && Boolean(p.erroPublicacao)).slice(0, 10).map((p) => ({
+    postId: p.id,
+    codigoPrincipal: p.codigoPrincipal,
+    erro: p.erroPublicacao || "Falha desconhecida ao publicar.",
+    atualizadoEm: p.atualizadoEm
+  }));
+  return {
+    ...tokenInfo,
+    falhasPublicacao
+  };
+}
+async function chamarGraphApi(endpoint, params, fetchImpl = fetch) {
+  const url = `${GRAPH_API_BASE}${endpoint}`;
+  const body = new URLSearchParams(params);
+  const resp = await fetchImpl(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: body.toString(),
+    signal: AbortSignal.timeout(25e3)
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const erroObj = data.error && typeof data.error === "object" ? data.error : null;
+    const msg = erroObj && typeof erroObj.message === "string" && erroObj.message || `Erro HTTP ${resp.status} na Instagram Graph API.`;
+    throw new Error(msg);
+  }
+  return data;
+}
+async function publicarNoInstagramGraphApi(params) {
+  const cfg = obterConfiguracaoInstagramEnv();
+  if (!cfg.autoPublicacaoAtiva) {
+    throw new Error(
+      "Publica\xE7\xE3o autom\xE1tica no Instagram est\xE1 desativada ou sem credenciais configuradas."
+    );
+  }
+  if (params.urlsPublicas.length === 0) {
+    throw new Error("Nenhuma imagem p\xFAblica dispon\xEDvel para envio ao Instagram.");
+  }
+  for (const rawUrl of params.urlsPublicas) {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw new Error("URL de m\xEDdia inv\xE1lida para publica\xE7\xE3o.");
+    }
+  }
+  const fetchImpl = params.fetchImpl ?? fetch;
+  const igUserId = encodeURIComponent(cfg.accountId);
+  if (params.formato === "carrossel" && params.urlsPublicas.length > 1) {
+    const childIds = [];
+    for (const imageUrl of params.urlsPublicas.slice(0, 10)) {
+      const child = await chamarGraphApi(
+        `/${igUserId}/media`,
+        {
+          image_url: imageUrl,
+          is_carousel_item: "true",
+          access_token: cfg.accessToken
+        },
+        fetchImpl
+      );
+      const childId = typeof child.id === "string" ? child.id : "";
+      if (!childId) {
+        throw new Error("Falha ao criar item de carrossel na Graph API.");
+      }
+      childIds.push(childId);
+    }
+    const container2 = await chamarGraphApi(
+      `/${igUserId}/media`,
+      {
+        media_type: "CAROUSEL",
+        children: childIds.join(","),
+        caption: params.legenda,
+        access_token: cfg.accessToken
+      },
+      fetchImpl
+    );
+    const creationId2 = typeof container2.id === "string" ? container2.id : "";
+    if (!creationId2) {
+      throw new Error("Falha ao criar container do carrossel na Graph API.");
+    }
+    const publicado2 = await chamarGraphApi(
+      `/${igUserId}/media_publish`,
+      {
+        creation_id: creationId2,
+        access_token: cfg.accessToken
+      },
+      fetchImpl
+    );
+    const mediaId2 = typeof publicado2.id === "string" ? publicado2.id : "";
+    if (!mediaId2) {
+      throw new Error("Instagram n\xE3o retornou o identificador da publica\xE7\xE3o.");
+    }
+    return { instagramMediaId: mediaId2 };
+  }
+  const payloadContainer = {
+    image_url: params.urlsPublicas[0],
+    access_token: cfg.accessToken
+  };
+  if (params.formato === "story") {
+    payloadContainer.media_type = "STORIES";
+  } else {
+    payloadContainer.caption = params.legenda;
+    if (params.altText) {
+      payloadContainer.alt_text = params.altText;
+    }
+  }
+  const container = await chamarGraphApi(
+    `/${igUserId}/media`,
+    payloadContainer,
+    fetchImpl
+  );
+  const creationId = typeof container.id === "string" ? container.id : "";
+  if (!creationId) {
+    throw new Error("Falha ao criar container de m\xEDdia na Graph API.");
+  }
+  const publicado = await chamarGraphApi(
+    `/${igUserId}/media_publish`,
+    {
+      creation_id: creationId,
+      access_token: cfg.accessToken
+    },
+    fetchImpl
+  );
+  const mediaId = typeof publicado.id === "string" ? publicado.id : "";
+  if (!mediaId) {
+    throw new Error("Instagram n\xE3o retornou o identificador da publica\xE7\xE3o.");
+  }
+  return { instagramMediaId: mediaId };
+}
+
 // server/store.ts
 var { Pool: PgPool } = pg;
 var ErroBancoSigap = class extends Error {
@@ -588,6 +960,7 @@ function criarEstadoVazio() {
     usuarios: [],
     itens: [],
     alegacoes: [],
+    postsInstagram: [],
     contadorItens: 0,
     resetTokens: [],
     sessoes: [],
@@ -617,6 +990,12 @@ function podarRetencaoEstado(estado) {
   }
   if (estado.lgpdRequests.length > 500) {
     estado.lgpdRequests = estado.lgpdRequests.slice(0, 500);
+  }
+  if (!Array.isArray(estado.postsInstagram)) {
+    estado.postsInstagram = [];
+  }
+  if (estado.postsInstagram.length > 500) {
+    estado.postsInstagram = estado.postsInstagram.slice(0, 500);
   }
 }
 var StoreSigap = class {
@@ -716,7 +1095,24 @@ var StoreSigap = class {
           dono_contato TEXT,
           devolvido_em TEXT,
           devolvido_por TEXT,
-          devolvido_por_uid TEXT
+          devolvido_por_uid TEXT,
+          postado_em TEXT
+        );
+
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS postado_em TEXT;
+
+        CREATE TABLE IF NOT EXISTS sigap_posts_instagram (
+          id TEXT PRIMARY KEY,
+          dados JSONB NOT NULL,
+          criado_em TEXT NOT NULL,
+          atualizado_em TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sigap_midias_instagram (
+          arquivo TEXT PRIMARY KEY,
+          conteudo_base64 TEXT NOT NULL,
+          mime TEXT NOT NULL DEFAULT 'image/jpeg',
+          criado_em TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS sigap_sessoes (
@@ -794,6 +1190,7 @@ var StoreSigap = class {
         CREATE INDEX IF NOT EXISTS idx_sigap_audit_criado_em ON sigap_audit_logs(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_criado_em ON sigap_alegacoes(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_item_id ON sigap_alegacoes(item_id);
+        CREATE INDEX IF NOT EXISTS idx_sigap_posts_ig_criado_em ON sigap_posts_instagram(criado_em DESC);
       `);
       const seedCheck = await client.query(
         "SELECT valor FROM sigap_contadores WHERE chave = $1",
@@ -844,7 +1241,8 @@ var StoreSigap = class {
       resetsRes,
       auditRes,
       lgpdRes,
-      contadoresRes
+      contadoresRes,
+      postsInstagramRes
     ] = await Promise.all([
       executor.query(
         "SELECT * FROM sigap_usuarios ORDER BY criado_em ASC"
@@ -865,6 +1263,9 @@ var StoreSigap = class {
       ),
       executor.query(
         "SELECT chave, valor FROM sigap_contadores"
+      ),
+      executor.query(
+        "SELECT dados FROM sigap_posts_instagram ORDER BY criado_em DESC LIMIT 500"
       )
     ]);
     const usuarios = usuariosRes.rows.map((r) => ({
@@ -916,7 +1317,8 @@ var StoreSigap = class {
       ...r.dono_contato != null ? { donoContato: String(r.dono_contato) } : {},
       ...r.devolvido_em != null ? { devolvidoEm: String(r.devolvido_em) } : {},
       ...r.devolvido_por != null ? { devolvidoPor: String(r.devolvido_por) } : {},
-      ...r.devolvido_por_uid != null ? { devolvidoPorUid: String(r.devolvido_por_uid) } : {}
+      ...r.devolvido_por_uid != null ? { devolvidoPorUid: String(r.devolvido_por_uid) } : {},
+      ...r.postado_em != null ? { postadoEm: String(r.postado_em) } : {}
     }));
     const sessoes = sessoesRes.rows.map((r) => ({
       tokenHash: String(r.token_hash),
@@ -981,10 +1383,12 @@ var StoreSigap = class {
       ...r.analisada_em != null ? { analisadaEm: String(r.analisada_em) } : {},
       ...r.motivo_recusa != null ? { motivoRecusa: String(r.motivo_recusa) } : {}
     }));
+    const postsInstagram = postsInstagramRes.rows.map((r) => r.dados).filter((p) => Boolean(p && typeof p.id === "string"));
     return {
       usuarios,
       itens,
       alegacoes,
+      postsInstagram,
       contadorItens,
       resetTokens,
       sessoes,
@@ -1059,13 +1463,15 @@ var StoreSigap = class {
         data_achado, status, foto_url, campus, encontrado_por,
         encontrado_por_tipo, encontrado_por_matricula, registrado_por,
         registrado_por_uid, criado_em, dono_nome, dono_tipo, dono_matricula,
-        dono_cpf, dono_contato, devolvido_em, devolvido_por, devolvido_por_uid
+        dono_cpf, dono_contato, devolvido_em, devolvido_por, devolvido_por_uid,
+        postado_em
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8,
         $9, $10, $11, $12, $13,
         $14, $15, $16,
         $17, $18, $19, $20, $21,
-        $22, $23, $24, $25, $26
+        $22, $23, $24, $25, $26,
+        $27
       )
       ON CONFLICT (id) DO UPDATE SET
         codigo = EXCLUDED.codigo,
@@ -1092,7 +1498,8 @@ var StoreSigap = class {
         dono_contato = EXCLUDED.dono_contato,
         devolvido_em = EXCLUDED.devolvido_em,
         devolvido_por = EXCLUDED.devolvido_por,
-        devolvido_por_uid = EXCLUDED.devolvido_por_uid`,
+        devolvido_por_uid = EXCLUDED.devolvido_por_uid,
+        postado_em = EXCLUDED.postado_em`,
       [
         i.id,
         i.codigo,
@@ -1119,7 +1526,8 @@ var StoreSigap = class {
         i.donoContato ?? null,
         i.devolvidoEm ?? null,
         i.devolvidoPor ?? null,
-        i.devolvidoPorUid ?? null
+        i.devolvidoPorUid ?? null,
+        i.postadoEm ?? null
       ]
     );
   }
@@ -1319,6 +1727,27 @@ var StoreSigap = class {
         [depois.contadorLgpd]
       );
     }
+    const antesIgMap = new Map(
+      (antes.postsInstagram || []).map((p) => [p.id, JSON.stringify(p)])
+    );
+    const depoisIgSet = new Set((depois.postsInstagram || []).map((p) => p.id));
+    for (const p of antes.postsInstagram || []) {
+      if (!depoisIgSet.has(p.id)) {
+        await client.query("DELETE FROM sigap_posts_instagram WHERE id = $1", [p.id]);
+      }
+    }
+    for (const p of depois.postsInstagram || []) {
+      if (antesIgMap.get(p.id) !== JSON.stringify(p)) {
+        await client.query(
+          `INSERT INTO sigap_posts_instagram (id, dados, criado_em, atualizado_em)
+           VALUES ($1, $2::jsonb, $3, $4)
+           ON CONFLICT (id) DO UPDATE SET
+             dados = EXCLUDED.dados,
+             atualizado_em = EXCLUDED.atualizado_em`,
+          [p.id, JSON.stringify(p), p.criadoEm, p.atualizadoEm]
+        );
+      }
+    }
   }
   carregarOuInicializarArquivo() {
     const dir = path.dirname(this.arquivo);
@@ -1333,6 +1762,7 @@ var StoreSigap = class {
           usuarios: Array.isArray(parsed.usuarios) ? parsed.usuarios : [],
           itens: Array.isArray(parsed.itens) ? parsed.itens : criarItensIniciais(),
           alegacoes: Array.isArray(parsed.alegacoes) ? parsed.alegacoes : [],
+          postsInstagram: Array.isArray(parsed.postsInstagram) ? parsed.postsInstagram : [],
           contadorItens: typeof parsed.contadorItens === "number" ? parsed.contadorItens : 3,
           resetTokens: Array.isArray(parsed.resetTokens) ? parsed.resetTokens : [],
           sessoes: Array.isArray(parsed.sessoes) ? parsed.sessoes : [],
@@ -1347,6 +1777,7 @@ var StoreSigap = class {
       usuarios: [],
       itens: criarItensIniciais(),
       alegacoes: [],
+      postsInstagram: [],
       contadorItens: 3,
       resetTokens: [],
       sessoes: [],
@@ -1482,6 +1913,79 @@ var StoreSigap = class {
       ...evento
     };
     estado.auditLogs.unshift(registro);
+  }
+  obterDiretorioMidiaInstagram() {
+    return path.resolve(path.dirname(this.arquivo), "instagram-media");
+  }
+  async salvarMidiaInstagram(midia) {
+    if (!validarNomeArquivoMidiaInstagram(midia.arquivo)) {
+      throw new ErroBancoSigap("Nome de arquivo de m\xEDdia inv\xE1lido.", 400);
+    }
+    const pool = this.obterPool();
+    if (pool) {
+      await this.inicializar();
+      await pool.query(
+        `INSERT INTO sigap_midias_instagram (arquivo, conteudo_base64, mime, criado_em)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (arquivo) DO UPDATE SET
+           conteudo_base64 = EXCLUDED.conteudo_base64,
+           mime = EXCLUDED.mime,
+           criado_em = EXCLUDED.criado_em`,
+        [midia.arquivo, midia.conteudoBase64, midia.mime, midia.criadoEm]
+      );
+      await pool.query(
+        `DELETE FROM sigap_midias_instagram
+         WHERE arquivo IN (
+           SELECT arquivo FROM sigap_midias_instagram
+           ORDER BY criado_em DESC
+           OFFSET 80
+         )`
+      );
+      return;
+    }
+    if (this.serverless) {
+      throw new ErroBancoSigap(
+        "Banco de dados PostgreSQL n\xE3o configurado para armazenar m\xEDdia p\xFAblica.",
+        503
+      );
+    }
+    const dir = this.obterDiretorioMidiaInstagram();
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true, mode: 448 });
+    }
+    const destino = path.resolve(dir, midia.arquivo);
+    if (!destino.startsWith(`${dir}${path.sep}`)) {
+      throw new ErroBancoSigap("Caminho de m\xEDdia inv\xE1lido.", 400);
+    }
+    fs.writeFileSync(destino, Buffer.from(midia.conteudoBase64, "base64"), {
+      mode: 420
+    });
+  }
+  async obterMidiaInstagram(arquivo) {
+    if (!validarNomeArquivoMidiaInstagram(arquivo)) {
+      return null;
+    }
+    const pool = this.obterPool();
+    if (pool) {
+      await this.inicializar();
+      const res = await pool.query(
+        "SELECT conteudo_base64 FROM sigap_midias_instagram WHERE arquivo = $1",
+        [arquivo]
+      );
+      if (res.rowCount === 0 || !res.rows[0]?.conteudo_base64) {
+        return null;
+      }
+      return Buffer.from(res.rows[0].conteudo_base64, "base64");
+    }
+    if (this.serverless) {
+      return null;
+    }
+    const dir = this.obterDiretorioMidiaInstagram();
+    const destino = path.resolve(dir, arquivo);
+    if (!destino.startsWith(`${dir}${path.sep}`) || !fs.existsSync(destino)) {
+      return null;
+    }
+    return fs.readFileSync(destino);
   }
   async sincronizarSuperAdminDeEnv() {
     if (this.serverless && !this.obterPool()) {
@@ -1765,6 +2269,535 @@ function criarRateLimiter(opcoes) {
       next();
     })().catch(next);
   };
+}
+
+// src/utils/instagramLogic.ts
+var DIAS_COOLDOWN_POST_INSTAGRAM = 7;
+var MAX_SLIDES_CARROSSEL_INSTAGRAM = 10;
+var REGEX_DOCUMENTO_PESSOAL = /\b(rg|cnh|cpf|passaporte|identidade|crach[aá]|carteirinha|cart[aã]o|documento|t[ií]tulo\s+de\s+eleitor|carteira\s+de\s+(estudante|trabalho|identidade|motorista|habilita[cç][aã]o|vacina[cç][aã]o)|bilhete\s+[uú]nico|vale[\s-]+transporte|passe\s+estudantil)\b/i;
+var HASHTAGS_BASE = [
+  "#SIGAP",
+  "#AchadosEPerdidos",
+  "#IFRN",
+  "#IFRNNatal",
+  "#CampusNatalCentroHistorico"
+];
+function formatarDataBrSimples(valor) {
+  if (!valor) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  const dt = new Date(valor);
+  if (Number.isNaN(dt.getTime())) return "";
+  return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
+}
+function formatarLocalSeguroPost(item) {
+  const base = item.local === "Outro" && item.localOutro ? item.localOutro : item.local;
+  const salaLimpa = (item.sala || "").trim();
+  if (!salaLimpa) return base;
+  if (base.toLowerCase() === "sala de aula") {
+    return `Sala ${salaLimpa}`;
+  }
+  return `${base} (${salaLimpa})`;
+}
+function detectarDocumentoPessoal(nome, descricao) {
+  const texto = `${nome || ""} ${descricao || ""}`.normalize("NFKC").trim();
+  if (!texto) return false;
+  return REGEX_DOCUMENTO_PESSOAL.test(texto);
+}
+function calcularDiasNoAcervoISO(dataAchadoISO, agora = /* @__PURE__ */ new Date()) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dataAchadoISO || "").trim());
+  if (!match) return 0;
+  const achado = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3])
+  );
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+  const diffDias = Math.floor(
+    (hoje.getTime() - achado.getTime()) / (24 * 60 * 60 * 1e3)
+  );
+  return Math.max(0, diffDias);
+}
+function podeGerarPostParaItem(item, agora = /* @__PURE__ */ new Date()) {
+  if (item.status !== "aguardando") {
+    return {
+      permitido: false,
+      motivo: "Este objeto j\xE1 foi devolvido e saiu da fila de publica\xE7\xF5es."
+    };
+  }
+  if (!item.postadoEm) {
+    return { permitido: true };
+  }
+  const dtPost = new Date(item.postadoEm);
+  if (Number.isNaN(dtPost.getTime())) {
+    return { permitido: true };
+  }
+  const diffMs = agora.getTime() - dtPost.getTime();
+  const limiteMs = DIAS_COOLDOWN_POST_INSTAGRAM * 24 * 60 * 60 * 1e3;
+  if (diffMs < limiteMs) {
+    const diasRestantes = Math.max(
+      1,
+      Math.ceil((limiteMs - diffMs) / (24 * 60 * 60 * 1e3))
+    );
+    return {
+      permitido: false,
+      diasRestantes,
+      motivo: `Este objeto j\xE1 recebeu um post recentemente. Aguarde ${diasRestantes} ${diasRestantes === 1 ? "dia" : "dias"} para evitar repeti\xE7\xE3o em menos de 7 dias.`
+    };
+  }
+  return { permitido: true };
+}
+function construirSlideSeguro(item, opcoes = {}) {
+  const docPessoal = typeof opcoes.documentoPessoal === "boolean" ? opcoes.documentoPessoal : detectarDocumentoPessoal(item.nome, item.descricao);
+  const incluirFoto = !docPessoal && opcoes.incluirFoto !== false;
+  const fotoSegura = incluirFoto && item.fotoUrl ? item.fotoUrl : void 0;
+  return {
+    itemId: item.id,
+    codigo: item.codigo,
+    nome: docPessoal ? "Documento pessoal encontrado" : item.nome,
+    descricao: docPessoal ? "" : (item.descricao || "").trim(),
+    local: formatarLocalSeguroPost(item),
+    turno: item.turno,
+    dataAchado: item.dataAchado,
+    documentoPessoal: docPessoal,
+    ...fotoSegura ? { fotoUrl: fotoSegura } : {},
+    diasNoAcervo: calcularDiasNoAcervoISO(item.dataAchado, opcoes.agora)
+  };
+}
+function selecionarItensResumoSemanal(itens, agora = /* @__PURE__ */ new Date(), max = MAX_SLIDES_CARROSSEL_INSTAGRAM) {
+  return itens.filter(
+    (item) => item.status === "aguardando" && podeGerarPostParaItem(item, agora).permitido
+  ).map((item) => ({
+    item,
+    dias: calcularDiasNoAcervoISO(item.dataAchado, agora)
+  })).sort((a, b) => {
+    const a60 = a.dias >= 60 ? 1 : 0;
+    const b60 = b.dias >= 60 ? 1 : 0;
+    if (a60 !== b60) return b60 - a60;
+    if (a.dias !== b.dias) return b.dias - a.dias;
+    return String(a.item.criadoEm || "").localeCompare(
+      String(b.item.criadoEm || "")
+    );
+  }).slice(0, max).map((entry) => entry.item);
+}
+function gerarLegendaFallbackInstagram(params) {
+  const { tipo, slides } = params;
+  if (slides.length === 0) {
+    return [
+      "Confira os objetos que aguardam retirada no setor de Achados & Perdidos do IFRN Campus Natal \u2013 Centro Hist\xF3rico.",
+      "\xC9 seu? Retire na Sala D3 com documento com foto.",
+      "Acervo completo: link na bio.",
+      HASHTAGS_BASE.join(" ")
+    ].join("\n\n");
+  }
+  if (tipo === "voltou_para_casa") {
+    const s2 = slides[0];
+    const rotulo = s2.documentoPessoal ? "Documento pessoal" : s2.nome;
+    const tags2 = [...HASHTAGS_BASE, "#VoltouParaCasa", "#Devolvido"].join(" ");
+    return [
+      `Mais um item voltou para casa! O registro ${s2.codigo} (${rotulo}), encontrado em ${s2.local} no turno ${s2.turno.toLowerCase()} em ${formatarDataBrSimples(s2.dataAchado)}, j\xE1 foi devolvido com seguran\xE7a.`,
+      "Perdeu algo pelo campus? Passe na Sala D3 (SEAC, seg\u2013sex, 07h30\u201321h00) ou acompanhe o acervo completo: link na bio.",
+      tags2
+    ].join("\n\n");
+  }
+  if (tipo === "resumo_semanal") {
+    const qtdMais60 = slides.filter((s2) => (s2.diasNoAcervo ?? 0) >= 60).length;
+    const resumoItens = slides.slice(0, 5).map(
+      (s2) => `\u2022 ${s2.codigo}: ${s2.documentoPessoal ? "Documento pessoal encontrado" : s2.nome} (${s2.local}, ${formatarDataBrSimples(s2.dataAchado)})`
+    ).join("\n");
+    const trechoMais60 = qtdMais60 > 0 ? ` Dando prioridade aos ${qtdMais60} ${qtdMais60 === 1 ? "item que j\xE1 passa de 60 dias" : "itens que j\xE1 passam de 60 dias"} aguardando retirada.` : "";
+    const tags2 = [...HASHTAGS_BASE, "#ResumoSemanal", "#NatalRN"].join(" ");
+    return [
+      `Resumo semanal do SIGAP! Reunimos ${slides.length} ${slides.length === 1 ? "objeto encontrado" : "objetos encontrados"} no campus que ainda procuram quem os perdeu.${trechoMais60}`,
+      resumoItens,
+      "\xC9 seu? Retire na Sala D3 com documento com foto (seg\u2013sex, 07h30\u201321h00). Acervo completo: link na bio.",
+      tags2
+    ].join("\n\n");
+  }
+  const s = slides[0];
+  const dataFmt = formatarDataBrSimples(s.dataAchado);
+  const chamada = s.documentoPessoal ? `Um documento pessoal encontrado foi recolhido pela equipe do campus no espa\xE7o ${s.local}, durante o turno ${s.turno.toLowerCase()}, em ${dataFmt} (${s.codigo}).` : `Encontramos este item por aqui: ${s.nome}. Ele foi recolhido em ${s.local}, no turno ${s.turno.toLowerCase()}, em ${dataFmt} (c\xF3digo ${s.codigo}).`;
+  const tags = [
+    ...HASHTAGS_BASE,
+    s.documentoPessoal ? "#DocumentoEncontrado" : "#ObjetosEncontrados",
+    "#NatalRN"
+  ].join(" ");
+  return [
+    `${chamada} Por cuidado e respeito \xE0 privacidade, sua retirada \xE9 confirmada presencialmente.`,
+    "\xC9 seu? Retire na Sala D3 com documento com foto, de segunda a sexta, das 07h30 \xE0s 21h00. Acervo completo: link na bio.",
+    tags
+  ].join("\n\n");
+}
+function gerarAltTextFallbackInstagram(params) {
+  const { tipo, slides } = params;
+  if (slides.length === 0) {
+    return "Card institucional do SIGAP IFRN Campus Natal \u2013 Centro Hist\xF3rico informando sobre objetos no acervo de Achados e Perdidos.";
+  }
+  if (tipo === "voltou_para_casa") {
+    const s2 = slides[0];
+    const objeto = s2.documentoPessoal ? "Documento pessoal" : s2.nome;
+    return `Card verde institucional do SIGAP com o selo Voltou para casa informando que o registro ${s2.codigo} (${objeto}), encontrado em ${s2.local} em ${formatarDataBrSimples(s2.dataAchado)}, foi devolvido na Sala D3.`;
+  }
+  if (tipo === "resumo_semanal") {
+    const codigos = slides.map((s2) => s2.codigo).join(", ");
+    return `Carrossel institucional do SIGAP com ${slides.length} cards em fundo verde do IFRN destacando objetos aguardando retirada na Sala D3 (${codigos}).`;
+  }
+  const s = slides[0];
+  if (s.documentoPessoal) {
+    return `Card institucional do SIGAP em fundo verde com o selo Aguardando dono, c\xF3digo ${s.codigo}, texto Documento pessoal encontrado em ${s.local} no turno ${s.turno} em ${formatarDataBrSimples(s.dataAchado)}, sem foto nem dados pessoais, orientando retirada na Sala D3.`;
+  }
+  const obsFoto = s.fotoUrl ? " com foto do item" : "";
+  return `Card institucional do SIGAP em fundo verde com o selo Aguardando dono${obsFoto}, c\xF3digo ${s.codigo}, t\xEDtulo ${s.nome}, encontrado em ${s.local} no turno ${s.turno} em ${formatarDataBrSimples(s.dataAchado)}, orientando retirada na Sala D3.`;
+}
+function textoContemPiiProibida(texto, item) {
+  if (!texto) return false;
+  if (/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/.test(texto)) return true;
+  if (!item) return false;
+  const candidatos = [
+    item.donoNome,
+    item.donoMatricula,
+    item.donoCpf,
+    item.donoContato,
+    item.encontradoPor,
+    item.encontradoPorMatricula
+  ].map((v) => (v || "").trim()).filter((v) => v.length >= 4);
+  const textoNorm = texto.toLowerCase();
+  return candidatos.some((c) => textoNorm.includes(c.toLowerCase()));
+}
+
+// server/instagramAi.ts
+import { GoogleGenAI } from "@google/genai";
+var ATRASOS_PADRAO_MS = [800, 1800, 3600];
+function extrairStatusHttpErro(err) {
+  if (!err || typeof err !== "object") return null;
+  const obj = err;
+  if (typeof obj.status === "number") return obj.status;
+  if (typeof obj.code === "number") return obj.code;
+  const msg = String(obj.message || "");
+  const match = /\b(429|503)\b/.exec(msg);
+  if (match) return Number(match[1]);
+  return null;
+}
+function erroEhTransienteParaRetry(err) {
+  const status = extrairStatusHttpErro(err);
+  if (status === 429 || status === 503) return true;
+  const msg = err instanceof Error ? err.message.toLowerCase() : "";
+  return msg.includes("429") || msg.includes("503") || msg.includes("rate limit") || msg.includes("unavailable") || msg.includes("resource exhausted");
+}
+function aguardarMs(ms) {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+function formatarDataBrPrompt(dataISO) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((dataISO || "").trim());
+  if (!m) return dataISO;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+function montarPromptInstagramSeguro(tipo, slides) {
+  const resumoSlides = slides.map((s) => ({
+    codigo: s.codigo,
+    objeto: s.documentoPessoal ? "Documento pessoal encontrado" : s.nome,
+    detalhes: s.documentoPessoal ? "" : s.descricao,
+    local: s.local,
+    turno: s.turno,
+    data: formatarDataBrPrompt(s.dataAchado),
+    documentoPessoal: s.documentoPessoal,
+    temFotoNoCard: Boolean(s.fotoUrl && !s.documentoPessoal),
+    diasNoAcervo: s.diasNoAcervo ?? 0
+  }));
+  return [
+    "Voc\xEA escreve legendas institucionais em portugu\xEAs do Brasil para o Instagram do SIGAP (Sistema de Gest\xE3o de Achados & Perdidos do IFRN Campus Natal \u2013 Centro Hist\xF3rico).",
+    `Tipo do post: ${tipo}.`,
+    `Dados sanitizados (NUNCA invente nomes, matr\xEDculas, CPFs ou dados de pessoas): ${JSON.stringify(resumoSlides)}.`,
+    'Regras obrigat\xF3rias para o campo "legenda":',
+    "- Escreva 2 a 3 frases acolhedoras, claras e objetivas em portugu\xEAs do Brasil.",
+    "- Inclua o c\xF3digo (SIG-XXXX), local, turno e data de cada objeto (ou resumo dos itens quando for carrossel semanal).",
+    "- Se documentoPessoal for true, NUNCA descreva detalhes nem nome do documento; diga apenas que um documento pessoal foi encontrado.",
+    '- Inclua exatamente a orienta\xE7\xE3o: "\xC9 seu? Retire na Sala D3 com documento com foto" e "Acervo completo: link na bio".',
+    "- Finalize com 5 a 8 hashtags relevantes, come\xE7ando por #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico.",
+    'Regras obrigat\xF3rias para o campo "altText":',
+    "- Escreva um texto alternativo curto e acess\xEDvel (m\xE1ximo 350 caracteres) descrevendo o card visual sem citar dados pessoais."
+  ].join("\n");
+}
+async function chamarGeminiInteractions(prompt, apiKey) {
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build"
+      }
+    }
+  });
+  const schemaResposta = {
+    type: "object",
+    properties: {
+      legenda: {
+        type: "string",
+        description: "Legenda em portugu\xEAs do Brasil pronta para o Instagram."
+      },
+      altText: {
+        type: "string",
+        description: "Texto alternativo curto para acessibilidade da imagem."
+      }
+    },
+    required: ["legenda", "altText"]
+  };
+  const interaction = await ai.interactions.create({
+    model: "gemini-4-hydrogen",
+    input: prompt,
+    response_format: {
+      type: "text",
+      mime_type: "application/json",
+      schema: schemaResposta
+    },
+    store: false
+  });
+  return interaction.output_text || "";
+}
+function normalizarRespostaJsonGemini(bruto) {
+  if (!bruto || typeof bruto !== "string") return null;
+  try {
+    const limpo = bruto.trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(limpo);
+    const legenda = typeof parsed.legenda === "string" ? parsed.legenda.trim() : "";
+    const altText = typeof parsed.altText === "string" ? parsed.altText.trim() : "";
+    if (legenda.length < 30 || altText.length < 15) {
+      return null;
+    }
+    return {
+      legenda: legenda.slice(0, 2100),
+      altText: altText.slice(0, 950)
+    };
+  } catch {
+    return null;
+  }
+}
+async function gerarLegendaEAltTextInstagram(opcoes) {
+  const apiKey = (opcoes.apiKey ?? process.env.GEMINI_API_KEY ?? "").trim();
+  const fallback = {
+    legenda: gerarLegendaFallbackInstagram({
+      tipo: opcoes.tipo,
+      slides: opcoes.slides
+    }),
+    altText: gerarAltTextFallbackInstagram({
+      tipo: opcoes.tipo,
+      slides: opcoes.slides
+    })
+  };
+  if (!apiKey || opcoes.slides.length === 0) {
+    return {
+      ...fallback,
+      origemLegenda: "modelo",
+      tentativas: 0
+    };
+  }
+  const prompt = montarPromptInstagramSeguro(opcoes.tipo, opcoes.slides);
+  const atrasos = opcoes.atrasosMs ?? ATRASOS_PADRAO_MS;
+  const executor = opcoes.executor ?? chamarGeminiInteractions;
+  const maxTentativas = 3;
+  for (let tentativa = 1; tentativa <= maxTentativas; tentativa += 1) {
+    try {
+      const texto = await executor(prompt, apiKey);
+      const parsed = normalizarRespostaJsonGemini(texto);
+      if (parsed) {
+        return {
+          ...parsed,
+          origemLegenda: "ia",
+          tentativas: tentativa
+        };
+      }
+      break;
+    } catch (err) {
+      const podeRepetir = tentativa < maxTentativas && erroEhTransienteParaRetry(err);
+      if (!podeRepetir) {
+        break;
+      }
+      const atraso = atrasos[tentativa - 1] ?? 1500 * tentativa;
+      await aguardarMs(atraso);
+    }
+  }
+  return {
+    ...fallback,
+    origemLegenda: "modelo",
+    tentativas: maxTentativas
+  };
+}
+
+// server/instagramService.ts
+function construirObjetoPost(params) {
+  const agoraIso = params.agoraIso || (/* @__PURE__ */ new Date()).toISOString();
+  const slides = params.slides;
+  const documentoPessoal = slides.length === 1 ? slides[0].documentoPessoal : slides.every((s) => s.documentoPessoal);
+  const incluirFoto = slides.some((s) => Boolean(s.fotoUrl) && !s.documentoPessoal);
+  const avisoFotoPessoal = slides.some(
+    (s) => Boolean(s.fotoUrl) && !s.documentoPessoal
+  );
+  const legenda = params.legenda || gerarLegendaFallbackInstagram({ tipo: params.tipo, slides });
+  const altText = params.altText || gerarAltTextFallbackInstagram({ tipo: params.tipo, slides });
+  return {
+    id: `igpost-${Date.now()}-${gerarTokenAleatorioHex(4)}`,
+    ...slides.length === 1 ? { itemId: slides[0].itemId } : {},
+    itemIds: slides.map((s) => s.itemId),
+    codigoPrincipal: params.tipo === "resumo_semanal" ? `RESUMO-${agoraIso.slice(0, 10)}` : slides[0]?.codigo || "SIG-0000",
+    tipo: params.tipo,
+    formato: params.formato,
+    status: "rascunho",
+    documentoPessoal,
+    incluirFoto,
+    slides,
+    legenda,
+    altText,
+    origemLegenda: params.origemLegenda || "modelo",
+    avisoFotoPessoal,
+    criadoPor: params.criadoPor,
+    criadoEm: agoraIso,
+    atualizadoEm: agoraIso
+  };
+}
+function criarRascunhoItemNoEstado(estado, item, opcoes) {
+  const tipo = opcoes.tipo || "achado";
+  const formato = opcoes.formato || "feed";
+  const docPessoal = typeof opcoes.documentoPessoal === "boolean" ? opcoes.documentoPessoal : detectarDocumentoPessoal(item.nome, item.descricao);
+  const slide = construirSlideSeguro(item, {
+    documentoPessoal: docPessoal,
+    incluirFoto: opcoes.incluirFoto
+  });
+  const post = construirObjetoPost({
+    tipo,
+    formato,
+    slides: [slide],
+    criadoPor: opcoes.criadoPor,
+    legenda: opcoes.legenda,
+    altText: opcoes.altText,
+    origemLegenda: opcoes.origemLegenda
+  });
+  estado.postsInstagram.unshift(post);
+  return post;
+}
+function criarRascunhoResumoSemanalNoEstado(estado, opcoes) {
+  const selecionados = opcoes.itensSelecionados ?? selecionarItensResumoSemanal(estado.itens);
+  if (selecionados.length === 0) return null;
+  const slides = selecionados.map(
+    (item) => construirSlideSeguro(item, {
+      documentoPessoal: detectarDocumentoPessoal(item.nome, item.descricao),
+      incluirFoto: true
+    })
+  );
+  const post = construirObjetoPost({
+    tipo: "resumo_semanal",
+    formato: slides.length > 1 ? "carrossel" : "feed",
+    slides,
+    criadoPor: opcoes.criadoPor,
+    legenda: opcoes.legenda,
+    altText: opcoes.altText,
+    origemLegenda: opcoes.origemLegenda
+  });
+  estado.postsInstagram.unshift(post);
+  return post;
+}
+function removerItemDaFilaInstagram(estado, itemId, agoraIso = (/* @__PURE__ */ new Date()).toISOString()) {
+  if (!Array.isArray(estado.postsInstagram)) return;
+  for (const post of estado.postsInstagram) {
+    if (post.tipo === "voltou_para_casa" || post.status === "publicado" || post.status === "descartado") {
+      continue;
+    }
+    if (!post.itemIds.includes(itemId)) continue;
+    if (post.itemIds.length <= 1) {
+      post.status = "descartado";
+      post.atualizadoEm = agoraIso;
+      continue;
+    }
+    post.itemIds = post.itemIds.filter((id) => id !== itemId);
+    post.slides = post.slides.filter((s) => s.itemId !== itemId);
+    if (post.slides.length === 0) {
+      post.status = "descartado";
+    } else {
+      if (post.slides.length === 1 && post.formato === "carrossel") {
+        post.formato = "feed";
+      }
+      post.avisoFotoPessoal = post.slides.some(
+        (s) => Boolean(s.fotoUrl) && !s.documentoPessoal
+      );
+      if (post.origemLegenda === "modelo") {
+        post.legenda = gerarLegendaFallbackInstagram({
+          tipo: post.tipo,
+          slides: post.slides
+        });
+        post.altText = gerarAltTextFallbackInstagram({
+          tipo: post.tipo,
+          slides: post.slides
+        });
+      }
+    }
+    post.atualizadoEm = agoraIso;
+  }
+}
+function recalcularSlidesPost(post, itensEstado, opcoes) {
+  const mapaItens = new Map(itensEstado.map((i) => [i.id, i]));
+  const docGlobal = typeof opcoes.documentoPessoal === "boolean" ? opcoes.documentoPessoal : post.documentoPessoal;
+  const incluirFoto = typeof opcoes.incluirFoto === "boolean" ? opcoes.incluirFoto : post.incluirFoto;
+  const novosSlides = post.slides.map((slideAtual) => {
+    const itemAtual = mapaItens.get(slideAtual.itemId);
+    const docSlide = post.tipo === "resumo_semanal" ? docGlobal || detectarDocumentoPessoal(
+      itemAtual?.nome || slideAtual.nome,
+      itemAtual?.descricao || slideAtual.descricao
+    ) : docGlobal;
+    if (!itemAtual) {
+      return {
+        ...slideAtual,
+        documentoPessoal: docSlide,
+        nome: docSlide ? "Documento pessoal encontrado" : slideAtual.nome,
+        descricao: docSlide ? "" : slideAtual.descricao,
+        fotoUrl: docSlide || !incluirFoto ? void 0 : slideAtual.fotoUrl
+      };
+    }
+    return construirSlideSeguro(itemAtual, {
+      documentoPessoal: docSlide,
+      incluirFoto
+    });
+  });
+  const avisoFotoPessoal = novosSlides.some(
+    (s) => Boolean(s.fotoUrl) && !s.documentoPessoal
+  );
+  return {
+    ...post,
+    documentoPessoal: docGlobal,
+    incluirFoto: !docGlobal && incluirFoto,
+    slides: novosSlides,
+    avisoFotoPessoal
+  };
+}
+function agendarEnriquecimentoGemini(store, postId) {
+  if (!(process.env.GEMINI_API_KEY || "").trim()) {
+    return;
+  }
+  void (async () => {
+    try {
+      const snap = await store.obterSnapshotAsync();
+      const postAtual = snap.postsInstagram.find((p) => p.id === postId);
+      if (!postAtual || postAtual.status !== "rascunho" || postAtual.origemLegenda !== "modelo") {
+        return;
+      }
+      const ia = await gerarLegendaEAltTextInstagram({
+        tipo: postAtual.tipo,
+        slides: postAtual.slides
+      });
+      if (ia.origemLegenda !== "ia") return;
+      await store.executarExclusivo((estado) => {
+        const alvo = estado.postsInstagram.find((p) => p.id === postId);
+        if (!alvo || alvo.status !== "rascunho" || alvo.origemLegenda !== "modelo") {
+          return;
+        }
+        alvo.legenda = ia.legenda;
+        alvo.altText = ia.altText;
+        alvo.origemLegenda = "ia";
+        alvo.atualizadoEm = (/* @__PURE__ */ new Date()).toISOString();
+      });
+    } catch {
+    }
+  })();
 }
 
 // server/app.ts
@@ -2215,6 +3248,7 @@ function criarAppSigap(opcoes) {
     });
     next();
   });
+  app.use("/api/instagram/midia", express.json({ limit: "12mb" }));
   app.use(express.json({ limit: "3mb" }));
   app.use(
     (err, _req, res, next) => {
@@ -2401,8 +3435,8 @@ function criarAppSigap(opcoes) {
   );
   app.get("/api/identidade-visual.pdf", (_req, res) => {
     const candidatos = [
-      path2.resolve(process.cwd(), "public/SIGAP-Identidade-Visual-v3.17.0.pdf"),
-      path2.resolve(process.cwd(), "dist/SIGAP-Identidade-Visual-v3.17.0.pdf")
+      path2.resolve(process.cwd(), `public/${ARQUIVO_MANUAL_IDENTIDADE_PDF}`),
+      path2.resolve(process.cwd(), `dist/${ARQUIVO_MANUAL_IDENTIDADE_PDF}`)
     ];
     const caminhoPdf = candidatos.find((c) => fs2.existsSync(c));
     if (!caminhoPdf) {
@@ -2412,7 +3446,7 @@ function criarAppSigap(opcoes) {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      'attachment; filename="SIGAP-Identidade-Visual-v3.17.0.pdf"'
+      `attachment; filename="${ARQUIVO_MANUAL_IDENTIDADE_PDF}"`
     );
     res.setHeader("Cache-Control", "no-store");
     res.sendFile(caminhoPdf);
@@ -3359,6 +4393,11 @@ function criarAppSigap(opcoes) {
         };
         estado.itens.unshift(novo);
         estado.contadorItens = proximoNumero;
+        const rascunhoIg = criarRascunhoItemNoEstado(estado, novo, {
+          tipo: "achado",
+          formato: "feed",
+          criadoPor: responsavel
+        });
         store.registrarAuditoria(estado, {
           acao: "ITEM_REGISTRADO",
           atorUid: usuario.uid,
@@ -3368,9 +4407,13 @@ function criarAppSigap(opcoes) {
           alvoId: novo.codigo,
           detalhes: `Objeto "${novo.nome}" registrado no cat\xE1logo (${novo.local}).`
         });
-        return novo;
+        return { novo, rascunhoIgId: rascunhoIg.id };
       });
-      res.status(201).json({ item: projetarItemParaPerfil(novoItem, usuario.perfil) });
+      agendarEnriquecimentoGemini(store, novoItem.rascunhoIgId);
+      res.status(201).json({
+        item: projetarItemParaPerfil(novoItem.novo, usuario.perfil),
+        ...usuario.perfil === "superadmin" || usuario.perfil === "admin" ? { postInstagramId: novoItem.rascunhoIgId } : {}
+      });
     })
   );
   app.post(
@@ -3460,6 +4503,16 @@ function criarAppSigap(opcoes) {
             aleg.analisadaEm = agoraIso;
           }
         }
+        removerItemDaFilaInstagram(estado, atualizado.id, agoraIso);
+        let postDevolucaoId;
+        if (body.gerarPostDevolucao === true) {
+          const postDevolucao = criarRascunhoItemNoEstado(estado, atualizado, {
+            tipo: "voltou_para_casa",
+            formato: "feed",
+            criadoPor: responsavel
+          });
+          postDevolucaoId = postDevolucao.id;
+        }
         store.registrarAuditoria(estado, {
           acao: "ITEM_DEVOLVIDO",
           atorUid: usuario.uid,
@@ -3469,14 +4522,18 @@ function criarAppSigap(opcoes) {
           alvoId: atualizado.codigo,
           detalhes: `Devolu\xE7\xE3o registrada para ${atualizado.donoNome} (${atualizado.donoTipo}).`
         });
-        return { status: 200, item: atualizado };
+        return { status: 200, item: atualizado, postDevolucaoId };
       });
       if (resultado.status !== 200) {
         res.status(resultado.status).json({ erro: resultado.erro });
         return;
       }
+      if (resultado.postDevolucaoId) {
+        agendarEnriquecimentoGemini(store, resultado.postDevolucaoId);
+      }
       res.json({
-        item: projetarItemParaPerfil(resultado.item, usuario.perfil)
+        item: projetarItemParaPerfil(resultado.item, usuario.perfil),
+        ...resultado.postDevolucaoId ? { postDevolucaoId: resultado.postDevolucaoId } : {}
       });
     })
   );
@@ -3559,6 +4616,7 @@ function criarAppSigap(opcoes) {
             aleg.analisadaEm = agoraExclusaoIso;
           }
         }
+        removerItemDaFilaInstagram(estado, alvo.id, agoraExclusaoIso);
         store.registrarAuditoria(estado, {
           acao: "ITEM_EXCLUIDO",
           atorUid: conta.uid,
@@ -4104,6 +5162,7 @@ function criarAppSigap(opcoes) {
             outra.analisadaEm = agoraIso;
           }
         }
+        removerItemDaFilaInstagram(estado, itemAtualizado.id, agoraIso);
         store.registrarAuditoria(estado, {
           acao: "ALEGACAO_APROVADA",
           atorUid: ator.uid,
@@ -4343,6 +5402,696 @@ function criarAppSigap(opcoes) {
         return;
       }
       res.json({ solicitacao: resultado.solicitacao });
+    })
+  );
+  const FORMATOS_INSTAGRAM_VALIDOS = /* @__PURE__ */ new Set([
+    "feed",
+    "carrossel",
+    "story"
+  ]);
+  function obterBasePublicaRequisicao(req) {
+    const appUrl = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+    if (appUrl) {
+      try {
+        const parsed = new URL(appUrl);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+          return parsed.origin;
+        }
+      } catch {
+      }
+    }
+    const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
+    const host = String(req.headers["x-forwarded-host"] || req.get("host") || "").split(",")[0].trim();
+    if (!host || /[\s/\\@]/.test(host)) {
+      return "";
+    }
+    const protocoloSeguro = proto === "http" ? "http" : "https";
+    return `${protocoloSeguro}://${host}`;
+  }
+  app.get(
+    "/api/instagram/midia/:arquivo",
+    asyncHandler(async (req, res) => {
+      const arquivo = sanitizarTexto(req.params.arquivo, 100);
+      if (!validarNomeArquivoMidiaInstagram(arquivo)) {
+        res.status(400).json({ erro: "Nome de m\xEDdia inv\xE1lido." });
+        return;
+      }
+      const buffer = await store.obterMidiaInstagram(arquivo);
+      if (!buffer) {
+        res.status(404).json({ erro: "Imagem n\xE3o encontrada." });
+        return;
+      }
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "public, max-age=86400");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.send(buffer);
+    })
+  );
+  app.get(
+    "/api/instagram/status",
+    exigirAutenticacao,
+    exigirAdmin,
+    asyncHandler(async (_req, res) => {
+      const snapshot = await store.obterSnapshotAsync();
+      res.json(montarStatusIntegracaoInstagram(snapshot.postsInstagram || []));
+    })
+  );
+  app.get(
+    "/api/instagram/posts",
+    exigirAutenticacao,
+    exigirAdmin,
+    asyncHandler(async (_req, res) => {
+      const snapshot = await store.obterSnapshotAsync();
+      const posts = [...snapshot.postsInstagram || []].sort(
+        (a, b) => String(b.criadoEm || "").localeCompare(String(a.criadoEm || ""))
+      );
+      res.json({ posts });
+    })
+  );
+  app.post(
+    "/api/instagram/posts/item/:itemId",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      const ator = req.usuario;
+      const itemId = limparParametroId(req.params.itemId);
+      const body = ehObjetoJson(req.body) ? req.body : {};
+      const tipo = body.tipo === "voltou_para_casa" ? "voltou_para_casa" : "achado";
+      const formato = body.formato === "story" ? "story" : "feed";
+      const snapshot = await store.obterSnapshotAsync();
+      const item = snapshot.itens.find((i) => i.id === itemId);
+      if (!item) {
+        res.status(404).json({ erro: "Objeto n\xE3o encontrado." });
+        return;
+      }
+      if (tipo === "achado") {
+        const check = podeGerarPostParaItem(item);
+        if (!check.permitido) {
+          res.status(409).json({
+            erro: check.motivo || "Este objeto n\xE3o pode gerar novo post no momento."
+          });
+          return;
+        }
+      } else if (item.status !== "devolvido") {
+        res.status(409).json({
+          erro: 'O post "Voltou para casa" s\xF3 pode ser criado ap\xF3s a devolu\xE7\xE3o do objeto.'
+        });
+        return;
+      }
+      const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+      const docPessoal = typeof body.documentoPessoal === "boolean" ? body.documentoPessoal : void 0;
+      const incluirFoto = typeof body.incluirFoto === "boolean" ? body.incluirFoto : true;
+      const tempEstado = { postsInstagram: [] };
+      const previewPost = criarRascunhoItemNoEstado(tempEstado, item, {
+        tipo,
+        formato,
+        documentoPessoal: docPessoal,
+        incluirFoto,
+        criadoPor: responsavel
+      });
+      const ia = await gerarLegendaEAltTextInstagram({
+        tipo,
+        slides: previewPost.slides
+      });
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const alvoItem = estado.itens.find((i) => i.id === itemId);
+        if (!alvoItem) {
+          return { status: 404, erro: "Objeto n\xE3o encontrado." };
+        }
+        if (tipo === "achado") {
+          const check = podeGerarPostParaItem(alvoItem);
+          if (!check.permitido) {
+            return {
+              status: 409,
+              erro: check.motivo || "Este objeto n\xE3o pode gerar novo post no momento."
+            };
+          }
+        }
+        const postCriado = criarRascunhoItemNoEstado(estado, alvoItem, {
+          tipo,
+          formato,
+          documentoPessoal: docPessoal,
+          incluirFoto,
+          criadoPor: responsavel,
+          legenda: ia.legenda,
+          altText: ia.altText,
+          origemLegenda: ia.origemLegenda
+        });
+        store.registrarAuditoria(estado, {
+          acao: "INSTAGRAM_RASCUNHO_GERADO",
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: "instagram",
+          alvoId: postCriado.codigoPrincipal,
+          detalhes: `Rascunho de post (${tipo}/${formato}) gerado para ${alvoItem.codigo}.`
+        });
+        return { status: 201, post: postCriado };
+      });
+      if (resultado.status !== 201) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.status(201).json({ post: resultado.post });
+    })
+  );
+  app.post(
+    "/api/instagram/posts/resumo-semanal",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      const ator = req.usuario;
+      const snapshot = await store.obterSnapshotAsync();
+      const selecionados = selecionarItensResumoSemanal(snapshot.itens);
+      if (selecionados.length === 0) {
+        res.status(409).json({
+          erro: "Nenhum objeto aguardando retirada \xE9 eleg\xEDvel para o resumo semanal no momento (itens postados nos \xFAltimos 7 dias s\xE3o ignorados)."
+        });
+        return;
+      }
+      const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+      const tempEstado = { postsInstagram: [] };
+      const preview = criarRascunhoResumoSemanalNoEstado(tempEstado, {
+        criadoPor: responsavel,
+        itensSelecionados: selecionados
+      });
+      if (!preview) {
+        res.status(409).json({ erro: "Sem itens para o resumo semanal." });
+        return;
+      }
+      const ia = await gerarLegendaEAltTextInstagram({
+        tipo: "resumo_semanal",
+        slides: preview.slides
+      });
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const selecionadosAtual = selecionarItensResumoSemanal(estado.itens);
+        if (selecionadosAtual.length === 0) {
+          return {
+            status: 409,
+            erro: "Nenhum objeto eleg\xEDvel para o resumo semanal."
+          };
+        }
+        const postCriado = criarRascunhoResumoSemanalNoEstado(estado, {
+          criadoPor: responsavel,
+          itensSelecionados: selecionadosAtual,
+          legenda: ia.legenda,
+          altText: ia.altText,
+          origemLegenda: ia.origemLegenda
+        });
+        if (!postCriado) {
+          return {
+            status: 409,
+            erro: "N\xE3o foi poss\xEDvel montar o carrossel semanal."
+          };
+        }
+        store.registrarAuditoria(estado, {
+          acao: "INSTAGRAM_RESUMO_SEMANAL_GERADO",
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: "instagram",
+          alvoId: postCriado.codigoPrincipal,
+          detalhes: `Resumo semanal gerado com ${postCriado.slides.length} slide(s).`
+        });
+        return { status: 201, post: postCriado };
+      });
+      if (resultado.status !== 201) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.status(201).json({ post: resultado.post });
+    })
+  );
+  app.patch(
+    "/api/instagram/posts/:id",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const ator = req.usuario;
+      const postId = limparParametroId(req.params.id);
+      const body = req.body;
+      const snapshot = await store.obterSnapshotAsync();
+      const postInicial = snapshot.postsInstagram.find((p) => p.id === postId);
+      if (!postInicial) {
+        res.status(404).json({ erro: "Post n\xE3o encontrado." });
+        return;
+      }
+      if (postInicial.status === "publicado") {
+        res.status(409).json({
+          erro: "Posts j\xE1 publicados n\xE3o podem ser editados."
+        });
+        return;
+      }
+      const novoFormato = typeof body.formato === "string" && FORMATOS_INSTAGRAM_VALIDOS.has(body.formato) ? body.formato : postInicial.formato;
+      if (novoFormato === "carrossel" && postInicial.slides.length < 2) {
+        res.status(400).json({
+          erro: "Carrossel requer pelo menos 2 objetos (use Resumo semanal)."
+        });
+        return;
+      }
+      const alteradoPrivacidade = typeof body.documentoPessoal === "boolean" || typeof body.incluirFoto === "boolean";
+      const postRecalculado = recalcularSlidesPost(
+        { ...postInicial, formato: novoFormato },
+        snapshot.itens,
+        {
+          documentoPessoal: typeof body.documentoPessoal === "boolean" ? body.documentoPessoal : void 0,
+          incluirFoto: typeof body.incluirFoto === "boolean" ? body.incluirFoto : void 0
+        }
+      );
+      let legendaFinal = typeof body.legenda === "string" ? sanitizarTexto(body.legenda, 2200) : postRecalculado.legenda;
+      let altTextFinal = typeof body.altText === "string" ? sanitizarTexto(body.altText, 1e3) : postRecalculado.altText;
+      let origemFinal = postRecalculado.origemLegenda;
+      if (body.regerarLegenda === true) {
+        const ia = await gerarLegendaEAltTextInstagram({
+          tipo: postRecalculado.tipo,
+          slides: postRecalculado.slides
+        });
+        legendaFinal = ia.legenda;
+        altTextFinal = ia.altText;
+        origemFinal = ia.origemLegenda;
+      } else if (typeof body.documentoPessoal === "boolean" && body.documentoPessoal !== postInicial.documentoPessoal && typeof body.legenda !== "string") {
+        legendaFinal = gerarLegendaFallbackInstagram({
+          tipo: postRecalculado.tipo,
+          slides: postRecalculado.slides
+        });
+        altTextFinal = gerarAltTextFallbackInstagram({
+          tipo: postRecalculado.tipo,
+          slides: postRecalculado.slides
+        });
+        origemFinal = "modelo";
+      } else if (typeof body.legenda === "string" || typeof body.altText === "string") {
+        origemFinal = "manual";
+      }
+      if (!legendaFinal || legendaFinal.length < 15) {
+        res.status(400).json({
+          erro: "Informe uma legenda v\xE1lida com pelo menos 15 caracteres."
+        });
+        return;
+      }
+      const itensVinculados = snapshot.itens.filter(
+        (i) => postRecalculado.itemIds.includes(i.id)
+      );
+      for (const it of itensVinculados) {
+        if (textoContemPiiProibida(legendaFinal, it) || textoContemPiiProibida(altTextFinal, it)) {
+          res.status(400).json({
+            erro: "A legenda ou texto alternativo cont\xE9m dados pessoais proibidos (nome, matr\xEDcula, CPF ou contato). Remova-os antes de salvar."
+          });
+          return;
+        }
+      }
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
+        if (idx === -1) {
+          return { status: 404, erro: "Post n\xE3o encontrado." };
+        }
+        const atual = estado.postsInstagram[idx];
+        if (atual.status === "publicado") {
+          return {
+            status: 409,
+            erro: "Posts j\xE1 publicados n\xE3o podem ser alterados."
+          };
+        }
+        const recalculadoNoEstado = recalcularSlidesPost(
+          { ...atual, formato: novoFormato },
+          estado.itens,
+          {
+            documentoPessoal: typeof body.documentoPessoal === "boolean" ? body.documentoPessoal : void 0,
+            incluirFoto: typeof body.incluirFoto === "boolean" ? body.incluirFoto : void 0
+          }
+        );
+        const atualizado = {
+          ...recalculadoNoEstado,
+          legenda: legendaFinal,
+          altText: altTextFinal,
+          origemLegenda: origemFinal,
+          status: atual.status === "descartado" ? "rascunho" : atual.status,
+          atualizadoEm: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        estado.postsInstagram[idx] = atualizado;
+        if (alteradoPrivacidade || body.regerarLegenda === true) {
+          store.registrarAuditoria(estado, {
+            acao: "INSTAGRAM_POST_EDITADO",
+            atorUid: ator.uid,
+            atorEmail: obterIdentificadorConta(ator),
+            atorPerfil: ator.perfil,
+            alvoTipo: "instagram",
+            alvoId: atualizado.codigoPrincipal,
+            detalhes: `Post ${atualizado.codigoPrincipal} atualizado por administrador.`
+          });
+        }
+        return { status: 200, post: atualizado };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({ post: resultado.post });
+    })
+  );
+  app.post(
+    "/api/instagram/midia",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const validacao = validarEExtrairJpegBase64(req.body.imagemBase64);
+      if (!validacao.valido || !validacao.base64) {
+        res.status(400).json({ erro: validacao.erro || "JPEG inv\xE1lido." });
+        return;
+      }
+      const arquivo = `ig-${Date.now()}-${gerarTokenAleatorioHex(6)}.jpg`;
+      await store.salvarMidiaInstagram({
+        arquivo,
+        conteudoBase64: validacao.base64,
+        mime: "image/jpeg",
+        criadoEm: (/* @__PURE__ */ new Date()).toISOString()
+      });
+      res.status(201).json({
+        arquivo,
+        caminho: `/api/instagram/midia/${arquivo}`,
+        tamanhoBytes: validacao.tamanhoBytes
+      });
+    })
+  );
+  app.post(
+    "/api/instagram/posts/:id/aprovar",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      const ator = req.usuario;
+      const postId = limparParametroId(req.params.id);
+      const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
+        if (idx === -1) {
+          return { status: 404, erro: "Post n\xE3o encontrado." };
+        }
+        const post = estado.postsInstagram[idx];
+        if (post.status === "publicado") {
+          return {
+            status: 409,
+            erro: "Este post j\xE1 foi publicado."
+          };
+        }
+        if (post.status === "descartado") {
+          return {
+            status: 409,
+            erro: "Posts descartados precisam ser restaurados/editados antes da aprova\xE7\xE3o."
+          };
+        }
+        const itensVinculados = estado.itens.filter(
+          (i) => post.itemIds.includes(i.id)
+        );
+        for (const it of itensVinculados) {
+          if (textoContemPiiProibida(post.legenda, it) || textoContemPiiProibida(post.altText, it)) {
+            return {
+              status: 400,
+              erro: "N\xE3o \xE9 poss\xEDvel aprovar: h\xE1 dados pessoais proibidos na legenda ou alt-text."
+            };
+          }
+        }
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const atualizado = {
+          ...post,
+          status: "aprovado",
+          aprovadoPor: responsavel,
+          aprovadoPorUid: ator.uid,
+          aprovadoEm: agoraIso,
+          atualizadoEm: agoraIso,
+          erroPublicacao: void 0
+        };
+        estado.postsInstagram[idx] = atualizado;
+        store.registrarAuditoria(estado, {
+          acao: "INSTAGRAM_POST_APROVADO",
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: "instagram",
+          alvoId: atualizado.codigoPrincipal,
+          detalhes: `Post ${atualizado.codigoPrincipal} aprovado por ${responsavel}.`
+        });
+        return { status: 200, post: atualizado };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({ post: resultado.post });
+    })
+  );
+  app.post(
+    "/api/instagram/posts/:id/publicar",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      const ator = req.usuario;
+      const postId = limparParametroId(req.params.id);
+      const body = ehObjetoJson(req.body) ? req.body : {};
+      const modo = body.modo === "automatico" ? "automatico" : "manual";
+      const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+      const snapshot = await store.obterSnapshotAsync();
+      const postAlvo = snapshot.postsInstagram.find((p) => p.id === postId);
+      if (!postAlvo) {
+        res.status(404).json({ erro: "Post n\xE3o encontrado." });
+        return;
+      }
+      if (postAlvo.status !== "aprovado") {
+        res.status(409).json({
+          erro: "Nenhum post pode ser publicado sem aprova\xE7\xE3o pr\xE9via de um administrador."
+        });
+        return;
+      }
+      if (modo === "manual") {
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const resultadoManual = await store.executarExclusivo(async (estado) => {
+          const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
+          if (idx === -1) {
+            return { status: 404, erro: "Post n\xE3o encontrado." };
+          }
+          const atual = estado.postsInstagram[idx];
+          if (atual.status !== "aprovado") {
+            return {
+              status: 409,
+              erro: "O post precisa estar aprovado antes da publica\xE7\xE3o."
+            };
+          }
+          const atualizado = {
+            ...atual,
+            status: "publicado",
+            modoPublicacao: "manual",
+            publicadoEm: agoraIso,
+            publicadoPor: responsavel,
+            atualizadoEm: agoraIso,
+            erroPublicacao: void 0
+          };
+          estado.postsInstagram[idx] = atualizado;
+          if (atualizado.tipo !== "voltou_para_casa") {
+            for (const item of estado.itens) {
+              if (atualizado.itemIds.includes(item.id)) {
+                item.postadoEm = agoraIso;
+              }
+            }
+          }
+          store.registrarAuditoria(estado, {
+            acao: "INSTAGRAM_POST_PUBLICADO_MANUAL",
+            atorUid: ator.uid,
+            atorEmail: obterIdentificadorConta(ator),
+            atorPerfil: ator.perfil,
+            alvoTipo: "instagram",
+            alvoId: atualizado.codigoPrincipal,
+            detalhes: `Post ${atualizado.codigoPrincipal} marcado como publicado manualmente por ${responsavel}.`
+          });
+          return { status: 200, post: atualizado };
+        });
+        if (resultadoManual.status !== 200) {
+          res.status(resultadoManual.status).json({ erro: resultadoManual.erro });
+          return;
+        }
+        res.json({ post: resultadoManual.post });
+        return;
+      }
+      const cfg = obterConfiguracaoInstagramEnv();
+      if (!cfg.autoPublicacaoAtiva) {
+        res.status(409).json({
+          erro: 'A publica\xE7\xE3o autom\xE1tica no Instagram est\xE1 desligada. Utilize "Baixar JPG" e "Copiar legenda" para publicar manualmente.'
+        });
+        return;
+      }
+      const arquivosRecebidos = Array.isArray(body.arquivos) ? body.arquivos.filter(
+        (a) => typeof a === "string" && validarNomeArquivoMidiaInstagram(a)
+      ) : [];
+      const imagensInline = Array.isArray(body.imagensBase64) ? body.imagensBase64.slice(0, 10) : [];
+      const caminhosPublicos = [];
+      for (const arq of arquivosRecebidos.slice(0, 10)) {
+        const existe = await store.obterMidiaInstagram(arq);
+        if (existe) {
+          caminhosPublicos.push(`/api/instagram/midia/${arq}`);
+        }
+      }
+      if (caminhosPublicos.length === 0 && imagensInline.length > 0) {
+        for (let i = 0; i < imagensInline.length; i += 1) {
+          const check = validarEExtrairJpegBase64(imagensInline[i]);
+          if (!check.valido || !check.base64) {
+            res.status(400).json({
+              erro: check.erro || `Imagem JPEG do slide ${i + 1} inv\xE1lida.`
+            });
+            return;
+          }
+          const nomeArq = `ig-${Date.now()}-${i + 1}-${gerarTokenAleatorioHex(4)}.jpg`;
+          await store.salvarMidiaInstagram({
+            arquivo: nomeArq,
+            conteudoBase64: check.base64,
+            mime: "image/jpeg",
+            criadoEm: (/* @__PURE__ */ new Date()).toISOString()
+          });
+          caminhosPublicos.push(`/api/instagram/midia/${nomeArq}`);
+        }
+      }
+      if (caminhosPublicos.length === 0) {
+        res.status(400).json({
+          erro: "Envie ao menos uma imagem JPEG gerada para publicar no Instagram."
+        });
+        return;
+      }
+      const origemPublica = obterBasePublicaRequisicao(req);
+      if (!origemPublica) {
+        res.status(500).json({
+          erro: "N\xE3o foi poss\xEDvel determinar a URL p\xFAblica da imagem para o Instagram (configure APP_URL)."
+        });
+        return;
+      }
+      const urlsPublicas = caminhosPublicos.map((c) => `${origemPublica}${c}`);
+      try {
+        const { instagramMediaId } = await publicarNoInstagramGraphApi({
+          formato: postAlvo.formato,
+          urlsPublicas,
+          legenda: postAlvo.legenda,
+          altText: postAlvo.altText
+        });
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const salvo = await store.executarExclusivo(async (estado) => {
+          const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
+          if (idx === -1) return null;
+          const atualizado = {
+            ...estado.postsInstagram[idx],
+            status: "publicado",
+            modoPublicacao: "automatico",
+            instagramMediaId,
+            midiasPublicas: caminhosPublicos,
+            publicadoEm: agoraIso,
+            publicadoPor: responsavel,
+            atualizadoEm: agoraIso,
+            erroPublicacao: void 0,
+            tentativasPublicacao: (estado.postsInstagram[idx].tentativasPublicacao || 0) + 1
+          };
+          estado.postsInstagram[idx] = atualizado;
+          if (atualizado.tipo !== "voltou_para_casa") {
+            for (const item of estado.itens) {
+              if (atualizado.itemIds.includes(item.id)) {
+                item.postadoEm = agoraIso;
+              }
+            }
+          }
+          store.registrarAuditoria(estado, {
+            acao: "INSTAGRAM_POST_PUBLICADO_AUTO",
+            atorUid: ator.uid,
+            atorEmail: obterIdentificadorConta(ator),
+            atorPerfil: ator.perfil,
+            alvoTipo: "instagram",
+            alvoId: atualizado.codigoPrincipal,
+            detalhes: `Post ${atualizado.codigoPrincipal} publicado automaticamente no Instagram (media_id ${instagramMediaId}).`
+          });
+          return atualizado;
+        });
+        res.json({ post: salvo });
+      } catch (err) {
+        const msgErro = err instanceof Error ? sanitizarTexto(err.message, 280) : "Falha ao publicar pela Instagram Graph API.";
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const falhaSalva = await store.executarExclusivo(async (estado) => {
+          const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
+          if (idx === -1) return null;
+          const atualizado = {
+            ...estado.postsInstagram[idx],
+            midiasPublicas: caminhosPublicos,
+            erroPublicacao: msgErro,
+            tentativasPublicacao: (estado.postsInstagram[idx].tentativasPublicacao || 0) + 1,
+            atualizadoEm: agoraIso
+          };
+          estado.postsInstagram[idx] = atualizado;
+          store.registrarAuditoria(estado, {
+            acao: "INSTAGRAM_POST_FALHA_PUBLICACAO",
+            atorUid: ator.uid,
+            atorEmail: obterIdentificadorConta(ator),
+            atorPerfil: ator.perfil,
+            alvoTipo: "instagram",
+            alvoId: atualizado.codigoPrincipal,
+            detalhes: `Falha na publica\xE7\xE3o autom\xE1tica de ${atualizado.codigoPrincipal}: ${msgErro}`
+          });
+          return atualizado;
+        });
+        res.status(502).json({
+          erro: `N\xE3o foi poss\xEDvel publicar automaticamente (${msgErro}). Voc\xEA ainda pode baixar o JPG e copiar a legenda.`,
+          ...falhaSalva ? { post: falhaSalva } : {}
+        });
+      }
+    })
+  );
+  app.post(
+    "/api/instagram/posts/:id/descartar",
+    exigirAutenticacao,
+    exigirAdmin,
+    limitadorEscrita,
+    asyncHandler(async (req, res) => {
+      const ator = req.usuario;
+      const postId = limparParametroId(req.params.id);
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const idx = estado.postsInstagram.findIndex((p) => p.id === postId);
+        if (idx === -1) {
+          return { status: 404, erro: "Post n\xE3o encontrado." };
+        }
+        const atual = estado.postsInstagram[idx];
+        if (atual.status === "publicado") {
+          return {
+            status: 409,
+            erro: "Posts j\xE1 publicados n\xE3o podem ser descartados."
+          };
+        }
+        const atualizado = {
+          ...atual,
+          status: "descartado",
+          erroPublicacao: void 0,
+          atualizadoEm: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        estado.postsInstagram[idx] = atualizado;
+        store.registrarAuditoria(estado, {
+          acao: "INSTAGRAM_POST_DESCARTADO",
+          atorUid: ator.uid,
+          atorEmail: obterIdentificadorConta(ator),
+          atorPerfil: ator.perfil,
+          alvoTipo: "instagram",
+          alvoId: atualizado.codigoPrincipal,
+          detalhes: `Post ${atualizado.codigoPrincipal} descartado da fila do Instagram.`
+        });
+        return { status: 200, post: atualizado };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({ post: resultado.post });
     })
   );
   app.use("/api", (_req, res) => {

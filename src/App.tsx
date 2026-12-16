@@ -45,6 +45,7 @@ import {
   type DevolucaoInput,
   type ItemAchado,
   type NovoItemInput,
+  type StatusIntegracaoInstagram,
   type StatusItem,
   type Turno,
   type UsuarioSessao,
@@ -54,6 +55,11 @@ import {
   listarAlegacoesAdminApi,
   observarStatusPendentesPublico,
 } from './services/alegacoesService';
+import {
+  gerarPostInstagramParaItemApi,
+  obterStatusInstagramApi,
+} from './services/instagramService';
+import { podeGerarPostParaItem } from './utils/instagramLogic';
 
 const AcervoPublico = lazy(() =>
   import('./components/AcervoPublico').then((m) => ({ default: m.AcervoPublico }))
@@ -279,10 +285,17 @@ function ConteudoSigap() {
   const lightboxRef = useRef<HTMLDivElement | null>(null);
   const btnFecharFotoRef = useRef<HTMLButtonElement | null>(null);
 
-  // Estado de notificações administrativas automáticas (API SIGAP + aviso em tempo real + >60 dias)
+  // Estado de notificações administrativas automáticas (API SIGAP + aviso em tempo real + >60 dias + Instagram)
   const [alegacoesAdmin, setAlegacoesAdmin] = useState<AlegacaoItem[]>([]);
   const [carregandoAlegacoes, setCarregandoAlegacoes] = useState(false);
   const [erroAlegacoesAdmin, setErroAlegacoesAdmin] = useState<string | null>(null);
+  const [statusInstagram, setStatusInstagram] =
+    useState<StatusIntegracaoInstagram | null>(null);
+  const [gerandoPostItemId, setGerandoPostItemId] = useState<string | null>(null);
+  const [adminAbaSolicitada, setAdminAbaSolicitada] = useState<{
+    aba: 'usuarios' | 'instagram' | 'lgpd';
+    tick: number;
+  }>({ aba: 'usuarios', tick: 0 });
   const [notificacoesAberto, setNotificacoesAberto] = useState(false);
   const btnNotificacoesRef = useRef<HTMLButtonElement | null>(null);
 
@@ -586,8 +599,14 @@ function ConteudoSigap() {
         setErroAlegacoesAdmin(null);
       }
       try {
-        const lista = await listarAlegacoesAdminApi();
+        const [lista, igStatus] = await Promise.all([
+          listarAlegacoesAdminApi(),
+          obterStatusInstagramApi().catch(() => null),
+        ]);
         setAlegacoesAdmin(lista);
+        if (igStatus) {
+          setStatusInstagram(igStatus);
+        }
         setErroAlegacoesAdmin(null);
       } catch (err) {
         if (!silencioso) {
@@ -609,6 +628,7 @@ function ConteudoSigap() {
   useEffect(() => {
     if (!podeVerDadosSensiveis || !usuarioUid) {
       setAlegacoesAdmin([]);
+      setStatusInstagram(null);
       setErroAlegacoesAdmin(null);
       setCarregandoAlegacoes(false);
       return;
@@ -654,6 +674,13 @@ function ConteudoSigap() {
     () => alegacoesAdmin.filter((a) => a.situacao === 'pendente').length,
     [alegacoesAdmin]
   );
+
+  const totalAlertasInstagram = useMemo(() => {
+    if (!statusInstagram) return 0;
+    const alertaToken =
+      statusInstagram.avisoTokenExpirando || statusInstagram.tokenExpirado ? 1 : 0;
+    return alertaToken + statusInstagram.falhasPublicacao.length;
+  }, [statusInstagram]);
 
   const itensMaisDe60Dias = useMemo(
     () => (podeVerDadosSensiveis ? filtrarItensMaisDe60Dias(itens) : []),
@@ -842,6 +869,31 @@ function ConteudoSigap() {
       throw err;
     }
   }
+
+  const aoGerarPostInstagram = useCallback(
+    async (item: ItemAchado) => {
+      if (!podeVerDadosSensiveis || gerandoPostItemId) return;
+      const elegivel = podeGerarPostParaItem(item);
+      if (!elegivel.permitido) {
+        exibirMensagemStatus(elegivel.motivo || 'Post já gerado nos últimos 7 dias.');
+        return;
+      }
+      setGerandoPostItemId(item.id);
+      try {
+        await gerarPostInstagramParaItemApi(item.id);
+        exibirMensagemStatus(`Rascunho do Instagram criado para ${item.codigo}`);
+      } catch (err) {
+        exibirMensagemStatus(
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível gerar o post para o Instagram.'
+        );
+      } finally {
+        setGerandoPostItemId(null);
+      }
+    },
+    [podeVerDadosSensiveis, gerandoPostItemId, exibirMensagemStatus]
+  );
 
   const aoSolicitarExclusao = useCallback(
     (item: ItemAchado, origem: HTMLButtonElement) => {
@@ -1076,6 +1128,7 @@ function ConteudoSigap() {
             btnMenuMobileRef={btnMenuMobileRef}
             exibirNotificacoesAdmin={podeVerDadosSensiveis}
             totalAlegacoesPendentes={totalAlegacoesPendentes}
+            totalAlertasInstagram={totalAlertasInstagram}
             totalItensMais60Dias={itensMaisDe60Dias.length}
             painelNotificacoesAberto={notificacoesAberto}
             aoAbrirNotificacoes={() => {
@@ -1274,7 +1327,12 @@ function ConteudoSigap() {
               </main>
             }
           >
-            <PainelAdmin usuarioAtual={usuario} aoNotificar={exibirMensagemStatus} />
+            <PainelAdmin
+              usuarioAtual={usuario}
+              aoNotificar={exibirMensagemStatus}
+              abaInicial={adminAbaSolicitada.aba}
+              solicitarAbaTick={adminAbaSolicitada.tick}
+            />
           </Suspense>
         </div>
       ) : abaAtiva === 'conta' ? (
@@ -1522,8 +1580,11 @@ function ConteudoSigap() {
                         item={item}
                         podeVerDadosSensiveis={podeVerDadosSensiveis}
                         podeExcluir={podeExcluirItem}
+                        podeGerarPost={podeVerDadosSensiveis}
+                        gerandoPost={gerandoPostItemId === item.id}
                         aoSolicitarDevolucao={aoSolicitarDevolucao}
                         aoSolicitarExclusao={aoSolicitarExclusao}
+                        aoGerarPost={(it) => void aoGerarPostInstagram(it)}
                         aoAmpliarFoto={aoAmpliarFoto}
                       />
                     );
@@ -1596,6 +1657,15 @@ function ConteudoSigap() {
             erroAlegacoes={erroAlegacoesAdmin}
             aoRecarregarAlegacoes={() => recarregarAlegacoesAdmin(false)}
             itensMaisDe60Dias={itensMaisDe60Dias}
+            statusInstagram={statusInstagram}
+            aoAbrirPostsInstagram={() => {
+              setNotificacoesAberto(false);
+              setAdminAbaSolicitada((prev) => ({
+                aba: 'instagram',
+                tick: prev.tick + 1,
+              }));
+              void aoMudarAba('admin');
+            }}
             usuarioSessao={usuario}
             aoAtualizarAposAcao={({ alegacoes, itemDevolvido }) => {
               setAlegacoesAdmin(alegacoes);

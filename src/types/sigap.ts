@@ -83,6 +83,7 @@ export interface ItemAchado {
   devolvidoEm?: string; // ISO 8601
   devolvidoPor?: string;
   devolvidoPorUid?: string;
+  postadoEm?: string; // ISO 8601 da última publicação/postagem para controle de 7 dias
 }
 
 export interface NovoItemInput {
@@ -105,6 +106,7 @@ export interface DevolucaoInput {
   donoMatricula?: string;
   donoCpf?: string;
   donoContato?: string;
+  gerarPostDevolucao?: boolean;
 }
 
 export interface FiltrosItens {
@@ -225,3 +227,77 @@ export interface AlegacaoItem {
   analisadaEm?: string;
   motivoRecusa?: string;
 }
+
+export type FormatoPostInstagram = 'feed' | 'carrossel' | 'story';
+
+export type TipoPostInstagram = 'achado' | 'resumo_semanal' | 'voltou_para_casa';
+
+export type StatusPostInstagram =
+  | 'rascunho'
+  | 'aprovado'
+  | 'publicado'
+  | 'descartado';
+
+export type OrigemLegendaInstagram = 'ia' | 'modelo' | 'manual';
+
+export interface SlidePostInstagram {
+  itemId: string;
+  codigo: string;
+  nome: string;
+  descricao: string;
+  local: string;
+  turno: Turno;
+  dataAchado: string;
+  documentoPessoal: boolean;
+  fotoUrl?: string;
+  diasNoAcervo?: number;
+}
+
+export interface PostInstagram {
+  id: string;
+  itemId?: string;
+  itemIds: string[];
+  codigoPrincipal: string;
+  tipo: TipoPostInstagram;
+  formato: FormatoPostInstagram;
+  status: StatusPostInstagram;
+  documentoPessoal: boolean;
+  incluirFoto: boolean;
+  slides: SlidePostInstagram[];
+  legenda: string;
+  altText: string;
+  origemLegenda: OrigemLegendaInstagram;
+  avisoFotoPessoal: boolean;
+  criadoPor: string;
+  criadoEm: string;
+  atualizadoEm: string;
+  aprovadoPor?: string;
+  aprovadoPorUid?: string;
+  aprovadoEm?: string;
+  publicadoEm?: string;
+  publicadoPor?: string;
+  modoPublicacao?: 'automatico' | 'manual';
+  instagramMediaId?: string;
+  midiasPublicas?: string[];
+  erroPublicacao?: string;
+  tentativasPublicacao?: number;
+}
+
+export interface FalhaPublicacaoInstagram {
+  postId: string;
+  codigoPrincipal: string;
+  erro: string;
+  atualizadoEm: string;
+}
+
+export interface StatusIntegracaoInstagram {
+  autoPublicacaoAtiva: boolean;
+  credenciaisConfiguradas: boolean;
+  tokenExpiraEm?: string;
+  diasParaExpirarToken?: number;
+  avisoTokenExpirando: boolean;
+  tokenExpirado: boolean;
+  mensagemToken?: string;
+  falhasPublicacao: FalhaPublicacaoInstagram[];
+}
+

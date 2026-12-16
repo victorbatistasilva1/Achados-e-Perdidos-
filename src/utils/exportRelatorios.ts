@@ -7,6 +7,12 @@ import {
   ROTUNDA_VIEWBOX,
 } from '../components/FachadasCampus';
 import {
+  FILETE_TRICOLOR_SIGAP,
+  PALETA_SIGAP,
+  PALETA_SIGAP_RGB,
+  TIPOGRAFIA_SIGAP,
+} from '../config/identidadeVisual';
+import {
   CAMPUS_NOME,
   CONTATOS_SETORES,
   SALA_ENTREGA,
@@ -271,20 +277,20 @@ function gerarPdfItensComMapaFotos(
   const filtrosTexto = descreverFiltros(contexto);
   const emitidoEm = formatarDataHoraAtualBR();
 
-  // Faixa institucional verde-floresta + filete vermelho IFRN
-  doc.setFillColor(7, 58, 29);
+  // Faixa institucional verde profundo (#102C22) + detalhe em vermelho institucional (#C52B40)
+  doc.setFillColor(...PALETA_SIGAP_RGB.verdeProfundo);
   doc.rect(0, 0, larguraPagina, 26, 'F');
-  doc.setFillColor(200, 30, 43);
+  doc.setFillColor(...PALETA_SIGAP_RGB.vermelhoInstitucional);
   doc.rect(0, 26, larguraPagina, 1.4, 'F');
 
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...PALETA_SIGAP_RGB.branco);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.text('SIGAP — Relatório de Objetos Registrados', 14, 11.5);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  doc.setTextColor(209, 250, 229);
+  doc.setTextColor(...PALETA_SIGAP_RGB.verdeClaroMarca);
   doc.text(
     `${CAMPUS_NOME} · ${SETORES_SIGLA} (${SALA_ENTREGA})`,
     14,
@@ -312,23 +318,23 @@ function gerarPdfItensComMapaFotos(
     {
       rotulo: 'Total listado',
       valor: resumo.total,
-      fundo: [244, 247, 245],
-      borda: [216, 227, 220],
-      texto: [13, 31, 21],
+      fundo: [...PALETA_SIGAP_RGB.cinzaNeutro],
+      borda: [...PALETA_SIGAP_RGB.borda],
+      texto: [...PALETA_SIGAP_RGB.textoPrincipal],
     },
     {
       rotulo: 'Aguardando dono',
       valor: resumo.aguardando,
-      fundo: [254, 242, 242],
-      borda: [254, 202, 202],
-      texto: [153, 27, 27],
+      fundo: [...PALETA_SIGAP_RGB.ambarSuave],
+      borda: [...PALETA_SIGAP_RGB.ambarBorda],
+      texto: [...PALETA_SIGAP_RGB.ambarTexto],
     },
     {
       rotulo: 'Devolvidos',
       valor: resumo.devolvidos,
-      fundo: [236, 253, 243],
-      borda: [167, 226, 190],
-      texto: [10, 66, 33],
+      fundo: [...PALETA_SIGAP_RGB.verdeSuave],
+      borda: [...PALETA_SIGAP_RGB.verdeClaroBorda],
+      texto: [...PALETA_SIGAP_RGB.verdeHistorico],
     },
   ];
 
@@ -340,7 +346,7 @@ function gerarPdfItensComMapaFotos(
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
-    doc.setTextColor(67, 87, 75);
+    doc.setTextColor(...PALETA_SIGAP_RGB.textoSecundario);
     doc.text(card.rotulo, x + 4, yResumo + 5.2);
 
     doc.setFont('helvetica', 'bold');
@@ -418,23 +424,23 @@ function gerarPdfItensComMapaFotos(
       font: 'helvetica',
       fontSize: 8.5,
       cellPadding: 2.6,
-      textColor: [13, 31, 21],
-      lineColor: [216, 227, 220],
+      textColor: [...PALETA_SIGAP_RGB.textoPrincipal],
+      lineColor: [...PALETA_SIGAP_RGB.borda],
       lineWidth: 0.2,
       valign: 'middle',
       overflow: 'linebreak',
     },
     headStyles: {
-      fillColor: [14, 90, 42],
-      textColor: [255, 255, 255],
+      fillColor: [...PALETA_SIGAP_RGB.verdeHistorico],
+      textColor: [...PALETA_SIGAP_RGB.branco],
       fontStyle: 'bold',
       fontSize: 9,
     },
     alternateRowStyles: {
-      fillColor: [247, 252, 249],
+      fillColor: [248, 250, 251],
     },
     columnStyles: {
-      0: { cellWidth: 22, fontStyle: 'bold', textColor: [10, 66, 33] },
+      0: { cellWidth: 22, fontStyle: 'bold', textColor: [...PALETA_SIGAP_RGB.verdeHistorico] },
       1: { cellWidth: 26, halign: 'center' },
       2: { cellWidth: 64 },
       3: { cellWidth: 42 },
@@ -449,18 +455,18 @@ function gerarPdfItensComMapaFotos(
           data.cell.styles.minCellHeight = 19;
         }
         if (data.column.index === 1 && !temFoto) {
-          data.cell.styles.textColor = [96, 117, 104];
+          data.cell.styles.textColor = [...PALETA_SIGAP_RGB.textoSuave];
           data.cell.styles.fontSize = 7.5;
         }
         if (data.column.index === 6) {
           const item = itens[data.row.index];
           if (item?.status === 'devolvido') {
-            data.cell.styles.fillColor = [236, 253, 243];
-            data.cell.styles.textColor = [10, 66, 33];
+            data.cell.styles.fillColor = [...PALETA_SIGAP_RGB.verdeSuave];
+            data.cell.styles.textColor = [...PALETA_SIGAP_RGB.verdeHistorico];
             data.cell.styles.fontStyle = 'bold';
           } else {
-            data.cell.styles.fillColor = [254, 242, 242];
-            data.cell.styles.textColor = [153, 27, 27];
+            data.cell.styles.fillColor = [...PALETA_SIGAP_RGB.ambarSuave];
+            data.cell.styles.textColor = [...PALETA_SIGAP_RGB.ambarTexto];
             data.cell.styles.fontStyle = 'bold';
           }
         }
@@ -504,7 +510,7 @@ function gerarPdfItensComMapaFotos(
           undefined,
           'FAST'
         );
-        doc.setDrawColor(216, 227, 220);
+        doc.setDrawColor(...PALETA_SIGAP_RGB.borda);
         doc.setLineWidth(0.2);
         doc.rect(drawX, drawY, drawW, drawH);
       } catch {
@@ -513,10 +519,15 @@ function gerarPdfItensComMapaFotos(
     },
     didDrawPage: (data) => {
       const totalPaginas = doc.getNumberOfPages();
+      doc.setDrawColor(...PALETA_SIGAP_RGB.borda);
+      doc.setLineWidth(0.22);
+      doc.line(14, alturaPagina - 12.2, larguraPagina - 14, alturaPagina - 12.2);
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.8);
-      doc.setTextColor(96, 117, 104);
+      doc.setTextColor(...PALETA_SIGAP_RGB.textoSuave);
       doc.text(rodapeContatos, 14, alturaPagina - 8);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...PALETA_SIGAP_RGB.verdeHistorico);
       doc.text(
         `Página ${data.pageNumber} de ${totalPaginas}`,
         larguraPagina - 14,
@@ -663,28 +674,28 @@ export async function gerarImagemItens(
   }
   ctx.scale(escala, escala);
 
-  // Fundo neutro
-  ctx.fillStyle = '#F4F7F5';
+  // Fundo neutro v4.0.0 (#F4F6F8)
+  ctx.fillStyle = PALETA_SIGAP.cinzaNeutro;
   ctx.fillRect(0, 0, largura, alturaTotal);
 
-  // Cabeçalho verde-floresta -> esmeralda + filete vermelho IFRN
+  // Cabeçalho verde profundo -> histórico + detalhe vermelho institucional (#C52B40)
   const grad = ctx.createLinearGradient(0, 0, largura, alturaCabecalho);
-  grad.addColorStop(0, '#041D0F');
-  grad.addColorStop(0.55, '#073A1D');
-  grad.addColorStop(1, '#0E5C2F');
+  grad.addColorStop(0, PALETA_SIGAP.verdeProfundo);
+  grad.addColorStop(0.62, PALETA_SIGAP.verdeHistorico);
+  grad.addColorStop(1, PALETA_SIGAP.verdeAcao);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, largura, alturaCabecalho);
 
-  ctx.fillStyle = '#C81E2B';
+  ctx.fillStyle = PALETA_SIGAP.vermelhoInstitucional;
   ctx.fillRect(0, alturaCabecalho, largura, 4);
 
   // Marca e título no cabeçalho
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 28px "Plus Jakarta Sans", Manrope, system-ui, sans-serif';
+  ctx.fillStyle = PALETA_SIGAP.branco;
+  ctx.font = `800 28px ${TIPOGRAFIA_SIGAP.marca.stack}`;
   ctx.fillText('SIGAP — Quadro de Achados & Perdidos', paddingX, 54);
 
-  ctx.fillStyle = '#D1FAE5';
-  ctx.font = '500 15px Manrope, system-ui, sans-serif';
+  ctx.fillStyle = PALETA_SIGAP.verdeClaroMarca;
+  ctx.font = `500 15px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
   ctx.fillText(
     `${CAMPUS_NOME} · ${SETORES_SIGLA} (${SALA_ENTREGA})`,
     paddingX,
@@ -692,11 +703,11 @@ export async function gerarImagemItens(
   );
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#A7F3D0';
-  ctx.font = '600 13px "JetBrains Mono", monospace';
+  ctx.fillStyle = PALETA_SIGAP.verdeDestaqueEscuro;
+  ctx.font = `600 13px ${TIPOGRAFIA_SIGAP.mono.stack}`;
   ctx.fillText(`Emitido em ${formatarDataHoraAtualBR()}`, largura - paddingX, 52);
-  ctx.fillStyle = 'rgba(236, 253, 245, 0.85)';
-  ctx.font = '500 13px Manrope, system-ui, sans-serif';
+  ctx.fillStyle = PALETA_SIGAP.escuroTextoSuave;
+  ctx.font = `500 13px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
   ctx.fillText(descreverFiltros(contexto), largura - paddingX, 78);
   ctx.textAlign = 'left';
 
@@ -708,23 +719,23 @@ export async function gerarImagemItens(
     {
       rotulo: 'TOTAL LISTADO',
       valor: String(resumo.total),
-      bg: '#FFFFFF',
-      borda: '#D8E3DC',
-      corValor: '#0D1F15',
+      bg: PALETA_SIGAP.branco,
+      borda: PALETA_SIGAP.borda,
+      corValor: PALETA_SIGAP.textoPrincipal,
     },
     {
       rotulo: 'AGUARDANDO DONO',
       valor: String(resumo.aguardando),
-      bg: '#FEF2F2',
-      borda: '#FECACA',
-      corValor: '#991B1B',
+      bg: PALETA_SIGAP.ambarSuave,
+      borda: PALETA_SIGAP.ambarBorda,
+      corValor: PALETA_SIGAP.ambarTexto,
     },
     {
       rotulo: 'DEVOLVIDOS',
       valor: String(resumo.devolvidos),
-      bg: '#ECFDF3',
-      borda: '#A7E2BE',
-      corValor: '#0A4221',
+      bg: PALETA_SIGAP.verdeSuave,
+      borda: PALETA_SIGAP.verdeClaroBorda,
+      corValor: PALETA_SIGAP.verdeHistorico,
     },
   ];
 
@@ -737,12 +748,12 @@ export async function gerarImagemItens(
     ctx.strokeStyle = c.borda;
     ctx.stroke();
 
-    ctx.fillStyle = '#607568';
-    ctx.font = '700 11px Manrope, system-ui, sans-serif';
+    ctx.fillStyle = PALETA_SIGAP.textoSuave;
+    ctx.font = `700 11px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
     ctx.fillText(c.rotulo, x + 20, yCards + 26);
 
     ctx.fillStyle = c.corValor;
-    ctx.font = '800 28px "Plus Jakarta Sans", Manrope, system-ui, sans-serif';
+    ctx.font = `800 28px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
     ctx.fillText(c.valor, x + 20, yCards + 57);
   });
 
@@ -752,10 +763,10 @@ export async function gerarImagemItens(
   const alturaTabela = alturaHeaderTabela + totalLinhas * alturaLinha;
 
   desenharRetanguloArredondado(ctx, paddingX, yTabela, larguraTabela, alturaTabela, 16);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = PALETA_SIGAP.branco;
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = '#D8E3DC';
+  ctx.strokeStyle = PALETA_SIGAP.borda;
   ctx.stroke();
 
   // Cabeçalho da tabela
@@ -763,7 +774,7 @@ export async function gerarImagemItens(
   desenharRetanguloArredondado(ctx, paddingX, yTabela, larguraTabela, alturaTabela, 16);
   ctx.clip();
 
-  ctx.fillStyle = '#0E5A2A';
+  ctx.fillStyle = PALETA_SIGAP.verdeHistorico;
   ctx.fillRect(paddingX, yTabela, larguraTabela, alturaHeaderTabela);
 
   const cols = [
@@ -776,15 +787,15 @@ export async function gerarImagemItens(
     { x: paddingX + 1054, titulo: 'SITUAÇÃO' },
   ];
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 12px Manrope, system-ui, sans-serif';
+  ctx.fillStyle = PALETA_SIGAP.branco;
+  ctx.font = `700 12px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
   cols.forEach((col) => {
     ctx.fillText(col.titulo, col.x, yTabela + 27);
   });
 
   if (itensExibidos.length === 0) {
-    ctx.fillStyle = '#607568';
-    ctx.font = '500 15px Manrope, system-ui, sans-serif';
+    ctx.fillStyle = PALETA_SIGAP.textoSuave;
+    ctx.font = `500 15px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
     ctx.fillText(
       'Nenhum objeto compatível com os filtros selecionados.',
       paddingX + 20,
@@ -794,20 +805,20 @@ export async function gerarImagemItens(
     itensExibidos.forEach((item, idx) => {
       const yLinha = yTabela + alturaHeaderTabela + idx * alturaLinha;
       if (idx % 2 === 1) {
-        ctx.fillStyle = '#F8FBF9';
+        ctx.fillStyle = '#F8FAFB';
         ctx.fillRect(paddingX, yLinha, larguraTabela, alturaLinha);
       }
 
       if (idx > 0) {
-        ctx.fillStyle = '#E5EEE8';
+        ctx.fillStyle = PALETA_SIGAP.bordaDivisoria;
         ctx.fillRect(paddingX, yLinha, larguraTabela, 1);
       }
 
       const devolvido = item.status === 'devolvido';
 
       // Código
-      ctx.fillStyle = '#0A4221';
-      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.fillStyle = PALETA_SIGAP.verdeHistorico;
+      ctx.font = `700 13px ${TIPOGRAFIA_SIGAP.mono.stack}`;
       ctx.fillText(item.codigo, cols[0].x, yLinha + 48);
 
       // Miniatura da foto
@@ -839,31 +850,31 @@ export async function gerarImagemItens(
 
         desenharRetanguloArredondado(ctx, thumbX, thumbY, thumbW, thumbH, 8);
         ctx.lineWidth = 1;
-        ctx.strokeStyle = '#D8E3DC';
+        ctx.strokeStyle = PALETA_SIGAP.borda;
         ctx.stroke();
       } else {
         desenharRetanguloArredondado(ctx, thumbX, thumbY, thumbW, thumbH, 8);
-        ctx.fillStyle = '#F4F7F5';
+        ctx.fillStyle = PALETA_SIGAP.cinzaNeutro;
         ctx.fill();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = '#D8E3DC';
+        ctx.strokeStyle = PALETA_SIGAP.borda;
         ctx.stroke();
 
-        ctx.fillStyle = '#607568';
-        ctx.font = '500 10.5px Manrope, system-ui, sans-serif';
+        ctx.fillStyle = PALETA_SIGAP.textoSuave;
+        ctx.font = `500 10.5px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
         ctx.textAlign = 'center';
         ctx.fillText('Sem foto', thumbX + thumbW / 2, thumbY + 36);
         ctx.textAlign = 'left';
       }
 
       // Objeto + descrição
-      ctx.fillStyle = '#0D1F15';
-      ctx.font = '700 14px Manrope, system-ui, sans-serif';
+      ctx.fillStyle = PALETA_SIGAP.textoPrincipal;
+      ctx.font = `700 14px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
       const tituloLinhas = quebrarLinhasCanvas(ctx, item.nome, 298, 1);
       ctx.fillText(tituloLinhas[0], cols[2].x, yLinha + 36);
 
-      ctx.fillStyle = '#607568';
-      ctx.font = '400 12.5px Manrope, system-ui, sans-serif';
+      ctx.fillStyle = PALETA_SIGAP.textoSuave;
+      ctx.font = `400 12.5px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const descLinhas = quebrarLinhasCanvas(
         ctx,
         item.descricao || 'Sem descrição detalhada',
@@ -873,8 +884,8 @@ export async function gerarImagemItens(
       ctx.fillText(descLinhas[0], cols[2].x, yLinha + 57);
 
       // Local / sala
-      ctx.fillStyle = '#0D1F15';
-      ctx.font = '600 13px Manrope, system-ui, sans-serif';
+      ctx.fillStyle = PALETA_SIGAP.textoPrincipal;
+      ctx.font = `600 13px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const localLinhas = quebrarLinhasCanvas(
         ctx,
         formatarLocalItem(item, false),
@@ -883,22 +894,22 @@ export async function gerarImagemItens(
       );
       ctx.fillText(localLinhas[0], cols[3].x, yLinha + 37);
       if (item.sala) {
-        ctx.fillStyle = '#607568';
-        ctx.font = '500 12px Manrope, system-ui, sans-serif';
+        ctx.fillStyle = PALETA_SIGAP.textoSuave;
+        ctx.font = `500 12px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
         ctx.fillText(`Sala ${item.sala}`, cols[3].x, yLinha + 56);
       }
 
       // Turno / data
-      ctx.fillStyle = '#0D1F15';
-      ctx.font = '600 13px Manrope, system-ui, sans-serif';
+      ctx.fillStyle = PALETA_SIGAP.textoPrincipal;
+      ctx.font = `600 13px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       ctx.fillText(item.turno, cols[4].x, yLinha + 37);
-      ctx.fillStyle = '#607568';
-      ctx.font = '500 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = PALETA_SIGAP.textoSuave;
+      ctx.font = `500 12px ${TIPOGRAFIA_SIGAP.mono.stack}`;
       ctx.fillText(formatarDataBR(item.dataAchado), cols[4].x, yLinha + 56);
 
       // Encontrado por
-      ctx.fillStyle = '#43574B';
-      ctx.font = '500 12.5px Manrope, system-ui, sans-serif';
+      ctx.fillStyle = PALETA_SIGAP.textoSecundario;
+      ctx.font = `500 12.5px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const encLinhas = quebrarLinhasCanvas(ctx, formatarEncontradoPorItem(item), 152, 2);
       ctx.fillText(encLinhas[0], cols[5].x, yLinha + (encLinhas[1] ? 36 : 47));
       if (encLinhas[1]) {
@@ -911,14 +922,18 @@ export async function gerarImagemItens(
       const badgeX = cols[6].x;
       const badgeY = yLinha + (devolvido && item.donoNome ? 20 : 31);
       desenharRetanguloArredondado(ctx, badgeX, badgeY, badgeW, badgeH, 8);
-      ctx.fillStyle = devolvido ? '#ECFDF3' : '#FEF2F2';
+      ctx.fillStyle = devolvido ? PALETA_SIGAP.verdeSuave : PALETA_SIGAP.ambarSuave;
       ctx.fill();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = devolvido ? '#A7E2BE' : '#FECACA';
+      ctx.strokeStyle = devolvido
+        ? PALETA_SIGAP.verdeClaroBorda
+        : PALETA_SIGAP.ambarBorda;
       ctx.stroke();
 
-      ctx.fillStyle = devolvido ? '#0A4221' : '#991B1B';
-      ctx.font = '700 11px Manrope, system-ui, sans-serif';
+      ctx.fillStyle = devolvido
+        ? PALETA_SIGAP.verdeHistorico
+        : PALETA_SIGAP.ambarTexto;
+      ctx.font = `700 11px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       ctx.fillText(
         devolvido ? 'Devolvido' : 'Aguardando dono',
         badgeX + 9,
@@ -926,8 +941,8 @@ export async function gerarImagemItens(
       );
 
       if (devolvido && item.donoNome) {
-        ctx.fillStyle = '#43574B';
-        ctx.font = '500 11.5px Manrope, system-ui, sans-serif';
+        ctx.fillStyle = PALETA_SIGAP.textoSecundario;
+        ctx.font = `500 11.5px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
         const donoLinha = quebrarLinhasCanvas(ctx, item.donoNome, 118, 1)[0];
         ctx.fillText(donoLinha, badgeX, yLinha + 63);
       }
@@ -938,8 +953,8 @@ export async function gerarImagemItens(
 
   let yAtual = yTabela + alturaTabela + 20;
   if (ocultados > 0) {
-    ctx.fillStyle = '#607568';
-    ctx.font = '600 13px Manrope, system-ui, sans-serif';
+    ctx.fillStyle = PALETA_SIGAP.textoSuave;
+    ctx.font = `600 13px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
     ctx.fillText(
       `+ ${ocultados} objeto(s) adicionais não exibidos na prévia em imagem. Para a lista completa, exporte em PDF, Excel ou CSV.`,
       paddingX,
@@ -949,18 +964,18 @@ export async function gerarImagemItens(
   }
 
   // Rodapé com contatos oficiais da SEAC e COAPAC
-  ctx.fillStyle = '#D8E3DC';
+  ctx.fillStyle = PALETA_SIGAP.borda;
   ctx.fillRect(paddingX, yAtual, largura - paddingX * 2, 1);
 
-  ctx.fillStyle = '#43574B';
-  ctx.font = '600 12.5px Manrope, system-ui, sans-serif';
+  ctx.fillStyle = PALETA_SIGAP.textoSecundario;
+  ctx.font = `600 12.5px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
   const contatosLinha = CONTATOS_SETORES.map(
     (s) => `${s.nome}: ${s.email} · ${s.telefone}`
   ).join('   |   ');
   ctx.fillText(contatosLinha, paddingX, yAtual + 26);
 
-  ctx.fillStyle = '#607568';
-  ctx.font = '500 12px Manrope, system-ui, sans-serif';
+  ctx.fillStyle = PALETA_SIGAP.textoSuave;
+  ctx.font = `500 12px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
   ctx.fillText(
     `SIGAP · Criado e desenvolvido por Victor Batista e Erick Santana`,
     paddingX,
@@ -1091,36 +1106,46 @@ export function gerarHtmlRelatorioItens(
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SIGAP — Relatório (${obterDataHojeISO()})</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="${TIPOGRAFIA_SIGAP.googleFontsCssUrl}" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4f7f5; color: #0d1f15; }
-    header { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #102C22; color: #fff; padding: 24px 32px; border-bottom: 3px solid #2E8B3C; }
+    body { margin: 0; font-family: ${TIPOGRAFIA_SIGAP.corpo.stack}; background: ${PALETA_SIGAP.cinzaNeutro}; color: ${PALETA_SIGAP.textoPrincipal}; }
+    header { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: ${PALETA_SIGAP.verdeProfundo}; color: ${PALETA_SIGAP.branco}; padding: 24px 32px 27px; }
+    header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, ${FILETE_TRICOLOR_SIGAP[0].cor} 0% 78%, ${FILETE_TRICOLOR_SIGAP[1].cor} 78% 90%, ${FILETE_TRICOLOR_SIGAP[2].cor} 90% 100%); }
     header .cabecalho-texto { position: relative; z-index: 1; }
-    header .cabecalho-fachadas { display: flex; align-items: flex-end; gap: 0; opacity: 0.42; flex-shrink: 0; color: #D9D3BD; }
+    header .cabecalho-fachadas { display: flex; align-items: flex-end; gap: 0; opacity: 0.44; flex-shrink: 0; color: ${PALETA_SIGAP.areiaArquitetonica}; }
     header .cabecalho-fachadas svg { height: 42px; width: auto; display: block; fill: currentColor; }
     header .cabecalho-trilho-elo { width: 42px; height: 8px; border-top: 1.2px solid rgba(126, 227, 168, 0.7); border-bottom: 1px solid rgba(126, 227, 168, 0.38); margin-bottom: 4px; }
-    header h1 { margin: 0 0 6px; font-size: 1.45rem; }
-    header p { margin: 0; color: #C8D6CE; font-size: 0.9rem; }
+    header h1 { margin: 0 0 6px; font-family: ${TIPOGRAFIA_SIGAP.titulo.stack}; font-weight: 800; font-size: 1.45rem; letter-spacing: -0.015em; }
+    header p { margin: 0; color: ${PALETA_SIGAP.escuroTextoSuave}; font-size: 0.9rem; }
     main { max-width: 1180px; margin: 24px auto; padding: 0 20px 36px; }
     .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
-    .card { background: #fff; border: 1px solid #d8e3dc; border-radius: 12px; padding: 14px 18px; }
-    .card span { display: block; font-size: 0.78rem; color: #607568; font-weight: 600; }
-    .card strong { font-size: 1.5rem; }
-    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d8e3dc; border-radius: 12px; overflow: hidden; }
-    th { background: #2e7d32; color: #fff; text-align: left; font-size: 0.82rem; padding: 11px 14px; }
-    td { padding: 11px 14px; border-top: 1px solid #e5eee8; font-size: 0.88rem; vertical-align: top; }
+    .card { background: ${PALETA_SIGAP.branco}; border: 1px solid ${PALETA_SIGAP.borda}; border-radius: 12px; padding: 14px 18px; }
+    .card-total { border-top: 3px solid ${PALETA_SIGAP.azulPatrimonio}; }
+    .card-aguardando { border-top: 3px solid ${PALETA_SIGAP.ambar}; }
+    .card-devolvidos { border-top: 3px solid ${PALETA_SIGAP.verdeAcao}; }
+    .card span { display: block; font-size: 0.78rem; color: ${PALETA_SIGAP.textoSuave}; font-weight: 600; }
+    .card strong { font-family: ${TIPOGRAFIA_SIGAP.titulo.stack}; font-weight: 800; font-size: 1.5rem; color: ${PALETA_SIGAP.textoPrincipal}; }
+    .card-aguardando strong { color: ${PALETA_SIGAP.ambarTexto}; }
+    .card-devolvidos strong { color: ${PALETA_SIGAP.verdeHistorico}; }
+    table { width: 100%; border-collapse: collapse; background: ${PALETA_SIGAP.branco}; border: 1px solid ${PALETA_SIGAP.borda}; border-radius: 12px; overflow: hidden; }
+    th { background: ${PALETA_SIGAP.verdeHistorico}; color: ${PALETA_SIGAP.branco}; text-align: left; font-family: ${TIPOGRAFIA_SIGAP.titulo.stack}; font-weight: 700; font-size: 0.82rem; padding: 11px 14px; border-bottom: 2px solid ${PALETA_SIGAP.vermelhoInstitucional}; }
+    td { padding: 11px 14px; border-top: 1px solid ${PALETA_SIGAP.bordaDivisoria}; font-size: 0.88rem; vertical-align: top; }
+    tbody tr:nth-child(even) td { background: #F9FBFC; }
     .celula-foto { width: 112px; vertical-align: middle; }
-    .foto-thumb { display: block; width: 92px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid #d8e3dc; background: #f4f7f5; }
-    .sem-foto { display: inline-block; font-size: 0.78rem; color: #607568; font-style: italic; }
-    .sub { font-size: 0.8rem; color: #607568; margin-top: 3px; }
-    .mono { font-family: ui-monospace, monospace; font-weight: 600; }
+    .foto-thumb { display: block; width: 92px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid ${PALETA_SIGAP.borda}; background: ${PALETA_SIGAP.cinzaNeutro}; }
+    .sem-foto { display: inline-block; font-size: 0.78rem; color: ${PALETA_SIGAP.textoSuave}; font-style: italic; }
+    .sub { font-size: 0.8rem; color: ${PALETA_SIGAP.textoSuave}; margin-top: 3px; }
+    .mono { font-family: ${TIPOGRAFIA_SIGAP.mono.stack}; font-weight: 600; color: ${PALETA_SIGAP.verdeHistorico}; }
     .badge { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 0.76rem; font-weight: 700; }
-    .status-aguardando { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .status-devolvido { background: #ecfdf3; color: #0a4221; border: 1px solid #a7e2be; }
-    .vazio { text-align: center; padding: 28px; color: #607568; }
-    footer { margin-top: 18px; font-size: 0.82rem; color: #43574b; }
-    @media (max-width: 720px) { header { flex-direction: column; align-items: flex-start; } }
-    @media print { body { background: #fff; } .card, table { border-color: #cbd5e1; } }
+    .status-aguardando { background: ${PALETA_SIGAP.ambarSuave}; color: ${PALETA_SIGAP.ambarTexto}; border: 1px solid ${PALETA_SIGAP.ambarBorda}; }
+    .status-devolvido { background: ${PALETA_SIGAP.verdeSuave}; color: ${PALETA_SIGAP.verdeHistorico}; border: 1px solid ${PALETA_SIGAP.verdeClaroBorda}; }
+    .vazio { text-align: center; padding: 28px; color: ${PALETA_SIGAP.textoSuave}; }
+    footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid ${PALETA_SIGAP.borda}; font-size: 0.82rem; color: ${PALETA_SIGAP.textoSecundario}; }
+    @media (max-width: 720px) { header { flex-direction: column; align-items: flex-start; } .resumo { grid-template-columns: 1fr; } }
+    @media print { body { background: ${PALETA_SIGAP.branco}; } .card, table { border-color: ${PALETA_SIGAP.bordaForte}; } }
   </style>
 </head>
 <body>
@@ -1137,9 +1162,9 @@ export function gerarHtmlRelatorioItens(
   </header>
   <main>
     <div class="resumo">
-      <div class="card"><span>Total listado</span><strong>${resumo.total}</strong></div>
-      <div class="card"><span>Aguardando dono</span><strong>${resumo.aguardando}</strong></div>
-      <div class="card"><span>Devolvidos</span><strong>${resumo.devolvidos}</strong></div>
+      <div class="card card-total"><span>Total listado</span><strong>${resumo.total}</strong></div>
+      <div class="card card-aguardando"><span>Aguardando dono</span><strong>${resumo.aguardando}</strong></div>
+      <div class="card card-devolvidos"><span>Devolvidos</span><strong>${resumo.devolvidos}</strong></div>
     </div>
     <table>
       <thead>

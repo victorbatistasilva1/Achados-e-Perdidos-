@@ -1,3 +1,5 @@
+import { PALETA_SIGAP } from './identidadeVisual';
+
 export type ModoLogoSigap =
   | 'emblema'
   | 'horizontal'
@@ -40,57 +42,57 @@ export type CamadaEmblemaSigap =
       fill: string;
     };
 
-/** Cores sólidas oficiais usadas em arquivos exportados (SVG, PDF, EPS, AI, PNG, JPG, WebP). */
+/** Cores sólidas oficiais v4.0.0 usadas em arquivos exportados (SVG, PDF, EPS, AI, PNG, JPG, WebP). */
 export const PALETA_EXPORTACAO_SIGAP: Record<VarianteLogoSigap, PaletaLogoSigap> = {
   padrao: {
-    primaria: '#075234',
-    secundaria: '#087B49',
-    destaque: '#159957',
-    detalheVermelho: '#C52B40',
-    textoNome: '#075234',
-    textoLema: '#075234',
-    textoCampus: '#087B49',
-    divisor: '#159957',
+    primaria: PALETA_SIGAP.verdeHistorico,
+    secundaria: PALETA_SIGAP.verdeProfundo,
+    destaque: PALETA_SIGAP.verdeAcao,
+    detalheVermelho: PALETA_SIGAP.vermelhoInstitucional,
+    textoNome: PALETA_SIGAP.verdeProfundo,
+    textoLema: PALETA_SIGAP.verdeHistorico,
+    textoCampus: PALETA_SIGAP.textoSecundario,
+    divisor: PALETA_SIGAP.verdeAcao,
   },
   clara: {
-    primaria: '#F5F5EF',
-    secundaria: '#D5E9DC',
-    destaque: '#34D399',
-    detalheVermelho: '#F87171',
-    textoNome: '#FFFFFF',
-    textoLema: '#D5E9DC',
-    textoCampus: '#B7DEC9',
-    divisor: '#34D399',
+    primaria: PALETA_SIGAP.branco,
+    secundaria: PALETA_SIGAP.verdeClaroMarca,
+    destaque: PALETA_SIGAP.verdeDestaqueEscuro,
+    detalheVermelho: PALETA_SIGAP.vermelhoClaro,
+    textoNome: PALETA_SIGAP.branco,
+    textoLema: PALETA_SIGAP.verdeClaroMarca,
+    textoCampus: PALETA_SIGAP.escuroTextoDiscreto,
+    divisor: PALETA_SIGAP.verdeDestaqueEscuro,
   },
   'mono-verde': {
-    primaria: '#087B49',
-    secundaria: '#087B49',
-    destaque: '#087B49',
-    detalheVermelho: '#087B49',
-    textoNome: '#087B49',
-    textoLema: '#087B49',
-    textoCampus: '#087B49',
-    divisor: '#087B49',
+    primaria: PALETA_SIGAP.verdeHistorico,
+    secundaria: PALETA_SIGAP.verdeHistorico,
+    destaque: PALETA_SIGAP.verdeHistorico,
+    detalheVermelho: PALETA_SIGAP.verdeHistorico,
+    textoNome: PALETA_SIGAP.verdeHistorico,
+    textoLema: PALETA_SIGAP.verdeHistorico,
+    textoCampus: PALETA_SIGAP.verdeHistorico,
+    divisor: PALETA_SIGAP.verdeHistorico,
   },
   branca: {
-    primaria: '#FFFFFF',
-    secundaria: '#FFFFFF',
-    destaque: '#FFFFFF',
-    detalheVermelho: '#FFFFFF',
-    textoNome: '#FFFFFF',
-    textoLema: '#FFFFFF',
-    textoCampus: '#FFFFFF',
-    divisor: '#FFFFFF',
+    primaria: PALETA_SIGAP.branco,
+    secundaria: PALETA_SIGAP.branco,
+    destaque: PALETA_SIGAP.branco,
+    detalheVermelho: PALETA_SIGAP.branco,
+    textoNome: PALETA_SIGAP.branco,
+    textoLema: PALETA_SIGAP.branco,
+    textoCampus: PALETA_SIGAP.branco,
+    divisor: PALETA_SIGAP.branco,
   },
   preta: {
-    primaria: '#111827',
-    secundaria: '#111827',
-    destaque: '#111827',
-    detalheVermelho: '#111827',
-    textoNome: '#111827',
-    textoLema: '#111827',
-    textoCampus: '#111827',
-    divisor: '#111827',
+    primaria: PALETA_SIGAP.pretoOficio,
+    secundaria: PALETA_SIGAP.pretoOficio,
+    destaque: PALETA_SIGAP.pretoOficio,
+    detalheVermelho: PALETA_SIGAP.pretoOficio,
+    textoNome: PALETA_SIGAP.pretoOficio,
+    textoLema: PALETA_SIGAP.pretoOficio,
+    textoCampus: PALETA_SIGAP.pretoOficio,
+    divisor: PALETA_SIGAP.pretoOficio,
   },
 };
 
@@ -100,10 +102,10 @@ export const CORES_UI_SIGAP: Record<
   Pick<PaletaLogoSigap, 'primaria' | 'secundaria' | 'destaque' | 'detalheVermelho'>
 > = {
   padrao: {
-    primaria: 'var(--logo-sigap-primaria, #075234)',
-    secundaria: 'var(--logo-sigap-secundaria, #087B49)',
-    destaque: 'var(--logo-sigap-destaque, #159957)',
-    detalheVermelho: 'var(--logo-sigap-vermelho, #C52B40)',
+    primaria: `var(--logo-sigap-primaria, ${PALETA_SIGAP.verdeHistorico})`,
+    secundaria: `var(--logo-sigap-secundaria, ${PALETA_SIGAP.verdeTextoClaro})`,
+    destaque: `var(--logo-sigap-destaque, ${PALETA_SIGAP.verdeAcao})`,
+    detalheVermelho: `var(--logo-sigap-vermelho, ${PALETA_SIGAP.vermelhoInstitucional})`,
   },
   clara: PALETA_EXPORTACAO_SIGAP.clara,
   'mono-verde': PALETA_EXPORTACAO_SIGAP['mono-verde'],

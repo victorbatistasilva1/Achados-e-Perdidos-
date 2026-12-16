@@ -3,6 +3,8 @@ import {
   Calendar,
   Clock,
   ImageOff,
+  Instagram,
+  Loader2,
   MapPin,
   Trash2,
   User,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { ItemAchado } from '../types/sigap';
+import { podeGerarPostParaItem } from '../utils/instagramLogic';
 import {
   formatarDataBR,
   formatarDonoItemSeguro,
@@ -24,8 +27,11 @@ interface EtiquetaObjetoProps {
   item: ItemAchado;
   podeVerDadosSensiveis?: boolean;
   podeExcluir?: boolean;
+  podeGerarPost?: boolean;
+  gerandoPost?: boolean;
   aoSolicitarDevolucao: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoSolicitarExclusao?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
+  aoGerarPost?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoAmpliarFoto?: (
     item: ItemAchado,
     fotoUrl: string,
@@ -41,8 +47,11 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
   item,
   podeVerDadosSensiveis = true,
   podeExcluir = false,
+  podeGerarPost = false,
+  gerandoPost = false,
   aoSolicitarDevolucao,
   aoSolicitarExclusao,
+  aoGerarPost,
   aoAmpliarFoto,
 }: EtiquetaObjetoProps) {
   const [falhaFoto, setFalhaFoto] = useState(false);
@@ -249,6 +258,30 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
             <span>Devolver objeto</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </button>
+          {podeGerarPost && aoGerarPost && (
+            <button
+              type="button"
+              className={`btn-etiqueta-instagram ${
+                podeGerarPostParaItem(item).permitido ? '' : 'btn-etiqueta-instagram-recente'
+              }`.trim()}
+              aria-label={`Gerar post para o Instagram do objeto ${item.codigo} ${item.nome}`}
+              title={
+                podeGerarPostParaItem(item).permitido
+                  ? 'Gerar rascunho de post para o Instagram'
+                  : podeGerarPostParaItem(item).motivo
+              }
+              disabled={gerandoPost}
+              onClick={(e) => aoGerarPost(item, e.currentTarget)}
+              data-testid={`btn-gerar-post-${item.codigo}`}
+            >
+              {gerandoPost ? (
+                <Loader2 size={15} className="girar-icone" aria-hidden="true" />
+              ) : (
+                <Instagram size={15} aria-hidden="true" />
+              )}
+              <span>{gerandoPost ? 'Gerando...' : 'Gerar post'}</span>
+            </button>
+          )}
           {podeExcluir && aoSolicitarExclusao && (
             <button
               type="button"

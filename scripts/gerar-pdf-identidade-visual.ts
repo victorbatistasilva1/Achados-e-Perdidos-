@@ -12,11 +12,22 @@ import {
   type VarianteLogoSigap,
   obterCamadasEmblemaSigap,
 } from '../src/config/marcaSigapVetores.ts';
+import {
+  ARQUIVO_MANUAL_IDENTIDADE_PDF,
+  CONCEITO_MARCA_SIGAP,
+  FILETE_TRICOLOR_SIGAP,
+  LEMA_MARCA_SIGAP,
+  PALETA_SIGAP,
+  PALETA_SIGAP_RGB,
+  PWA_SIGAP_CONFIG,
+  VERSAO_IDENTIDADE_VISUAL,
+  hexParaRgbTupla,
+} from '../src/config/identidadeVisual.ts';
 import { analisarPathSvg, type SegmentoVetorial } from '../src/utils/exportLogoSigap.ts';
 
 const ARQUIVO_SAIDA = path.resolve(
   process.cwd(),
-  'public/SIGAP-Identidade-Visual-v3.17.0.pdf'
+  `public/${ARQUIVO_MANUAL_IDENTIDADE_PDF}`
 );
 
 const LARGURA_PAGINA = 210;
@@ -27,48 +38,46 @@ const LARGURA_CONTEUDO = LARGURA_PAGINA - MARGEM_X * 2; // 182mm
 type RGB = [number, number, number];
 
 const CORES = {
-  verdeProfundo: [16, 44, 34] as RGB,
-  verdeHistorico: [23, 76, 54] as RGB,
-  verdeAcao: [46, 139, 60] as RGB,
-  verdeFloresta: [23, 76, 54] as RGB,
-  verdeInstitucional: [46, 139, 60] as RGB,
-  verdeEsmeralda: [46, 139, 60] as RGB,
-  verdePrincipal: [35, 116, 50] as RGB,
-  verdeClaro: [213, 232, 218] as RGB,
-  verdeSuave: [237, 246, 239] as RGB,
-  verdeClaroBorda: [180, 215, 188] as RGB,
-  areiaArq: [217, 211, 189] as RGB,
-  brancoArq: [247, 245, 238] as RGB,
-  vermelho: [197, 43, 64] as RGB,
-  vermelhoSuave: [253, 242, 244] as RGB,
-  vermelhoBorda: [242, 188, 196] as RGB,
-  vermelhoTexto: [166, 27, 43] as RGB,
-  vermelhoClaro: [248, 113, 113] as RGB,
-  azulPatrimonio: [37, 99, 141] as RGB,
-  azulSuave: [239, 246, 251] as RGB,
-  ambar: [180, 83, 9] as RGB,
-  ambarSuave: [253, 247, 235] as RGB,
-  ambarBorda: [230, 201, 142] as RGB,
-  ambarTexto: [138, 61, 6] as RGB,
-  grafite: [16, 44, 34] as RGB,
-  textoSec: [44, 68, 58] as RGB,
-  textoSuave: [74, 96, 88] as RGB,
-  fundoPagina: [244, 246, 248] as RGB,
-  fundoSutil: [233, 237, 241] as RGB,
-  borda: [212, 220, 226] as RGB,
-  bordaForte: [174, 185, 194] as RGB,
-  sidebarEscura: [16, 44, 34] as RGB,
-  fundoAppIcon: [8, 82, 51] as RGB,
-  branco: [255, 255, 255] as RGB,
-  escuroFundo: [10, 27, 21] as RGB,
-  escuroCard: [16, 44, 34] as RGB,
-  pretoOficio: [17, 24, 39] as RGB,
+  verdeProfundo: [...PALETA_SIGAP_RGB.verdeProfundo] as RGB,
+  verdeHistorico: [...PALETA_SIGAP_RGB.verdeHistorico] as RGB,
+  verdeAcao: [...PALETA_SIGAP_RGB.verdeAcao] as RGB,
+  verdeFloresta: [...PALETA_SIGAP_RGB.verdeHistorico] as RGB,
+  verdeInstitucional: [...PALETA_SIGAP_RGB.verdeAcao] as RGB,
+  verdeEsmeralda: [...PALETA_SIGAP_RGB.verdeAcao] as RGB,
+  verdePrincipal: [...PALETA_SIGAP_RGB.verdePrincipalBotao] as RGB,
+  verdeClaro: [...PALETA_SIGAP_RGB.verdeClaroMarca] as RGB,
+  verdeSuave: [...PALETA_SIGAP_RGB.verdeSuave] as RGB,
+  verdeClaroBorda: [...PALETA_SIGAP_RGB.verdeClaroBorda] as RGB,
+  areiaArq: [...PALETA_SIGAP_RGB.areiaArquitetonica] as RGB,
+  brancoArq: [...PALETA_SIGAP_RGB.papelArquitetonico] as RGB,
+  vermelho: [...PALETA_SIGAP_RGB.vermelhoInstitucional] as RGB,
+  vermelhoSuave: [...PALETA_SIGAP_RGB.vermelhoSuave] as RGB,
+  vermelhoBorda: [...PALETA_SIGAP_RGB.vermelhoBorda] as RGB,
+  vermelhoTexto: [...PALETA_SIGAP_RGB.vermelhoComplementar] as RGB,
+  vermelhoClaro: [...PALETA_SIGAP_RGB.vermelhoClaro] as RGB,
+  azulPatrimonio: [...PALETA_SIGAP_RGB.azulPatrimonio] as RGB,
+  azulSuave: [...PALETA_SIGAP_RGB.azulPatrimonioSuave] as RGB,
+  ambar: [...PALETA_SIGAP_RGB.ambar] as RGB,
+  ambarSuave: [...PALETA_SIGAP_RGB.ambarSuave] as RGB,
+  ambarBorda: [...PALETA_SIGAP_RGB.ambarBorda] as RGB,
+  ambarTexto: [...PALETA_SIGAP_RGB.ambarTexto] as RGB,
+  grafite: [...PALETA_SIGAP_RGB.textoPrincipal] as RGB,
+  textoSec: [...PALETA_SIGAP_RGB.textoSecundario] as RGB,
+  textoSuave: [...PALETA_SIGAP_RGB.textoSuave] as RGB,
+  fundoPagina: [...PALETA_SIGAP_RGB.cinzaNeutro] as RGB,
+  fundoSutil: [...PALETA_SIGAP_RGB.fundoSutil] as RGB,
+  borda: [...PALETA_SIGAP_RGB.borda] as RGB,
+  bordaForte: [...PALETA_SIGAP_RGB.bordaForte] as RGB,
+  sidebarEscura: [...PALETA_SIGAP_RGB.verdeProfundo] as RGB,
+  fundoAppIcon: [...PALETA_SIGAP_RGB.verdeProfundo] as RGB,
+  branco: [...PALETA_SIGAP_RGB.branco] as RGB,
+  escuroFundo: [...PALETA_SIGAP_RGB.escuroFundo] as RGB,
+  escuroCard: [...PALETA_SIGAP_RGB.verdeProfundo] as RGB,
+  pretoOficio: [...PALETA_SIGAP_RGB.pretoOficio] as RGB,
 };
 
 function hexParaRgb(hex: string): RGB {
-  const limpo = hex.replace('#', '').trim();
-  const n = Number.parseInt(limpo, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return hexParaRgbTupla(hex);
 }
 
 function registrarFontes(doc: jsPDF) {
@@ -303,7 +312,7 @@ function desenharCabecalhoInterno(doc: jsPDF) {
   doc.setFont('sigap-sans', 'bold');
   doc.setFontSize(7.4);
   setText(doc, CORES.verdeFloresta);
-  doc.text('SIGAP · Identidade Visual & Design System (v3.17.0)', MARGEM_X, 9.5);
+  doc.text(`SIGAP · Identidade Visual & Design System (v${VERSAO_IDENTIDADE_VISUAL})`, MARGEM_X, 9.5);
 
   doc.setFont('sigap-sans', 'normal');
   doc.setFontSize(7.2);
@@ -384,12 +393,12 @@ function gerarPdfIdentidadeVisual() {
   registrarFontes(doc);
 
   doc.setProperties({
-    title: 'SIGAP — Manual de Identidade Visual & Design System (v3.17.0)',
+    title: `SIGAP — Manual de Identidade Visual & Design System (v${VERSAO_IDENTIDADE_VISUAL})`,
     subject:
-      'Guia Completo da Identidade Visual do SIGAP — Entre Trilhos e Memórias | IFRN Campus Natal – Centro Histórico',
+      `Guia Completo da Identidade Visual do SIGAP — ${CONCEITO_MARCA_SIGAP} | IFRN Campus Natal – Centro Histórico`,
     author: 'SIGAP · IFRN Campus Natal – Centro Histórico (SEAC / COAPAC)',
     keywords: 'SIGAP, IFRN, Identidade Visual, Design System, Achados e Perdidos, Rocas',
-    creator: 'SIGAP Design System Documentation Generator v3.17.0',
+    creator: `SIGAP Design System Documentation Generator v${VERSAO_IDENTIDADE_VISUAL}`,
   });
 
   const logoCampusColorB64 = fs
@@ -428,8 +437,8 @@ function gerarPdfIdentidadeVisual() {
   // Títulos da capa
   doc.setFont('sigap-mono', 'bold');
   doc.setFontSize(7.5);
-  setText(doc, [110, 231, 183]);
-  doc.text('MANUAL OFICIAL DE IDENTIDADE VISUAL & DESIGN SYSTEM · v3.17.0', MARGEM_X + 39, 14.5);
+  setText(doc, [...PALETA_SIGAP_RGB.verdeDestaqueEscuro]);
+  doc.text(`MANUAL OFICIAL DE IDENTIDADE VISUAL & DESIGN SYSTEM · v${VERSAO_IDENTIDADE_VISUAL}`, MARGEM_X + 39, 14.5);
 
   doc.setFont('sigap-sans', 'bold');
   doc.setFontSize(20);
@@ -444,8 +453,8 @@ function gerarPdfIdentidadeVisual() {
   doc.setFont('sigap-sans', 'normal');
   doc.setFontSize(8.4);
   setText(doc, CORES.verdeClaro);
-  doc.text('Conceito: "Entre Trilhos e Memórias — Patrimônio das Rocas"', MARGEM_X + 39, 35.6);
-  doc.text('Lema: ENCONTRE. IDENTIFIQUE. RECUPERE. · Sala D3', MARGEM_X + 39, 41.0);
+  doc.text(`Conceito: "${CONCEITO_MARCA_SIGAP} — Patrimônio das Rocas"`, MARGEM_X + 39, 35.6);
+  doc.text(`Lema: ${LEMA_MARCA_SIGAP} · Sala D3`, MARGEM_X + 39, 41.0);
 
   doc.addImage(
     `data:image/png;base64,${logoCampusNegativaB64}`,
@@ -580,7 +589,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFontSize(6.1);
   setText(doc, CORES.textoSuave);
   doc.text(
-    'Filete tricolor do cabeçalho (.cabecalho-borda-institucional): 78% #2E8B3C · 12% #D9D3BD · 10% #C52B40',
+    `Filete tricolor do cabeçalho (.cabecalho-borda-institucional): ${FILETE_TRICOLOR_SIGAP.map((f) => `${f.percentual} ${f.cor}`).join(' · ')}`,
     MARGEM_X,
     fileteY + 5.2
   );
@@ -661,12 +670,12 @@ function gerarPdfIdentidadeVisual() {
       rgb: [37, 99, 141],
     },
     {
-      nome: 'Verde Exportação / PWA',
+      nome: 'Sistema Unificado / PWA',
       token: 'PALETA_EXPORTACAO_SIGAP',
-      hexClaro: '#075234 / #087B49',
-      hexEscuro: '#085233',
-      papel: 'Presets vetoriais exportáveis da logo e ícone PWA',
-      rgb: [7, 82, 52],
+      hexClaro: `${PALETA_SIGAP.verdeProfundo} / ${PALETA_SIGAP.verdeHistorico}`,
+      hexEscuro: PALETA_SIGAP.verdeDestaqueEscuro,
+      papel: 'Fonte única v4.0.0 para vetores, PDFs, planilhas e ícone PWA',
+      rgb: [...PALETA_SIGAP_RGB.verdeHistorico] as RGB,
     },
   ];
 
@@ -894,7 +903,7 @@ function gerarPdfIdentidadeVisual() {
       nome: 'Linhas de alerta (Admin)',
       token: '--linha-expirada / -perto-expirar',
       claro: '#FDF3F4 / #FDF8EC',
-      escuro: 'rgba(239,68,68,.11) / (245,158,11,.11)',
+      escuro: 'rgba(239,68,68,.11)/(245,158,11,.11)',
       rgbClaro: [253, 243, 244],
       rgbEscuro: [45, 24, 24],
     },
@@ -915,8 +924,8 @@ function gerarPdfIdentidadeVisual() {
   setText(doc, CORES.branco);
   doc.text('Superfície / Estrutura', MARGEM_X + 3, y + 4.1);
   doc.text('Token CSS', MARGEM_X + 49, y + 4.1);
-  doc.text('Modo Claro', MARGEM_X + 97, y + 4.1);
-  doc.text('Modo Escuro', MARGEM_X + 141, y + 4.1);
+  doc.text('Modo Claro', MARGEM_X + 95, y + 4.1);
+  doc.text('Modo Escuro', MARGEM_X + 137, y + 4.1);
   y += 6.3;
 
   superficies.forEach((s, i) => {
@@ -938,15 +947,15 @@ function gerarPdfIdentidadeVisual() {
 
     setFill(doc, s.rgbClaro);
     setDraw(doc, CORES.bordaForte);
-    doc.roundedRect(MARGEM_X + 97, y + 1.4, 3.0, 3.0, 0.7, 0.7, 'FD');
+    doc.roundedRect(MARGEM_X + 95, y + 1.4, 3.0, 3.0, 0.7, 0.7, 'FD');
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(5.4);
+    doc.setFontSize(5.2);
     setText(doc, CORES.grafite);
-    doc.text(s.claro, MARGEM_X + 101.2, y + 4.1);
+    doc.text(s.claro, MARGEM_X + 99.0, y + 4.1);
 
     setFill(doc, s.rgbEscuro);
-    doc.roundedRect(MARGEM_X + 141, y + 1.4, 3.0, 3.0, 0.7, 0.7, 'FD');
-    doc.text(s.escuro, MARGEM_X + 145.2, y + 4.1);
+    doc.roundedRect(MARGEM_X + 137, y + 1.4, 3.0, 3.0, 0.7, 0.7, 'FD');
+    doc.text(s.escuro, MARGEM_X + 141.0, y + 4.1);
 
     y += rowH;
   });
@@ -990,7 +999,7 @@ function gerarPdfIdentidadeVisual() {
     {
       familia: 'JetBrains Mono',
       peso: '500 · 600 · 700 · --fonte-mono',
-      amostra: 'SIG-0042  ·  #102C22  ·  v3.17.0  ·  202410110012',
+      amostra: `SIG-0042  ·  ${PALETA_SIGAP.verdeProfundo}  ·  v${VERSAO_IDENTIDADE_VISUAL}  ·  202410110012`,
       uso: 'Restrita a códigos SIG-XXXX, identificadores, versões, hex de cores e números técnicos.',
       mono: true,
       destaque: false,
@@ -1050,14 +1059,14 @@ function gerarPdfIdentidadeVisual() {
     ['04', 'Subtítulo e cards', 'Manrope 600 · 0.95–1.06rem · lh 1.36'],
     ['05', 'Texto principal', 'Inter 400 · 0.9375rem · lh 1.58'],
     ['06', 'Metadados e descrições', 'Inter 400 / 500 · 0.8125rem · lh 1.48'],
-    ['07', 'Botões, etiquetas e controles', 'Inter 600 · 0.75–0.875rem · lh 1.3'],
+    ['07', 'Botões, selos e controles', 'Inter 600 · 0.75–0.875rem · lh 1.3'],
     ['08', 'Identificadores e códigos', 'JetBrains Mono 600 · 0.8125rem'],
   ];
 
   niveisEscala.forEach(([num, nome, spec], idx) => {
     const col = idx < 4 ? 0 : 1;
     const row = idx % 4;
-    const nx = MARGEM_X + 3.4 + col * 90;
+    const nx = MARGEM_X + 3.4 + col * 87.5;
     const ny = y + 9.4 + row * 5.1;
 
     doc.setFont('sigap-mono', 'bold');
@@ -1066,14 +1075,14 @@ function gerarPdfIdentidadeVisual() {
     doc.text(num, nx, ny);
 
     doc.setFont('sigap-sans', 'bold');
-    doc.setFontSize(6.5);
+    doc.setFontSize(6.3);
     setText(doc, CORES.grafite);
-    doc.text(nome, nx + 5.2, ny);
+    doc.text(nome, nx + 4.8, ny);
 
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(5.7);
+    doc.setFontSize(5.5);
     setText(doc, CORES.textoSec);
-    doc.text(spec, nx + 38.5, ny);
+    doc.text(spec, nx + 42.2, ny);
   });
 
   doc.setFont('sigap-sans', 'normal');
@@ -1207,7 +1216,7 @@ function gerarPdfIdentidadeVisual() {
   }> = [
     {
       titulo: 'Padrão Oficial',
-      sub: 'Fundos claros (#F5F5EF)',
+      sub: `Fundos claros (${PALETA_SIGAP.papelArquitetonico})`,
       variante: 'padrao',
       fundo: CORES.brancoArq,
       borda: CORES.bordaForte,
@@ -1215,15 +1224,15 @@ function gerarPdfIdentidadeVisual() {
     },
     {
       titulo: 'Variante Clara',
-      sub: 'Fundos escuros (#075234)',
+      sub: `Fundos escuros (${PALETA_SIGAP.verdeProfundo})`,
       variante: 'clara',
-      fundo: CORES.verdeFloresta,
-      borda: CORES.verdeFloresta,
+      fundo: CORES.verdeProfundo,
+      borda: CORES.verdeProfundo,
       textoEscuro: false,
     },
     {
       titulo: 'Monocromática Verde',
-      sub: 'Cor única (#087B49)',
+      sub: `Cor única (${PALETA_SIGAP.verdeHistorico})`,
       variante: 'mono-verde',
       fundo: CORES.branco,
       borda: CORES.bordaForte,
@@ -1549,11 +1558,11 @@ function gerarPdfIdentidadeVisual() {
       cota: 'Digital: 140 px · Impresso: 38 mm',
       desenhar: (bx: number, by: number) =>
         desenharAssinaturaSigap(doc, {
-          x: bx + 2.5,
-          y: by + 2.0,
+          x: bx + 2.0,
+          y: by + 2.8,
           modo: 'completo',
           variante: 'padrao',
-          escala: 0.56,
+          escala: 0.46,
         }),
     },
     {
@@ -1562,15 +1571,15 @@ function gerarPdfIdentidadeVisual() {
       titulo: 'Símbolo completo (64 px+)',
       cota: 'Digital: 64 px · Impresso: 20 mm',
       desenhar: (bx: number, by: number) =>
-        desenharEmblemaSigap(doc, bx + 16, by + 1.5, 9.5, 'padrao', false),
+        desenharEmblemaSigap(doc, bx + 13.5, by + 1.5, 9.5, 'padrao', false),
     },
     {
       y: y + 47.0,
       h: 12.0,
       titulo: 'Símbolo simplificado (32 / 16 px)',
-      cota: 'Digital: 32 px & 16 px · Impresso: 10–6 mm',
+      cota: 'Digital: 32/16 px · Impresso: 10–6 mm',
       desenhar: (bx: number, by: number) =>
-        desenharEmblemaSigap(doc, bx + 17.5, by + 2.8, 6.8, 'padrao', true),
+        desenharEmblemaSigap(doc, bx + 15.0, by + 2.8, 6.8, 'padrao', true),
     },
   ];
 
@@ -1578,13 +1587,13 @@ function gerarPdfIdentidadeVisual() {
     desenharCard(doc, xRed + 3.5, r.y, larguraMeia - 7, r.h, CORES.brancoArq, CORES.borda, 1.5);
     r.desenhar(xRed + 3.5, r.y);
     doc.setFont('sigap-sans', 'bold');
-    doc.setFontSize(7.1);
+    doc.setFontSize(6.9);
     setText(doc, CORES.grafite);
-    doc.text(r.titulo, xRed + 42, r.y + 4.8);
+    doc.text(r.titulo, xRed + 38.5, r.y + 4.8);
     doc.setFont('sigap-mono', 'normal');
-    doc.setFontSize(6.0);
+    doc.setFontSize(5.7);
     setText(doc, CORES.verdeFloresta);
-    doc.text(r.cota, xRed + 42, r.y + 9.0);
+    doc.text(r.cota, xRed + 38.5, r.y + 9.0);
   });
 
   y += hNorma + 6;
@@ -1604,10 +1613,10 @@ function gerarPdfIdentidadeVisual() {
     '01. Logomarca horizontal completa (sigap-01-horizontal-completa)',
     '02. Logomarca vertical (sigap-02-vertical)',
     '03. Símbolo isolado autônomo (sigap-03-simbolo-isolado)',
-    '04. Ícone de app e favicon (#085233 + 04B claro #F5F5EF)',
-    '05. Monocromática verde institucional (#087B49)',
-    '06. Branca para fundos escuros (#FFFFFF)',
-    '07. Preta para documentos e ofícios (#111827)',
+    `04. Ícone de app e favicon (${PALETA_SIGAP.verdeProfundo} + 04B claro ${PALETA_SIGAP.papelArquitetonico})`,
+    `05. Monocromática verde histórico (${PALETA_SIGAP.verdeHistorico})`,
+    `06. Branca para fundos escuros (${PALETA_SIGAP.branco})`,
+    `07. Preta para documentos e ofícios (${PALETA_SIGAP.pretoOficio})`,
     '08. Versão simplificada micro (16 px e 32 px)',
   ];
 
@@ -1629,7 +1638,7 @@ function gerarPdfIdentidadeVisual() {
   setText(doc, CORES.textoSec);
   textoComQuebra(
     doc,
-    '04B Ícone de app branco arquitetônico (#F5F5EF) · 09 Horizontal digital compacta (c/ divisor) · 10 Horizontal clara · 11 Horizontal branca · 12 Horizontal preta · 13 Horizontal monocromática verde.',
+    `04B Ícone de app branco arquitetônico (${PALETA_SIGAP.papelArquitetonico}) · 09 Horizontal digital compacta (c/ divisor) · 10 Horizontal clara · 11 Horizontal branca · 12 Horizontal preta · 13 Horizontal monocromática verde.`,
     MARGEM_X + 3.8,
     y + 38.2,
     LARGURA_CONTEUDO - 7.6,
@@ -1649,7 +1658,7 @@ function gerarPdfIdentidadeVisual() {
   setText(doc, CORES.textoSec);
   textoComQuebra(
     doc,
-    'Modo de fundo inteligente na exportação: "Automático" preserva transparência em SVG/PNG/EPS/AI/WebP, mas aplica #075234 automaticamente em PDF/JPG das variantes branca e clara para evitar arquivos invisíveis.',
+    `Modo de fundo inteligente na exportação: "Automático" preserva transparência em SVG/PNG/EPS/AI/WebP, mas aplica ${PALETA_SIGAP.verdeProfundo} automaticamente em PDF/JPG das variantes branca e clara para evitar arquivos invisíveis.`,
     MARGEM_X + 3.8,
     y + 52.2,
     LARGURA_CONTEUDO - 7.6,
@@ -1892,7 +1901,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFont('sigap-mono', 'bold');
   doc.setFontSize(6.6);
   setText(doc, CORES.verdeFloresta);
-  doc.text('pwa-192x192.png · #085233', MARGEM_X + 28, y + 46.5, { align: 'center' });
+  doc.text(`pwa-192x192.png · ${PWA_SIGAP_CONFIG.themeColor}`, MARGEM_X + 28, y + 46.5, { align: 'center' });
   doc.setFont('sigap-sans', 'normal');
   doc.setFontSize(6.4);
   setText(doc, CORES.textoSuave);
@@ -1906,9 +1915,9 @@ function gerarPdfIdentidadeVisual() {
   doc.text('Especificações Técnicas de Manifest, Ícones e Fluxo PWA', px, y + 8.5);
 
   const linhasPwa = [
-    '• Visual do ícone: squircle em verde escuro #085233 com borda verde sutil, emblema claro no centro e ponto vermelho no pino.',
-    '• Arquivos em /public/: favicon.svg, pwa-192x192.png (any), pwa-512x512.png (any), pwa-maskable-512x512.png (maskable, full-bleed #085233) e apple-touch-icon.png (180x180, #085233).',
-    '• Manifest: short_name: "SIGAP" · name: "SIGAP — Achados & Perdidos | IFRN" · display: "standalone" · theme_color: "#075234" · background_color: "#085233".',
+    `• Visual do ícone: squircle em verde profundo ${PWA_SIGAP_CONFIG.themeColor} com borda verde de ação ${PALETA_SIGAP.verdeAcao}, emblema claro no centro e ponto vermelho ${PALETA_SIGAP.vermelhoClaro} no pino.`,
+    `• Arquivos em /public/: favicon.svg, pwa-192x192.png (any), pwa-512x512.png (any), pwa-maskable-512x512.png (maskable, full-bleed ${PWA_SIGAP_CONFIG.backgroundColor}) e apple-touch-icon.png (180x180, ${PWA_SIGAP_CONFIG.backgroundColor}).`,
+    `• Manifest: short_name: "${PWA_SIGAP_CONFIG.nomeCurto}" · name: "${PWA_SIGAP_CONFIG.nomeCompleto}" · display: "standalone" · theme_color: "${PWA_SIGAP_CONFIG.themeColor}" · background_color: "${PWA_SIGAP_CONFIG.backgroundColor}".`,
     '• UI de instalação: botão "Instalar app" / "Atalho no iPhone" no cabeçalho e menu lateral, modal passo a passo para Safari (iOS/iPadOS) e aviso discreto offline em âmbar.',
   ];
   doc.setFont('sigap-sans', 'normal');
@@ -2124,7 +2133,7 @@ function gerarPdfIdentidadeVisual() {
     doc.setFontSize(7.2);
     setText(doc, CORES.textoSuave);
     doc.text(
-      'SIGAP v3.17.0 · Entre Trilhos e Memórias — Patrimônio das Rocas · IFRN Campus Natal – Centro Histórico',
+      `SIGAP v${VERSAO_IDENTIDADE_VISUAL} · ${CONCEITO_MARCA_SIGAP} — Patrimônio das Rocas · IFRN Campus Natal – Centro Histórico`,
       MARGEM_X,
       yRodape
     );

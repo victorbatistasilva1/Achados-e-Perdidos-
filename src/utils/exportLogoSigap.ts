@@ -1,5 +1,13 @@
 import { jsPDF } from 'jspdf';
 import {
+  ARQUIVO_MANUAL_IDENTIDADE_PDF,
+  CONCEITO_MARCA_SIGAP,
+  PALETA_SIGAP,
+  TIPOGRAFIA_SIGAP,
+  VERSAO_IDENTIDADE_VISUAL,
+  hexParaRgbTupla,
+} from '../config/identidadeVisual';
+import {
   EMBLEMA_ALTURA,
   EMBLEMA_LARGURA,
   type ModoLogoSigap,
@@ -116,7 +124,7 @@ export const PRESETS_VERSOES_OFICIAIS: ReadonlyArray<PresetVersaoLogo> = [
     id: '05-monocromatica-verde',
     numero: '05',
     titulo: 'Monocromática verde',
-    subtitulo: 'Cor única institucional (#087B49)',
+    subtitulo: `Cor única institucional (${PALETA_SIGAP.verdeHistorico})`,
     arquivoBase: 'sigap-05-monocromatica-verde',
     opcoes: { modo: 'vertical', variante: 'mono-verde' },
   },
@@ -151,7 +159,7 @@ export const EXTRAS_KIT_COMPLETO: ReadonlyArray<PresetVersaoLogo> = [
     id: '04b-icone-app-claro',
     numero: '04B',
     titulo: 'Ícone de aplicativo branco arquitetônico',
-    subtitulo: 'Emblema verde sobre fundo #F5F5EF',
+    subtitulo: `Emblema verde sobre fundo ${PALETA_SIGAP.papelArquitetonico}`,
     arquivoBase: 'sigap-04b-icone-app-claro',
     opcoes: { modo: 'app-icone', variante: 'padrao' },
   },
@@ -191,7 +199,7 @@ export const EXTRAS_KIT_COMPLETO: ReadonlyArray<PresetVersaoLogo> = [
     id: '13-horizontal-mono-verde',
     numero: '13',
     titulo: 'Horizontal monocromática verde',
-    subtitulo: 'Assinatura horizontal em #087B49',
+    subtitulo: `Assinatura horizontal em ${PALETA_SIGAP.verdeHistorico}`,
     arquivoBase: 'sigap-13-horizontal-mono-verde',
     opcoes: { modo: 'completo', variante: 'mono-verde' },
   },
@@ -256,17 +264,7 @@ export type SegmentoVetorial =
   | { tipo: 'Z' };
 
 function hexParaRgb(hex: string): [number, number, number] {
-  const limpo = hex.replace('#', '').trim();
-  const expandido =
-    limpo.length === 3
-      ? limpo
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : limpo;
-  const num = parseInt(expandido, 16);
-  if (Number.isNaN(num)) return [7, 82, 52];
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+  return hexParaRgbTupla(hex);
 }
 
 function escaparXml(texto: string): string {
@@ -278,9 +276,9 @@ function escaparXml(texto: string): string {
 }
 
 export function corFundoAplicadoParaVariante(variante: VarianteLogoSigap): string {
-  if (variante === 'branca' || variante === 'clara') return '#075234';
-  if (variante === 'preta' || variante === 'mono-verde') return '#FFFFFF';
-  return '#F5F5EF';
+  if (variante === 'branca' || variante === 'clara') return PALETA_SIGAP.verdeProfundo;
+  if (variante === 'preta' || variante === 'mono-verde') return PALETA_SIGAP.branco;
+  return PALETA_SIGAP.papelArquitetonico;
 }
 
 export function resolverCorFundoExportacao(
@@ -301,12 +299,12 @@ export function resolverCorFundoExportacao(
 
   // Modo automático inteligente:
   // - JPG não suporta transparência → sempre recebe fundo adequado à variante.
-  // - PDF de variante branca/clara recebe fundo verde-floresta para não parecer página vazia.
+  // - PDF de variante branca/clara recebe fundo verde profundo para não parecer página vazia.
   if (formato === 'jpg') {
     return fundoPadrao;
   }
   if (formato === 'pdf' && (opcoes.variante === 'branca' || opcoes.variante === 'clara')) {
-    return '#075234';
+    return PALETA_SIGAP.verdeProfundo;
   }
   return null;
 }
@@ -359,8 +357,8 @@ function calcularGeometriaComposicao(
         y: yCaixa,
         tamanho: tamanhoCaixa,
         raio: 30,
-        fill: escuro ? '#075234' : '#F5F5EF',
-        stroke: escuro ? '#087B49' : '#D5E9DC',
+        fill: escuro ? PALETA_SIGAP.verdeProfundo : PALETA_SIGAP.papelArquitetonico,
+        stroke: escuro ? PALETA_SIGAP.verdeAcao : PALETA_SIGAP.papelBorda,
       },
       textos: [],
     };
@@ -853,11 +851,16 @@ function gerarSvgInterno(
   }
 
   if (incluirTextos && geo.textos.length > 0) {
-    const familiaFonte = "'Plus Jakarta Sans', 'Manrope', 'Segoe UI', Arial, sans-serif";
     for (const t of geo.textos) {
+      const familiaFonte =
+        t.texto === 'SIGAP'
+          ? TIPOGRAFIA_SIGAP.marca.stack
+          : t.peso >= 700
+            ? TIPOGRAFIA_SIGAP.titulo.stack
+            : TIPOGRAFIA_SIGAP.corpo.stack;
       const ancora = t.alinhamento === 'center' ? 'middle' : 'start';
       partes.push(
-        `  <text x="${t.x}" y="${t.y}" fill="${t.cor}" font-family="${familiaFonte}" font-size="${t.tamanho}" font-weight="${t.peso}" letter-spacing="${t.espacamento}" text-anchor="${ancora}">${escaparXml(t.texto)}</text>`
+        `  <text x="${t.x}" y="${t.y}" fill="${t.cor}" font-family="${escaparXml(familiaFonte)}" font-size="${t.tamanho}" font-weight="${t.peso}" letter-spacing="${t.espacamento}" text-anchor="${ancora}">${escaparXml(t.texto)}</text>`
       );
     }
   }
@@ -1242,10 +1245,16 @@ export async function gerarImagemLogo(
   const ctxComTracking = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
 
   for (const t of geo.textos) {
+    const familiaFonte =
+      t.texto === 'SIGAP'
+        ? TIPOGRAFIA_SIGAP.marca.stack
+        : t.peso >= 700
+          ? TIPOGRAFIA_SIGAP.titulo.stack
+          : TIPOGRAFIA_SIGAP.corpo.stack;
     ctx.fillStyle = t.cor;
     ctx.textAlign = t.alinhamento;
     ctx.textBaseline = 'alphabetic';
-    ctx.font = `${t.peso} ${t.tamanho}px "Plus Jakarta Sans", "Manrope", system-ui, sans-serif`;
+    ctx.font = `${t.peso} ${t.tamanho}px ${familiaFonte}`;
     if ('letterSpacing' in ctxComTracking) {
       ctxComTracking.letterSpacing = `${t.espacamento}px`;
     }
@@ -1453,9 +1462,9 @@ export async function gerarKitCompletoMarcaZip(
   const encoder = new TextEncoder();
 
   const guiaTexto = [
-    'KIT OFICIAL DE IDENTIDADE VISUAL — SIGAP',
+    `KIT OFICIAL DE IDENTIDADE VISUAL — SIGAP v${VERSAO_IDENTIDADE_VISUAL}`,
     'Sistema de Gestão de Achados & Perdidos — IFRN Campus Natal - Centro Histórico',
-    'Conceito: "Entre Trilhos e Memórias"',
+    `Conceito: "${CONCEITO_MARCA_SIGAP}"`,
     '================================================================================',
     '',
     'CONTEÚDO DO PACOTE:',
@@ -1472,23 +1481,23 @@ export async function gerarKitCompletoMarcaZip(
     '- .jpg  : Imagem raster em alta resolução com fundo aplicado',
     '- .webp : Imagem moderna leve com transparência para web',
     '',
-    'PALETA CROMÁTICA DO SISTEMA & MARCA:',
-    '- Verde profundo      : #102C22 (escuro estrutural / tema escuro)',
-    '- Verde institucional : #174C36 (marca institucional)',
-    '- Verde ação          : #2E8B3C (estados ativos e confirmação)',
-    '- Vermelho institucional: #C52B40 (acento secundário e pino SIGAP)',
-    '- Vermelho complementar: #A61B2B (texto e destaques AA no tema claro)',
-    '- Vermelho claro      : #F87171 (destaques sobre verde profundo no escuro)',
-    '- Branco / Cinza-névoa: #FFFFFF / #F4F6F8 (superfícies do tema claro)',
-    '- Areia arquitetônica : #D9D3BD (assinaturas sobre verde profundo)',
-    '- Presets vetoriais SVG/PDF da logomarca preservam #075234 / #087B49.',
+    `PALETA CROMÁTICA OFICIAL v${VERSAO_IDENTIDADE_VISUAL}:`,
+    `- Verde profundo      : ${PALETA_SIGAP.verdeProfundo} (superfícies escuras / PWA / fundo claro-sobre-escuro)`,
+    `- Verde histórico     : ${PALETA_SIGAP.verdeHistorico} (estrutura da marca e cabeçalhos)`,
+    `- Verde de ação       : ${PALETA_SIGAP.verdeAcao} (ações primárias e destaques)`,
+    `- Vermelho institucional: ${PALETA_SIGAP.vermelhoInstitucional} (acento complementar e pino SIGAP)`,
+    `- Vermelho complementar: ${PALETA_SIGAP.vermelhoComplementar} (texto e destaques AA no tema claro)`,
+    `- Vermelho claro      : ${PALETA_SIGAP.vermelhoClaro} (destaques sobre verde profundo no tema escuro)`,
+    `- Azul patrimonial    : ${PALETA_SIGAP.azulPatrimonio} (informação e conferência)`,
+    `- Branco / Cinza neutro: ${PALETA_SIGAP.branco} / ${PALETA_SIGAP.cinzaNeutro} (superfícies do tema claro)`,
+    `- Areia arquitetônica : ${PALETA_SIGAP.areiaArquitetonica} (assinaturas editoriais e filete tricolor)`,
     '',
     'SISTEMA TIPOGRÁFICO (5 FAMÍLIAS):',
     '- Plus Jakarta Sans (800): Palavra SIGAP e assinatura da marca',
     '- Manrope (600, 700, 800): Títulos principais, seções e subtítulos',
     '- Inter (400, 500, 600): Textos, formulários, botões e metadados',
     '- JetBrains Mono (500–700): Códigos SIG-XXXX, IDs, versões e hexes',
-    '- Fraunces (500 Italic): Restrita a "Entre Trilhos e Memórias"',
+    `- Fraunces (500 Italic): Restrita a "${CONCEITO_MARCA_SIGAP}"`,
     '',
     'Criado e desenvolvido por Victor Batista e Erick Santana — SEAC & COAPAC (Sala D3).',
   ].join('\n');
@@ -1533,7 +1542,7 @@ export function dispararDownloadArquivo(blob: Blob, nomeArquivo: string) {
  * evitando bloqueios de navegação em iframe ou interceptação por Service Worker.
  */
 export async function baixarGuiaIdentidadeVisualPdf(): Promise<void> {
-  const nomeArquivo = 'SIGAP-Identidade-Visual-v3.17.0.pdf';
+  const nomeArquivo = ARQUIVO_MANUAL_IDENTIDADE_PDF;
   const fontes = [
     '/api/identidade-visual.pdf',
     `/${nomeArquivo}`,
