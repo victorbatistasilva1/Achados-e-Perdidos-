@@ -1,5 +1,5 @@
 import type { ItemAchado, KitTextosInstagram } from '../types/sigap';
-import { requisitarApi } from './sigapRepo';
+import { requisitarApi } from './apiClient';
 
 export async function gerarKitTextosInstagramApi(params: {
   itemId: string;
@@ -10,8 +10,8 @@ export async function gerarKitTextosInstagramApi(params: {
   const res = await requisitarApi<{ kit: KitTextosInstagram }>(
     '/api/instagram/gerar-textos',
     {
-      method: 'POST',
-      body: JSON.stringify({
+      metodo: 'POST',
+      corpo: {
         modo: 'objeto',
         itemId: params.itemId,
         ...(typeof params.documentoPessoal === 'boolean'
@@ -23,7 +23,7 @@ export async function gerarKitTextosInstagramApi(params: {
         ...(typeof params.variacao === 'number'
           ? { variacao: params.variacao }
           : {}),
-      }),
+      },
     }
   );
   return res.kit;
@@ -35,11 +35,11 @@ export async function gerarKitTextosResumoSemanalApi(
   return requisitarApi<{ kit: KitTextosInstagram; totalItens: number }>(
     '/api/instagram/gerar-textos',
     {
-      method: 'POST',
-      body: JSON.stringify({
+      metodo: 'POST',
+      corpo: {
         modo: 'resumo_semanal',
         variacao,
-      }),
+      },
     }
   );
 }
@@ -50,7 +50,7 @@ export async function registrarDownloadPostInstagramApi(
   const res = await requisitarApi<{ item: ItemAchado }>(
     `/api/instagram/itens/${encodeURIComponent(itemId)}/baixado`,
     {
-      method: 'POST',
+      metodo: 'POST',
     }
   );
   return res.item;

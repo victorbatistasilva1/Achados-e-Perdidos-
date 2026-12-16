@@ -4,9 +4,9 @@ import type { ItemAchado } from '../types/sigap';
 import {
   construirSlideSeguro,
   detectarDocumentoPessoal,
-  gerarAltTextFallbackInstagram,
-  gerarLegendaFallbackInstagram,
-  podeGerarPostParaItem,
+  gerarKitTextosFallbackInstagram,
+  gerarKitTextosResumoSemanalFallback,
+  obterStatusDownloadInstagram,
   selecionarItensResumoSemanal,
   textoContemPiiProibida,
 } from './instagramLogic';
@@ -51,7 +51,7 @@ test('construirSlideSeguro mascara documento pessoal (sem foto, nome ou detalhes
 
   const slide = construirSlideSeguro(itemDoc);
   assert.equal(slide.documentoPessoal, true);
-  assert.equal(slide.nome, 'Documento pessoal encontrado');
+  assert.equal(slide.nome, 'Documento pessoal');
   assert.equal(slide.descricao, '');
   assert.equal(slide.fotoUrl, undefined);
 
@@ -68,22 +68,25 @@ test('construirSlideSeguro mascara documento pessoal (sem foto, nome ou detalhes
   assert.equal(textoContemPiiProibida(textoSlide, itemNormal), false);
 });
 
-test('podeGerarPostParaItem bloqueia repetição em menos de 7 dias e libera após 7 dias', () => {
+test('obterStatusDownloadInstagram sinaliza download recente (<7 dias) e bloqueia devolvido', () => {
   const agora = new Date('2026-12-15T12:00:00.000Z');
 
   const devolvido = criarItemExemplo({ status: 'devolvido' });
-  assert.equal(podeGerarPostParaItem(devolvido, agora).permitido, false);
+  assert.equal(obterStatusDownloadInstagram(devolvido, agora).elegivel, false);
 
-  const recente = criarItemExemplo({ postadoEm: '2026-12-12T12:00:00.000Z' });
-  const resRecente = podeGerarPostParaItem(recente, agora);
-  assert.equal(resRecente.permitido, false);
+  const recente = criarItemExemplo({ baixadoEm: '2026-12-12T12:00:00.000Z' });
+  const resRecente = obterStatusDownloadInstagram(recente, agora);
+  assert.equal(resRecente.elegivel, true);
+  assert.equal(resRecente.baixadoRecentemente, true);
   assert.equal(resRecente.diasRestantes, 4);
 
-  const antigo = criarItemExemplo({ postadoEm: '2026-12-08T11:59:59.000Z' });
-  assert.equal(podeGerarPostParaItem(antigo, agora).permitido, true);
+  const antigo = criarItemExemplo({ baixadoEm: '2026-12-08T11:59:59.000Z' });
+  const resAntigo = obterStatusDownloadInstagram(antigo, agora);
+  assert.equal(resAntigo.elegivel, true);
+  assert.equal(resAntigo.baixadoRecentemente, false);
 });
 
-test('selecionarItensResumoSemanal limita a 10 slides, prioriza +60 dias e exclui devolvidos/recentes', () => {
+test('selecionarItensResumoSemanal limita a 10 slides, prioriza +60 dias e exclui devolvidos', () => {
   const agora = new Date('2026-12-15T12:00:00.000Z');
   const lista: ItemAchado[] = [];
 
@@ -114,26 +117,19 @@ test('selecionarItensResumoSemanal limita a 10 slides, prioriza +60 dias e exclu
       id: 'devolvido-1',
       status: 'devolvido',
       dataAchado: '2026-01-01',
-    }),
-    criarItemExemplo({
-      id: 'cooldown-1',
-      dataAchado: '2026-01-01',
-      postadoEm: '2026-12-14T10:00:00.000Z',
     })
   );
 
   const selecionados = selecionarItensResumoSemanal(lista, agora, 10);
   assert.equal(selecionados.length, 10);
-  // Os 5 primeiros devem ser todos os itens +60 dias em ordem decrescente de idade
   assert.deepEqual(
     selecionados.slice(0, 5).map((i) => i.id),
     ['antigo-1', 'antigo-2', 'antigo-3', 'antigo-4', 'antigo-5']
   );
   assert.equal(selecionados.some((i) => i.id === 'devolvido-1'), false);
-  assert.equal(selecionados.some((i) => i.id === 'cooldown-1'), false);
 });
 
-test('gerarLegendaFallbackInstagram e gerarAltTextFallbackInstagram seguem diretrizes institucionais e zero PII', () => {
+test('gerarKitTextosFallbackInstagram e gerarKitTextosResumoSemanalFallback seguem diretrizes institucionais e zero PII', () => {
   const slideDoc = construirSlideSeguro(
     criarItemExemplo({
       codigo: 'SIG-0099',
@@ -145,20 +141,16 @@ test('gerarLegendaFallbackInstagram e gerarAltTextFallbackInstagram seguem diret
     })
   );
 
-  const legenda = gerarLegendaFallbackInstagram({
-    tipo: 'achado',
-    slides: [slideDoc],
-  });
-  const altText = gerarAltTextFallbackInstagram({
-    tipo: 'achado',
-    slides: [slideDoc],
-  });
+  const kit = gerarKitTextosFallbackInstagram({ slide: slideDoc });
+  assert.match(kit.legendas.completa, /SIG-0099/);
+  assert.match(kit.legendas.completa, /Sala D3/);
+  assert.match(kit.legendas.completa, /link na bio/i);
+  assert.match(kit.hashtags, /#SIGAP/);
+  assert.equal(kit.legendas.completa.includes('Pedro Souza'), false);
+  assert.equal(kit.altText.includes('Pedro Souza'), false);
+  assert.match(kit.altText, /Documento pessoal/);
 
-  assert.match(legenda, /SIG-0099/);
-  assert.match(legenda, /Sala D3/);
-  assert.match(legenda, /link na bio/i);
-  assert.match(legenda, /#SIGAP/);
-  assert.equal(legenda.includes('Pedro Souza'), false);
-  assert.equal(altText.includes('Pedro Souza'), false);
-  assert.match(altText, /Documento pessoal encontrado/);
+  const kitResumo = gerarKitTextosResumoSemanalFallback([slideDoc]);
+  assert.match(kitResumo.legendas.completa, /Resumo semanal/);
+  assert.equal(kitResumo.legendas.completa.includes('Pedro Souza'), false);
 });

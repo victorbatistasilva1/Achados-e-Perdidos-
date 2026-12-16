@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGAP – Central de posts para o Instagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--ink:#1E293B;--green:#087B49;--green-d:#075234;--paper:#F4F6F5;--line:#DBE2DE;--muted:#475569;
+--display:'Manrope','Trebuchet MS',sans-serif;--body:'Inter','Segoe UI',sans-serif;--mono:'JetBrains Mono',Consolas,monospace;--logo:'Plus Jakarta Sans','Trebuchet MS',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 var(--body)}
+:focus-visible{outline:2.5px solid var(--green);outline-offset:2px}
+.top{position:relative;background:var(--green-d);color:#fff;padding:26px clamp(16px,4vw,48px) 18px}
+.top::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#087B49 0 76%,#2C699A 76% 86%,#C52B40 86% 100%)}
+.top h1{margin:0;font:800 clamp(1.6rem,4vw,2.2rem)/1.1 var(--logo)}
+.top h1 small{font:600 1rem var(--body);color:#CFE6D5;margin-left:8px}
+main{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,560px);gap:28px;padding:24px clamp(16px,4vw,48px);justify-content:center;align-items:start}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+h2{margin:0;font:700 1.2rem var(--display)}
+label,legend{display:grid;gap:5px;font-weight:600;font-size:.92rem}
+fieldset{border:0;margin:0;padding:0}
+select,textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;width:100%;color:var(--ink);background:#fff}
+textarea{font-size:.9rem;min-height:70px}#leg{min-height:190px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.9rem}.ck input{margin-top:4px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.chips label{display:block;font-weight:500}
+.chips input{position:absolute;opacity:0;width:1px;height:1px}
+.chips span{display:block;text-align:center;padding:9px 6px;border:1.5px solid var(--line);border-radius:6px;cursor:pointer;font-size:.9rem}
+.chips small{display:block;color:var(--muted);font-size:.75rem}
+.chips input:checked+span{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.chips input:checked+span small{color:#D5E9DC}
+.chips input:focus-visible+span{outline:2.5px solid var(--green);outline-offset:2px}
+.linha{display:flex;justify-content:space-between;align-items:end;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:600 .95rem var(--body);padding:9px 14px;border-radius:6px;border:0;background:var(--green);color:#fff;cursor:pointer}
+.btn:hover{background:var(--green-d)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.ghost:hover{background:var(--paper)}
+.btn.sm{padding:5px 10px;font-size:.82rem}
+.nota{font-size:.85rem;color:var(--muted);margin:0}
+#aviso{min-height:1.3em;font-weight:600;color:var(--green-d);margin:0;font-size:.9rem}
+.prev{overflow:auto;max-height:86vh;border:1px dashed var(--line);border-radius:10px;padding:10px;background:#EAEFEC}
+/* Arte do post. Medidas em px CSS; exporta com scale 2 */
+#post{width:540px;height:675px;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;padding:44px 40px 34px;margin:0 auto;
+background:linear-gradient(145deg,#075234,#0B422B 50%,#123629);font-family:var(--body)}
+#post .fil{position:absolute;inset:0 0 auto;height:8px;background:linear-gradient(90deg,#087B49 0 76%,#2C699A 76% 86%,#C52B40 86% 100%)}
+.cab{display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:16px}
+.logo{font:800 34px/1 var(--logo);letter-spacing:-.01em}
+.sub{font-size:11px;line-height:1.35;color:#CFE6D5;border-left:2px solid #22C55E;padding-left:12px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.sel{align-self:flex-start;background:#FFFBEB;color:#B45309;border:1px solid #F5D9A8;border-radius:999px;font:700 12px var(--body);letter-spacing:.06em;padding:5px 14px}
+.card{background:#fff;color:var(--ink);border-radius:12px;padding:26px 26px 22px;display:grid;gap:10px}
+.cod{justify-self:start;font:600 14px var(--mono);color:var(--green-d);background:#D5E9DC;border-radius:6px;padding:3px 10px}
+.card h2{font:800 34px/1.1 var(--display);letter-spacing:-.01em}
+.card p{margin:0;font-size:15px;color:#475569}
+.card dl{margin:6px 0 0;display:grid;gap:4px;font-size:14px;border-top:1px dashed var(--line);padding-top:12px}
+.card dl div{display:flex;gap:8px}.card dt{color:#64748B}.card dd{margin:0;font-weight:600}
+.rod{display:grid;gap:3px;border-top:1px solid rgba(255,255,255,.2);padding-top:14px}
+.rod b{font:800 15px var(--display);letter-spacing:.05em}.rod span{font-size:13px;color:#CFE6D5}
+/* Quadrado 1:1 */
+#post.f-quad{height:540px;padding:38px 36px 28px}
+.f-quad .card{padding:20px 24px}.f-quad .card h2{font-size:30px}.f-quad .mid{gap:12px}
+/* Story 9:16 (respeita as zonas de interface do Instagram) */
+#post.f-story{height:960px;padding:130px 40px 150px}
+.f-story .card h2{font-size:40px}.f-story .card p{font-size:17px}.f-story .card dl{font-size:16px}.f-story .rod b{font-size:17px}.f-story .rod span{font-size:15px}
+/* Paisagem 1.91:1 */
+#post.f-pais{height:283px;padding:24px 28px 14px}
+.f-pais .cab{padding-bottom:8px}.f-pais .logo{font-size:22px}.f-pais .sub{font-size:9px}
+.f-pais .mid{gap:8px}.f-pais .sel{font-size:9px;padding:3px 10px}
+.f-pais .card{padding:12px 16px;gap:4px}.f-pais .card h2{font-size:20px}.f-pais .card p{display:none!important}
+.f-pais .cod{font-size:11px;padding:1px 8px}
+.f-pais .card dl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:11px;border:0;padding:0;margin:0}
+.f-pais .rod{padding-top:6px;border:0}.f-pais .rod b{font-size:11px}.f-pais .rod span{display:none}
+.fotoctl{display:grid;gap:6px}
+input[type=file]{font:inherit;font-size:.9rem;max-width:100%}
+/* Foto do objeto no post */
+.foto{display:none;height:150px;border-radius:8px;background:#D5E9DC center/cover no-repeat}
+.tem-foto .foto{display:block}
+.tem-foto p{display:none!important}
+.card.tem-foto{gap:8px;padding:18px 20px}
+.tem-foto h2{font-size:28px}
+.f-story .tem-foto .foto{height:230px}
+.f-story .tem-foto h2{font-size:34px}
+.f-quad .card.tem-foto,.f-pais .card.tem-foto{grid-template-columns:170px 1fr;column-gap:18px;align-items:start}
+.f-quad .tem-foto>*,.f-pais .tem-foto>*{grid-column:2}
+.f-quad .tem-foto>.foto,.f-pais .tem-foto>.foto{grid-column:1;grid-row:1/span 3;height:auto;min-height:130px;align-self:stretch}
+.f-quad .tem-foto h2{font-size:24px}
+.f-pais .card.tem-foto{grid-template-columns:120px 1fr;column-gap:12px;padding:10px 12px}
+.f-pais .tem-foto>.foto{min-height:90px}
+.f-pais .tem-foto h2{font-size:18px}
+#post.f-story{padding:120px 40px 140px}
+</style>
+</head>
+<body>
+<header class="top"><h1>SIGAP <small>Central de posts para o Instagram</small></h1></header>
+<main>
+ <section class="panel" aria-labelledby="t1">
+  <h2 id="t1">1. Objeto e formato</h2>
+  <label>Objeto do acervo <select id="sel"></select></label>
+  <label class="ck"><input type="checkbox" id="doc"> Documento pessoal (o post não mostra nome nem detalhes)</label>
+  <div class="fotoctl">
+   <label for="arq">Foto do objeto (opcional)</label>
+   <input type="file" id="arq" accept="image/*">
+   <div class="btns"><button class="btn ghost sm" id="tirar" type="button">Remover foto</button><span id="fnota" class="nota"></span></div>
+  </div>
+  <fieldset>
+   <legend>Formato da imagem</legend>
+   <div class="chips" id="fmts">
+    <label><input type="radio" name="fmt" value="feed" checked><span>Feed retrato<small>4:5 · 1080×1350</small></span></label>
+    <label><input type="radio" name="fmt" value="quad"><span>Quadrado<small>1:1 · 1080×1080</small></span></label>
+    <label><input type="radio" name="fmt" value="story"><span>Story / Reels<small>9:16 · 1080×1920</small></span></label>
+    <label><input type="radio" name="fmt" value="pais"><span>Paisagem<small>1,91:1 · 1080×566</small></span></label>
+   </div>
+  </fieldset>
+  <div class="btns">
+   <button class="btn" id="baixar">Baixar este formato (JPG)</button>
+   <button class="btn ghost" id="zip">Baixar todos (ZIP)</button>
+  </div>
+  <h2 id="t2" style="margin-top:6px">2. Textos para copiar</h2>
+  <label>Tom da legenda
+   <select id="tom">
+    <option value="completa">Completa</option><option value="curta">Curta</option>
+    <option value="inst">Institucional</option><option value="leve">Leve e engajadora</option>
+   </select>
+  </label>
+  <div><div class="linha"><label for="leg">Legenda (editável)</label><button class="btn ghost sm" data-copiar="leg">Copiar</button></div><textarea id="leg"></textarea></div>
+  <div><div class="linha"><label for="hash">Hashtags</label><button class="btn ghost sm" data-copiar="hash">Copiar</button></div><textarea id="hash"></textarea></div>
+  <div><div class="linha"><label for="story">Texto curto para Story</label><button class="btn ghost sm" data-copiar="story">Copiar</button></div><textarea id="story"></textarea></div>
+  <div><div class="linha"><label for="alt">Texto alternativo da imagem</label><button class="btn ghost sm" data-copiar="alt">Copiar</button></div><textarea id="alt"></textarea></div>
+  <p id="aviso" role="status" aria-live="polite"></p>
+  <p class="nota">Revise a imagem e os textos antes de postar. Nunca publique nome ou matrícula de quem alegou ser dono.</p>
+ </section>
+ <section class="prev" aria-label="Pré-visualização do post">
+  <div id="post">
+   <div class="fil"></div>
+   <div class="cab"><span class="logo">SIGAP</span><span class="sub">Achados &amp; Perdidos<br>IFRN Campus Natal – Centro Histórico</span></div>
+   <div class="mid">
+    <span class="sel">AGUARDANDO DONO</span>
+    <div class="card" id="card">
+     <div class="foto" id="pFoto" role="img" aria-label="Foto do objeto"></div>
+     <span class="cod" id="pCod"></span>
+     <h2 id="pNome"></h2>
+     <p id="pDesc"></p>
+     <dl><div><dt>Achado em:</dt><dd id="pLocal"></dd></div><div><dt>Turno:</dt><dd id="pTurno"></dd></div><div><dt>Data:</dt><dd id="pData"></dd></div></dl>
+    </div>
+   </div>
+   <div class="rod"><b>ENCONTRE. IDENTIFIQUE. RECUPERE.</b><span>É seu? Retire na Sala D3 · seg–sex, 07h30–21h00</span><span>Acervo completo: link na bio</span></div>
+  </div>
+ </section>
+</main>
+<script>
+const hoje=new Date().toISOString().slice(0,10);
+const itens=[
+ {id:3,nome:'Garrafa térmica azul',desc:'Marca Stanley, adesivo de coqueiro na tampa.',local:'Pátio',turno:'Matutino',data:hoje,doc:false},
+ {id:2,nome:'Calculadora científica',desc:'Casio fx-82, capa preta.',local:'Biblioteca',turno:'Vespertino',data:hoje,doc:false},
+ {id:4,nome:'Carteira de estudante',desc:'',local:'Corredor',turno:'Noturno',data:hoje,doc:true}
+];
+const fotos={};
+const FMT={feed:{c:'',n:'feed-4x5'},quad:{c:'f-quad',n:'quadrado-1x1'},story:{c:'f-story',n:'story-9x16'},pais:{c:'f-pais',n:'paisagem-1.91x1'}};
+const $=id=>document.getElementById(id);
+const cod=n=>'SIG-'+String(n).padStart(4,'0');
+const dataBR=d=>d.split('-').reverse().join('/');
+const fmt=()=>document.querySelector('input[name=fmt]:checked').value;
+$('sel').innerHTML=itens.map(i=>`<option value="${i.id}">${cod(i.id)} · ${i.doc?'Documento pessoal':i.nome}</option>`).join('');
+const atual=()=>({...itens.find(x=>x.id==$('sel').value),doc:$('doc').checked});
+const HASH='#SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico #Natal #RioGrandeDoNorte';
+const COMO='É seu? Venha à Sala D3 (Secretaria Acadêmica), de segunda a sexta, das 07h30 às 21h00, com um documento com foto.';
+
+function textos(i,tom){
+  const o=i.doc?'um documento pessoal':i.nome, c=cod(i.id);
+  const onde=`Encontrado em ${i.local} (turno ${i.turno.toLowerCase()}), em ${dataBR(i.data)}.`;
+  const T={
+   completa:(i.doc?'Um documento pessoal foi encontrado no campus.':`Achado no campus: ${i.nome}.`)+`\n\n${onde} Código ${c}.\n\n${COMO} Veja o acervo completo pelo link na bio.\n\nCompartilhe para ajudar o dono a encontrar.`,
+   curta:`Achado: ${o} (${c}). ${onde} Retire na Sala D3, seg–sex, 07h30–21h00, com documento com foto. Acervo no link da bio.`,
+   inst:`A SEAC do IFRN Campus Natal – Centro Histórico informa que ${o} (${c}) está sob guarda do SIGAP. ${onde}\n\nO proprietário deve comparecer à Sala D3, de segunda a sexta, das 07h30 às 21h00, com documento com foto. Mais informações: SEAC, (84) 4005-0960.`,
+   leve:`Será que alguém está procurando ${o}? Ele está esperando pelo dono na Sala D3!\n\n${onde} Código ${c}.\n\nMarque quem pode estar procurando e compartilhe nos stories. ${COMO} Acervo completo no link da bio.`
+  };
+  return T[tom];
+}
+function preencheTextos(){
+  const i=atual(),o=i.doc?'documento pessoal':i.nome;
+  $('leg').value=textos(i,$('tom').value);
+  $('hash').value=HASH;
+  $('story').value=i.doc?`ACHADO: documento pessoal\n${cod(i.id)}\nRetire na Sala D3`:`ACHADO: ${i.nome}\n${cod(i.id)} · ${i.local}\nRetire na Sala D3`;
+  $('alt').value=`Arte do SIGAP em verde-escuro com faixa tricolor no topo e um cartão branco${(!i.doc&&fotos[i.id])?' com a foto do objeto':''}: ${o}, código ${cod(i.id)}, achado em ${i.local}, turno ${i.turno.toLowerCase()}, em ${dataBR(i.data)}. Selo "Aguardando dono". Retirada na Sala D3.`;
+}
+function render(){
+  const i=atual();
+  $('pCod').textContent=cod(i.id);
+  $('pNome').textContent=i.doc?'Documento pessoal':i.nome;
+  $('pDesc').textContent=i.doc?'Por segurança, não divulgamos detalhes. Traga um documento com foto para retirar.':i.desc;
+  $('pDesc').style.display=$('pDesc').textContent?'block':'none';
+  $('pLocal').textContent=i.local;$('pTurno').textContent=i.turno;$('pData').textContent=dataBR(i.data);
+  $('post').className=FMT[fmt()].c;
+  const f=!i.doc&&fotos[i.id];
+  $('card').classList.toggle('tem-foto',!!f);
+  $('pFoto').style.backgroundImage=f?`url("${f}")`:'none';
+  $('fnota').textContent=i.doc?'Documentos pessoais não mostram foto no post.':(fotos[i.id]?'Foto anexada ao post.':'Sem foto: o post usa só o texto.');
+}
+function aviso(t){$('aviso').textContent=t;setTimeout(()=>$('aviso').textContent='',2800)}
+const carrega=()=>{const i=atual(),u=!i.doc&&fotos[i.id];return u?new Promise(r=>{const m=new Image();m.onload=m.onerror=r;m.src=u}):null};
+async function foto(f){
+  $('post').className=FMT[f].c;await document.fonts.ready;await carrega();
+  const c=await html2canvas($('post'),{scale:2,backgroundColor:'#075234',useCORS:true});
+  return c.toDataURL('image/jpeg',.92);
+}
+function baixa(url,nome){const a=document.createElement('a');a.href=url;a.download=nome;a.click()}
+const pronto=()=>typeof html2canvas!=='undefined';
+$('sel').onchange=()=>{$('doc').checked=itens.find(x=>x.id==$('sel').value).doc;render();preencheTextos()};
+$('doc').onchange=()=>{render();preencheTextos()};
+$('tom').onchange=preencheTextos;
+$('fmts').addEventListener('change',render);
+$('baixar').onclick=async()=>{
+  if(!pronto()){aviso('Não foi possível carregar o gerador de imagem. Verifique a internet.');return}
+  const f=fmt();baixa(await foto(f),`${cod(atual().id)}-${FMT[f].n}.jpg`);render();aviso('Imagem baixada.');
+};
+$('zip').onclick=async()=>{
+  if(!pronto()||typeof JSZip==='undefined'){aviso('Não foi possível carregar o gerador de ZIP. Verifique a internet.');return}
+  aviso('Gerando os 4 formatos...');
+  const z=new JSZip(),i=atual(),tons={completa:'Completa',curta:'Curta',inst:'Institucional',leve:'Leve e engajadora'};
+  for(const f of Object.keys(FMT)) z.file(`${cod(i.id)}-${FMT[f].n}.jpg`,(await foto(f)).split(',')[1],{base64:true});
+  let t='LEGENDAS\n\n';for(const k in tons) t+=`--- ${tons[k]} ---\n${textos(i,k)}\n\n`;
+  t+=`HASHTAGS\n${$('hash').value}\n\nTEXTO PARA STORY\n${$('story').value}\n\nTEXTO ALTERNATIVO\n${$('alt').value}\n`;
+  z.file(`${cod(i.id)}-textos.txt`,t);
+  baixa(URL.createObjectURL(await z.generateAsync({type:'blob'})),`${cod(i.id)}-posts-instagram.zip`);
+  render();aviso('Pacote baixado: 4 imagens e um arquivo com os textos.');
+};
+document.querySelectorAll('[data-copiar]').forEach(b=>b.onclick=async()=>{
+  const el=$(b.dataset.copiar);
+  try{await navigator.clipboard.writeText(el.value);aviso('Copiado.')}catch(e){el.select();aviso('Selecione e copie com Ctrl+C.')}
+});
+function reduz(u){return new Promise(r=>{const m=new Image();m.onload=()=>{const k=Math.min(1,1400/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.88))};m.onerror=()=>r(null);m.src=u})}
+$('arq').onchange=e=>{const a=e.target.files[0];if(!a)return;const l=new FileReader();l.onload=async()=>{const u=await reduz(l.result);if(!u){aviso('Não foi possível ler essa imagem.');return}fotos[atual().id]=u;render();preencheTextos();aviso('Foto anexada ao post.')};l.readAsDataURL(a);e.target.value=''};
+$('tirar').onclick=()=>{delete fotos[atual().id];render();preencheTextos()};
+$('doc').checked=itens[0].doc;render();preencheTextos();
+</script>
+</body>
+</html>

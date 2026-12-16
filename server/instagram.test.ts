@@ -5,11 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { criarAppSigap } from './app.ts';
-import { gerarLegendaEAltTextInstagram } from './instagramAi.ts';
-import {
-  calcularStatusTokenInstagram,
-  validarEExtrairJpegBase64,
-} from './instagramGraph.ts';
+import { gerarKitTextosInstagram } from './instagramAi.ts';
 import { construirSlideSeguro } from '../src/utils/instagramLogic.ts';
 
 interface ServidorTeste {
@@ -77,18 +73,7 @@ async function reqJson(
   return { status: res.status, json, res };
 }
 
-function criarJpegFakeBase64(): string {
-  const bytes = Buffer.alloc(64, 0xaa);
-  bytes[0] = 0xff;
-  bytes[1] = 0xd8;
-  bytes[2] = 0xff;
-  bytes[3] = 0xe0;
-  bytes[62] = 0xff;
-  bytes[63] = 0xd9;
-  return `data:image/jpeg;base64,${bytes.toString('base64')}`;
-}
-
-test('Instagram API: auto-rascunho ao registrar objeto, RBAC, aprovação obrigatória, anti-repetição 7d e Voltou para casa sem PII', async (t) => {
+test('Instagram API: RBAC, geração de textos sem PII, resumo semanal e marcação de post baixado', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sigap-ig-api-'));
   const srv = await iniciarServidorTeste(dir);
   t.after(async () => {
@@ -137,15 +122,20 @@ test('Instagram API: auto-rascunho ao registrar objeto, RBAC, aprovação obriga
   const bolsistaToken = String(loginBolsista.json.token);
 
   // 2. Segurança RBAC: anônimo (401) e bolsista (403) não acessam /api/instagram/*
-  const anonRes = await reqJson(srv.baseUrl, '/api/instagram/posts');
+  const anonRes = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
+    method: 'POST',
+    body: { modo: 'resumo_semanal' },
+  });
   assert.equal(anonRes.status, 401);
 
-  const bolsistaRes = await reqJson(srv.baseUrl, '/api/instagram/posts', {
+  const bolsistaRes = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
+    method: 'POST',
     token: bolsistaToken,
+    body: { modo: 'resumo_semanal' },
   });
   assert.equal(bolsistaRes.status, 403);
 
-  // 3. Registrar objeto cria rascunho automaticamente (incluindo detecção de documento pessoal)
+  // 3. Registrar objetos (um documento pessoal com PII e uma garrafa)
   const hoje = new Date().toISOString().slice(0, 10);
   const criarDoc = await reqJson(srv.baseUrl, '/api/itens', {
     method: 'POST',
@@ -182,85 +172,45 @@ test('Instagram API: auto-rascunho ao registrar objeto, RBAC, aprovação obriga
   assert.equal(criarGarrafa.status, 201);
   const itemGarrafa = criarGarrafa.json.item as { id: string; codigo: string };
 
-  const listaPosts1 = await reqJson(srv.baseUrl, '/api/instagram/posts', {
+  // 4. Gerar textos para documento pessoal mascara nome e zero PII
+  const textosDoc = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
+    method: 'POST',
     token: adminToken,
+    body: { modo: 'objeto', itemId: itemDoc.id },
   });
-  assert.equal(listaPosts1.status, 200);
-  const posts1 = listaPosts1.json.posts as Array<{
-    id: string;
-    codigoPrincipal: string;
-    status: string;
-    documentoPessoal: boolean;
-    legenda: string;
-    slides: Array<{ nome: string; descricao: string; fotoUrl?: string }>;
-  }>;
-
-  const postDoc = posts1.find((p) => p.codigoPrincipal === itemDoc.codigo);
-  assert.ok(postDoc);
-  assert.equal(postDoc.status, 'rascunho');
-  assert.equal(postDoc.documentoPessoal, true);
-  assert.equal(postDoc.slides[0].nome, 'Documento pessoal encontrado');
-  assert.equal(postDoc.slides[0].descricao, '');
-  assert.equal(postDoc.slides[0].fotoUrl, undefined);
-  assert.equal(postDoc.legenda.includes('Lucas Mendes'), false);
-  assert.equal(postDoc.legenda.includes('Maria Servidora'), false);
-
-  const postGarrafa = posts1.find((p) => p.codigoPrincipal === itemGarrafa.codigo);
-  assert.ok(postGarrafa);
-
-  // 4. Não permite publicar rascunho sem aprovação prévia
-  const pubSemAprovar = await reqJson(
-    srv.baseUrl,
-    `/api/instagram/posts/${postGarrafa.id}/publicar`,
-    {
-      method: 'POST',
-      token: adminToken,
-      body: { modo: 'manual' },
-    }
-  );
-  assert.equal(pubSemAprovar.status, 409);
-
-  // 5. Aprovar e marcar como publicado registra aprovadoPor/aprovadoEm e ativa cooldown de 7 dias
-  const aprovar = await reqJson(
-    srv.baseUrl,
-    `/api/instagram/posts/${postGarrafa.id}/aprovar`,
-    {
-      method: 'POST',
-      token: adminToken,
-    }
-  );
-  assert.equal(aprovar.status, 200);
-  const postAprovado = aprovar.json.post as {
-    status: string;
-    aprovadoPor?: string;
-    aprovadoEm?: string;
+  assert.equal(textosDoc.status, 200);
+  const kitDoc = textosDoc.json.kit as {
+    legendas: { completa: string };
+    altText: string;
   };
-  assert.equal(postAprovado.status, 'aprovado');
-  assert.equal(postAprovado.aprovadoPor, 'Admin Geral IG');
-  assert.ok(postAprovado.aprovadoEm);
+  assert.equal(kitDoc.legendas.completa.includes('Lucas Mendes'), false);
+  assert.equal(kitDoc.legendas.completa.includes('Maria Servidora'), false);
+  assert.match(kitDoc.altText, /Documento pessoal/i);
 
-  const publicarManual = await reqJson(
+  // 5. Registrar download do post do item e verificar timestamp
+  const marcarBaixado = await reqJson(
     srv.baseUrl,
-    `/api/instagram/posts/${postGarrafa.id}/publicar`,
-    {
-      method: 'POST',
-      token: adminToken,
-      body: { modo: 'manual' },
-    }
-  );
-  assert.equal(publicarManual.status, 200);
-
-  const repetirAntesDe7d = await reqJson(
-    srv.baseUrl,
-    `/api/instagram/posts/item/${itemGarrafa.id}`,
+    `/api/instagram/itens/${itemGarrafa.id}/baixado`,
     {
       method: 'POST',
       token: adminToken,
     }
   );
-  assert.equal(repetirAntesDe7d.status, 409);
+  assert.equal(marcarBaixado.status, 200);
+  const itemBaixado = marcarBaixado.json.item as { baixadoEm?: string; baixadoPor?: string };
+  assert.ok(itemBaixado.baixadoEm);
+  assert.equal(itemBaixado.baixadoPor, 'Admin Geral IG');
 
-  // 6. Devolver item com gerarPostDevolucao remove fila pendente e cria "Voltou para casa" sem PII
+  // 6. Resumo semanal inclui itens aguardando elegíveis
+  const resumoOk = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
+    method: 'POST',
+    token: adminToken,
+    body: { modo: 'resumo_semanal' },
+  });
+  assert.equal(resumoOk.status, 200);
+  assert.ok(Number(resumoOk.json.totalItens) >= 1);
+
+  // 7. Devolver item bloqueia geração de textos e marcação de download
   const devolver = await reqJson(
     srv.baseUrl,
     `/api/itens/${itemDoc.id}/devolver`,
@@ -271,93 +221,17 @@ test('Instagram API: auto-rascunho ao registrar objeto, RBAC, aprovação obriga
         donoTipo: 'Aluno',
         donoNome: 'Lucas Mendes Confidencial',
         donoMatricula: '20249998887',
-        gerarPostDevolucao: true,
       },
     }
   );
   assert.equal(devolver.status, 200);
 
-  const listaPosts2 = await reqJson(srv.baseUrl, '/api/instagram/posts', {
-    token: adminToken,
-  });
-  const posts2 = listaPosts2.json.posts as Array<{
-    id: string;
-    tipo: string;
-    status: string;
-    codigoPrincipal: string;
-    legenda: string;
-    altText: string;
-  }>;
-
-  const rascunhoAntigoDoc = posts2.find((p) => p.id === postDoc.id);
-  assert.equal(rascunhoAntigoDoc?.status, 'descartado');
-
-  const postVoltou = posts2.find(
-    (p) => p.tipo === 'voltou_para_casa' && p.codigoPrincipal === itemDoc.codigo
-  );
-  assert.ok(postVoltou);
-  assert.equal(postVoltou.status, 'rascunho');
-  assert.equal(postVoltou.legenda.includes('Lucas Mendes'), false);
-  assert.equal(postVoltou.legenda.includes('20249998887'), false);
-  assert.equal(postVoltou.altText.includes('Lucas Mendes'), false);
-
-  // 6b. Resumo semanal em carrossel inclui itens aguardando elegíveis (máx 10) e exclui devolvidos/em cooldown
-  const criarTerceiro = await reqJson(srv.baseUrl, '/api/itens', {
+  const textosDevolvido = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
     method: 'POST',
     token: adminToken,
-    body: {
-      nome: 'Caderno universitário vermelho',
-      descricao: 'Capa dura 10 matérias',
-      local: 'Corredor',
-      sala: '',
-      turno: 'Noturno',
-      dataAchado: '2026-09-10',
-      encontradoPor: 'Maria Servidora',
-      encontradoPorTipo: 'Servidor',
-    },
+    body: { modo: 'objeto', itemId: itemDoc.id },
   });
-  assert.equal(criarTerceiro.status, 201);
-  const itemTerceiro = criarTerceiro.json.item as { id: string; codigo: string };
-
-  const resumoOk = await reqJson(srv.baseUrl, '/api/instagram/posts/resumo-semanal', {
-    method: 'POST',
-    token: adminToken,
-    body: {},
-  });
-  assert.equal(resumoOk.status, 201);
-  const postResumo = resumoOk.json.post as {
-    tipo: string;
-    formato: string;
-    itemIds: string[];
-    slides: unknown[];
-  };
-  assert.equal(postResumo.tipo, 'resumo_semanal');
-  assert.equal(postResumo.formato, 'carrossel');
-  assert.ok(postResumo.slides.length >= 1 && postResumo.slides.length <= 10);
-  assert.equal(postResumo.itemIds.includes(itemTerceiro.id), true);
-  assert.equal(postResumo.itemIds.includes(itemDoc.id), false);
-  assert.equal(postResumo.itemIds.includes(itemGarrafa.id), false);
-
-  // 7. Upload e leitura pública de JPEG para Graph API + validação contra path traversal
-  const uploadOk = await reqJson(srv.baseUrl, '/api/instagram/midia', {
-    method: 'POST',
-    token: adminToken,
-    body: { imagemBase64: criarJpegFakeBase64() },
-  });
-  assert.equal(uploadOk.status, 201);
-  const arquivo = String(uploadOk.json.arquivo);
-  assert.match(arquivo, /^ig-[a-zA-Z0-9_-]+\.jpg$/);
-
-  const getPublico = await fetch(`${srv.baseUrl}/api/instagram/midia/${arquivo}`, {
-    headers: { Connection: 'close' },
-  });
-  assert.equal(getPublico.status, 200);
-  assert.equal(getPublico.headers.get('content-type'), 'image/jpeg');
-
-  const getTraversal = await fetch(`${srv.baseUrl}/api/instagram/midia/..%2Fstore.json`, {
-    headers: { Connection: 'close' },
-  });
-  assert.equal(getTraversal.status, 400);
+  assert.equal(textosDevolvido.status, 409);
 });
 
 test('Gemini AI: retenta até 3 vezes em 503/429 antes de usar modelo fixo e aceita JSON válido na 2ª tentativa', async () => {
@@ -374,9 +248,8 @@ test('Gemini AI: retenta até 3 vezes em 503/429 antes de usar modelo fixo e ace
 
   // Cenário 1: 3 erros 503 seguidos -> fallback determinístico
   let chamadas1 = 0;
-  const resFallback = await gerarLegendaEAltTextInstagram({
-    tipo: 'achado',
-    slides: [slide],
+  const resFallback = await gerarKitTextosInstagram({
+    slide,
     apiKey: 'chave-teste',
     atrasosMs: [1, 1, 1],
     executor: async () => {
@@ -387,14 +260,13 @@ test('Gemini AI: retenta até 3 vezes em 503/429 antes de usar modelo fixo e ace
     },
   });
   assert.equal(chamadas1, 3);
-  assert.equal(resFallback.origemLegenda, 'modelo');
-  assert.match(resFallback.legenda, /SIG-0321/);
+  assert.equal(resFallback.origem, 'modelo');
+  assert.match(resFallback.legendas.completa, /SIG-0321/);
 
   // Cenário 2: 429 na 1ª tentativa e sucesso na 2ª
   let chamadas2 = 0;
-  const resIa = await gerarLegendaEAltTextInstagram({
-    tipo: 'achado',
-    slides: [slide],
+  const resIa = await gerarKitTextosInstagram({
+    slide,
     apiKey: 'chave-teste',
     atrasosMs: [1, 1, 1],
     executor: async () => {
@@ -405,48 +277,22 @@ test('Gemini AI: retenta até 3 vezes em 503/429 antes de usar modelo fixo e ace
         throw err;
       }
       return JSON.stringify({
-        legenda:
-          'Encontramos este fone de ouvido branco (SIG-0321) no Corredor durante o turno noturno em 10/12/2026. É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio. #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico',
+        completa:
+          'Encontramos este fone de ouvido branco (SIG-0321) no Corredor durante o turno noturno em 10/12/2026. É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.',
+        curta:
+          'Achado: Fone de ouvido branco (SIG-0321) no Corredor. É seu? Retire na Sala D3 com documento com foto.',
+        institucional:
+          'A SEAC do IFRN Campus Natal – Centro Histórico informa que um fone de ouvido branco (SIG-0321) aguarda retirada na Sala D3.',
+        leve:
+          'Alô, campus! Encontramos este fone de ouvido branco (SIG-0321) no Corredor. É seu? Retire na Sala D3!',
+        hashtags: '#SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico',
+        textoStory: 'ACHADO: Fone de ouvido branco\nSIG-0321 · Corredor\nRetire na Sala D3',
         altText:
           'Card verde institucional do SIGAP com código SIG-0321 para fone de ouvido branco aguardando dono na Sala D3.',
       });
     },
   });
   assert.equal(chamadas2, 2);
-  assert.equal(resIa.origemLegenda, 'ia');
-  assert.match(resIa.legenda, /SIG-0321/);
-});
-
-test('Validação de JPEG e alerta de expiração de token (ciclo de 60 dias)', () => {
-  const pngFake = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  assert.equal(validarEExtrairJpegBase64(pngFake).valido, false);
-  assert.equal(validarEExtrairJpegBase64(criarJpegFakeBase64()).valido, true);
-
-  const prevAccount = process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID;
-  const prevToken = process.env.INSTAGRAM_ACCESS_TOKEN;
-  const prevCreated = process.env.INSTAGRAM_TOKEN_CREATED_AT;
-  try {
-    process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID = '17841400000000';
-    process.env.INSTAGRAM_ACCESS_TOKEN = 'token-teste-ig';
-    process.env.INSTAGRAM_TOKEN_CREATED_AT = '2026-10-20T00:00:00.000Z';
-
-    const statusPerto = calcularStatusTokenInstagram(
-      new Date('2026-12-15T00:00:00.000Z')
-    );
-    assert.equal(statusPerto.avisoTokenExpirando, true);
-    assert.equal(statusPerto.tokenExpirado, false);
-    assert.equal(statusPerto.diasParaExpirarToken, 4);
-
-    const statusExpirado = calcularStatusTokenInstagram(
-      new Date('2026-12-25T00:00:00.000Z')
-    );
-    assert.equal(statusExpirado.tokenExpirado, true);
-  } finally {
-    if (prevAccount === undefined) delete process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID;
-    else process.env.INSTAGRAM_BUSINESS_ACCOUNT_ID = prevAccount;
-    if (prevToken === undefined) delete process.env.INSTAGRAM_ACCESS_TOKEN;
-    else process.env.INSTAGRAM_ACCESS_TOKEN = prevToken;
-    if (prevCreated === undefined) delete process.env.INSTAGRAM_TOKEN_CREATED_AT;
-    else process.env.INSTAGRAM_TOKEN_CREATED_AT = prevCreated;
-  }
+  assert.equal(resIa.origem, 'ia');
+  assert.match(resIa.legendas.completa, /SIG-0321/);
 });

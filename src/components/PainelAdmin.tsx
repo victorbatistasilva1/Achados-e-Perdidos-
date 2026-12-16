@@ -30,7 +30,6 @@ import {
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { TIPOS_SOLICITACAO_LGPD } from '../config/privacidade';
-import { listarPostsInstagramApi } from '../services/instagramService';
 import {
   alternarAtivoUsuarioApi,
   arquivarUsuarioApi,
@@ -41,6 +40,7 @@ import {
   listarUsuariosApi,
 } from '../services/sigapRepo';
 import type {
+  ItemAchado,
   SolicitacaoLgpd,
   StatusSolicitacaoLgpd,
   UsuarioSessao,
