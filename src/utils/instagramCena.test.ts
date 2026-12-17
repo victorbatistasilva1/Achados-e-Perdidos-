@@ -289,6 +289,101 @@ test('todos os 7 templates × 4 formatos × 2 temas respeitam fronteiras e área
       assert.ok(cena.miolo.cartao.y + cena.miolo.cartao.altura <= cena.miolo.bottomY);
       assert.ok(cena.miolo.cartao.x >= cena.zonaSegura.lateral);
       assert.ok(cena.miolo.cartao.x + cena.miolo.cartao.largura <= cena.largura - cena.zonaSegura.lateral);
+
+      // Valida separação rigorosa da faixa arquitetônica (zero colisão com cartão e rodapé)
+      if (cena.substrato.fachadas) {
+        const f = cena.substrato.fachadas;
+        assert.ok(
+          f.faixaLimites.y > cena.miolo.bottomY,
+          `[${slide.template}/${formato}] Faixa patrimonial deve iniciar abaixo de miolo.bottomY`
+        );
+        assert.ok(
+          f.faixaLimites.y + f.faixaLimites.altura < cena.rodape.topY,
+          `[${slide.template}/${formato}] Faixa patrimonial não pode encostar nem sobrepor o rodapé`
+        );
+        const casaraoBottom = f.casarao.y + f.casarao.viewBoxAltura * f.casarao.escala;
+        const rotundaBottom = f.rotunda.y + f.rotunda.viewBoxAltura * f.rotunda.escala;
+        assert.ok(f.casarao.y >= f.faixaLimites.y);
+        assert.ok(casaraoBottom <= f.faixaLimites.y + f.faixaLimites.altura);
+        assert.ok(f.rotunda.y >= f.faixaLimites.y);
+        assert.ok(rotundaBottom <= f.faixaLimites.y + f.faixaLimites.altura);
+        assert.ok(f.trilhos.ySecundario <= f.faixaLimites.y + f.faixaLimites.altura);
+      }
     }
   }
 });
+
+test('cada um dos 4 formatos aplica composição própria sem espaços mortos, com painel sem foto e paisagem horizontal completa', () => {
+  const slideSemFoto = criarSlide({
+    nome: 'Estojo azul com zíper duplo',
+    descricao: 'Encontrado próximo ao balcão da biblioteca central no turno matutino.',
+    fotoUrl: undefined,
+    template: 'aguardando',
+    tema: 'escuro',
+  });
+  const slideComFoto = criarSlide({
+    nome: 'Estojo azul com zíper duplo',
+    fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+    template: 'aguardando',
+    tema: 'claro',
+  });
+
+  // 1. Feed Retrato e Story sem foto recebem painel alternativo interno e assinatura Fraunces dedicada
+  for (const fmt of ['feed', 'quadrado', 'story'] as const) {
+    const cena = resolverCenaPostInstagram({
+      slide: slideSemFoto,
+      formato: fmt,
+      medirTexto: estimarLarguraTextoSemCanvas,
+    });
+    assert.ok(cena.miolo.painelAlternativo, `${fmt} sem foto deve possuir painel patrimonial alternativo`);
+    assert.equal(cena.miolo.painelAlternativo.modo, 'faixa_interna');
+    assert.ok(cena.substrato.fachadas?.assinaturaEditorial);
+    assert.equal(cena.substrato.fachadas.assinaturaEditorial.texto, 'Entre Trilhos e Memórias');
+    assert.ok(cena.substrato.fachadas.assinaturaEditorial.fonteCss.includes('Fraunces'));
+    // Ancoragem controlada impede vazios superiores desproporcionais
+    assert.ok(cena.miolo.inicioY - cena.miolo.topY <= 44);
+    assert.equal(cena.rodape.detalhe.ativo, true);
+  }
+
+  // 2. Quadrado com foto usa coluna esquerda dedicada e mantém instruções de retirada no rodapé
+  const cenaQuadFoto = resolverCenaPostInstagram({
+    slide: slideComFoto,
+    formato: 'quadrado',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 1200, altura: 900 },
+  });
+  assert.equal(cenaQuadFoto.miolo.foto.modo, 'coluna_esquerda');
+  assert.equal(cenaQuadFoto.rodape.detalhe.ativo, true);
+  assert.ok(cenaQuadFoto.rodape.detalhe.texto.includes('Sala D3'));
+
+  // 3. Paisagem (1,91:1) usa composição horizontal real:
+  //    - com foto: texto à esquerda e foto à direita
+  //    - sem foto: descrição visível à esquerda + painel Rotunda/Fraunces à direita + retirada visível no rodapé
+  const cenaPaisagemFoto = resolverCenaPostInstagram({
+    slide: slideComFoto,
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 1600, altura: 900 },
+  });
+  assert.equal(cenaPaisagemFoto.miolo.foto.modo, 'coluna_direita');
+  assert.ok(cenaPaisagemFoto.miolo.foto.x >= cenaPaisagemFoto.miolo.titulo.x + cenaPaisagemFoto.miolo.titulo.larguraMax);
+  assert.equal(cenaPaisagemFoto.rodape.detalhe.ativo, true);
+
+  const cenaPaisagemSemFoto = resolverCenaPostInstagram({
+    slide: slideSemFoto,
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  assert.equal(cenaPaisagemSemFoto.miolo.descricao.ativo, true);
+  assert.ok(cenaPaisagemSemFoto.miolo.descricao.linhas.length >= 1);
+  assert.ok(cenaPaisagemSemFoto.miolo.painelAlternativo);
+  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.modo, 'painel_lateral');
+  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.desenhoRotunda, true);
+  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.editorialTexto, 'Entre Trilhos e Memórias');
+  assert.ok(
+    cenaPaisagemSemFoto.miolo.painelAlternativo.x >=
+      cenaPaisagemSemFoto.miolo.titulo.x + cenaPaisagemSemFoto.miolo.titulo.larguraMax
+  );
+  assert.equal(cenaPaisagemSemFoto.rodape.detalhe.ativo, true);
+});
+

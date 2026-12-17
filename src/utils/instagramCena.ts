@@ -26,7 +26,7 @@ import type {
 } from '../types/sigap';
 import { formatarDataBrSimples } from './instagramLogic';
 
-export const VERSAO_CENA_POST_INSTAGRAM = '2.0.0' as const;
+export const VERSAO_CENA_POST_INSTAGRAM = '3.0.0' as const;
 
 export interface DimensoesFormatoInstagram {
   readonly largura: number;
@@ -338,6 +338,7 @@ export interface CenaPostInstagram {
       readonly pontos: readonly { readonly x: number; readonly y: number }[];
     };
     readonly fachadas: null | {
+      readonly faixaLimites: RetanguloCena;
       readonly corTraco: string;
       readonly corMarco: string;
       readonly opacidadeGrupo: number;
@@ -367,6 +368,14 @@ export interface CenaPostInstagram {
         readonly marcoCx: number;
         readonly marcoCy: number;
         readonly marcoRaio: number;
+      };
+      readonly assinaturaEditorial: null | {
+        readonly texto: string;
+        readonly x: number;
+        readonly y: number;
+        readonly tamanhoPx: number;
+        readonly fonteCss: string;
+        readonly cor: string;
       };
     };
   };
@@ -494,11 +503,36 @@ export interface CenaPostInstagram {
       readonly fundoNeutro: string;
       readonly bordaCor: string;
       readonly bordaLargura: number;
-      readonly modo: 'topo' | 'coluna_esquerda';
+      readonly modo: 'topo' | 'coluna_esquerda' | 'coluna_direita';
       readonly larguraColuna: number;
       readonly gapColuna: number;
       readonly alturaTopo: number;
       readonly recorteCover: RecorteCoverCena | null;
+    };
+    readonly painelAlternativo: null | {
+      readonly modo: 'faixa_interna' | 'painel_lateral';
+      readonly x: number;
+      readonly y: number;
+      readonly largura: number;
+      readonly altura: number;
+      readonly raio: number;
+      readonly fundo: string;
+      readonly bordaCor: string;
+      readonly bordaLargura: number;
+      readonly corAcento: string;
+      readonly corSecundaria: string;
+      readonly corTraco: string;
+      readonly corTexto: string;
+      readonly corSubtexto: string;
+      readonly desenhoRotunda: boolean;
+      readonly coordenadaTexto: string;
+      readonly tituloSelo: string;
+      readonly subtituloTexto: string;
+      readonly editorialTexto: string | null;
+      readonly editorialFonteCss: string;
+      readonly monoFonteCss: string;
+      readonly seloFonteCss: string;
+      readonly subtituloFonteCss: string;
     };
     readonly codigoPlaca: RetanguloCena & {
       readonly raio: number;
@@ -749,11 +783,11 @@ export function resolverCenaPostInstagram(
     return bloco;
   });
 
-  // Bloco 1: Cabeçalho institucional
-  const emblemaW = ehPaisagem ? 48 : 64;
+  // Bloco 1: Cabeçalho institucional adaptado por formato
+  const emblemaW = ehPaisagem ? 44 : formato === 'quadrado' ? 54 : 64;
   const emblemaH = Math.round((emblemaW * 112) / 120);
-  const gapEmblemaNome = ehPaisagem ? 10 : 14;
-  const logoSize = ehPaisagem ? 42 : 56;
+  const gapEmblemaNome = ehPaisagem ? 10 : formato === 'quadrado' ? 12 : 14;
+  const logoSize = ehPaisagem ? 38 : formato === 'quadrado' ? 46 : 56;
   const logoFonteCss = `800 ${logoSize}px ${TIPOGRAFIA_SIGAP.marca.stack}`;
   const logoW = medirTexto('SIGAP', logoFonteCss);
   const gapLogoDiv = ehPaisagem ? 14 : 18;
@@ -761,12 +795,12 @@ export function resolverCenaPostInstagram(
   const subX = divX + 18;
 
   const subFontSize = 22;
-  const subLineH = 28;
+  const subLineH = ehPaisagem ? 25 : formato === 'quadrado' ? 26 : 28;
   const maxLogoCabW = Math.floor(areaW * 0.28);
   let cabLogoW = 0;
   let cabLogoH = 0;
   if (logoCampusDimensoes && logoCampusDimensoes.largura > 0 && logoCampusDimensoes.altura > 0) {
-    const hAlvo = ehPaisagem ? 36 : 48;
+    const hAlvo = ehPaisagem ? 36 : formato === 'quadrado' ? 42 : 48;
     cabLogoH = hAlvo;
     cabLogoW = Math.round(
       (logoCampusDimensoes.largura / logoCampusDimensoes.altura) * cabLogoH
@@ -809,15 +843,15 @@ export function resolverCenaPostInstagram(
   ).linhas;
   const linhasSubtitulo = ['Achados & Perdidos', ...linhasSubCampus];
   const subBlocoH = linhasSubtitulo.length * subLineH;
-  const divH = Math.max(ehPaisagem ? 38 : 48, subBlocoH - 4);
+  const divH = Math.max(ehPaisagem ? 38 : formato === 'quadrado' ? 44 : 48, subBlocoH - 4);
   const cabContentH = Math.max(
     emblemaH,
     logoSize,
     subBlocoH,
     moverLogoParaRodape ? 0 : cabLogoH
   );
-  const cabPadBottom = ehPaisagem ? 10 : 18;
-  const trilhoCabH = ehPaisagem ? 0 : 18;
+  const cabPadBottom = ehPaisagem ? 8 : formato === 'quadrado' ? 12 : 18;
+  const trilhoCabH = ehPaisagem ? 0 : formato === 'quadrado' ? 14 : 18;
   const cabBottomY = padTop + cabContentH + cabPadBottom + trilhoCabH;
   const logoCampusSrc = obterLogoCampusSrcPorTema(temaAtivo);
 
@@ -825,6 +859,7 @@ export function resolverCenaPostInstagram(
     slide.itensListaResumo && slide.itensListaResumo.length > 0
   );
   const ehListaPaisagemColunas = temLista && ehPaisagem;
+  const usaPainelAltDisponivel = !temFoto && !temLista;
 
   const tituloTexto = slide.ehCapaResumo
     ? slide.nome
@@ -834,12 +869,13 @@ export function resolverCenaPostInstagram(
         : 'Documento pessoal'
       : slide.nome;
 
+  // Descrição preservada inclusive em paisagem sem foto (oculta apenas se foto ativa no template aguardando ou sigilo LGPD)
   const descOriginal =
     ehListaPaisagemColunas
       ? ''
       : slide.ehCapaResumo || templateAtivo !== 'aguardando'
         ? (slide.descricao || '').trim()
-        : slide.documentoPessoal || temFoto || ehPaisagem
+        : slide.documentoPessoal || temFoto
           ? ''
           : (slide.descricao || '').trim();
 
@@ -847,14 +883,14 @@ export function resolverCenaPostInstagram(
     ? 54
     : temLista
       ? ehPaisagem
-        ? 42
+        ? 40
         : formato === 'story'
           ? 52
           : 44
       : formato === 'story'
         ? temFoto
-          ? 56
-          : 66
+          ? 54
+          : 60
         : formato === 'quadrado'
           ? temFoto
             ? 44
@@ -863,22 +899,33 @@ export function resolverCenaPostInstagram(
             ? 42
             : temFoto
               ? 48
-              : 58;
+              : 54;
 
   const tituloMin = 40;
   const modulos = obterModulosSlide(slide);
-  const ehDoisColunas = temFoto && (formato === 'quadrado' || ehPaisagem);
+  const ehDoisColunas =
+    (temFoto && (formato === 'quadrado' || ehPaisagem)) ||
+    (usaPainelAltDisponivel && ehPaisagem);
   const rodChamadaBruta = slide.rodapeChamada || 'ENCONTRE. IDENTIFIQUE. RECUPERE.';
   const rodDetalheBruto =
     slide.rodapeDetalhe || 'Retire na Sala D3 (SEAC) · seg–sex, 07h30–21h00';
   const rodBioBruta = 'Acervo completo: link na bio';
 
+  // Reserva da faixa patrimonial dedicada (fora do cartão e fora do rodapé, sem colisão)
+  const faixaPatrimonialSpec = ehPaisagem
+    ? { ativa: false, altura: 0, gapAcima: 0, gapAbaixo: 0, escalaCasarao: 0, escalaRotunda: 0, fontEditorial: 0 }
+    : formato === 'story'
+      ? { ativa: true, altura: 128, gapAcima: 24, gapAbaixo: 22, escalaCasarao: 1.12, escalaRotunda: 1.12, fontEditorial: 24 }
+      : formato === 'quadrado'
+        ? { ativa: true, altura: 76, gapAcima: 18, gapAbaixo: 14, escalaCasarao: 0.76, escalaRotunda: 0.78, fontEditorial: 18 }
+        : { ativa: true, altura: 102, gapAcima: 24, gapAbaixo: 20, escalaCasarao: 0.96, escalaRotunda: 0.98, fontEditorial: 22 };
+
   function tentarComRodape(ocultarBioRodape: boolean) {
-    const rodPadTop = ehPaisagem ? 10 : 18;
-    const rodTituloFont = ehPaisagem ? 22 : formato === 'story' ? 30 : 26;
-    const rodSubFont = ehPaisagem ? 20 : formato === 'story' ? 26 : 22;
+    const rodPadTop = ehPaisagem ? 8 : formato === 'quadrado' ? 14 : 18;
+    const rodTituloFont = ehPaisagem ? 20 : formato === 'story' ? 30 : formato === 'quadrado' ? 24 : 26;
+    const rodSubFont = ehPaisagem ? 18 : formato === 'story' ? 25 : formato === 'quadrado' ? 20 : 22;
     const rodTituloH = Math.round(rodTituloFont * 1.2);
-    const rodSubLineH = Math.round(rodSubFont * 1.32);
+    const rodSubLineH = Math.round(rodSubFont * 1.3);
 
     let rodLogoW = 0;
     let rodLogoH = 0;
@@ -888,7 +935,7 @@ export function resolverCenaPostInstagram(
       logoCampusDimensoes.largura > 0 &&
       logoCampusDimensoes.altura > 0
     ) {
-      rodLogoH = ehPaisagem ? 30 : 44;
+      rodLogoH = ehPaisagem ? 30 : formato === 'quadrado' ? 40 : 44;
       rodLogoW = Math.round(
         (logoCampusDimensoes.largura / logoCampusDimensoes.altura) * rodLogoH
       );
@@ -903,6 +950,7 @@ export function resolverCenaPostInstagram(
 
     const rodTextoMaxW = Math.max(160, areaW - (rodLogoW > 0 ? rodLogoW + 18 : 0));
     const rodChamadaFonteCss = `800 ${rodTituloFont}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+    const rodSubFonteCssCalc = `500 ${rodSubFont}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
     const rodChamadaLinhasTxt = quebrarLinhas(
       medirTexto,
       rodChamadaFonteCss,
@@ -910,8 +958,25 @@ export function resolverCenaPostInstagram(
       rodTextoMaxW,
       ehPaisagem ? 1 : 2
     ).linhas;
+
+    const rodChamadaW =
+      rodChamadaLinhasTxt.length === 1
+        ? medirTexto(rodChamadaLinhasTxt[0], rodChamadaFonteCss)
+        : rodTextoMaxW;
+    const rodDetalheW = medirTexto(rodDetalheBruto, rodSubFonteCssCalc);
+    const paisagemRodapeEmLinha =
+      ehPaisagem &&
+      rodChamadaLinhasTxt.length === 1 &&
+      rodChamadaW + 24 + rodDetalheW <= rodTextoMaxW;
+
     const numChamadaLinhas = Math.max(1, rodChamadaLinhasTxt.length);
-    const numSubLinhas = ehPaisagem ? 0 : ocultarBioRodape ? 1 : 2;
+    const numSubLinhas = ehPaisagem
+      ? paisagemRodapeEmLinha
+        ? 0
+        : 1
+      : ocultarBioRodape
+        ? 1
+        : 2;
     const rodTextosH =
       numChamadaLinhas * rodTituloH +
       numSubLinhas * rodSubLineH +
@@ -922,51 +987,68 @@ export function resolverCenaPostInstagram(
 
     const gapBlocos = 28;
     const midTop = cabBottomY + gapBlocos;
-    const midBottom = rodTopY - gapBlocos;
+    const reservaFaixa = faixaPatrimonialSpec.ativa
+      ? faixaPatrimonialSpec.gapAcima + faixaPatrimonialSpec.altura + faixaPatrimonialSpec.gapAbaixo
+      : gapBlocos;
+    const midBottom = rodTopY - reservaFaixa;
     const midH = Math.max(80, midBottom - midTop);
 
-    const seloH = ehPaisagem ? 32 : 46;
-    const fotoColLargura = ehPaisagem ? 240 : 330;
-    const colGap = ehPaisagem ? 22 : 32;
+    const seloH = ehPaisagem ? 34 : formato === 'quadrado' ? 42 : 46;
+    const fotoColLargura = ehPaisagem ? 314 : 356;
+    const painelColLargura = 296;
+    const colGap = ehPaisagem ? 24 : 28;
 
     function medirEstado(opts: {
       tituloFont: number;
       compacto: boolean;
       clamp3: boolean;
       ocultarDesc: boolean;
+      ocultarPainelAlt: boolean;
     }) {
-      const gapSeloCard = opts.compacto ? (ehPaisagem ? 10 : 14) : ehPaisagem ? 14 : 20;
+      const gapSeloCard = opts.compacto
+        ? ehPaisagem
+          ? 8
+          : 14
+        : ehPaisagem
+          ? 10
+          : formato === 'quadrado'
+            ? 16
+            : 18;
       const cardMaxH = Math.max(40, midH - seloH - gapSeloCard);
       const cardPadX = opts.compacto
         ? ehPaisagem
           ? 20
           : 28
         : ehPaisagem
-          ? temFoto
-            ? 24
-            : 30
+          ? 26
           : formato === 'quadrado'
-            ? 38
-            : 42;
+            ? 34
+            : 40;
       const ehStorySemFotoLista = formato === 'story' && !temFoto && !temLista;
       const cardPadY = opts.compacto
         ? ehPaisagem
-          ? 14
-          : 20
+          ? 12
+          : 18
         : ehPaisagem
           ? 16
           : ehStorySemFotoLista
-            ? 42
+            ? 34
             : formato === 'quadrado'
-              ? 30
-              : 34;
-      const colListaEsqW = 368;
+              ? 26
+              : 30;
+      const painelAltAtivo = usaPainelAltDisponivel && !opts.ocultarPainelAlt;
+      const ehDoisColunasEfetivo =
+        (temFoto && (formato === 'quadrado' || ehPaisagem)) ||
+        (painelAltAtivo && ehPaisagem);
+      const larguraColunaDir = temFoto ? fotoColLargura : painelColLargura;
+
+      const colListaEsqW = 356;
       const colListaGap = 24;
       const listaAreaW = ehListaPaisagemColunas
         ? Math.max(260, areaW - cardPadX * 2 - colListaEsqW - colListaGap)
         : areaW - cardPadX * 2;
-      const textoAreaW = ehDoisColunas
-        ? areaW - cardPadX * 2 - fotoColLargura - colGap
+      const textoAreaW = ehDoisColunasEfetivo
+        ? areaW - cardPadX * 2 - larguraColunaDir - colGap
         : ehListaPaisagemColunas
           ? colListaEsqW
           : areaW - cardPadX * 2;
@@ -985,28 +1067,38 @@ export function resolverCenaPostInstagram(
       const descFontSize = opts.compacto
         ? formato === 'story'
           ? 26
-          : 23
+          : ehPaisagem
+            ? 20
+            : 23
         : formato === 'story'
           ? ehStorySemFotoLista
-            ? 32
-            : 30
-          : 26;
-      const descLineH = Math.round(descFontSize * (opts.compacto ? 1.24 : 1.38));
+            ? 30
+            : 28
+          : ehPaisagem
+            ? 22
+            : 25;
+      const descLineH = Math.round(descFontSize * (opts.compacto ? 1.22 : 1.34));
       const descAtiva = opts.ocultarDesc ? '' : descOriginal;
       const descFonteCss = `400 ${descFontSize}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const resDesc = descAtiva
-        ? quebrarLinhas(medirTexto, descFonteCss, descAtiva, textoAreaW, 3)
+        ? quebrarLinhas(
+            medirTexto,
+            descFonteCss,
+            descAtiva,
+            textoAreaW,
+            ehPaisagem ? 2 : 3
+          )
         : { linhas: [], truncado: false };
 
-      const codigoH = opts.compacto ? (ehPaisagem ? 30 : 40) : ehPaisagem ? 34 : 44;
+      const codigoH = opts.compacto ? (ehPaisagem ? 30 : 38) : ehPaisagem ? 34 : 44;
       const gapCod = opts.compacto
         ? ehPaisagem
           ? 6
           : 10
         : ehPaisagem
-          ? 10
+          ? 8
           : ehStorySemFotoLista
-            ? 18
+            ? 16
             : 14;
       const gapDesc = opts.compacto
         ? ehPaisagem
@@ -1015,7 +1107,7 @@ export function resolverCenaPostInstagram(
         : ehPaisagem
           ? 6
           : ehStorySemFotoLista
-            ? 16
+            ? 14
             : 12;
       const gapMeta = opts.compacto
         ? ehPaisagem
@@ -1024,17 +1116,19 @@ export function resolverCenaPostInstagram(
         : ehPaisagem
           ? 8
           : ehStorySemFotoLista
-            ? 20
+            ? 18
             : 14;
 
       const listaRows = temLista ? Math.min(4, slide.itensListaResumo?.length || 0) : 0;
       const listaRowH = ehListaPaisagemColunas
         ? opts.compacto
           ? 56
-          : 66
+          : 64
         : opts.compacto
-          ? 52
-          : 62;
+          ? 50
+          : formato === 'story'
+            ? 64
+            : 58;
       const listaBlocoH =
         listaRows > 0
           ? ehListaPaisagemColunas
@@ -1044,17 +1138,17 @@ export function resolverCenaPostInstagram(
 
       const metaFontSize = opts.compacto
         ? ehPaisagem
-          ? 20
+          ? 19
           : 22
         : ehPaisagem
-          ? 22
+          ? 21
           : formato === 'story'
             ? ehStorySemFotoLista
-              ? 28
-              : 26
+              ? 27
+              : 25
             : 23;
-      const metaLabelSize = opts.compacto ? 16 : ehStorySemFotoLista ? 20 : 18;
-      const metaLineH = opts.compacto ? 28 : 32;
+      const metaLabelSize = opts.compacto ? 16 : ehStorySemFotoLista ? 19 : 18;
+      const metaLineH = opts.compacto ? (ehPaisagem ? 25 : 28) : ehPaisagem ? 28 : 32;
       const metaRotFonteCss = `600 ${metaLabelSize}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const metaRotUpperFonteCss = `700 ${metaLabelSize}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const metaValFonteCss = `700 ${metaFontSize}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
@@ -1064,7 +1158,6 @@ export function resolverCenaPostInstagram(
         'grade_colunas';
       let valorLinhaHGrade = Math.round(metaFontSize * 1.22);
 
-      // Pré-cálculo exato das linhas de módulos para manter 100% de fidelidade medição↔desenho
       const celulasPreCalculadas: {
         rotuloUpper: string;
         valorLinhas: string[];
@@ -1089,7 +1182,7 @@ export function resolverCenaPostInstagram(
       if (ehPaisagem) {
         modoModulos = 'paisagem_inline';
         let curX = 0;
-        let curY = 6;
+        let curY = 4;
         let linhasUsadas = 0;
         for (const m of modulos) {
           const rot = `${m.rotulo}:`;
@@ -1146,12 +1239,12 @@ export function resolverCenaPostInstagram(
                 },
               ],
             });
-            curX += wRot + 8 + wVal + 20;
+            curX += wRot + 8 + wVal + 18;
           }
         }
         const totalRows = Math.max(1, curX > 0 ? linhasUsadas + 1 : linhasUsadas);
-        metaBlocoH = 6 + totalRows * metaLineH;
-      } else if (ehDoisColunas) {
+        metaBlocoH = 4 + totalRows * metaLineH;
+      } else if (ehDoisColunasEfetivo) {
         modoModulos = 'lista_duas_colunas';
         let totalH = 0;
         let relY = 12;
@@ -1214,14 +1307,29 @@ export function resolverCenaPostInstagram(
       }
 
       const fotoTopoH =
-        temFoto && !ehDoisColunas
+        temFoto && !ehDoisColunasEfetivo
           ? opts.compacto
             ? formato === 'story'
-              ? 340
-              : 205
+              ? 330
+              : 245
             : formato === 'story'
-              ? 420
-              : 260
+              ? 410
+              : 320
+          : 0;
+
+      const painelAltTopoH =
+        painelAltAtivo && !ehPaisagem
+          ? opts.compacto
+            ? formato === 'story'
+              ? 188
+              : formato === 'quadrado'
+                ? 96
+                : 132
+            : formato === 'story'
+              ? 248
+              : formato === 'quadrado'
+                ? 124
+                : 176
           : 0;
 
       let conteudoTextoH =
@@ -1233,25 +1341,38 @@ export function resolverCenaPostInstagram(
         gapMeta +
         metaBlocoH;
 
-      if (ehDoisColunas) {
-        const minFotoH = ehPaisagem ? 155 : 240;
-        conteudoTextoH = Math.max(conteudoTextoH, minFotoH);
+      if (ehDoisColunasEfetivo) {
+        const minColH = ehPaisagem
+          ? opts.compacto
+            ? 168
+            : temFoto
+              ? 204
+              : 210
+          : opts.compacto
+            ? 240
+            : 296;
+        conteudoTextoH = Math.max(conteudoTextoH, minColH);
       }
 
       if (ehListaPaisagemColunas && listaBlocoH > 0) {
         conteudoTextoH = Math.max(conteudoTextoH, listaBlocoH);
       }
 
+      const topoVisualH = fotoTopoH > 0 ? fotoTopoH : painelAltTopoH;
       const cardNeededH =
         cardPadY * 2 +
         6 +
-        fotoTopoH +
-        (fotoTopoH > 0 ? (opts.compacto ? 12 : 18) : 0) +
+        topoVisualH +
+        (topoVisualH > 0 ? (opts.compacto ? 12 : 18) : 0) +
         conteudoTextoH;
 
       const cabe = cardNeededH <= cardMaxH;
       return {
         ...opts,
+        painelAltAtivo,
+        painelAltTopoH,
+        ehDoisColunasEfetivo,
+        larguraColunaDir,
         cabe,
         gapSeloCard,
         cardMaxH,
@@ -1300,6 +1421,7 @@ export function resolverCenaPostInstagram(
       compacto: false,
       clamp3: false,
       ocultarDesc: false,
+      ocultarPainelAlt: false,
     });
 
     if (!escolhido.cabe) {
@@ -1309,6 +1431,7 @@ export function resolverCenaPostInstagram(
           compacto: false,
           clamp3: false,
           ocultarDesc: false,
+          ocultarPainelAlt: false,
         });
         if (escolhido.cabe) break;
       }
@@ -1320,6 +1443,7 @@ export function resolverCenaPostInstagram(
         compacto: true,
         clamp3: false,
         ocultarDesc: false,
+        ocultarPainelAlt: false,
       });
     }
 
@@ -1329,6 +1453,7 @@ export function resolverCenaPostInstagram(
         compacto: true,
         clamp3: true,
         ocultarDesc: false,
+        ocultarPainelAlt: false,
       });
     }
 
@@ -1338,11 +1463,23 @@ export function resolverCenaPostInstagram(
         compacto: true,
         clamp3: true,
         ocultarDesc: true,
+        ocultarPainelAlt: false,
+      });
+    }
+
+    if (!escolhido.cabe && usaPainelAltDisponivel) {
+      escolhido = medirEstado({
+        tituloFont: Math.min(escolhido.tituloFont, tituloMin),
+        compacto: true,
+        clamp3: true,
+        ocultarDesc: true,
+        ocultarPainelAlt: true,
       });
     }
 
     return {
       ocultarBioRodape,
+      paisagemRodapeEmLinha,
       rodPadTop,
       rodTituloFont,
       rodSubFont,
@@ -1352,7 +1489,9 @@ export function resolverCenaPostInstagram(
       rodLogoH,
       rodTopY,
       rodChamadaFonteCss,
+      rodSubFonteCssCalc,
       rodChamadaLinhasTxt,
+      rodDetalheW,
       rodDetalheBruto,
       rodBioBruta,
       rodTextoMaxW,
@@ -1361,6 +1500,7 @@ export function resolverCenaPostInstagram(
       midH,
       seloH,
       fotoColLargura,
+      painelColLargura,
       colGap,
       ...escolhido,
     };
@@ -1374,12 +1514,15 @@ export function resolverCenaPostInstagram(
     }
   }
 
-  // Coordenadas concretas de todos os nós da cena
+  // Ancoragem vertical intencional por formato (elimina vazios artificiais em todos os formatos)
   const blocoTotalH = layoutFinal.seloH + layoutFinal.gapSeloCard + layoutFinal.cardH;
-  const inicioY = Math.max(
-    layoutFinal.midTop,
-    layoutFinal.midTop + Math.round((layoutFinal.midH - blocoTotalH) / 2)
-  );
+  const sobraVertical = Math.max(0, layoutFinal.midH - blocoTotalH);
+  const deslocamentoTopo = ehPaisagem
+    ? Math.round(sobraVertical / 2)
+    : formato === 'quadrado'
+      ? Math.min(44, Math.round(sobraVertical * 0.3))
+      : Math.min(formato === 'story' ? 40 : 34, Math.round(sobraVertical * 0.25));
+  const inicioY = layoutFinal.midTop + deslocamentoTopo;
 
   // Selo superior
   const seloTexto = resolverSeloTextoPost(slide);
@@ -1411,23 +1554,88 @@ export function resolverCenaPostInstagram(
   let cursorX = cardX + layoutFinal.cardPadX;
   let cursorY = cardY + 6 + layoutFinal.cardPadY;
 
-  // Foto do objeto
-  const fotoModo = ehDoisColunas ? 'coluna_esquerda' : 'topo';
-  const fotoX = cardX + layoutFinal.cardPadX;
+  // Foto do objeto (paisagem coloca foto na coluna direita; quadrado na coluna esquerda; feed/story no topo)
+  const fotoNaDireita = ehPaisagem && layoutFinal.ehDoisColunasEfetivo;
+  const fotoModo: 'topo' | 'coluna_esquerda' | 'coluna_direita' =
+    layoutFinal.ehDoisColunasEfetivo && temFoto
+      ? fotoNaDireita
+        ? 'coluna_direita'
+        : 'coluna_esquerda'
+      : 'topo';
+  const fotoW =
+    layoutFinal.ehDoisColunasEfetivo && temFoto
+      ? layoutFinal.fotoColLargura
+      : cardW - layoutFinal.cardPadX * 2;
+  const fotoH =
+    layoutFinal.ehDoisColunasEfetivo && temFoto
+      ? Math.max(80, cardH - 6 - layoutFinal.cardPadY * 2)
+      : layoutFinal.fotoTopoH;
+  const fotoX = fotoNaDireita
+    ? cardX + cardW - layoutFinal.cardPadX - fotoW
+    : cardX + layoutFinal.cardPadX;
   const fotoY = cardY + 6 + layoutFinal.cardPadY;
-  const fotoW = ehDoisColunas
-    ? layoutFinal.fotoColLargura
-    : cardW - layoutFinal.cardPadX * 2;
-  const fotoH = ehDoisColunas
-    ? Math.max(80, cardH - 6 - layoutFinal.cardPadY * 2)
-    : layoutFinal.fotoTopoH;
+
+  // Painel patrimonial alternativo (para peças sem fotografia)
+  let painelAlternativoCena: CenaPostInstagram['miolo']['painelAlternativo'] = null;
+  if (layoutFinal.painelAltAtivo) {
+    const modoPainel = ehPaisagem ? 'painel_lateral' : 'faixa_interna';
+    const pW = ehPaisagem
+      ? layoutFinal.painelColLargura
+      : cardW - layoutFinal.cardPadX * 2;
+    const pH = ehPaisagem
+      ? Math.max(120, cardH - 6 - layoutFinal.cardPadY * 2)
+      : layoutFinal.painelAltTopoH;
+    const pX = ehPaisagem
+      ? cardX + cardW - layoutFinal.cardPadX - pW
+      : cardX + layoutFinal.cardPadX;
+    const pY = cardY + 6 + layoutFinal.cardPadY;
+
+    const seloPainelTexto = slide.documentoPessoal
+      ? 'SIGILO INSTITUCIONAL LGPD'
+      : ehDevolvido
+        ? 'OBJETO RESTITUÍDO · VIA LIVRE'
+        : templateAtivo === 'aguardando'
+          ? 'ACERVO OFICIAL · SEAC'
+          : resolverSeloTextoPost(slide);
+    const subPainelTexto = slide.documentoPessoal
+      ? 'Identidade preservada · Retirada mediante conferência na Sala D3'
+      : 'IFRN Campus Natal – Centro Histórico · Prédio das Rocas';
+
+    painelAlternativoCena = {
+      modo: modoPainel,
+      x: pX,
+      y: pY,
+      largura: pW,
+      altura: pH,
+      raio: ehPaisagem ? 12 : 14,
+      fundo: PALETA_SIGAP.papelSuave,
+      bordaCor: supClara.papelBorda,
+      bordaLargura: 1.5,
+      corAcento: ehDevolvido ? PALETA_SIGAP.verdeAcao : PALETA_SIGAP.vermelhoInstitucional,
+      corSecundaria: PALETA_SIGAP.verdeHistorico,
+      corTraco: PALETA_SIGAP.verdeHistorico,
+      corTexto: PALETA_SIGAP.textoPrincipal,
+      corSubtexto: PALETA_SIGAP.textoSecundario,
+      desenhoRotunda: ehPaisagem,
+      coordenadaTexto: '5°47′S · NATAL – RN',
+      tituloSelo: seloPainelTexto,
+      subtituloTexto: subPainelTexto,
+      editorialTexto: ehPaisagem ? 'Entre Trilhos e Memórias' : null,
+      editorialFonteCss: `italic 500 ${ehPaisagem ? 18 : 20}px ${TIPOGRAFIA_SIGAP.editorial.stack}`,
+      monoFonteCss: `600 ${ehPaisagem ? 15 : 17}px ${TIPOGRAFIA_SIGAP.mono.stack}`,
+      seloFonteCss: `800 ${ehPaisagem ? 17 : formato === 'story' ? 24 : 21}px ${TIPOGRAFIA_SIGAP.titulo.stack}`,
+      subtituloFonteCss: `500 ${ehPaisagem ? 15 : formato === 'story' ? 19 : 17}px ${TIPOGRAFIA_SIGAP.corpo.stack}`,
+    };
+  }
 
   if (temFoto) {
-    if (ehDoisColunas) {
+    if (layoutFinal.ehDoisColunasEfetivo && !fotoNaDireita) {
       cursorX = cardX + layoutFinal.cardPadX + layoutFinal.fotoColLargura + layoutFinal.colGap;
-    } else {
+    } else if (!layoutFinal.ehDoisColunasEfetivo) {
       cursorY += layoutFinal.fotoTopoH + (layoutFinal.compacto ? 12 : 18);
     }
+  } else if (layoutFinal.painelAltAtivo && !ehPaisagem && layoutFinal.painelAltTopoH > 0) {
+    cursorY += layoutFinal.painelAltTopoH + (layoutFinal.compacto ? 12 : 18);
   }
 
   const recorteCover =
@@ -1693,29 +1901,51 @@ export function resolverCenaPostInstagram(
   const trilhoRotW = !ehPaisagem ? medirTexto(trilhoRotulo, trilhoRotFonteCss) + 34 : 0;
   const centroW = W / 2;
 
-  // Substrato arquitetônico (fachadas + grade + arcos + cruzetas)
+  // Faixa patrimonial dedicada e não-sobreposta (entre miolo.bottomY e rodape.topY)
   const corArch = ehClaro ? supClara.tracoArquitetonico : supEscura.tracoArquitetonico;
   const opArch = ehClaro
     ? TOKENS_POST_INSTAGRAM_SIGAP.grafismos.opacidadeFachadasClara
     : TOKENS_POST_INSTAGRAM_SIGAP.grafismos.opacidadeFachadasEscura;
-  const fachadaBaseY = H - padBottom - 172;
+
+  const faixaTopY = layoutFinal.midBottom + faixaPatrimonialSpec.gapAcima;
+  const faixaH = faixaPatrimonialSpec.altura;
+  const faixaYPrimario = faixaTopY + faixaH - 16;
+  const casaraoW = CASARAO_LINEART_LARGURA * faixaPatrimonialSpec.escalaCasarao;
+  const casaraoH = CASARAO_LINEART_ALTURA * faixaPatrimonialSpec.escalaCasarao;
+  const rotundaW = ROTUNDA_LINEART_LARGURA * faixaPatrimonialSpec.escalaRotunda;
+  const rotundaH = ROTUNDA_LINEART_ALTURA * faixaPatrimonialSpec.escalaRotunda;
+  const casaraoPosX = padX;
+  const casaraoPosY = Math.round(faixaYPrimario - casaraoH);
+  const rotundaPosX = Math.round(W - padX - rotundaW);
+  const rotundaPosY = Math.round(faixaYPrimario - rotundaH);
+  const editorialFonteCss = `italic 500 ${faixaPatrimonialSpec.fontEditorial}px ${TIPOGRAFIA_SIGAP.editorial.stack}`;
+  const editorialTexto = 'Entre Trilhos e Memórias';
+  const editorialW = faixaPatrimonialSpec.ativa ? medirTexto(editorialTexto, editorialFonteCss) : 0;
+  const gapLivreCentro = rotundaPosX - (casaraoPosX + casaraoW);
+  const editorialAtiva = faixaPatrimonialSpec.ativa && editorialW + 32 <= gapLivreCentro;
 
   // Rodapé posicionado
   const rodChamadaYInicio = layoutFinal.rodTopY + layoutFinal.rodPadTop;
-  const rodDetalheY =
-    rodChamadaYInicio +
-    Math.max(1, layoutFinal.rodChamadaLinhasTxt.length) * layoutFinal.rodTituloH +
-    4;
+  const rodSubFonteCss = layoutFinal.rodSubFonteCssCalc;
+  const rodDetalheFit = layoutFinal.paisagemRodapeEmLinha
+    ? rodDetalheBruto
+    : quebrarLinhas(
+        medirTexto,
+        rodSubFonteCss,
+        layoutFinal.rodDetalheBruto,
+        layoutFinal.rodTextoMaxW,
+        1
+      ).linhas[0] || layoutFinal.rodDetalheBruto;
+  const rodDetalheWFinal = medirTexto(rodDetalheFit, rodSubFonteCss);
+  const rodDetalheX = layoutFinal.paisagemRodapeEmLinha
+    ? Math.round(padX + layoutFinal.rodTextoMaxW - rodDetalheWFinal)
+    : padX;
+  const rodDetalheY = layoutFinal.paisagemRodapeEmLinha
+    ? rodChamadaYInicio + Math.max(0, Math.round((layoutFinal.rodTituloH - layoutFinal.rodSubLineH) / 2))
+    : rodChamadaYInicio +
+      Math.max(1, layoutFinal.rodChamadaLinhasTxt.length) * layoutFinal.rodTituloH +
+      4;
   const rodBioY = rodDetalheY + layoutFinal.rodSubLineH;
-  const rodSubFonteCss = `500 ${layoutFinal.rodSubFont}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
-  const rodDetalheFit =
-    quebrarLinhas(
-      medirTexto,
-      rodSubFonteCss,
-      layoutFinal.rodDetalheBruto,
-      layoutFinal.rodTextoMaxW,
-      1
-    ).linhas[0] || layoutFinal.rodDetalheBruto;
   const rodBioFit =
     quebrarLinhas(
       medirTexto,
@@ -1731,7 +1961,7 @@ export function resolverCenaPostInstagram(
     largura: W,
     altura: H,
     ehPaisagem,
-    ehDoisColunas,
+    ehDoisColunas: layoutFinal.ehDoisColunasEfetivo,
     template: templateAtivo,
     tema: temaAtivo,
     paletaMarca,
@@ -1803,39 +2033,55 @@ export function resolverCenaPostInstagram(
           { x: W - padX + 4, y: H - padBottom - 8 },
         ],
       },
-      fachadas: ehPaisagem
+      fachadas: !faixaPatrimonialSpec.ativa
         ? null
         : {
+            faixaLimites: {
+              x: padX,
+              y: faixaTopY,
+              largura: areaW,
+              altura: faixaH,
+            },
             corTraco: corArch,
             corMarco: PALETA_SIGAP.vermelhoInstitucional,
-            opacidadeGrupo: opArch,
+            opacidadeGrupo: Math.min(0.42, opArch + 0.08),
             casarao: {
-              x: 52,
-              y: fachadaBaseY + 24,
-              escala: 1.24,
+              x: casaraoPosX,
+              y: casaraoPosY,
+              escala: faixaPatrimonialSpec.escalaCasarao,
               viewBoxLargura: CASARAO_LINEART_LARGURA,
               viewBoxAltura: CASARAO_LINEART_ALTURA,
             },
             rotunda: {
-              x: 732,
-              y: fachadaBaseY + 40,
-              escala: 1.28,
+              x: rotundaPosX,
+              y: rotundaPosY,
+              escala: faixaPatrimonialSpec.escalaRotunda,
               viewBoxLargura: ROTUNDA_LINEART_LARGURA,
               viewBoxAltura: ROTUNDA_LINEART_ALTURA,
             },
             trilhos: {
-              x1: 32,
-              x2: W - 32,
-              yPrimario: fachadaBaseY + 106,
-              larguraPrimario: 1.8,
-              subX1: 64,
-              subX2: W - 64,
-              ySecundario: fachadaBaseY + 112,
+              x1: padX,
+              x2: W - padX,
+              yPrimario: faixaYPrimario,
+              larguraPrimario: 2,
+              subX1: padX + 24,
+              subX2: W - padX - 24,
+              ySecundario: faixaYPrimario + 6,
               larguraSecundario: 1.2,
               marcoCx: W / 2,
-              marcoCy: fachadaBaseY + 106,
+              marcoCy: faixaYPrimario,
               marcoRaio: 4.5,
             },
+            assinaturaEditorial: editorialAtiva
+              ? {
+                  texto: editorialTexto,
+                  x: W / 2,
+                  y: Math.round(faixaYPrimario - faixaPatrimonialSpec.fontEditorial - 16),
+                  tamanhoPx: faixaPatrimonialSpec.fontEditorial,
+                  fonteCss: editorialFonteCss,
+                  cor: ehClaro ? supClara.textoSecundario : PALETA_SIGAP.areiaArquitetonica,
+                }
+              : null,
           },
     },
     cabecalho: {
@@ -1996,6 +2242,7 @@ export function resolverCenaPostInstagram(
         alturaTopo: layoutFinal.fotoTopoH,
         recorteCover,
       },
+      painelAlternativo: painelAlternativoCena,
       codigoPlaca: {
         x: codPlacaX,
         y: codPlacaY,
@@ -2085,7 +2332,7 @@ export function resolverCenaPostInstagram(
       topY: layoutFinal.rodTopY,
       padTop: layoutFinal.rodPadTop,
       divisor: {
-        ativo: !ehPaisagem,
+        ativo: true,
         y: layoutFinal.rodTopY,
         x1: padX,
         x2: W - padX,
@@ -2114,9 +2361,9 @@ export function resolverCenaPostInstagram(
         cor: ehClaro ? PALETA_SIGAP.textoPrincipal : PALETA_SIGAP.branco,
       },
       detalhe: {
-        ativo: !ehPaisagem,
+        ativo: true,
         texto: rodDetalheFit,
-        x: padX,
+        x: rodDetalheX,
         y: rodDetalheY,
         tamanhoPx: layoutFinal.rodSubFont,
         alturaLinha: layoutFinal.rodSubLineH,

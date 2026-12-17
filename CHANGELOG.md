@@ -6,6 +6,27 @@ Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`
 
 ---
 
+## [4.6.0] — 2026-12-17
+
+**Reconstrução Editorial e Responsiva dos Quatro Formatos do Estúdio de Posts (4:5, 1:1, 9:16 e 1,91:1)**
+
+Auditoria e reconstrução completa das composições gráficas geradas pelo SIGAP Studio para Instagram em todos os quatro formatos oficiais (Feed Retrato, Quadrado, Stories/Reels e Paisagem), eliminando sobreposições entre fachadas arquitetônicas e textos, garantindo áreas seguras reais, soluções visuais próprias para itens sem fotografia e fidelidade absoluta entre a pré-visualização e os arquivos exportados em JPG e ZIP.
+
+### Correções
+- **Faixa arquitetônica dedicada sem colisão com cartões ou rodapés**: As ilustrações históricas do Prédio das Rocas e da Rotunda passaram a ocupar uma faixa patrimonial própria entre o cartão informativo e o rodapé no Feed Retrato, Quadrado e Stories, eliminando completamente sobreposições sobre horários, endereços de retirada e chamadas institucionais.
+
+### Melhorias
+- **Composição horizontal autêntica para Paisagem (1080 × 566 px)**: O formato Paisagem agora adota arquitetura horizontal dedicada com coluna informativa à esquerda, painel visual à direita (fotografia em recorte proporcional ou painel patrimonial com a Rotunda das Rocas) e rodapé completo exibindo as instruções de retirada na Sala D3.
+- **Tratamento gráfico oficial para objetos sem foto e tipografia Fraunces integrada**: Peças sem fotografia ou protegidas por sigilo LGPD recebem faixa patrimonial ou painel gráfico institucional equilibrado, enquanto a assinatura "Entre Trilhos e Memórias" passa a ser renderizada diretamente com a fonte oficial Fraunces Itálico.
+- **Ritmo vertical refinado em Feed Retrato (4:5), Quadrado (1:1) e Stories/Reels (9:16)**: Ancoragem visual equilibrada e respeito rigoroso às áreas seguras superiores, laterais e inferiores de Stories e Reels, assegurando leitura confortável para títulos curtos ou extensos e consistência total nos pacotes individuais e no carrossel semanal.
+
+### Detalhes técnicos complementares
+- Grafo de cena único em `src/utils/instagramCena.ts` (v3.0.0) e renderizador Canvas 2D `src/utils/renderizadorCenaPostCanvas.ts` com paridade integral entre prévia e exportação JPG/ZIP.
+- Inclusão de `Fraunces` 500 Italic em `FONTES_OBRIGATORIAS_POST_SIGAP` (`src/utils/carregadorAssetsPost.ts`).
+- Cobertura de testes automatizados ampliada em `instagramCena.test.ts` e `renderizadorCenaPostCanvas.test.ts` validando não-sobreposição de caixas delimitadoras e composições por formato.
+
+---
+
 ## [4.5.0] — 2026-12-17
 
 **Alegação de Propriedade com Vínculos Institucionais Completos e Identificação Unificada**

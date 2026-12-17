@@ -44,6 +44,12 @@ export const FONTES_OBRIGATORIAS_POST_SIGAP: readonly RequisitoFonteSigap[] = [
     peso: '600',
     descritorCss: '600 24px "JetBrains Mono"',
   },
+  {
+    familia: TIPOGRAFIA_SIGAP.editorial.familia,
+    peso: '500',
+    estilo: 'italic',
+    descritorCss: 'italic 500 24px "Fraunces"',
+  },
 ];
 
 export const TIMEOUT_CARGA_FONTES_MS = 5000;

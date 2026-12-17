@@ -511,3 +511,89 @@ test('renderizarCenaPostCanvas desenha todos os 4 objetos de novos_cadastrados e
   assert.equal(cenaDevolvido.miolo.seloSuperior.fundo, PALETA_SIGAP.verdePrincipalBotao);
   assert.equal(cenaDevolvido.miolo.codigoPlaca.corMarco, PALETA_SIGAP.verdeAcao);
 });
+
+test('renderizador desenha assinatura Fraunces, painel Rotunda em paisagem sem foto e foto à direita em paisagem com foto', () => {
+  const slideSemFoto = {
+    itemId: 'pais-sem-foto',
+    codigo: 'SIG-0950',
+    nome: 'Caderno universitário',
+    descricao: 'Capa verde com espiral metálico.',
+    local: 'Biblioteca',
+    turno: 'Matutino' as const,
+    dataAchado: '2026-12-12',
+    documentoPessoal: false,
+    tema: 'escuro' as const,
+    template: 'aguardando' as const,
+  };
+
+  // Feed sem foto desenha Fraunces na faixa patrimonial dedicada
+  const cenaFeed = resolverCenaPostInstagram({
+    slide: slideSemFoto,
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  const gravFeed = criarContextoGravador();
+  renderizarCenaPostCanvas({
+    cena: cenaFeed,
+    canvasDestino: gravFeed.canvas,
+    opcoes: { criarPath2D: gravFeed.criarPath2D },
+  });
+  assert.ok(
+    gravFeed.textos.some(
+      (t) => t.texto === 'Entre Trilhos e Memórias' && t.font.includes('Fraunces')
+    )
+  );
+
+  // Paisagem sem foto desenha Rotunda no painel direito, descrição, Fraunces e instrução Sala D3 no rodapé
+  const cenaPaisSemFoto = resolverCenaPostInstagram({
+    slide: slideSemFoto,
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  const gravPaisSemFoto = criarContextoGravador();
+  renderizarCenaPostCanvas({
+    cena: cenaPaisSemFoto,
+    canvasDestino: gravPaisSemFoto.canvas,
+    opcoes: { criarPath2D: gravPaisSemFoto.criarPath2D },
+  });
+  const rotundaPathsCount = ROTUNDA_LINEART_GRUPOS.flatMap((g) => g.primitivas).filter(
+    (p) => p.kind === 'path'
+  ).length;
+  assert.ok(gravPaisSemFoto.strokesPath2D.length >= rotundaPathsCount);
+  assert.ok(
+    gravPaisSemFoto.textos.some(
+      (t) => t.texto === 'Entre Trilhos e Memórias' && t.font.includes('Fraunces')
+    )
+  );
+  assert.ok(gravPaisSemFoto.textos.some((t) => t.texto.includes('Sala D3')));
+
+  // Paisagem com foto posiciona foto à direita do código e título
+  const cenaPaisFoto = resolverCenaPostInstagram({
+    slide: { ...slideSemFoto, fotoUrl: 'https://exemplo.com/caderno.jpg' },
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 1600, altura: 900 },
+  });
+  const gravPaisFoto = criarContextoGravador();
+  const fakeAsset: ImagemAssetCarregada = {
+    chaveCache: 'k-pais',
+    fonteOriginal: 'https://exemplo.com/caderno.jpg',
+    mime: 'image/jpeg',
+    largura: 1600,
+    altura: 900,
+    larguraOriginal: 1600,
+    alturaOriginal: 900,
+    temTransparencia: false,
+    redimensionada: false,
+    elemento: {} as CanvasImageSource,
+  };
+  renderizarCenaPostCanvas({
+    cena: cenaPaisFoto,
+    assets: { foto: fakeAsset },
+    canvasDestino: gravPaisFoto.canvas,
+    opcoes: { criarPath2D: gravPaisFoto.criarPath2D },
+  });
+  assert.equal(gravPaisFoto.imagensDesenhadas.length, 1);
+  assert.ok(gravPaisFoto.imagensDesenhadas[0].dx > cenaPaisFoto.miolo.codigoPlaca.x);
+});
+

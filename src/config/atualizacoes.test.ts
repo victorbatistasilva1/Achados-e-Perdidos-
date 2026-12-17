@@ -40,7 +40,7 @@ test('VERSAO_ATUAL_SIGAP está sincronizada com package.json e possui registro c
 
 test('HISTORICO_ATUALIZACOES preserva todas as versões anteriores em ordem decrescente sem duplicidades', () => {
   assert.ok(
-    HISTORICO_ATUALIZACOES.length >= 36,
+    HISTORICO_ATUALIZACOES.length >= 37,
     'Histórico completo deve preservar todas as versões publicadas (1.1.0 até a atual)'
   );
 
@@ -77,6 +77,7 @@ test('HISTORICO_ATUALIZACOES preserva todas as versões anteriores em ordem decr
     }
   }
 
+  assert.ok(versoesVistas.has('4.6.0'));
   assert.ok(versoesVistas.has('4.5.0'));
   assert.ok(versoesVistas.has('4.4.0'));
   assert.ok(versoesVistas.has('4.3.0'));

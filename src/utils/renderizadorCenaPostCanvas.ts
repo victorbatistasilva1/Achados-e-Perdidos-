@@ -223,11 +223,148 @@ function desenharSubstratoCanvas(
     ctx.stroke();
 
     ctx.fillStyle = f.corMarco;
-    ctx.beginPath();
-    ctx.arc(f.trilhos.marcoCx, f.trilhos.marcoCy, f.trilhos.marcoRaio, 0, Math.PI * 2);
+    const ladoMarcoTrilho = f.trilhos.marcoRaio * 2;
+    retanguloArredondado(
+      ctx,
+      f.trilhos.marcoCx - f.trilhos.marcoRaio,
+      f.trilhos.marcoCy - f.trilhos.marcoRaio,
+      ladoMarcoTrilho,
+      ladoMarcoTrilho,
+      2
+    );
     ctx.fill();
     ctx.restore();
+
+    if (f.assinaturaEditorial) {
+      ctx.save();
+      ctx.fillStyle = f.assinaturaEditorial.cor;
+      ctx.font = f.assinaturaEditorial.fonteCss;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(
+        f.assinaturaEditorial.texto,
+        f.assinaturaEditorial.x,
+        f.assinaturaEditorial.y
+      );
+      ctx.restore();
+    }
   }
+}
+
+function desenharPainelAlternativoPatrimonial(
+  ctx: CanvasRenderingContext2D,
+  painel: NonNullable<CenaPostInstagram['miolo']['painelAlternativo']>,
+  criarPath2DFn?: (d: string) => Path2D
+) {
+  const { x, y, largura: w, altura: h, raio } = painel;
+
+  ctx.save();
+  retanguloArredondado(ctx, x, y, w, h, raio);
+  ctx.fillStyle = painel.fundo;
+  ctx.fill();
+  ctx.strokeStyle = painel.bordaCor;
+  ctx.lineWidth = painel.bordaLargura;
+  ctx.stroke();
+
+  // Clip estritamente interno ao painel gráfico alternativo
+  retanguloArredondado(ctx, x, y, w, h, raio);
+  ctx.clip();
+
+  // Faixa de acento vertical esquerda (vermelho/verde conforme template)
+  ctx.fillStyle = painel.corAcento;
+  ctx.fillRect(x, y, 6, h);
+
+  if (painel.modo === 'painel_lateral') {
+    // Painel horizontal direito (Paisagem sem fotografia): Rotunda + trilho + Fraunces
+    const padP = 18;
+    ctx.fillStyle = painel.corAcento;
+    retanguloArredondado(ctx, x + padP, y + padP + 2, 10, 10, 2);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = painel.monoFonteCss;
+    ctx.fillStyle = painel.corSecundaria;
+    ctx.fillText(painel.coordenadaTexto, x + padP + 18, y + padP);
+
+    if (painel.desenhoRotunda) {
+      const escalaRot = Math.min(0.92, (w - padP * 2) / 224);
+      const rotW = 224 * escalaRot;
+      const rotH = 54 * escalaRot;
+      const rotX = x + Math.round((w - rotW) / 2);
+      const rotY = y + Math.max(padP + 28, Math.round(h * 0.44 - rotH / 2));
+      desenharGruposLineArtCanvas(
+        ctx,
+        ROTUNDA_LINEART_GRUPOS,
+        painel.corTraco,
+        0.52,
+        rotX,
+        rotY,
+        escalaRot,
+        criarPath2DFn
+      );
+
+      const linhaTrilhoY = Math.round(rotY + rotH + 10);
+      ctx.save();
+      ctx.strokeStyle = painel.corTraco;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x + padP, linhaTrilhoY);
+      ctx.lineTo(x + w - padP, linhaTrilhoY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = painel.corAcento;
+      retanguloArredondado(ctx, x + w / 2 - 4, linhaTrilhoY - 4, 8, 8, 2);
+      ctx.fill();
+    }
+
+    if (painel.editorialTexto) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.font = painel.editorialFonteCss;
+      ctx.fillStyle = painel.corSecundaria;
+      ctx.fillText(painel.editorialTexto, x + w / 2, y + h - padP + 2);
+    }
+  } else {
+    // Faixa interna patrimonial (Feed / Stories sem fotografia): arcos da Rotunda + selo institucional
+    const arcCx = x + w - 46;
+    const arcCy = y + h / 2;
+    ctx.save();
+    ctx.strokeStyle = painel.corTraco;
+    ctx.globalAlpha = 0.16;
+    for (const r of [64, 98, 134]) {
+      ctx.lineWidth = r === 98 ? 2 : 1.5;
+      ctx.beginPath();
+      ctx.arc(arcCx, arcCy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const padX = 28;
+    const padY = Math.max(12, Math.round((h - 82) / 2));
+
+    ctx.fillStyle = painel.corAcento;
+    retanguloArredondado(ctx, x + padX, y + padY + 2, 12, 12, 2);
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = painel.monoFonteCss;
+    ctx.fillStyle = painel.corSecundaria;
+    ctx.fillText(painel.coordenadaTexto, x + padX + 20, y + padY);
+
+    ctx.font = painel.seloFonteCss;
+    ctx.fillStyle = painel.corTexto;
+    ctx.fillText(painel.tituloSelo, x + padX, y + padY + 26);
+
+    ctx.font = painel.subtituloFonteCss;
+    ctx.fillStyle = painel.corSubtexto;
+    ctx.fillText(painel.subtituloTexto, x + padX, y + padY + 58);
+  }
+
+  ctx.restore();
 }
 
 function desenharImagemCoverArredondada(
@@ -581,9 +718,11 @@ export function renderizarCenaPostCanvas(
     card.barraTopo.altura
   );
 
-  // Foto validada (recorte cover)
+  // Foto validada (recorte cover) ou painel patrimonial alternativo oficial
   if (miolo.foto.ativo && assets?.foto) {
     desenharImagemCoverArredondada(ctx, miolo.foto, assets.foto);
+  } else if (miolo.painelAlternativo) {
+    desenharPainelAlternativoPatrimonial(ctx, miolo.painelAlternativo, criarPath2DFn);
   }
 
   // Placa de código SIG-XXXX (tokens oficiais: #EDF6EF / #B4D7BC / #174C36)

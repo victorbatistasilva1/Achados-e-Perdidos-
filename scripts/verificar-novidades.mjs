@@ -15,7 +15,7 @@ const CATEGORIAS_VALIDAS = new Set([
 ]);
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 const DATA_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MINIMO_VERSOES_HISTORICAS = 36; // Garante preservação integral de todas as versões publicadas (1.1.0 até a atual)
+const MINIMO_VERSOES_HISTORICAS = 37; // Garante preservação integral de todas as versões publicadas (1.1.0 até a atual)
 
 function dataIsoValida(valor) {
   if (!DATA_ISO_RE.test(valor || '')) return false;
