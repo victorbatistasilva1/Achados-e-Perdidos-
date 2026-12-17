@@ -310,3 +310,31 @@ export const PWA_SIGAP_CONFIG = {
   themeColorEscuro: PALETA_SIGAP.escuroFundo,
   backgroundColor: PALETA_SIGAP.verdeProfundo,
 } as const;
+
+/**
+ * Especificação normativa oficial da variante para fotografia de perfil do Instagram.
+ * Composição quadrada 1080×1080 px (1:1) com emblema oficial centralizado dentro da
+ * área segura circular de 80% do diâmetro (Ø 864 px, raio 432 px).
+ */
+export const LOGO_INSTAGRAM_SIGAP_CONFIG = {
+  identificador: 'logo-instagram',
+  nomeApresentacao: 'Versão para perfil de Instagram',
+  dimensaoPx: 1080,
+  proporcao: '1:1',
+  diametroAreaSeguraRatio: 0.8,
+  diametroAreaSeguraPx: 864,
+  raioAreaSeguraPx: 432,
+  escalaEmblema: 6.5,
+  emblemaOffsetX: 153.71,
+  emblemaOffsetY: 184.78,
+  fundoPrincipal: PALETA_SIGAP.verdeProfundo,
+  fundoContrasteClaro: PALETA_SIGAP.branco,
+  coresOficiais: [
+    PALETA_SIGAP.verdeProfundo,
+    PALETA_SIGAP.verdeHistorico,
+    PALETA_SIGAP.verdeAcao,
+    PALETA_SIGAP.branco,
+    PALETA_SIGAP.areiaArquitetonica,
+  ],
+} as const;
+

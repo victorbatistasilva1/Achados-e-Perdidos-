@@ -5,7 +5,8 @@ export type ModoLogoSigap =
   | 'horizontal'
   | 'vertical'
   | 'completo'
-  | 'app-icone';
+  | 'app-icone'
+  | 'logo-instagram';
 
 export type VarianteLogoSigap =
   | 'padrao'

@@ -15,7 +15,18 @@ const CATEGORIAS_VALIDAS = new Set([
 ]);
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 const DATA_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MINIMO_VERSOES_HISTORICAS = 22; // Garante preservação de todas as versões a partir da 1.1.0 até a 4.0.0+
+const MINIMO_VERSOES_HISTORICAS = 35; // Garante preservação integral de todas as versões publicadas (1.1.0 até a atual)
+
+function dataIsoValida(valor) {
+  if (!DATA_ISO_RE.test(valor || '')) return false;
+  const [ano, mes, dia] = valor.split('-').map(Number);
+  const d = new Date(Date.UTC(ano, mes - 1, dia));
+  return (
+    d.getUTCFullYear() === ano &&
+    d.getUTCMonth() === mes - 1 &&
+    d.getUTCDate() === dia
+  );
+}
 
 function compararSemver(a, b) {
   const ma = SEMVER_RE.exec(a);
@@ -114,6 +125,13 @@ function executar() {
       );
     }
 
+    const maisRecente = HISTORICO_ATUALIZACOES[0];
+    if (maisRecente?.versao !== versaoPkg) {
+      erros.push(
+        `Topo do histórico dessincronizado: HISTORICO_ATUALIZACOES[0].versao ("${maisRecente?.versao}") != package.json ("${versaoPkg}").`
+      );
+    }
+
     if (HISTORICO_ATUALIZACOES.length < MINIMO_VERSOES_HISTORICAS) {
       erros.push(
         `Histórico truncado: esperadas pelo menos ${MINIMO_VERSOES_HISTORICAS} versões preservadas, encontradas ${HISTORICO_ATUALIZACOES.length}.`
@@ -140,9 +158,9 @@ function executar() {
       }
       versaoAnterior = reg.versao;
 
-      if (!DATA_ISO_RE.test(reg.data || '')) {
+      if (!dataIsoValida(reg.data || '')) {
         erros.push(
-          `Data inválida na versão ${reg.versao}: "${reg.data}". Use AAAA-MM-DD.`
+          `Data inválida na versão ${reg.versao}: "${reg.data}". Use uma data válida no formato AAAA-MM-DD.`
         );
       }
       if (!String(reg.titulo || '').trim()) {
@@ -184,6 +202,14 @@ function executar() {
           );
         }
       }
+      if (maisRecente) {
+        const cabecalhoEsperado = `[${maisRecente.versao}] — ${maisRecente.data}`;
+        if (!changelog.includes(cabecalhoEsperado)) {
+          erros.push(
+            `CHANGELOG.md deve registrar a versão atual com a mesma data: "${cabecalhoEsperado}".`
+          );
+        }
+      }
     }
   }
 
@@ -192,6 +218,20 @@ function executar() {
     erros.push(
       'Documento obrigatório RELEASE_CHECKLIST.md não encontrado na raiz.'
     );
+  } else {
+    const checklist = readFileSync(checklistPath, 'utf8');
+    for (const marcador of [
+      'src/config/atualizacoes.ts',
+      'CHANGELOG.md',
+      'package.json',
+      'verificar:release',
+    ]) {
+      if (!checklist.includes(marcador)) {
+        erros.push(
+          `RELEASE_CHECKLIST.md não referencia o item obrigatório "${marcador}".`
+        );
+      }
+    }
   }
 
   const telaAtualizacoesPath = resolve(

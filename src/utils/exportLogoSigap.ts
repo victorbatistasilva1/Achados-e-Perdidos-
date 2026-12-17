@@ -2,12 +2,14 @@ import { jsPDF } from 'jspdf';
 import {
   ARQUIVO_MANUAL_IDENTIDADE_PDF,
   CONCEITO_MARCA_SIGAP,
+  LOGO_INSTAGRAM_SIGAP_CONFIG,
   PALETA_SIGAP,
   TIPOGRAFIA_SIGAP,
   VERSAO_IDENTIDADE_VISUAL,
   hexParaRgbTupla,
 } from '../config/identidadeVisual';
 import {
+  type CamadaEmblemaSigap,
   EMBLEMA_ALTURA,
   EMBLEMA_LARGURA,
   type ModoLogoSigap,
@@ -203,6 +205,22 @@ export const EXTRAS_KIT_COMPLETO: ReadonlyArray<PresetVersaoLogo> = [
     arquivoBase: 'sigap-13-horizontal-mono-verde',
     opcoes: { modo: 'completo', variante: 'mono-verde' },
   },
+  {
+    id: '14-logo-instagram',
+    numero: '14',
+    titulo: 'Versão para perfil de Instagram (principal)',
+    subtitulo: `Avatar 1080 × 1080 px sobre verde profundo (${PALETA_SIGAP.verdeProfundo})`,
+    arquivoBase: 'sigap-logo-instagram-principal',
+    opcoes: { modo: 'logo-instagram', variante: 'clara', fundo: 'aplicado' },
+  },
+  {
+    id: '15-logo-instagram-contraste',
+    numero: '15',
+    titulo: 'Versão para perfil de Instagram (contraste claro)',
+    subtitulo: `Avatar 1080 × 1080 px sobre branco (${PALETA_SIGAP.branco})`,
+    arquivoBase: 'sigap-logo-instagram-contraste',
+    opcoes: { modo: 'logo-instagram', variante: 'padrao', fundo: 'aplicado' },
+  },
 ];
 
 interface LinhaTipografica {
@@ -281,11 +299,27 @@ export function corFundoAplicadoParaVariante(variante: VarianteLogoSigap): strin
   return PALETA_SIGAP.papelArquitetonico;
 }
 
+export function corFundoInstagramParaVariante(variante: VarianteLogoSigap): string {
+  if (variante === 'branca' || variante === 'clara') {
+    return LOGO_INSTAGRAM_SIGAP_CONFIG.fundoPrincipal;
+  }
+  return LOGO_INSTAGRAM_SIGAP_CONFIG.fundoContrasteClaro;
+}
+
 export function resolverCorFundoExportacao(
   opcoes: OpcoesExportacaoLogo,
   formato: FormatoLogo
 ): string | null {
   const modoFundo = opcoes.fundo ?? 'auto';
+
+  if (opcoes.modo === 'logo-instagram') {
+    const fundoInstagram = corFundoInstagramParaVariante(opcoes.variante);
+    if (modoFundo === 'transparente') {
+      return formato === 'jpg' ? fundoInstagram : null;
+    }
+    return fundoInstagram;
+  }
+
   const fundoPadrao = corFundoAplicadoParaVariante(opcoes.variante);
 
   if (modoFundo === 'aplicado') {
@@ -313,7 +347,10 @@ export function montarNomeArquivoLogo(
   opcoes: OpcoesExportacaoLogo,
   formato: FormatoLogo | 'zip'
 ): string {
-  const partes = ['sigap-logo', opcoes.modo, opcoes.variante];
+  const partes =
+    opcoes.modo === 'logo-instagram'
+      ? ['sigap-logo-instagram', opcoes.variante]
+      : ['sigap-logo', opcoes.modo, opcoes.variante];
   if (opcoes.simplificado) {
     partes.push('simplificada');
   }
@@ -326,12 +363,23 @@ function calcularGeometriaComposicao(
 ): GeometriaComposicao {
   const { modo, variante, divisorVertical } = opcoes;
 
+  if (modo === 'logo-instagram') {
+    return {
+      largura: LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx,
+      altura: LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx,
+      emblemaX: LOGO_INSTAGRAM_SIGAP_CONFIG.emblemaOffsetX,
+      emblemaY: LOGO_INSTAGRAM_SIGAP_CONFIG.emblemaOffsetY,
+      emblemaEscala: LOGO_INSTAGRAM_SIGAP_CONFIG.escalaEmblema,
+      textos: [],
+    };
+  }
+
   if (modo === 'emblema') {
     return {
       largura: 152,
-      altura: 144,
+      altura: 152,
       emblemaX: 16,
-      emblemaY: 16,
+      emblemaY: 20,
       emblemaEscala: 1,
       textos: [],
     };
@@ -408,18 +456,18 @@ function calcularGeometriaComposicao(
   }
 
   if (modo === 'vertical') {
-    const largura = 368;
+    const largura = 256;
     const centro = largura / 2;
     return {
       largura,
-      altura: 248,
+      altura: 292,
       emblemaX: (largura - EMBLEMA_LARGURA) / 2,
-      emblemaY: 20,
+      emblemaY: 24,
       emblemaEscala: 1,
       divisorHorizontal: {
-        x: centro - 104,
-        y: 178,
-        largura: 208,
+        x: centro - 88,
+        y: 192,
+        largura: 176,
         altura: 1.8,
         cor: paleta.divisor,
         opacidade: 0.72,
@@ -428,7 +476,7 @@ function calcularGeometriaComposicao(
         {
           texto: 'SIGAP',
           x: centro,
-          y: 168,
+          y: 179,
           tamanho: 34,
           peso: 800,
           espacamento: 1.8,
@@ -436,22 +484,32 @@ function calcularGeometriaComposicao(
           cor: paleta.textoNome,
         },
         {
-          texto: 'SISTEMA DE GESTÃO DE ACHADOS & PERDIDOS',
+          texto: 'SISTEMA DE GESTÃO DE',
           x: centro,
-          y: 199,
-          tamanho: 10,
+          y: 214,
+          tamanho: 9.8,
           peso: 700,
-          espacamento: 1.1,
+          espacamento: 1.0,
+          alinhamento: 'center',
+          cor: paleta.textoLema,
+        },
+        {
+          texto: 'ACHADOS & PERDIDOS',
+          x: centro,
+          y: 228,
+          tamanho: 9.8,
+          peso: 700,
+          espacamento: 1.0,
           alinhamento: 'center',
           cor: paleta.textoLema,
         },
         {
           texto: 'IFRN • CAMPUS NATAL – CENTRO HISTÓRICO',
           x: centro,
-          y: 217,
-          tamanho: 9,
+          y: 250,
+          tamanho: 7.5,
           peso: 600,
-          espacamento: 1.15,
+          espacamento: 0.4,
           alinhamento: 'center',
           cor: paleta.textoCampus,
         },
@@ -877,6 +935,108 @@ export function gerarSvgLogo(opcoes: OpcoesExportacaoLogo): string {
   return gerarSvgInterno(opcoes, fundo, true);
 }
 
+export type OrientacaoComposicaoLogo = 'horizontal' | 'quadrada' | 'vertical';
+
+export interface DadosPreviaEstudioLogo {
+  largura: number;
+  altura: number;
+  orientacao: OrientacaoComposicaoLogo;
+  proporcaoRotulo: string;
+  dimensoesRotulo: string;
+  fundoSvg: string | null;
+  fundoJpg: string | null;
+  fundoPdf: string | null;
+  fundoEscuroPrevia: boolean;
+  geometria: GeometriaComposicao;
+  camadas: CamadaEmblemaSigap[];
+  fontes: {
+    marca: string;
+    titulo: string;
+    corpo: string;
+  };
+  areaSeguraInstagram: {
+    centro: number;
+    raioRecorte: number;
+    raioSegura: number;
+    corGuia: string;
+  } | null;
+}
+
+/**
+ * Calcula exatamente os mesmos vetores, coordenadas, fontes, dimensões e fundos
+ * utilizados pelos exportadores (SVG, PNG, JPG, WebP, PDF, EPS, AI) para que a
+ * pré-visualização da Central de Downloads seja 100% fiel ao arquivo baixado.
+ */
+export function obterPreviaEstudioLogo(
+  opcoes: OpcoesExportacaoLogo
+): DadosPreviaEstudioLogo {
+  const paleta = PALETA_EXPORTACAO_SIGAP[opcoes.variante];
+  const geometria = calcularGeometriaComposicao(opcoes, paleta);
+  const camadas = obterCamadasEmblemaSigap(
+    opcoes.variante,
+    Boolean(opcoes.simplificado),
+    false
+  );
+  const fundoSvg = resolverCorFundoExportacao(opcoes, 'svg');
+  const fundoJpg = resolverCorFundoExportacao(opcoes, 'jpg');
+  const fundoPdf = resolverCorFundoExportacao(opcoes, 'pdf');
+
+  const orientacao: OrientacaoComposicaoLogo =
+    geometria.largura === geometria.altura
+      ? 'quadrada'
+      : geometria.altura > geometria.largura
+        ? 'vertical'
+        : 'horizontal';
+
+  const proporcaoRotulo =
+    orientacao === 'quadrada'
+      ? '1:1'
+      : orientacao === 'vertical'
+        ? 'Vertical'
+        : 'Horizontal';
+
+  const dimensoesRotulo =
+    opcoes.modo === 'logo-instagram'
+      ? `${geometria.largura} × ${geometria.altura} px`
+      : `${geometria.largura} × ${geometria.altura} un.`;
+
+  const varianteClara = opcoes.variante === 'branca' || opcoes.variante === 'clara';
+  const fundoEscuroPrevia =
+    fundoSvg !== null
+      ? fundoSvg.toUpperCase() === PALETA_SIGAP.verdeProfundo.toUpperCase()
+      : varianteClara;
+
+  return {
+    largura: geometria.largura,
+    altura: geometria.altura,
+    orientacao,
+    proporcaoRotulo,
+    dimensoesRotulo,
+    fundoSvg,
+    fundoJpg,
+    fundoPdf,
+    fundoEscuroPrevia,
+    geometria,
+    camadas,
+    fontes: {
+      marca: TIPOGRAFIA_SIGAP.marca.stack,
+      titulo: TIPOGRAFIA_SIGAP.titulo.stack,
+      corpo: TIPOGRAFIA_SIGAP.corpo.stack,
+    },
+    areaSeguraInstagram:
+      opcoes.modo === 'logo-instagram'
+        ? {
+            centro: LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx / 2,
+            raioRecorte: LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx / 2 - 4,
+            raioSegura: LOGO_INSTAGRAM_SIGAP_CONFIG.raioAreaSeguraPx,
+            corGuia: fundoEscuroPrevia
+              ? PALETA_SIGAP.verdeDestaqueEscuro
+              : PALETA_SIGAP.verdeHistorico,
+          }
+        : null,
+  };
+}
+
 function desenharSegmentosJsPdf(
   doc: jsPDF,
   segmentos: SegmentoVetorial[],
@@ -1224,7 +1384,12 @@ export async function gerarImagemLogo(
   const paleta = PALETA_EXPORTACAO_SIGAP[opcoes.variante];
   const geo = calcularGeometriaComposicao(opcoes, paleta);
   const fundo = resolverCorFundoExportacao(opcoes, formato);
-  const escala = opcoes.modo === 'emblema' || opcoes.modo === 'app-icone' ? 6 : 4;
+  const escala =
+    opcoes.modo === 'logo-instagram'
+      ? 1
+      : opcoes.modo === 'emblema' || opcoes.modo === 'app-icone'
+        ? 6
+        : 4;
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(geo.largura * escala);

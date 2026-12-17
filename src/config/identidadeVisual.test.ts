@@ -26,10 +26,12 @@ import {
 } from '../components/FachadasCampus';
 import {
   FILETE_TRICOLOR_SIGAP,
+  LOGO_INSTAGRAM_SIGAP_CONFIG,
   PALETA_SIGAP,
   TIPOGRAFIA_SIGAP,
   TOKENS_POST_INSTAGRAM_SIGAP,
 } from './identidadeVisual';
+import { LogoSigap } from '../components/LogoSigap';
 import {
   EMBLEMA_VIEWBOX,
   PALETA_EXPORTACAO_SIGAP,
@@ -172,4 +174,31 @@ test('marcaSigapVetores fornece paleta estática sólida sem variáveis CSS em t
       assert.ok(!camada.fill.includes('var('));
     }
   }
+});
+
+test('LOGO_INSTAGRAM_SIGAP_CONFIG e LogoSigap modo logo-instagram preservam geometria 1080×1080 sem textos nem guias técnicas', () => {
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.identificador, 'logo-instagram');
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.nomeApresentacao, 'Versão para perfil de Instagram');
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx, 1080);
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.proporcao, '1:1');
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.diametroAreaSeguraRatio, 0.8);
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.diametroAreaSeguraPx, 864);
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.raioAreaSeguraPx, 432);
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.fundoPrincipal, PALETA_SIGAP.verdeProfundo);
+  assert.equal(LOGO_INSTAGRAM_SIGAP_CONFIG.fundoContrasteClaro, PALETA_SIGAP.branco);
+
+  const htmlPrincipal = renderToStaticMarkup(
+    React.createElement(LogoSigap, { modo: 'logo-instagram', variante: 'clara' })
+  );
+  assert.ok(htmlPrincipal.includes('viewBox="0 0 1080 1080"'));
+  assert.ok(htmlPrincipal.includes(`<rect width="1080" height="1080" fill="${PALETA_SIGAP.verdeProfundo}"`));
+  assert.ok(!htmlPrincipal.includes('logo-sigap-textos'));
+  assert.ok(!htmlPrincipal.includes('stroke-dasharray'));
+  assert.ok(!htmlPrincipal.includes('var('));
+
+  const htmlContraste = renderToStaticMarkup(
+    React.createElement(LogoSigap, { modo: 'logo-instagram', variante: 'padrao' })
+  );
+  assert.ok(htmlContraste.includes(`<rect width="1080" height="1080" fill="${PALETA_SIGAP.branco}"`));
+  assert.ok(!htmlContraste.includes('var('));
 });

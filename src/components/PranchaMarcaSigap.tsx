@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  CircleDashed,
   Download,
   FileCode2,
   FileImage,
@@ -18,6 +19,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import {
   ARQUIVO_MANUAL_IDENTIDADE_PDF,
+  LOGO_INSTAGRAM_SIGAP_CONFIG,
   PALETA_SIGAP,
 } from '../config/identidadeVisual';
 import { CAMPUS_NOME, SALA_ENTREGA } from '../config/instituicao';
@@ -29,8 +31,10 @@ import {
   PATH_PINO_SIGAP,
   type ModoLogoSigap,
   type VarianteLogoSigap,
+  obterCamadasEmblemaEstaticoSigap,
 } from '../config/marcaSigapVetores';
 import {
+  EXTRAS_KIT_COMPLETO,
   FORMATOS_LOGO_META,
   type FormatoLogo,
   type FundoExportacaoLogo,
@@ -43,6 +47,7 @@ import {
   gerarKitCompletoMarcaZip,
   gerarPacoteZipVersao,
   montarNomeArquivoLogo,
+  obterPreviaEstudioLogo,
 } from '../utils/exportLogoSigap';
 import {
   EmblemaRotundaRadial,
@@ -64,6 +69,7 @@ const CAPITULOS_MANUAL = [
   { id: 'manual-cores', titulo: 'Sistema Cromático' },
   { id: 'manual-tipografia', titulo: 'Tipografia' },
   { id: 'manual-aplicacoes', titulo: 'Aplicações' },
+  { id: 'manual-instagram', titulo: 'Perfil do Instagram' },
 ] as const;
 
 const CORES_NUCLEO_MARCA = [
@@ -178,6 +184,7 @@ const COMPOSICOES_ESTUDIO: ReadonlyArray<ComposicaoEstudio> = [
   { id: 'vertical', rotulo: 'Vertical', modo: 'vertical' },
   { id: 'emblema', rotulo: 'Símbolo isolado', modo: 'emblema' },
   { id: 'app-icone', rotulo: 'Ícone de aplicativo', modo: 'app-icone' },
+  { id: 'logo-instagram', rotulo: 'Perfil Instagram (1080×1080)', modo: 'logo-instagram' },
   {
     id: 'simplificado',
     rotulo: 'Simplificada (micro)',
@@ -317,12 +324,13 @@ function renderizarPalcoVersaoCard(id: string) {
  */
 export function PranchaMarcaSigap({
   ocultarCapituloPatrimonio = false,
-}: PranchaMarcaSigapProps = {}) {
+}: PranchaMarcaSigapProps) {
   const [cartaoMenuAberto, setCartaoMenuAberto] = useState<string | null>(null);
   const [popoverAcima, setPopoverAcima] = useState(false);
   const [composicaoId, setComposicaoId] = useState<string>('completo');
   const [varianteEstudio, setVarianteEstudio] = useState<VarianteLogoSigap>('padrao');
   const [fundoEstudio, setFundoEstudio] = useState<FundoExportacaoLogo>('auto');
+  const [exibirGuiaCircularInstagram, setExibirGuiaCircularInstagram] = useState(false);
   const [baixandoItem, setBaixandoItem] = useState<string | null>(null);
   const [progressoKit, setProgressoKit] = useState<{
     atual: number;
@@ -461,8 +469,11 @@ export function PranchaMarcaSigap({
   }
 
   async function baixarKitCompleto() {
+    const totalArquivos =
+      (PRESETS_VERSOES_OFICIAIS.length + EXTRAS_KIT_COMPLETO.length) *
+      FORMATOS_LOGO_META.length;
     setBaixandoItem('kit-completo');
-    setProgressoKit({ atual: 0, total: 98 });
+    setProgressoKit({ atual: 0, total: totalArquivos });
     try {
       const blob = await gerarKitCompletoMarcaZip((atual, total) => {
         setProgressoKit({ atual, total });
@@ -474,6 +485,62 @@ export function PranchaMarcaSigap({
     } finally {
       setBaixandoItem(null);
       setProgressoKit(null);
+    }
+  }
+
+  async function baixarAvatarInstagram(
+    variante: VarianteLogoSigap,
+    formato: 'png' | 'svg'
+  ) {
+    const chave = `instagram-${variante}-${formato}`;
+    setBaixandoItem(chave);
+    try {
+      const opcoes = {
+        modo: 'logo-instagram' as const,
+        variante,
+        fundo: 'aplicado' as const,
+      };
+      const blob = await gerarArquivoLogo(opcoes, formato);
+      const nomeArquivo = montarNomeArquivoLogo(opcoes, formato);
+      dispararDownloadArquivo(blob, nomeArquivo);
+      setMensagemStatus(`Arquivo ${nomeArquivo} (1080 × 1080 px) baixado com sucesso.`);
+    } finally {
+      setBaixandoItem(null);
+    }
+  }
+
+  async function baixarAvatarInstagramZip() {
+    setBaixandoItem('instagram-zip');
+    try {
+      const formatos: FormatoLogo[] = ['png', 'svg', 'pdf', 'eps', 'ai', 'jpg', 'webp'];
+      const entradas = [];
+      for (const fmt of formatos) {
+        const arqPrincipal = await gerarArquivoLogo(
+          { modo: 'logo-instagram', variante: 'clara', fundo: 'aplicado' },
+          fmt
+        );
+        const arqContraste = await gerarArquivoLogo(
+          { modo: 'logo-instagram', variante: 'padrao', fundo: 'aplicado' },
+          fmt
+        );
+        entradas.push(
+          {
+            caminho: `sigap-logo-instagram/principal/sigap-logo-instagram-principal.${fmt}`,
+            dados: new Uint8Array(await arqPrincipal.arrayBuffer()),
+          },
+          {
+            caminho: `sigap-logo-instagram/contraste-claro/sigap-logo-instagram-contraste.${fmt}`,
+            dados: new Uint8Array(await arqContraste.arrayBuffer()),
+          }
+        );
+      }
+      const pacote = criarPacoteZip(entradas);
+      dispararDownloadArquivo(pacote, 'sigap-logo-instagram-kit.zip');
+      setMensagemStatus(
+        'Pacote sigap-logo-instagram-kit.zip baixado com as versões principal e contraste (PNG 1080×1080, SVG e formatos vetoriais).'
+      );
+    } finally {
+      setBaixandoItem(null);
     }
   }
 
@@ -500,24 +567,22 @@ export function PranchaMarcaSigap({
     }
   }
 
-  const classeFundoPreviewEstudio = (() => {
-    if (fundoEstudio === 'transparente') {
-      return varianteEstudio === 'branca' || varianteEstudio === 'clara'
-        ? 'prancha-palco-xadrez-escuro'
-        : 'prancha-palco-xadrez';
-    }
-    if (varianteEstudio === 'branca' || varianteEstudio === 'clara') {
-      return 'prancha-fundo-verde-floresta';
-    }
-    if (varianteEstudio === 'preta' || varianteEstudio === 'mono-verde') {
-      return fundoEstudio === 'aplicado'
-        ? 'prancha-papel-arquitetonico'
-        : 'prancha-fundo-branco-puro';
-    }
-    return fundoEstudio === 'aplicado'
-      ? 'prancha-papel-arquitetonico'
-      : 'prancha-fundo-branco-puro';
-  })();
+  const previaEstudio = obterPreviaEstudioLogo(opcoesEstudio);
+  const classePranchetaOrientacao =
+    composicaoSelecionada.modo === 'logo-instagram'
+      ? 'prancha-prancheta-instagram'
+      : previaEstudio.orientacao === 'quadrada'
+        ? 'prancha-prancheta-quadrada'
+        : previaEstudio.orientacao === 'vertical'
+          ? 'prancha-prancheta-vertical'
+          : 'prancha-prancheta-horizontal';
+
+  const classePranchetaFundo =
+    previaEstudio.fundoSvg !== null
+      ? 'prancha-prancheta-solida'
+      : previaEstudio.fundoEscuroPrevia
+        ? 'prancha-palco-xadrez-escuro prancha-prancheta-transparente'
+        : 'prancha-palco-xadrez prancha-prancheta-transparente';
 
   const capitulosVisiveis = (
     ocultarCapituloPatrimonio
@@ -1050,7 +1115,13 @@ export function PranchaMarcaSigap({
                         type="button"
                         className={`prancha-opcao-btn ${ativo ? 'prancha-opcao-ativa' : ''}`}
                         aria-pressed={ativo}
-                        onClick={() => setComposicaoId(comp.id)}
+                        onClick={() => {
+                          setComposicaoId(comp.id);
+                          if (comp.id === 'logo-instagram') {
+                            setVarianteEstudio('clara');
+                            setFundoEstudio('aplicado');
+                          }
+                        }}
                       >
                         {comp.rotulo}
                       </button>
@@ -1106,33 +1177,167 @@ export function PranchaMarcaSigap({
             </div>
 
             <div className="prancha-estudio-saida">
+              <div className="prancha-estudio-barra-previa">
+                <span
+                  className="prancha-estudio-proporcao-info"
+                  data-testid="estudio-proporcao-info"
+                >
+                  {composicaoSelecionada.rotulo} · {previaEstudio.dimensoesRotulo} ·{' '}
+                  {previaEstudio.proporcaoRotulo}
+                </span>
+
+                {previaEstudio.areaSeguraInstagram && (
+                  <button
+                    type="button"
+                    className={`prancha-guia-toggle-btn ${exibirGuiaCircularInstagram ? 'prancha-guia-toggle-ativo' : ''}`}
+                    aria-pressed={exibirGuiaCircularInstagram}
+                    onClick={() => setExibirGuiaCircularInstagram((v) => !v)}
+                    data-testid="toggle-guia-circular-instagram"
+                  >
+                    <CircleDashed size={15} aria-hidden="true" />
+                    <span>Guia circular (80%)</span>
+                  </button>
+                )}
+              </div>
+
               <div
-                className={`prancha-estudio-preview ${classeFundoPreviewEstudio}`}
+                className="prancha-estudio-preview"
                 aria-label="Pré-visualização da versão selecionada"
               >
-                {composicaoSelecionada.modo === 'app-icone' ? (
-                  <div
-                    className={`prancha-app-icone prancha-app-icone-grande ${
-                      varianteEstudio === 'clara' || varianteEstudio === 'branca'
-                        ? 'prancha-app-icone-escuro'
-                        : 'prancha-app-icone-claro'
-                    }`}
+                <div
+                  className={`prancha-estudio-prancheta ${classePranchetaOrientacao} ${classePranchetaFundo}`}
+                  data-orientacao={previaEstudio.orientacao}
+                  data-composicao={composicaoSelecionada.id}
+                  data-testid="estudio-prancheta"
+                >
+                  <svg
+                    viewBox={`0 0 ${previaEstudio.largura} ${previaEstudio.altura}`}
+                    className="prancha-estudio-svg"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    role="img"
+                    aria-label={`Pré-visualização fiel de ${composicaoSelecionada.rotulo} (${varianteEstudio})`}
                   >
-                    <LogoSigap
-                      modo="emblema"
-                      variante={varianteEstudio}
-                      tamanho="lg"
-                    />
-                  </div>
-                ) : (
-                  <LogoSigap
-                    modo={composicaoSelecionada.modo}
-                    variante={varianteEstudio}
-                    tamanho="lg"
-                    simplificado={Boolean(composicaoSelecionada.simplificado)}
-                    divisorVertical={composicaoSelecionada.modo === 'horizontal'}
-                  />
-                )}
+                    {previaEstudio.fundoSvg && (
+                      <rect
+                        width={previaEstudio.largura}
+                        height={previaEstudio.altura}
+                        fill={previaEstudio.fundoSvg}
+                      />
+                    )}
+
+                    {previaEstudio.geometria.caixaIcone && (
+                      <rect
+                        x={previaEstudio.geometria.caixaIcone.x}
+                        y={previaEstudio.geometria.caixaIcone.y}
+                        width={previaEstudio.geometria.caixaIcone.tamanho}
+                        height={previaEstudio.geometria.caixaIcone.tamanho}
+                        rx={previaEstudio.geometria.caixaIcone.raio}
+                        fill={previaEstudio.geometria.caixaIcone.fill}
+                        stroke={previaEstudio.geometria.caixaIcone.stroke}
+                        strokeWidth={1.5}
+                      />
+                    )}
+
+                    <g
+                      transform={`translate(${previaEstudio.geometria.emblemaX.toFixed(2)} ${previaEstudio.geometria.emblemaY.toFixed(2)}) scale(${previaEstudio.geometria.emblemaEscala})`}
+                    >
+                      {previaEstudio.camadas.map((camada, idx) =>
+                        camada.kind === 'path' ? (
+                          <path
+                            key={`prev-p-${idx}`}
+                            d={camada.d}
+                            fill={camada.fill}
+                            fillRule={camada.fillRule}
+                            clipRule={camada.fillRule}
+                          />
+                        ) : (
+                          <circle
+                            key={`prev-c-${idx}`}
+                            cx={camada.cx}
+                            cy={camada.cy}
+                            r={camada.r}
+                            fill={camada.fill}
+                          />
+                        )
+                      )}
+                    </g>
+
+                    {previaEstudio.geometria.divisorVertical && (
+                      <rect
+                        x={previaEstudio.geometria.divisorVertical.x}
+                        y={previaEstudio.geometria.divisorVertical.y}
+                        width={previaEstudio.geometria.divisorVertical.largura}
+                        height={previaEstudio.geometria.divisorVertical.altura}
+                        fill={previaEstudio.geometria.divisorVertical.cor}
+                        opacity={previaEstudio.geometria.divisorVertical.opacidade}
+                      />
+                    )}
+
+                    {previaEstudio.geometria.divisorHorizontal && (
+                      <rect
+                        x={previaEstudio.geometria.divisorHorizontal.x}
+                        y={previaEstudio.geometria.divisorHorizontal.y}
+                        width={previaEstudio.geometria.divisorHorizontal.largura}
+                        height={previaEstudio.geometria.divisorHorizontal.altura}
+                        fill={previaEstudio.geometria.divisorHorizontal.cor}
+                        opacity={previaEstudio.geometria.divisorHorizontal.opacidade}
+                      />
+                    )}
+
+                    {previaEstudio.geometria.textos.map((t, idx) => {
+                      const familiaFonte =
+                        t.texto === 'SIGAP'
+                          ? previaEstudio.fontes.marca
+                          : t.peso >= 700
+                            ? previaEstudio.fontes.titulo
+                            : previaEstudio.fontes.corpo;
+                      return (
+                        <text
+                          key={`prev-t-${idx}`}
+                          x={t.x}
+                          y={t.y}
+                          fill={t.cor}
+                          fontFamily={familiaFonte}
+                          fontSize={t.tamanho}
+                          fontWeight={t.peso}
+                          letterSpacing={t.espacamento}
+                          textAnchor={t.alinhamento === 'center' ? 'middle' : 'start'}
+                        >
+                          {t.texto}
+                        </text>
+                      );
+                    })}
+
+                    {previaEstudio.areaSeguraInstagram && exibirGuiaCircularInstagram && (
+                      <g
+                        className="prancha-guia-instagram-overlay"
+                        pointerEvents="none"
+                        data-testid="guia-circular-overlay"
+                      >
+                        <circle
+                          cx={previaEstudio.areaSeguraInstagram.centro}
+                          cy={previaEstudio.areaSeguraInstagram.centro}
+                          r={previaEstudio.areaSeguraInstagram.raioRecorte}
+                          fill="none"
+                          stroke={previaEstudio.areaSeguraInstagram.corGuia}
+                          strokeOpacity={0.38}
+                          strokeWidth={4}
+                        />
+                        <circle
+                          cx={previaEstudio.areaSeguraInstagram.centro}
+                          cy={previaEstudio.areaSeguraInstagram.centro}
+                          r={previaEstudio.areaSeguraInstagram.raioSegura}
+                          fill="none"
+                          stroke={previaEstudio.areaSeguraInstagram.corGuia}
+                          strokeOpacity={0.92}
+                          strokeWidth={5}
+                          strokeDasharray="22 14"
+                        />
+                      </g>
+                    )}
+                  </svg>
+                </div>
               </div>
 
               <div className="prancha-estudio-meta">
@@ -1140,13 +1345,17 @@ export function PranchaMarcaSigap({
                   {montarNomeArquivoLogo(opcoesEstudio, 'svg').replace(/\.svg$/, '.*')}
                 </span>
                 <span>
-                  {fundoEstudio === 'transparente'
-                    ? 'Fundo transparente em SVG, PNG, EPS, AI, PDF e WebP (JPG recebe fundo sólido automático para preservar leitura).'
-                    : fundoEstudio === 'aplicado'
-                      ? 'Fundo sólido institucional aplicado no arquivo exportado para uso imediato em apresentações e impressos.'
-                      : varianteEstudio === 'branca' || varianteEstudio === 'clara'
-                        ? 'PNG, SVG, EPS, AI e WebP mantêm transparência no modo automático; JPG e PDF recebem contraste verde-floresta.'
-                        : 'Vetores editáveis em qualquer escala (SVG, PDF, EPS, AI) e imagens de alta densidade (PNG, JPG, WebP).'}
+                  {composicaoSelecionada.modo === 'logo-instagram'
+                    ? fundoEstudio === 'transparente'
+                      ? 'Exportação 1080 × 1080 px (1:1) em fundo transparente com emblema centralizado na área segura circular (Ø 864 px); JPG mantém fundo sólido e nenhum guia é exportado.'
+                      : `Exportação finalizada em 1080 × 1080 px (1:1) com fundo ${previaEstudio.fundoSvg ?? '#102C22'} e área segura circular de 80% (Ø 864 px), pronta para upload no Instagram sem guias no arquivo.`
+                    : fundoEstudio === 'transparente'
+                      ? `Fundo transparente em SVG, PNG, EPS, AI, PDF e WebP (JPG aplica ${previaEstudio.fundoJpg} automaticamente para preservar leitura).`
+                      : fundoEstudio === 'aplicado'
+                        ? `Fundo sólido institucional (${previaEstudio.fundoSvg}) aplicado em todos os formatos exportados.`
+                        : previaEstudio.fundoPdf && previaEstudio.fundoSvg === null
+                          ? `SVG, PNG, EPS, AI e WebP mantêm transparência no modo automático; JPG e PDF aplicam ${previaEstudio.fundoPdf} para preservar contraste.`
+                          : `SVG, PNG, EPS, AI, PDF e WebP mantêm transparência no modo automático; JPG aplica ${previaEstudio.fundoJpg} automaticamente.`}
                 </span>
               </div>
 
@@ -1507,6 +1716,472 @@ export function PranchaMarcaSigap({
                 <span />
               </div>
             </div>
+          </div>
+        </div>
+      </article>
+
+      {/* Aplicações Digitais — Perfil do Instagram */}
+      <article id="manual-instagram" className="manual-capitulo" data-testid="secao-logo-instagram">
+        <header className="manual-capitulo-cabecalho">
+          <span className="manual-capitulo-num">{numeroPorId('manual-instagram')}</span>
+          <div>
+            <h3 className="manual-capitulo-titulo">
+              Aplicações Digitais — Perfil do Instagram
+            </h3>
+            <p className="manual-capitulo-desc">
+              Apresenta a <strong>{LOGO_INSTAGRAM_SIGAP_CONFIG.nomeApresentacao}</strong>{' '}
+              (<code className="celula-mono">{LOGO_INSTAGRAM_SIGAP_CONFIG.identificador}</code>),
+              aplicação oficial derivada da identidade SIGAP para avatar circular em redes
+              sociais. Preserva o emblema autônomo oficial em matriz quadrada de{' '}
+              <strong>
+                {LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx} × {LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx} px
+              </strong>{' '}
+              ({LOGO_INSTAGRAM_SIGAP_CONFIG.proporcao}), sem substituir a assinatura principal do sistema.
+            </p>
+          </div>
+        </header>
+
+        <div className="manual-normas-grade">
+          {/* Painel Esquerdo: 1. Nome da variante + 2. Arte final + Exportação */}
+          <div className="manual-norma-painel prancha-papel-arquitetonico">
+            <div className="manual-norma-topo">
+              <FileImage size={16} aria-hidden="true" />
+              <strong>{LOGO_INSTAGRAM_SIGAP_CONFIG.nomeApresentacao} (Arte Final 1:1)</strong>
+            </div>
+            <p className="manual-norma-texto">
+              Identificador no sistema:{' '}
+              <code className="celula-mono">{LOGO_INSTAGRAM_SIGAP_CONFIG.identificador}</code>.
+              Prioriza o emblema isolado sem textos pequenos para assegurar reconhecimento
+              imediato em miniaturas. Os arquivos exportados são limpos e não incluem o
+              círculo técnico de orientação.
+            </p>
+
+            <div className="manual-instagram-artes-par">
+              <div className="manual-instagram-arte-card">
+                <div className="manual-instagram-arte-palco">
+                  <LogoSigap
+                    modo="logo-instagram"
+                    variante="clara"
+                    fundoInstagram="aplicado"
+                    tamanho="xl"
+                  />
+                </div>
+                <div className="manual-instagram-arte-meta">
+                  <strong>Aplicação Principal</strong>
+                  <span className="celula-mono">
+                    Fundo {LOGO_INSTAGRAM_SIGAP_CONFIG.fundoPrincipal} · 1080 × 1080 px
+                  </span>
+                </div>
+                <div className="manual-instagram-acoes-linha">
+                  <button
+                    type="button"
+                    className="prancha-card-fmt-btn"
+                    disabled={baixandoItem === 'instagram-clara-png'}
+                    onClick={() => baixarAvatarInstagram('clara', 'png')}
+                    data-testid="btn-instagram-principal-png"
+                  >
+                    {baixandoItem === 'instagram-clara-png' ? (
+                      <Loader2 size={13} className="girando" aria-hidden="true" />
+                    ) : (
+                      <FileImage size={13} aria-hidden="true" />
+                    )}
+                    <span>PNG 1080px</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="prancha-card-fmt-btn"
+                    disabled={baixandoItem === 'instagram-clara-svg'}
+                    onClick={() => baixarAvatarInstagram('clara', 'svg')}
+                    data-testid="btn-instagram-principal-svg"
+                  >
+                    {baixandoItem === 'instagram-clara-svg' ? (
+                      <Loader2 size={13} className="girando" aria-hidden="true" />
+                    ) : (
+                      <FileCode2 size={13} aria-hidden="true" />
+                    )}
+                    <span>SVG vetorial</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="manual-instagram-arte-card">
+                <div className="manual-instagram-arte-palco">
+                  <LogoSigap
+                    modo="logo-instagram"
+                    variante="padrao"
+                    fundoInstagram="aplicado"
+                    tamanho="xl"
+                  />
+                </div>
+                <div className="manual-instagram-arte-meta">
+                  <strong>Versão de Contraste Claro</strong>
+                  <span className="celula-mono">
+                    Fundo {LOGO_INSTAGRAM_SIGAP_CONFIG.fundoContrasteClaro} · 1080 × 1080 px
+                  </span>
+                </div>
+                <div className="manual-instagram-acoes-linha">
+                  <button
+                    type="button"
+                    className="prancha-card-fmt-btn"
+                    disabled={baixandoItem === 'instagram-padrao-png'}
+                    onClick={() => baixarAvatarInstagram('padrao', 'png')}
+                    data-testid="btn-instagram-contraste-png"
+                  >
+                    {baixandoItem === 'instagram-padrao-png' ? (
+                      <Loader2 size={13} className="girando" aria-hidden="true" />
+                    ) : (
+                      <FileImage size={13} aria-hidden="true" />
+                    )}
+                    <span>PNG 1080px</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="prancha-card-fmt-btn"
+                    disabled={baixandoItem === 'instagram-padrao-svg'}
+                    onClick={() => baixarAvatarInstagram('padrao', 'svg')}
+                    data-testid="btn-instagram-contraste-svg"
+                  >
+                    {baixandoItem === 'instagram-padrao-svg' ? (
+                      <Loader2 size={13} className="girando" aria-hidden="true" />
+                    ) : (
+                      <FileCode2 size={13} aria-hidden="true" />
+                    )}
+                    <span>SVG vetorial</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="prancha-card-zip-btn"
+              disabled={baixandoItem === 'instagram-zip'}
+              onClick={baixarAvatarInstagramZip}
+              data-testid="btn-instagram-kit-zip"
+            >
+              {baixandoItem === 'instagram-zip' ? (
+                <Loader2 size={15} className="girando" aria-hidden="true" />
+              ) : (
+                <Archive size={15} aria-hidden="true" />
+              )}
+              <span>Baixar pacote Perfil Instagram (.zip — PNG 1080×1080, SVG, PDF, EPS, AI, JPG, WebP)</span>
+            </button>
+          </div>
+
+          {/* Painel Direito: 3. Recorte circular + 4. Visualização em tamanho reduzido */}
+          <div className="manual-norma-painel">
+            <div className="manual-norma-topo">
+              <Landmark size={16} aria-hidden="true" />
+              <strong>Recorte Circular &amp; Simulação em Miniaturas de Avatar</strong>
+            </div>
+            <p className="manual-norma-texto">
+              Embora exportado em quadrado <code className="celula-mono">1:1</code>, o arquivo
+              foi calibrado para o recorte circular do Instagram nos modos claro e escuro sem
+              amputar pontas dos trilhos, arcos ou marcador superior.
+            </p>
+
+            <div className="manual-instagram-perfis-grade">
+              <div className="manual-instagram-perfil-mock manual-instagram-perfil-claro">
+                <div className="manual-instagram-avatar-circulo">
+                  <LogoSigap
+                    modo="logo-instagram"
+                    variante="clara"
+                    fundoInstagram="aplicado"
+                    tamanho="lg"
+                  />
+                </div>
+                <div className="manual-instagram-perfil-dados">
+                  <span className="manual-instagram-handle">@sigap.ifrn</span>
+                  <strong>SIGAP · Achados &amp; Perdidos</strong>
+                  <span>IFRN Campus Natal – Centro Histórico · Sala D3</span>
+                </div>
+              </div>
+
+              <div className="manual-instagram-perfil-mock manual-instagram-perfil-escuro">
+                <div className="manual-instagram-avatar-circulo">
+                  <LogoSigap
+                    modo="logo-instagram"
+                    variante="padrao"
+                    fundoInstagram="aplicado"
+                    tamanho="lg"
+                  />
+                </div>
+                <div className="manual-instagram-perfil-dados">
+                  <span className="manual-instagram-handle">@sigap.ifrn</span>
+                  <strong>SIGAP · Contraste Claro</strong>
+                  <span>Leitura preservada sobre interface escura</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="manual-instagram-miniaturas-bloco">
+              <span className="manual-subgrupo-rotulo">
+                Leitura em tamanhos reduzidos de avatar
+              </span>
+              <div
+                className="manual-instagram-miniaturas-fila"
+                aria-label="Simulação da versão para Instagram em tamanhos reduzidos de avatar"
+              >
+                <div className="manual-instagram-miniatura-item">
+                  <div className="manual-instagram-miniatura-circulo manual-instagram-min-150">
+                    <LogoSigap modo="logo-instagram" variante="clara" tamanho="lg" />
+                  </div>
+                  <span className="celula-mono">150 px</span>
+                  <span className="manual-instagram-min-papel">Perfil</span>
+                </div>
+
+                <div className="manual-instagram-miniatura-item">
+                  <div className="manual-instagram-miniatura-circulo manual-instagram-min-64">
+                    <LogoSigap modo="logo-instagram" variante="clara" tamanho="md" />
+                  </div>
+                  <span className="celula-mono">64 px</span>
+                  <span className="manual-instagram-min-papel">Destaque</span>
+                </div>
+
+                <div className="manual-instagram-miniatura-item">
+                  <div className="manual-instagram-miniatura-circulo manual-instagram-min-44">
+                    <LogoSigap modo="logo-instagram" variante="clara" tamanho="sm" />
+                  </div>
+                  <span className="celula-mono">44 px</span>
+                  <span className="manual-instagram-min-papel">Feed / Story</span>
+                </div>
+
+                <div className="manual-instagram-miniatura-item">
+                  <div className="manual-instagram-miniatura-circulo manual-instagram-min-32">
+                    <LogoSigap modo="logo-instagram" variante="clara" tamanho="xs" />
+                  </div>
+                  <span className="celula-mono">32 px</span>
+                  <span className="manual-instagram-min-papel">Comentários</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="manual-normas-grade">
+          {/* Painel Esquerdo: 5. Dimensões e proporções + 6. Área de segurança */}
+          <div className="manual-norma-painel prancha-papel-arquitetonico">
+            <div className="manual-norma-topo">
+              <Ruler size={16} aria-hidden="true" />
+              <strong>Dimensões, Proporções &amp; Área de Segurança Circular</strong>
+            </div>
+            <p className="manual-norma-texto">
+              Todo o emblema ocupa <strong>575 × 639 px</strong> centralizados opticamente na
+              matriz de <strong>1080 × 1080 px</strong> (alcance radial máximo de{' '}
+              <strong>77,1%</strong>), mantendo margem confortável dentro da área circular
+              segura de <strong>80% (Ø {LOGO_INSTAGRAM_SIGAP_CONFIG.diametroAreaSeguraPx} px)</strong>.
+            </p>
+
+            <div className="manual-instagram-diagrama-wrap">
+              <svg
+                viewBox="0 0 1080 1080"
+                className="manual-instagram-diagrama-svg"
+                role="img"
+                aria-label="Diagrama técnico da área de segurança circular de 80% na matriz 1080 por 1080 pixels"
+              >
+                <rect
+                  width="1080"
+                  height="1080"
+                  fill={LOGO_INSTAGRAM_SIGAP_CONFIG.fundoPrincipal}
+                />
+                {/* Eixos e grade técnica */}
+                <line
+                  x1="540"
+                  y1="0"
+                  x2="540"
+                  y2="1080"
+                  stroke={PALETA_SIGAP.areiaArquitetonica}
+                  strokeOpacity="0.22"
+                  strokeWidth="2"
+                  strokeDasharray="10 10"
+                />
+                <line
+                  x1="0"
+                  y1="540"
+                  x2="1080"
+                  y2="540"
+                  stroke={PALETA_SIGAP.areiaArquitetonica}
+                  strokeOpacity="0.22"
+                  strokeWidth="2"
+                  strokeDasharray="10 10"
+                />
+                {/* Limite do recorte circular do Instagram (100% = Ø 1080 px) */}
+                <circle
+                  cx="540"
+                  cy="540"
+                  r="536"
+                  fill="none"
+                  stroke={PALETA_SIGAP.areiaArquitetonica}
+                  strokeOpacity="0.55"
+                  strokeWidth="4"
+                />
+                {/* Área circular segura (80% = Ø 864 px / raio 432 px) */}
+                <circle
+                  cx="540"
+                  cy="540"
+                  r={LOGO_INSTAGRAM_SIGAP_CONFIG.raioAreaSeguraPx}
+                  fill="none"
+                  stroke={PALETA_SIGAP.verdeDestaqueEscuro}
+                  strokeWidth="4"
+                  strokeDasharray="18 14"
+                />
+                {/* Emblema oficial SIGAP nas coordenadas exatas exportadas */}
+                <g
+                  transform={`translate(${LOGO_INSTAGRAM_SIGAP_CONFIG.emblemaOffsetX} ${LOGO_INSTAGRAM_SIGAP_CONFIG.emblemaOffsetY}) scale(${LOGO_INSTAGRAM_SIGAP_CONFIG.escalaEmblema})`}
+                >
+                  {obterCamadasEmblemaEstaticoSigap('clara', false).map((camada, idx) =>
+                    camada.kind === 'path' ? (
+                      <path
+                        key={`diag-p-${idx}`}
+                        d={camada.d}
+                        fill={camada.fill}
+                        fillRule={camada.fillRule}
+                        clipRule={camada.fillRule}
+                      />
+                    ) : (
+                      <circle
+                        key={`diag-c-${idx}`}
+                        cx={camada.cx}
+                        cy={camada.cy}
+                        r={camada.r}
+                        fill={camada.fill}
+                      />
+                    )
+                  )}
+                </g>
+              </svg>
+
+              <div className="manual-instagram-specs-lista">
+                <div className="manual-instagram-spec-item">
+                  <span>Dimensão do arquivo</span>
+                  <strong className="celula-mono">1080 × 1080 px (1:1)</strong>
+                </div>
+                <div className="manual-instagram-spec-item">
+                  <span>Recorte do avatar</span>
+                  <strong className="celula-mono">Ø 1080 px (100% inscrito)</strong>
+                </div>
+                <div className="manual-instagram-spec-item">
+                  <span>Área segura (linha verde)</span>
+                  <strong className="celula-mono">Ø 864 px (80% · r = 432 px)</strong>
+                </div>
+                <div className="manual-instagram-spec-item">
+                  <span>Ocupação do emblema</span>
+                  <strong className="celula-mono">575 × 639 px (alcance 77,1%)</strong>
+                </div>
+                <p className="manual-instagram-nota-guia">
+                  Nota técnica: o círculo tracejado é exibido apenas neste diagrama do manual e
+                  nunca acompanha o arquivo exportado.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Painel Direito: 7. Cores utilizadas */}
+          <div className="manual-norma-painel">
+            <div className="manual-norma-topo">
+              <PenTool size={16} aria-hidden="true" />
+              <strong>Cores Utilizadas (Paleta Oficial SIGAP)</strong>
+            </div>
+            <p className="manual-norma-texto">
+              A composição emprega exclusivamente a paleta institucional do SIGAP. A aplicação
+              principal prioriza o verde profundo para destaque estável no feed e em qualquer
+              tema do dispositivo.
+            </p>
+
+            <div className="manual-instagram-cores-grade">
+              <div className="prancha-cor-cartao">
+                <span
+                  className="prancha-cor-amostra prancha-cor-amostra-escura"
+                  style={{ backgroundColor: PALETA_SIGAP.verdeProfundo }}
+                  aria-hidden="true"
+                >
+                  <code>{PALETA_SIGAP.verdeProfundo}</code>
+                </span>
+                <strong>Verde profundo</strong>
+                <span>Fundo sólido da aplicação principal e base do símbolo no contraste claro</span>
+              </div>
+
+              <div className="prancha-cor-cartao">
+                <span
+                  className="prancha-cor-amostra prancha-cor-amostra-escura"
+                  style={{ backgroundColor: PALETA_SIGAP.verdeHistorico }}
+                  aria-hidden="true"
+                >
+                  <code>{PALETA_SIGAP.verdeHistorico}</code>
+                </span>
+                <strong>Verde histórico</strong>
+                <span>Arcada e estrutura principal na versão de contraste claro</span>
+              </div>
+
+              <div className="prancha-cor-cartao">
+                <span
+                  className="prancha-cor-amostra prancha-cor-amostra-escura prancha-cor-amostra-contraste"
+                  style={{ backgroundColor: PALETA_SIGAP.verdeAcao }}
+                  aria-hidden="true"
+                >
+                  <code>{PALETA_SIGAP.verdeAcao}</code>
+                </span>
+                <strong>Verde de ação</strong>
+                <span>Marcador superior e destaque da coroa na variação clara</span>
+              </div>
+
+              <div className="prancha-cor-cartao">
+                <span
+                  className="prancha-cor-amostra prancha-cor-amostra-clara"
+                  style={{ backgroundColor: PALETA_SIGAP.branco }}
+                  aria-hidden="true"
+                >
+                  <code>{PALETA_SIGAP.branco}</code>
+                </span>
+                <strong>Branco</strong>
+                <span>Fachada do emblema principal e fundo da variação de contraste</span>
+              </div>
+
+              <div className="prancha-cor-cartao">
+                <span
+                  className="prancha-cor-amostra prancha-cor-amostra-clara"
+                  style={{ backgroundColor: PALETA_SIGAP.areiaArquitetonica }}
+                  aria-hidden="true"
+                >
+                  <code>{PALETA_SIGAP.areiaArquitetonica}</code>
+                </span>
+                <strong>Areia</strong>
+                <span>Referência patrimonial da paleta oficial e cotas técnicas</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 8. Orientações de uso & 9. Restrições de aplicação */}
+        <div
+          className="manual-regras-grade"
+          aria-label="Orientações de uso e restrições da versão para perfil do Instagram"
+        >
+          <div className="manual-regra-card manual-regra-ok">
+            <div className="manual-regra-cabeca">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <strong>Orientações de uso da variante</strong>
+            </div>
+            <p>
+              Utilize o arquivo quadrado <code className="celula-mono">1080 × 1080 px</code> na
+              aplicação principal (<code className="celula-mono">#102C22</code>) diretamente como
+              foto de perfil, sem aplicar zoom manual no recorte do Instagram. Use a versão de
+              contraste (<code className="celula-mono">#FFFFFF</code>) apenas quando a interface
+              ou campanha exigir fundo claro.
+            </p>
+          </div>
+
+          <div className="manual-regra-card manual-regra-nao">
+            <div className="manual-regra-cabeca">
+              <Ban size={16} aria-hidden="true" />
+              <strong>Restrições de aplicação</strong>
+            </div>
+            <p>
+              Não substitua a assinatura horizontal ou vertical oficial por esta variante em
+              ofícios, rodapés ou cabeçalhos. Não adicione textos reduzidos, bordas circulares
+              decorativas, mascotes, sombras ou elementos fora da área segura de{' '}
+              <code className="celula-mono">Ø 864 px</code>.
+            </p>
           </div>
         </div>
       </article>

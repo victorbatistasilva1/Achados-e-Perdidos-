@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import test from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PranchaMarcaSigap } from '../components/PranchaMarcaSigap';
+import { LOGO_INSTAGRAM_SIGAP_CONFIG, PALETA_SIGAP } from '../config/identidadeVisual';
 import {
+  type ModoLogoSigap,
   PATHS_ARCO_COMPLETO,
   PATHS_ARCO_SIMPLIFICADO,
   PATHS_TRILHOS_COMPLETO,
@@ -8,10 +15,13 @@ import {
   PATH_FACHADA_COMPLETA,
   PATH_FACHADA_SIMPLIFICADA,
   PATH_PINO_SIGAP,
+  type VarianteLogoSigap,
   obterCamadasEmblemaSigap,
 } from '../config/marcaSigapVetores';
-import { PALETA_SIGAP } from '../config/identidadeVisual';
 import {
+  EXTRAS_KIT_COMPLETO,
+  type FundoExportacaoLogo,
+  type OpcoesExportacaoLogo,
   PRESETS_VERSOES_OFICIAIS,
   analisarPathSvg,
   arcoSvgParaCubicas,
@@ -21,6 +31,7 @@ import {
   gerarPdfLogo,
   gerarSvgLogo,
   montarNomeArquivoLogo,
+  obterPreviaEstudioLogo,
   resolverCorFundoExportacao,
 } from './exportLogoSigap';
 
@@ -184,3 +195,267 @@ test('obterCamadasEmblemaSigap inclui detalhe vermelho apenas em padrão/clara n
     'sigap-logo-emblema-padrao-simplificada.eps'
   );
 });
+
+test('variante logo-instagram mantém todos os vértices dentro da área segura circular de 80% (r=432px) e exporta SVG puro 1080×1080', () => {
+  assert.equal(PRESETS_VERSOES_OFICIAIS.length, 8);
+  assert.ok(EXTRAS_KIT_COMPLETO.some((p) => p.id === '14-logo-instagram'));
+  assert.ok(EXTRAS_KIT_COMPLETO.some((p) => p.id === '15-logo-instagram-contraste'));
+
+  const { dimensaoPx, raioAreaSeguraPx, escalaEmblema, emblemaOffsetX, emblemaOffsetY } =
+    LOGO_INSTAGRAM_SIGAP_CONFIG;
+  const cx = dimensaoPx / 2;
+  const cy = dimensaoPx / 2;
+
+  const camadas = obterCamadasEmblemaSigap('clara', false, false);
+  let maxRaio = 0;
+  for (const camada of camadas) {
+    if (camada.kind === 'path') {
+      const segs = analisarPathSvg(camada.d);
+      for (const seg of segs) {
+        if (seg.tipo === 'M' || seg.tipo === 'L' || seg.tipo === 'C') {
+          const px = emblemaOffsetX + seg.x * escalaEmblema;
+          const py = emblemaOffsetY + seg.y * escalaEmblema;
+          maxRaio = Math.max(maxRaio, Math.hypot(px - cx, py - cy));
+        }
+      }
+    } else {
+      const px = emblemaOffsetX + camada.cx * escalaEmblema;
+      const py = emblemaOffsetY + camada.cy * escalaEmblema;
+      maxRaio = Math.max(maxRaio, Math.hypot(px - cx, py - cy) + camada.r * escalaEmblema);
+    }
+  }
+  assert.ok(
+    maxRaio < raioAreaSeguraPx,
+    `Raio máximo do emblema (${maxRaio.toFixed(2)} px) deve ficar dentro da área segura (${raioAreaSeguraPx} px)`
+  );
+
+  const svgPrincipal = gerarSvgLogo({ modo: 'logo-instagram', variante: 'clara' });
+  assert.ok(svgPrincipal.includes('width="1080" height="1080" viewBox="0 0 1080 1080"'));
+  assert.ok(svgPrincipal.includes(`<rect width="1080" height="1080" fill="${PALETA_SIGAP.verdeProfundo}" />`));
+  assert.ok(!svgPrincipal.includes('<text '));
+  assert.ok(!svgPrincipal.includes('stroke-dasharray'));
+  assert.ok(!svgPrincipal.includes('stroke='));
+
+  const svgContraste = gerarSvgLogo({ modo: 'logo-instagram', variante: 'padrao' });
+  assert.ok(svgContraste.includes(`<rect width="1080" height="1080" fill="${PALETA_SIGAP.branco}" />`));
+  assert.ok(!svgContraste.includes('<text '));
+
+  assert.equal(
+    resolverCorFundoExportacao({ modo: 'logo-instagram', variante: 'clara' }, 'png'),
+    PALETA_SIGAP.verdeProfundo
+  );
+  assert.equal(
+    resolverCorFundoExportacao({ modo: 'logo-instagram', variante: 'padrao' }, 'png'),
+    PALETA_SIGAP.branco
+  );
+  assert.equal(
+    resolverCorFundoExportacao(
+      { modo: 'logo-instagram', variante: 'clara', fundo: 'transparente' },
+      'svg'
+    ),
+    null
+  );
+  assert.equal(
+    resolverCorFundoExportacao(
+      { modo: 'logo-instagram', variante: 'clara', fundo: 'transparente' },
+      'jpg'
+    ),
+    PALETA_SIGAP.verdeProfundo
+  );
+
+  assert.equal(
+    montarNomeArquivoLogo({ modo: 'logo-instagram', variante: 'clara' }, 'png'),
+    'sigap-logo-instagram-clara.png'
+  );
+  assert.equal(
+    montarNomeArquivoLogo({ modo: 'logo-instagram', variante: 'padrao' }, 'svg'),
+    'sigap-logo-instagram-padrao.svg'
+  );
+});
+
+test('obterPreviaEstudioLogo garante proporções reais e 100% de fidelidade com SVG, EPS, PDF e AI em todas as 7 composições × 5 variantes × 3 fundos', async () => {
+  const composicoes: Array<{
+    id: string;
+    modo: ModoLogoSigap;
+    simplificado: boolean;
+    divisorVertical: boolean;
+    largura: number;
+    altura: number;
+    orientacao: 'horizontal' | 'quadrada' | 'vertical';
+  }> = [
+    {
+      id: 'completo',
+      modo: 'completo',
+      simplificado: false,
+      divisorVertical: false,
+      largura: 528,
+      altura: 156,
+      orientacao: 'horizontal',
+    },
+    {
+      id: 'horizontal',
+      modo: 'horizontal',
+      simplificado: false,
+      divisorVertical: true,
+      largura: 404,
+      altura: 136,
+      orientacao: 'horizontal',
+    },
+    {
+      id: 'vertical',
+      modo: 'vertical',
+      simplificado: false,
+      divisorVertical: false,
+      largura: 256,
+      altura: 292,
+      orientacao: 'vertical',
+    },
+    {
+      id: 'emblema',
+      modo: 'emblema',
+      simplificado: false,
+      divisorVertical: false,
+      largura: 152,
+      altura: 152,
+      orientacao: 'quadrada',
+    },
+    {
+      id: 'app-icone',
+      modo: 'app-icone',
+      simplificado: false,
+      divisorVertical: false,
+      largura: 152,
+      altura: 152,
+      orientacao: 'quadrada',
+    },
+    {
+      id: 'logo-instagram',
+      modo: 'logo-instagram',
+      simplificado: false,
+      divisorVertical: false,
+      largura: 1080,
+      altura: 1080,
+      orientacao: 'quadrada',
+    },
+    {
+      id: 'simplificado',
+      modo: 'emblema',
+      simplificado: true,
+      divisorVertical: false,
+      largura: 152,
+      altura: 152,
+      orientacao: 'quadrada',
+    },
+  ];
+
+  const variantes: VarianteLogoSigap[] = ['padrao', 'clara', 'mono-verde', 'branca', 'preta'];
+  const fundos: FundoExportacaoLogo[] = ['auto', 'transparente', 'aplicado'];
+
+  for (const comp of composicoes) {
+    for (const variante of variantes) {
+      for (const fundo of fundos) {
+        const opcoes: OpcoesExportacaoLogo = {
+          modo: comp.modo,
+          variante,
+          simplificado: comp.simplificado,
+          divisorVertical: comp.divisorVertical,
+          fundo,
+        };
+
+        const previa = obterPreviaEstudioLogo(opcoes);
+        assert.equal(previa.largura, comp.largura, `${comp.id}/${variante}/${fundo} largura`);
+        assert.equal(previa.altura, comp.altura, `${comp.id}/${variante}/${fundo} altura`);
+        assert.equal(previa.orientacao, comp.orientacao);
+
+        if (comp.orientacao === 'quadrada') {
+          assert.equal(previa.largura, previa.altura);
+        } else if (comp.orientacao === 'vertical') {
+          assert.ok(previa.altura > previa.largura, 'Vertical deve ter altura > largura');
+        } else {
+          assert.ok(previa.largura > previa.altura, 'Horizontal deve ter largura > altura');
+        }
+
+        if (comp.modo === 'logo-instagram') {
+          assert.ok(previa.areaSeguraInstagram !== null);
+          assert.equal(previa.areaSeguraInstagram.raioSegura, 432);
+        } else {
+          assert.equal(previa.areaSeguraInstagram, null);
+        }
+
+        const svg = gerarSvgLogo(opcoes);
+        assert.ok(
+          svg.includes(`width="${comp.largura}" height="${comp.altura}" viewBox="0 0 ${comp.largura} ${comp.altura}"`),
+          `SVG viewBox divergente em ${comp.id}/${variante}/${fundo}`
+        );
+        assert.ok(
+          svg.includes(
+            `transform="translate(${previa.geometria.emblemaX.toFixed(2)} ${previa.geometria.emblemaY.toFixed(2)}) scale(${previa.geometria.emblemaEscala})"`
+          ),
+          `Transformação do emblema divergente entre prévia e SVG em ${comp.id}`
+        );
+        assert.ok(
+          !svg.includes('stroke-dasharray'),
+          `Exportação SVG jamais pode incluir guia tracejada (${comp.id})`
+        );
+
+        if (previa.fundoSvg) {
+          assert.ok(
+            svg.includes(`<rect width="${comp.largura}" height="${comp.altura}" fill="${previa.fundoSvg}" />`),
+            `Fundo SVG divergente em ${comp.id}/${variante}/${fundo}`
+          );
+        } else {
+          assert.ok(
+            !svg.includes(`<rect width="${comp.largura}" height="${comp.altura}"`),
+            `SVG transparente não deve receber retângulo de fundo (${comp.id}/${variante}/${fundo})`
+          );
+        }
+
+        const eps = gerarEpsLogo(opcoes);
+        assert.ok(eps.includes(`%%BoundingBox: 0 0 ${comp.largura} ${comp.altura}`));
+        assert.ok(!eps.includes('setdash'), 'EPS jamais pode exportar guia tracejada');
+
+        const pdfText = new TextDecoder().decode(
+          new Uint8Array(await gerarPdfLogo(opcoes).arrayBuffer())
+        );
+        assert.ok(pdfText.startsWith('%PDF-'));
+        const mediaBox = pdfText.match(/\/MediaBox \[0 0 (\d+(?:\.\d*)?) (\d+(?:\.\d*)?)\]/);
+        assert.ok(mediaBox, `PDF MediaBox ausente em ${comp.id}/${variante}/${fundo}`);
+        assert.equal(Number(mediaBox[1]), comp.largura);
+        assert.equal(Number(mediaBox[2]), comp.altura);
+
+        const aiText = new TextDecoder().decode(
+          new Uint8Array(await gerarAiLogo(opcoes).arrayBuffer())
+        );
+        assert.ok(aiText.startsWith('%PDF-'));
+        const aiMediaBox = aiText.match(/\/MediaBox \[0 0 (\d+(?:\.\d*)?) (\d+(?:\.\d*)?)\]/);
+        assert.ok(aiMediaBox, `AI MediaBox ausente em ${comp.id}/${variante}/${fundo}`);
+        assert.equal(Number(aiMediaBox[1]), comp.largura);
+        assert.equal(Number(aiMediaBox[2]), comp.altura);
+      }
+    }
+  }
+});
+
+test('Central de Downloads renderiza apenas uma prancheta única sem símbolo duplicado e com CSS responsivo', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(PranchaMarcaSigap, { ocultarCapituloPatrimonio: true })
+  );
+
+  const qtdPranchetas = (html.match(/data-testid="estudio-prancheta"/g) ?? []).length;
+  const qtdSvgsEstudio = (html.match(/class="prancha-estudio-svg"/g) ?? []).length;
+  assert.equal(qtdPranchetas, 1, 'Pré-visualização deve exibir exatamente 1 prancheta');
+  assert.equal(qtdSvgsEstudio, 1, 'Pré-visualização deve renderizar exatamente 1 SVG principal');
+  assert.ok(!html.includes('manual-instagram-estudio-par'));
+  assert.ok(!html.includes('manual-instagram-estudio-circulo'));
+  assert.ok(html.includes('Perfil Instagram (1080×1080)'));
+  assert.ok(html.includes('Simplificada (micro)'));
+
+  const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.ok(!css.includes('.manual-instagram-estudio-par'));
+  assert.ok(!css.includes('.manual-instagram-estudio-circulo'));
+  assert.ok(css.includes('.prancha-prancheta-horizontal'));
+  assert.ok(css.includes('.prancha-prancheta-vertical'));
+  assert.ok(css.includes('.prancha-prancheta-quadrada'));
+  assert.ok(css.includes('.prancha-prancheta-instagram'));
+});
+

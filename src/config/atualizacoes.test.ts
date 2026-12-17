@@ -40,8 +40,8 @@ test('VERSAO_ATUAL_SIGAP está sincronizada com package.json e possui registro c
 
 test('HISTORICO_ATUALIZACOES preserva todas as versões anteriores em ordem decrescente sem duplicidades', () => {
   assert.ok(
-    HISTORICO_ATUALIZACOES.length >= 23,
-    'Histórico completo deve preservar todas as versões publicadas (1.1.0 em diante)'
+    HISTORICO_ATUALIZACOES.length >= 35,
+    'Histórico completo deve preservar todas as versões publicadas (1.1.0 até a atual)'
   );
 
   const versoesVistas = new Set<string>();
@@ -77,6 +77,9 @@ test('HISTORICO_ATUALIZACOES preserva todas as versões anteriores em ordem decr
     }
   }
 
+  assert.ok(versoesVistas.has('4.4.0'));
+  assert.ok(versoesVistas.has('4.3.0'));
+  assert.ok(versoesVistas.has('4.2.0'));
   assert.ok(versoesVistas.has('4.0.0'));
   assert.ok(versoesVistas.has('1.1.0'));
 });
@@ -93,6 +96,35 @@ test('Documentação obrigatória (CHANGELOG.md e RELEASE_CHECKLIST.md) e interf
     assert.ok(
       changelog.includes(`[${reg.versao}]`),
       `CHANGELOG.md deve registrar a versão ${reg.versao}`
+    );
+  }
+
+  const atual = HISTORICO_ATUALIZACOES[0];
+  assert.ok(atual);
+  assert.ok(
+    changelog.includes(`[${atual.versao}] — ${atual.data}`),
+    `CHANGELOG.md deve manter cabeçalho com versão e data da entrega atual (${atual.versao} — ${atual.data})`
+  );
+  assert.ok(
+    changelog.includes(atual.titulo),
+    'CHANGELOG.md deve conter o título oficial da versão atual'
+  );
+
+  const checklist = readFileSync(checklistPath, 'utf8');
+  for (const trechoObrigatorio of [
+    'Painel Administrativo',
+    'gerador de posts do Instagram',
+    'formulários',
+    'acessibilidade',
+    'desempenho',
+    'segurança e privacidade',
+    'As novidades foram registradas?',
+    'A versão está correta?',
+    'A data está correta?',
+  ]) {
+    assert.ok(
+      checklist.includes(trechoObrigatorio),
+      `RELEASE_CHECKLIST.md deve documentar explicitamente "${trechoObrigatorio}"`
     );
   }
 

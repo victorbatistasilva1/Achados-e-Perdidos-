@@ -17,6 +17,7 @@ import {
   CONCEITO_MARCA_SIGAP,
   FILETE_TRICOLOR_SIGAP,
   LEMA_MARCA_SIGAP,
+  LOGO_INSTAGRAM_SIGAP_CONFIG,
   PALETA_SIGAP,
   PALETA_SIGAP_RGB,
   PWA_SIGAP_CONFIG,
@@ -182,6 +183,44 @@ function desenharEmblemaSigap(
       desenharSegmentos(doc, segs, x, y, escala);
     }
   }
+}
+
+/**
+ * Desenha a variante oficial para perfil do Instagram (1:1) em modo quadrado ou recorte circular.
+ */
+function desenharAvatarInstagramPdf(
+  doc: jsPDF,
+  x: number,
+  y: number,
+  tamanhoMm: number,
+  variante: VarianteLogoSigap,
+  formato: 'quadrado' | 'circular' = 'quadrado'
+) {
+  const fundoHex =
+    variante === 'clara' || variante === 'branca'
+      ? LOGO_INSTAGRAM_SIGAP_CONFIG.fundoPrincipal
+      : LOGO_INSTAGRAM_SIGAP_CONFIG.fundoContrasteClaro;
+  const fundoRgb = hexParaRgb(fundoHex);
+  const temBordaClara = fundoHex.toUpperCase() === '#FFFFFF';
+
+  setFill(doc, fundoRgb);
+  if (temBordaClara) {
+    setDraw(doc, CORES.bordaForte);
+    doc.setLineWidth(0.25);
+  }
+
+  if (formato === 'circular') {
+    const r = tamanhoMm / 2;
+    doc.circle(x + r, y + r, r, temBordaClara ? 'FD' : 'F');
+  } else {
+    doc.roundedRect(x, y, tamanhoMm, tamanhoMm, 1.4, 1.4, temBordaClara ? 'FD' : 'F');
+  }
+
+  const dim = LOGO_INSTAGRAM_SIGAP_CONFIG.dimensaoPx;
+  const embX = x + (LOGO_INSTAGRAM_SIGAP_CONFIG.emblemaOffsetX / dim) * tamanhoMm;
+  const embY = y + (LOGO_INSTAGRAM_SIGAP_CONFIG.emblemaOffsetY / dim) * tamanhoMm;
+  const embW = ((EMBLEMA_LARGURA * LOGO_INSTAGRAM_SIGAP_CONFIG.escalaEmblema) / dim) * tamanhoMm;
+  desenharEmblemaSigap(doc, embX, embY, embW, variante, false);
 }
 
 /**
@@ -1442,7 +1481,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFont('sigap-mono', 'bold');
   doc.setFontSize(6.1);
   setText(doc, CORES.verdeFloresta);
-  doc.text('modo: "vertical" · 368 × 248 pt', MARGEM_X + wModoInf / 2, y + 33.4, {
+  doc.text('modo: "vertical" · 256 × 292 pt', MARGEM_X + wModoInf / 2, y + 33.4, {
     align: 'center',
   });
 
@@ -1453,7 +1492,7 @@ function gerarPdfIdentidadeVisual() {
   doc.setFont('sigap-mono', 'bold');
   doc.setFontSize(6.1);
   setText(doc, CORES.verdeFloresta);
-  doc.text('modo: "emblema" · 152 × 144 pt', xModEm + wModoInf / 2, y + 33.4, {
+  doc.text('modo: "emblema" · 152 × 152 pt', xModEm + wModoInf / 2, y + 33.4, {
     align: 'center',
   });
 
@@ -1638,7 +1677,7 @@ function gerarPdfIdentidadeVisual() {
   setText(doc, CORES.textoSec);
   textoComQuebra(
     doc,
-    `04B Ícone de app branco arquitetônico (${PALETA_SIGAP.papelArquitetonico}) · 09 Horizontal digital compacta (c/ divisor) · 10 Horizontal clara · 11 Horizontal branca · 12 Horizontal preta · 13 Horizontal monocromática verde.`,
+    `04B Ícone de app branco arquitetônico (${PALETA_SIGAP.papelArquitetonico}) · 09 Horizontal digital compacta · 10–13 Horizontais (clara/branca/preta/mono) · 14 Perfil Instagram principal (${PALETA_SIGAP.verdeProfundo}) · 15 Perfil Instagram contraste (${PALETA_SIGAP.branco}).`,
     MARGEM_X + 3.8,
     y + 38.2,
     LARGURA_CONTEUDO - 7.6,
@@ -2117,6 +2156,307 @@ function gerarPdfIdentidadeVisual() {
     setText(doc, CORES.grafite);
     textoComQuebra(doc, par.evitarDesc, xEv + 3.8, ry + 10.0, rw - 6.6, 3.2);
   });
+
+  // =========================================================================
+  // PÁGINA 8 — SEÇÃO 09: APLICAÇÕES DIGITAIS — PERFIL DO INSTAGRAM
+  // =========================================================================
+  doc.addPage();
+  desenharCabecalhoInterno(doc);
+  y = 18;
+
+  y = desenharTituloSecao(
+    doc,
+    '09',
+    'Aplicações Digitais — Perfil do Instagram',
+    'Variante derivada (logo-instagram · Versão para perfil de Instagram) em 1080 × 1080 px (1:1) para avatar circular.',
+    y
+  );
+
+  // Linha 1: Arte final (principal + contraste) | Recorte circular + Miniaturas
+  const hInstaRow1 = 68;
+  desenharCard(doc, MARGEM_X, y, larguraMeia, hInstaRow1, CORES.brancoArq, CORES.bordaForte, 2.2);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(8.4);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('Versão para perfil de Instagram (Arte Final 1:1)', MARGEM_X + 3.5, y + 5.6);
+  doc.setFont('sigap-mono', 'normal');
+  doc.setFontSize(5.9);
+  setText(doc, CORES.textoSuave);
+  doc.text('ID: logo-instagram · Emblema isolado sem guias técnicas', MARGEM_X + 3.5, y + 10.0);
+
+  // Arte Principal (#102C22)
+  const sqSize = 29;
+  const xSq1 = MARGEM_X + 10;
+  const ySq = y + 14.5;
+  desenharAvatarInstagramPdf(doc, xSq1, ySq, sqSize, 'clara', 'quadrado');
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.1);
+  setText(doc, CORES.grafite);
+  doc.text('Aplicação Principal', xSq1 + sqSize / 2, ySq + sqSize + 4.4, { align: 'center' });
+  doc.setFont('sigap-mono', 'normal');
+  doc.setFontSize(5.9);
+  setText(doc, CORES.verdeFloresta);
+  doc.text(`${LOGO_INSTAGRAM_SIGAP_CONFIG.fundoPrincipal} · 1080×1080`, xSq1 + sqSize / 2, ySq + sqSize + 8.0, {
+    align: 'center',
+  });
+
+  // Arte Contraste Claro (#FFFFFF)
+  const xSq2 = xSq1 + sqSize + 11;
+  desenharAvatarInstagramPdf(doc, xSq2, ySq, sqSize, 'padrao', 'quadrado');
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.1);
+  setText(doc, CORES.grafite);
+  doc.text('Contraste Claro', xSq2 + sqSize / 2, ySq + sqSize + 4.4, { align: 'center' });
+  doc.setFont('sigap-mono', 'normal');
+  doc.setFontSize(5.9);
+  setText(doc, CORES.verdeFloresta);
+  doc.text(`${LOGO_INSTAGRAM_SIGAP_CONFIG.fundoContrasteClaro} · 1080×1080`, xSq2 + sqSize / 2, ySq + sqSize + 8.0, {
+    align: 'center',
+  });
+
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(6.7);
+  setText(doc, CORES.textoSec);
+  textoComQuebra(
+    doc,
+    'Aplicação derivada da identidade SIGAP: não substitui a assinatura horizontal/vertical institucional.',
+    MARGEM_X + 3.5,
+    y + 59.5,
+    larguraMeia - 7,
+    3.1
+  );
+
+  // Painel Direito Row 1: Recorte Circular + Miniaturas
+  const xInstR1 = MARGEM_X + larguraMeia + 4;
+  desenharCard(doc, xInstR1, y, larguraMeia, hInstaRow1, CORES.branco, CORES.borda, 2.2);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(8.4);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('Recorte Circular & Miniaturas de Avatar', xInstR1 + 3.5, y + 5.6);
+
+  // Simulação de cabeçalho de perfil do Instagram
+  const mockX = xInstR1 + 3.5;
+  const mockY = y + 9.2;
+  const mockW = larguraMeia - 7;
+  desenharCard(doc, mockX, mockY, mockW, 21, CORES.fundoPagina, CORES.borda, 1.8);
+  desenharAvatarInstagramPdf(doc, mockX + 3.5, mockY + 2.5, 16, 'clara', 'circular');
+  doc.setFont('sigap-mono', 'bold');
+  doc.setFontSize(6.3);
+  setText(doc, CORES.verdeAcao);
+  doc.text('@sigap.ifrn', mockX + 22.5, mockY + 7.2);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.6);
+  setText(doc, CORES.grafite);
+  doc.text('SIGAP · Achados & Perdidos', mockX + 22.5, mockY + 11.8);
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(6.2);
+  setText(doc, CORES.textoSec);
+  doc.text('IFRN Campus Natal – Centro Histórico · Sala D3', mockX + 22.5, mockY + 16.0);
+
+  // Miniaturas em tamanho reduzido
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(6.8);
+  setText(doc, CORES.textoSuave);
+  doc.text('SIMULAÇÃO EM TAMANHOS REDUZIDOS (AVATAR CIRCULAR)', xInstR1 + 3.5, y + 36.2);
+
+  const miniaturas = [
+    { rotulo: '150 px', papel: 'Perfil', diam: 14.5 },
+    { rotulo: '64 px', papel: 'Destaque', diam: 10.5 },
+    { rotulo: '44 px', papel: 'Story', diam: 7.8 },
+    { rotulo: '32 px', papel: 'Feed/DM', diam: 5.8 },
+  ];
+  const baseLinhaMinY = y + 54.5;
+  miniaturas.forEach((m, idx) => {
+    const cxMin = xInstR1 + 14 + idx * 20;
+    const bxMin = cxMin - m.diam / 2;
+    const byMin = baseLinhaMinY - m.diam;
+    desenharAvatarInstagramPdf(doc, bxMin, byMin, m.diam, 'clara', 'circular');
+    doc.setFont('sigap-mono', 'bold');
+    doc.setFontSize(6.0);
+    setText(doc, CORES.grafite);
+    doc.text(m.rotulo, cxMin, baseLinhaMinY + 4.2, { align: 'center' });
+    doc.setFont('sigap-sans', 'normal');
+    doc.setFontSize(5.5);
+    setText(doc, CORES.textoSuave);
+    doc.text(m.papel, cxMin, baseLinhaMinY + 7.6, { align: 'center' });
+  });
+
+  y += hInstaRow1 + 4;
+
+  // Linha 2: Dimensões & Área de Segurança | Paleta Oficial & Formatos de Exportação
+  const hInstaRow2 = 76;
+  desenharCard(doc, MARGEM_X, y, larguraMeia, hInstaRow2, CORES.brancoArq, CORES.bordaForte, 2.2);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(8.4);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('Dimensões & Área de Segurança Circular (80%)', MARGEM_X + 3.5, y + 5.6);
+
+  // Diagrama técnico 46×46 mm
+  const dSize = 46;
+  const dx = MARGEM_X + 3.5;
+  const dy = y + 10.2;
+  desenharAvatarInstagramPdf(doc, dx, dy, dSize, 'clara', 'quadrado');
+
+  const dcx = dx + dSize / 2;
+  const dcy = dy + dSize / 2;
+
+  // Eixos centrais pontilhados (areia)
+  setDraw(doc, CORES.areiaArq);
+  doc.setLineDashPattern([1.0, 1.0], 0);
+  doc.setLineWidth(0.18);
+  doc.line(dcx, dy, dcx, dy + dSize);
+  doc.line(dx, dcy, dx + dSize, dcy);
+
+  // Círculo de recorte Instagram (100%)
+  doc.setLineDashPattern([], 0);
+  doc.setLineWidth(0.26);
+  doc.circle(dcx, dcy, dSize * 0.495, 'S');
+
+  // Círculo de área segura (80% = Ø 864 px)
+  setDraw(doc, [...PALETA_SIGAP_RGB.verdeDestaqueEscuro]);
+  doc.setLineDashPattern([1.6, 1.1], 0);
+  doc.setLineWidth(0.42);
+  doc.circle(dcx, dcy, dSize * 0.4, 'S');
+  doc.setLineDashPattern([], 0);
+
+  // Especificações numéricas à direita do diagrama
+  const sx = dx + dSize + 3.5;
+  const sw = larguraMeia - dSize - 10.5;
+  const specsInsta = [
+    { k: 'Dimensão', v: '1080 × 1080 px (1:1)' },
+    { k: 'Recorte circular', v: 'Ø 1080 px (100%)' },
+    { k: 'Área segura (verde)', v: 'Ø 864 px (80% · r=432)' },
+    { k: 'Emblema central', v: '575 × 639 px (77,1%)' },
+  ];
+  specsInsta.forEach((sp, idx) => {
+    const sy = dy + idx * 11.4;
+    desenharCard(doc, sx, sy, sw, 9.8, CORES.branco, CORES.borda, 1.4);
+    doc.setFont('sigap-sans', 'normal');
+    doc.setFontSize(5.7);
+    setText(doc, CORES.textoSuave);
+    doc.text(sp.k, sx + 2.2, sy + 3.8);
+    doc.setFont('sigap-mono', 'bold');
+    doc.setFontSize(6.2);
+    setText(doc, CORES.verdeFloresta);
+    doc.text(sp.v, sx + 2.2, sy + 7.8);
+  });
+
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(6.6);
+  setText(doc, CORES.textoSec);
+  textoComQuebra(
+    doc,
+    'Orientação técnica: o círculo tracejado indica a margem segura no manual e não é exportado no arquivo final.',
+    MARGEM_X + 3.5,
+    y + 62.5,
+    larguraMeia - 7,
+    3.1
+  );
+
+  // Painel Direito Row 2: Paleta Oficial + Formatos Exportáveis
+  desenharCard(doc, xInstR1, y, larguraMeia, hInstaRow2, CORES.branco, CORES.borda, 2.2);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(8.4);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('Cores Utilizadas & Formatos de Exportação', xInstR1 + 3.5, y + 5.6);
+
+  const coresInsta = [
+    { nome: 'Verde profundo', hex: PALETA_SIGAP.verdeProfundo, papel: 'Fundo principal e contraste claro' },
+    { nome: 'Verde histórico', hex: PALETA_SIGAP.verdeHistorico, papel: 'Estrutura do emblema (fundo claro)' },
+    { nome: 'Verde de ação', hex: PALETA_SIGAP.verdeAcao, papel: 'Pino e módulo ativo da coroa' },
+    { nome: 'Branco', hex: PALETA_SIGAP.branco, papel: 'Emblema principal e fundo contraste' },
+    { nome: 'Areia', hex: PALETA_SIGAP.areiaArquitetonica, papel: 'Apoio institucional da paleta' },
+  ];
+
+  coresInsta.forEach((c, idx) => {
+    const cy = y + 9.5 + idx * 8.6;
+    setFill(doc, hexParaRgb(c.hex));
+    setDraw(doc, CORES.bordaForte);
+    doc.setLineWidth(0.22);
+    doc.roundedRect(xInstR1 + 3.5, cy, 8.5, 6.2, 1.0, 1.0, 'FD');
+    doc.setFont('sigap-sans', 'bold');
+    doc.setFontSize(6.6);
+    setText(doc, CORES.grafite);
+    doc.text(`${c.nome} (${c.hex})`, xInstR1 + 14.0, cy + 2.8);
+    doc.setFont('sigap-sans', 'normal');
+    doc.setFontSize(5.9);
+    setText(doc, CORES.textoSuave);
+    doc.text(c.papel, xInstR1 + 14.0, cy + 5.7);
+  });
+
+  desenharCard(doc, xInstR1 + 3.5, y + 53.5, larguraMeia - 7, 19.0, CORES.verdeSuave, CORES.verdeClaroBorda, 1.6);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(6.8);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('Exportação Integrada (Central de Downloads & Kit ZIP)', xInstR1 + 6.0, y + 58.2);
+  doc.setFont('sigap-mono', 'normal');
+  doc.setFontSize(5.9);
+  setText(doc, CORES.grafite);
+  doc.text('PNG: 1080 × 1080 px (pronto para upload no Instagram)', xInstR1 + 6.0, y + 62.6);
+  doc.text('SVG: vetorial puro 1080 × 1080 (sem fontes externas)', xInstR1 + 6.0, y + 66.5);
+  doc.text('Arquivos: sigap-logo-instagram-clara / -padrao (.png/.svg/.zip)', xInstR1 + 6.0, y + 70.4);
+
+  y += hInstaRow2 + 4;
+
+  // Linha 3: Orientações de Uso vs Restrições de Aplicação
+  const hInstaRegra = 34;
+  desenharCard(doc, MARGEM_X, y, larguraMeia, hInstaRegra, CORES.verdeSuave, CORES.verdeClaroBorda, 2.0);
+  setFill(doc, CORES.verdeEsmeralda);
+  doc.rect(MARGEM_X, y + 2.5, 1.3, hInstaRegra - 5, 'F');
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.8);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('FAZER — Orientações de Uso', MARGEM_X + 3.8, y + 6.0);
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(6.9);
+  setText(doc, CORES.grafite);
+  textoComQuebra(
+    doc,
+    '• Publicar o arquivo 1080 × 1080 px sem aplicar zoom manual.\n• Priorizar a aplicação principal (#102C22) para destaque nos modos claro e escuro.\n• Usar a versão de contraste (#FFFFFF) apenas quando fundo claro for exigido.',
+    MARGEM_X + 3.8,
+    y + 10.6,
+    larguraMeia - 7.0,
+    3.5
+  );
+
+  desenharCard(doc, xInstR1, y, larguraMeia, hInstaRegra, CORES.vermelhoSuave, CORES.vermelhoBorda, 2.0);
+  setFill(doc, CORES.vermelho);
+  doc.rect(xInstR1, y + 2.5, 1.3, hInstaRegra - 5, 'F');
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.8);
+  setText(doc, CORES.vermelhoTexto);
+  doc.text('EVITAR — Restrições de Aplicação', xInstR1 + 3.8, y + 6.0);
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(6.9);
+  setText(doc, CORES.grafite);
+  textoComQuebra(
+    doc,
+    '• Não substituir a assinatura horizontal/vertical oficial em ofícios ou cabeçalhos.\n• Não inserir textos pequenos, bordas circulares, sombras ou mascotes.\n• Não ultrapassar a área segura de 80% (Ø 864 px) nem alterar cores oficiais.',
+    xInstR1 + 3.8,
+    y + 10.6,
+    larguraMeia - 7.0,
+    3.5
+  );
+
+  y += hInstaRegra + 4;
+
+  // Nota de preservação normativa
+  desenharCard(doc, MARGEM_X, y, LARGURA_CONTEUDO, 21, CORES.fundoPagina, CORES.borda, 2.0);
+  doc.setFont('sigap-sans', 'bold');
+  doc.setFontSize(7.6);
+  setText(doc, CORES.verdeFloresta);
+  doc.text('Governança e Preservação das Versões Oficiais', MARGEM_X + 3.8, y + 5.8);
+  doc.setFont('sigap-sans', 'normal');
+  doc.setFontSize(7.0);
+  setText(doc, CORES.textoSec);
+  textoComQuebra(
+    doc,
+    'A Versão para perfil de Instagram integra o sistema vetorial único do SIGAP como aplicação derivada para redes sociais. Todas as 8 versões oficiais anteriores (01 a 08), o ícone de aplicativo PWA, cabeçalhos, etiquetas e relatórios permanecem inalterados.',
+    MARGEM_X + 3.8,
+    y + 10.6,
+    LARGURA_CONTEUDO - 7.6,
+    3.4
+  );
 
   // =========================================================================
   // RODAPÉ EM TODAS AS PÁGINAS

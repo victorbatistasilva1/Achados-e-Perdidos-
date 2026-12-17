@@ -6,6 +6,47 @@ Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`
 
 ---
 
+## [4.4.0] — 2026-12-17
+
+**Central de Downloads da Marca com Pré-visualização Fiel, Proporções Reais e Responsividade Refinada**
+
+Revisão completa da Central de Downloads do Manual de Identidade Visual do SIGAP para eliminar duplicação visual no perfil do Instagram, garantir proporções autênticas em todas as sete composições, oferecer guia circular opcional de 80% e assegurar fidelidade total entre a prévia em tela e os arquivos exportados em qualquer dispositivo.
+
+### Correções
+- **Pré-visualização única no Perfil Instagram sem duplicação do símbolo**: Ao selecionar Perfil Instagram (1080 × 1080), a prancheta exibe apenas uma composição principal quadrada e centralizada, eliminando a representação dupla anterior para facilitar a conferência visual direta antes do download.
+- **Proporções reais e enquadramento fiel para todas as 7 composições da marca**: As versões Horizontal completa e Horizontal digital preservam formato horizontal, a versão Vertical passa a apresentar formato vertical autêntico (256 × 292) e as versões Símbolo isolado, Ícone de aplicativo, Perfil Instagram (1080 × 1080) e Simplificada (micro) exibem prancheta quadrada 1:1 sem distorções.
+
+### Melhorias
+- **Guia circular opcional (80%) exclusivo para prévia e fidelidade integral nos downloads**: Novo botão para ativar ou ocultar o guia circular de área segura (Ø 864 px) diretamente na pré-visualização da variante Perfil Instagram, mantendo todos os arquivos exportados (SVG, PNG, JPG, WebP, PDF, EPS e AI) livres de linhas tracejadas e idênticos à prévia em posição, escala e cor de fundo.
+- **Controles organizados e leitura confortável em celulares, tablets e computadores**: Em telas menores, os botões de seleção passam a se alinhar em coluna acima da pré-visualização, evitando cortes na prancheta, apertos no layout ou rolagem lateral indesejada.
+
+### Detalhes técnicos complementares
+- Fonte única geométrica e cromática compartilhada por `obterPreviaEstudioLogo` em `exportLogoSigap.ts` e `PranchaMarcaSigap.tsx`, alinhada a `scripts/gerar-pdf-identidade-visual.ts` e `public/SIGAP-Identidade-Visual-v4.0.0.pdf`.
+- Regras responsivas da Central de Downloads refinadas em `src/index.css` para empilhamento em coluna no mobile e proporções específicas por orientação (`.prancha-prancheta-*`).
+- Cobertura automatizada ampliada em `src/utils/exportLogoSigap.test.ts` validando 7 composições × 5 variantes cromáticas × 3 fundos em SVG, EPS, PDF e AI.
+
+---
+
+## [4.3.0] — 2026-12-17
+
+**Versão Oficial da Logo para Perfil do Instagram e Política Obrigatória de Atualizações**
+
+Ampliação do Manual de Identidade Visual do SIGAP com a variante oficial para fotografia de perfil do Instagram (1080 × 1080 px, exportável em PNG e SVG) e consolidação da regra permanente que exige o registro atualizado de novidades em toda evolução do sistema.
+
+### Novas funcionalidades
+- **Versão oficial da logo do SIGAP para fotografia de perfil do Instagram (logo-instagram)**: Nova variante quadrada (1080 × 1080 px, proporção 1:1) concebida com o emblema oficial do SIGAP centralizado em zona circular segura de 80% e versões cromáticas principal (#102C22) e contraste (#FFFFFF), permitindo baixar PNG 1080 × 1080 px, SVG e pacote completo com nitidez imediata mesmo em miniaturas de avatar.
+
+### Melhorias
+- **Manual da Marca e guia em PDF ampliados com seção de perfil digital**: Inclusão do capítulo dedicado a Aplicações Digitais — Perfil do Instagram na aba Sobre o SIGAP e da nova Página 8 (Seção 09) no PDF oficial `SIGAP-Identidade-Visual-v4.0.0.pdf`, oferecendo pré-visualizações em recorte circular (150 px, 64 px, 44 px e 32 px), paleta oficial e orientações práticas de uso.
+- **Regra permanente e verificação automática do histórico de novidades**: Reforço no fluxo de desenvolvimento e na validação automática de lançamento para garantir que toda nova funcionalidade, ajuste visual, melhoria de acessibilidade, desempenho, segurança, painel administrativo, gerador de posts ou formulário seja obrigatoriamente registrada e preservada no histórico visível aos usuários.
+
+### Detalhes técnicos complementares
+- Variante `logo-instagram` integrada a `src/config/identidadeVisual.ts`, `src/config/marcaSigapVetores.ts`, `LogoSigap.tsx`, `PranchaMarcaSigap.tsx` e `exportLogoSigap.ts` utilizando exclusivamente a geometria vetorial oficial.
+- Guia em PDF atualizado por `scripts/gerar-pdf-identidade-visual.ts` com 8 páginas oficiais e cobertura automatizada em `identidadeVisual.test.ts` e `exportLogoSigap.test.ts`.
+- Controles de conformidade ampliados em `RELEASE_CHECKLIST.md`, `scripts/verificar-novidades.mjs` e `src/config/atualizacoes.test.ts`.
+
+---
+
 ## [4.2.0] — 2026-12-15
 
 **Identidade Gráfica Institucional dos Posts do SIGAP — 7 Modelos e Edições Claro/Escuro**

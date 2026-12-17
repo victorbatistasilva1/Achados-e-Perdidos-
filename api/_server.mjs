@@ -279,6 +279,27 @@ var PWA_SIGAP_CONFIG = {
   themeColorEscuro: PALETA_SIGAP.escuroFundo,
   backgroundColor: PALETA_SIGAP.verdeProfundo
 };
+var LOGO_INSTAGRAM_SIGAP_CONFIG = {
+  identificador: "logo-instagram",
+  nomeApresentacao: "Vers\xE3o para perfil de Instagram",
+  dimensaoPx: 1080,
+  proporcao: "1:1",
+  diametroAreaSeguraRatio: 0.8,
+  diametroAreaSeguraPx: 864,
+  raioAreaSeguraPx: 432,
+  escalaEmblema: 6.5,
+  emblemaOffsetX: 153.71,
+  emblemaOffsetY: 184.78,
+  fundoPrincipal: PALETA_SIGAP.verdeProfundo,
+  fundoContrasteClaro: PALETA_SIGAP.branco,
+  coresOficiais: [
+    PALETA_SIGAP.verdeProfundo,
+    PALETA_SIGAP.verdeHistorico,
+    PALETA_SIGAP.verdeAcao,
+    PALETA_SIGAP.branco,
+    PALETA_SIGAP.areiaArquitetonica
+  ]
+};
 
 // server/crypto.ts
 import {
