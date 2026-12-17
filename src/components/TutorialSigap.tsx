@@ -85,10 +85,10 @@ export function TutorialSigap({ usuario, aoConcluir }: TutorialSigapProps) {
         id: 'devolver',
         titulo: '03. Confirmar devolução ao dono',
         resumo:
-          'Confira documento com foto ou matrícula antes de liberar o pertence na Sala D3.',
+          'Confira documento com foto, crachá ou matrícula antes de liberar o pertence na Sala D3.',
         detalhes: [
-          'Clique em "Devolver objeto" no cartão âmbar e escolha Aluno, Servidor, Terceirizado ou Público externo.',
-          'Após confirmar, o cartão muda para verde (Devolvido) com o recibo do destinatário.',
+          'Clique em "Devolver objeto" no cartão âmbar (ou analise alegações recebidas de Aluno, Servidor, Terceirizado ou Público externo).',
+          'Após confirmar a identidade na Sala D3, o cartão muda para verde (Devolvido) com o recibo do destinatário.',
         ],
         dica: 'Itens devolvidos permanecem no catálogo para histórico e conferência.',
         icone: 'devolver',

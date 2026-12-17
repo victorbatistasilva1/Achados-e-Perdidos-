@@ -225,14 +225,27 @@ export interface AlegacaoItem {
   itemId: string;
   codigoItem: string;
   nomeItem: string;
+  tipo?: TipoDono;
   nome: string;
-  matricula: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
   prova: string;
   criadoEm: string;
   situacao: SituacaoAlegacao;
   analisadaPor?: string;
   analisadaEm?: string;
   motivoRecusa?: string;
+}
+
+export interface AlegacaoInput {
+  tipo: TipoDono | '';
+  nome: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
+  prova: string;
+  declarouVerdade: boolean;
 }
 
 export type FormatoArteInstagram = 'feed' | 'quadrado' | 'story' | 'paisagem';

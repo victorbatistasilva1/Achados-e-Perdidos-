@@ -25,6 +25,7 @@ import {
   calcularDiasNoAcervo,
   formatarDataBR,
   formatarLocalItem,
+  formatarResumoSolicitanteAlegacao,
   rotuloPerfil,
 } from '../utils/sigapLogic';
 
@@ -206,7 +207,7 @@ export function NotificacoesAdmin({
               Alegações recebidas
             </h2>
             <p className="modal-subtitulo">
-              Confira automaticamente as reivindicações dos estudantes e avisos de prazo do acervo.
+              Confira as reivindicações enviadas pelo acervo público e os avisos de prazo do acervo.
             </p>
           </div>
           <button
@@ -327,13 +328,40 @@ export function NotificacoesAdmin({
                   <div className="notif-alegacao-aluno">
                     <User size={14} aria-hidden="true" />
                     <span>
-                      <strong>{aleg.nome}</strong> · Matrícula{' '}
-                      <span className="notif-matricula-mono">{aleg.matricula}</span>
+                      <strong>{aleg.nome}</strong> ·{' '}
+                      <span className="notif-vinculo-rotulo">
+                        {aleg.tipo || (aleg.matricula ? 'Aluno' : 'Solicitante')}
+                      </span>
+                      {(aleg.tipo === 'Aluno' || (!aleg.tipo && aleg.matricula)) &&
+                        aleg.matricula && (
+                          <>
+                            {' · '}Matrícula{' '}
+                            <span className="notif-matricula-mono">
+                              {aleg.matricula}
+                            </span>
+                          </>
+                        )}
+                      {aleg.tipo === 'Público externo' && (
+                        <>
+                          {aleg.cpf && (
+                            <>
+                              {' · '}CPF{' '}
+                              <span className="notif-matricula-mono">{aleg.cpf}</span>
+                            </>
+                          )}
+                          {aleg.contato && <> · {aleg.contato}</>}
+                        </>
+                      )}
+                      {(aleg.tipo === 'Servidor' || aleg.tipo === 'Terceirizado') && (
+                        <> · Conferir documento com foto ou crachá na Sala D3</>
+                      )}
                     </span>
                   </div>
 
                   <div className="notif-alegacao-prova">
-                    <span className="notif-prova-rotulo">Prova informada pelo aluno:</span>
+                    <span className="notif-prova-rotulo">
+                      Prova informada pelo solicitante:
+                    </span>
                     <p>{aleg.prova}</p>
                   </div>
 
@@ -423,7 +451,8 @@ export function NotificacoesAdmin({
                 <li key={aleg.id}>
                   <div>
                     <span className="modal-item-codigo">{aleg.codigoItem}</span>{' '}
-                    <strong>{aleg.nomeItem}</strong> — {aleg.nome} ({aleg.matricula})
+                    <strong>{aleg.nomeItem}</strong> —{' '}
+                    {formatarResumoSolicitanteAlegacao(aleg)}
                   </div>
                   <span className={`notif-hist-status notif-hist-${aleg.situacao}`}>
                     {rotuloSituacaoAlegacao(aleg.situacao)}

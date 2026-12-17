@@ -15,6 +15,44 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '4.5.0',
+    data: '2026-12-17',
+    titulo: 'Alegação de Propriedade com Vínculos Institucionais Completos e Identificação Unificada',
+    resumo:
+      'Aprimoramento do formulário "Este objeto é meu" no acervo público para que estudantes, servidores, trabalhadores terceirizados e público externo informem exatamente o mesmo vínculo e os mesmos campos oficiais de identificação usados na devolução na Sala D3, mantendo validação rigorosa, proteção contra duplicidades e sigilo de dados.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Seleção de vínculo no fluxo "Este objeto é meu" (Aluno, Servidor, Terceirizado e Público externo)',
+        descricao:
+          'Quem solicita a posse de um objeto no acervo público passa a escolher seu vínculo institucional ou condição de público externo, visualizando apenas os campos pertinentes: matrícula numérica para Aluno, CPF com máscara e contato para Público externo e orientação de conferência presencial por documento com foto ou crachá para Servidor e Terceirizado.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Experiência unificada com preservação dos dados ao alternar categorias',
+        descricao:
+          'O formulário público reutiliza os mesmos componentes, máscaras e validações da devolução na Sala D3, preservando os valores digitados caso a pessoa alterne entre opções antes de enviar e exibindo alertas acessíveis diretamente em cada campo e no resumo do formulário.',
+      },
+      {
+        tipo: 'seguranca',
+        titulo: 'Prevenção de duplicidades por vínculo, sigilo de dados e aprovação administrativa preservada',
+        descricao:
+          'O envio público continua registrando a solicitação como pendente sem devolver o objeto automaticamente, protege CPF, matrícula e contato contra exposição pública ou em confirmações de envio, bloqueia solicitações repetidas por objeto e permite que a equipe confira o vínculo completo ao aprovar ou recusar no painel de notificações.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Painel de alegações recebidas adaptado para todos os vínculos',
+        descricao:
+          'As notificações administrativas exibem o vínculo do solicitante junto aos documentos informados (matrícula, CPF e contato quando aplicável) e preenchem automaticamente os dados corretos do destinatário na devolução após a conferência presencial.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Componente compartilhado CamposIdentificacaoDono.tsx reutilizado por ModalDevolucao.tsx e ModalAlegarObjeto.tsx com metas de toque de 44 px.',
+      'Validações unificadas em src/utils/sigapLogic.ts e server/validation.ts, migração segura de sigap_alegacoes em server/store.ts e regras Firestore sincronizadas em firebase-blueprint.json e firestore.rules.',
+      'Cobertura automatizada ampliada em src/utils/sigapLogic.test.ts e server/app.security.test.ts para todos os vínculos, máscaras, deduplicação e aprovação.',
+    ],
+  },
+  {
     versao: '4.4.0',
     data: '2026-12-17',
     titulo: 'Central de Downloads da Marca com Pré-visualização Fiel, Proporções Reais e Responsividade Refinada',

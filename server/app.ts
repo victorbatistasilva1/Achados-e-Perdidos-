@@ -34,6 +34,7 @@ import {
   VINCULOS_DONO,
   VINCULOS_ENCONTRADO_POR,
   analisarIdentificadorLoginServidor,
+  gerarChaveSolicitanteServidor,
   mascararIdentificadorUsuario,
   normalizarEmail,
   obterDataHojeISO,
@@ -1768,8 +1769,11 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       }
 
       const validacao = validarAlegacaoServidor({
+        tipo: req.body.tipo,
         nome: req.body.nome,
         matricula: req.body.matricula,
+        cpf: req.body.cpf,
+        contato: req.body.contato,
         prova: req.body.prova,
         declarouVerdade: req.body.declarouVerdade,
       });
@@ -1781,7 +1785,15 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         return;
       }
 
-      const { nome, matricula, prova } = validacao.dadosLimpos;
+      const {
+        tipo,
+        nome,
+        matricula,
+        cpf,
+        contato,
+        chaveSolicitante,
+        prova,
+      } = validacao.dadosLimpos;
       const clientId = sanitizarTexto(req.body.alegacaoId || '', 120);
       const alegacaoId =
         clientId && /^[a-zA-Z0-9_\-]+$/.test(clientId)
@@ -1800,13 +1812,28 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           };
         }
 
-        const jaExisteMesmaMatricula = estado.alegacoes.some(
-          (a) => a.itemId === itemId && a.matricula === matricula
+        const obterChaveExistente = (a: AlegacaoServidor): string =>
+          a.chaveSolicitante ||
+          gerarChaveSolicitanteServidor({
+            tipo: a.tipo,
+            nome: a.nome,
+            matricula: a.matricula,
+            cpf: a.cpf,
+          });
+
+        const jaExisteMesmoSolicitante = estado.alegacoes.some(
+          (a) => a.itemId === itemId && obterChaveExistente(a) === chaveSolicitante
         );
-        if (jaExisteMesmaMatricula) {
+        if (jaExisteMesmoSolicitante) {
+          const erroDuplicado =
+            tipo === 'Aluno'
+              ? 'Esta matrícula já registrou uma alegação para este objeto.'
+              : tipo === 'Público externo'
+                ? 'Este CPF já registrou uma alegação para este objeto.'
+                : 'Já existe uma alegação registrada com este nome e vínculo para este objeto.';
           return {
             status: 409 as const,
-            erro: 'Esta matrícula já registrou uma alegação para este objeto.',
+            erro: erroDuplicado,
           };
         }
 
@@ -1814,7 +1841,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         const chaveHoraUtc = `${agora.getUTCFullYear()}-${agora.getUTCMonth()}-${agora.getUTCDate()}-${agora.getUTCHours()}`;
         let enviosNaHora = 0;
         for (const a of estado.alegacoes) {
-          if (a.matricula !== matricula) continue;
+          if (obterChaveExistente(a) !== chaveSolicitante) continue;
           const dt = new Date(a.criadoEm);
           if (Number.isNaN(dt.getTime())) continue;
           const h = `${dt.getUTCFullYear()}-${dt.getUTCMonth()}-${dt.getUTCDate()}-${dt.getUTCHours()}`;
@@ -1823,9 +1850,15 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           }
         }
         if (enviosNaHora >= 3) {
+          const erroCota =
+            tipo === 'Aluno'
+              ? 'Limite de 3 alegações por matrícula por hora atingido. Tente novamente mais tarde.'
+              : tipo === 'Público externo'
+                ? 'Limite de 3 alegações por CPF por hora atingido. Tente novamente mais tarde.'
+                : 'Limite de 3 alegações por solicitante por hora atingido. Tente novamente mais tarde.';
           return {
             status: 429 as const,
-            erro: 'Limite de 3 alegações por matrícula por hora atingido. Tente novamente mais tarde.',
+            erro: erroCota,
           };
         }
 
@@ -1834,8 +1867,12 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           itemId: item.id,
           codigoItem: item.codigo,
           nomeItem: sanitizarTexto(item.nome, 80) || 'Objeto',
+          tipo,
           nome,
-          matricula,
+          ...(matricula ? { matricula } : {}),
+          ...(cpf ? { cpf } : {}),
+          ...(contato ? { contato } : {}),
+          chaveSolicitante,
           prova,
           criadoEm: agora.toISOString(),
           situacao: 'pendente',
@@ -1843,14 +1880,23 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
 
         estado.alegacoes.unshift(nova);
 
+        const atorMascarado =
+          tipo === 'Aluno' && matricula
+            ? `mat-${matricula.slice(-4)}`
+            : tipo === 'Público externo' && cpf
+              ? `cpf-${cpf.replace(/\D/g, '').slice(-2)}`
+              : tipo === 'Servidor'
+                ? 'servidor-publico'
+                : 'terceirizado-publico';
+
         store.registrarAuditoria(estado, {
           acao: 'ALEGACAO_PUBLICA_REGISTRADA',
-          atorUid: 'estudante-publico',
-          atorEmail: `mat-${matricula.slice(-4)}`,
+          atorUid: 'solicitante-publico',
+          atorEmail: atorMascarado,
           atorPerfil: 'publico',
           alvoTipo: 'item',
           alvoId: item.codigo,
-          detalhes: `Nova alegação pública recebida para ${item.codigo} (${item.nome}).`,
+          detalhes: `Nova alegação pública (${tipo}) recebida para ${item.codigo} (${item.nome}).`,
         });
 
         return { status: 201 as const, alegacao: nova };
@@ -2849,12 +2895,23 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) ||
           'Administrador SIGAP';
 
+        const tipoDonoAleg: TipoDono =
+          aleg.tipo && VINCULOS_DONO.includes(aleg.tipo) ? aleg.tipo : 'Aluno';
+
         const itemAtualizado: ItemAchadoServidor = {
           ...alvo,
           status: 'devolvido',
-          donoTipo: 'Aluno',
-          donoNome: aleg.nome,
-          donoMatricula: aleg.matricula,
+          donoTipo: tipoDonoAleg,
+          donoNome: sanitizarTexto(aleg.nome, 80),
+          ...(tipoDonoAleg === 'Aluno' && aleg.matricula
+            ? { donoMatricula: aleg.matricula }
+            : {}),
+          ...(tipoDonoAleg === 'Público externo' && aleg.cpf
+            ? { donoCpf: aleg.cpf }
+            : {}),
+          ...(tipoDonoAleg === 'Público externo' && aleg.contato
+            ? { donoContato: aleg.contato }
+            : {}),
           devolvidoEm: agoraIso,
           devolvidoPor: responsavel,
           devolvidoPorUid: ator.uid,
@@ -2884,7 +2941,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           atorPerfil: ator.perfil,
           alvoTipo: 'item',
           alvoId: itemAtualizado.codigo,
-          detalhes: `Alegação de ${aleg.nome} aprovada; objeto ${itemAtualizado.codigo} devolvido.`,
+          detalhes: `Alegação de ${aleg.nome} (${tipoDonoAleg}) aprovada; objeto ${itemAtualizado.codigo} devolvido.`,
         });
 
         return {

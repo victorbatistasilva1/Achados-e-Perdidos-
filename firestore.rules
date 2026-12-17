@@ -43,6 +43,21 @@ service cloud.firestore {
       return m is string && m.size() >= 5 && m.size() <= 15 && m.matches('^[0-9]{5,15}$');
     }
 
+    function isValidCpfFormatado(c) {
+      return c is string && c.size() == 14 && c.matches('^[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}$');
+    }
+
+    function isValidTipoDono(t) {
+      return t is string && t in ['Aluno', 'Servidor', 'Terceirizado', 'Público externo'];
+    }
+
+    function isValidChaveSolicitante(k) {
+      return k is string &&
+        k.size() >= 6 &&
+        k.size() <= 64 &&
+        k.matches('^(aluno_[0-9]{5,15}|externo_[0-9]{11}|servidor_[0-9a-f]{16}|terceirizado_[0-9a-f]{16})$');
+    }
+
     function currentHourKey() {
       return string(request.time.year()) + '_' +
         string(request.time.month()) + '_' +
@@ -52,20 +67,57 @@ service cloud.firestore {
 
     function isValidAlegacaoCreate(data, alegacaoId) {
       return data.keys().hasAll([
-          'id', 'itemId', 'codigoItem', 'nomeItem', 'nome',
-          'matricula', 'prova', 'criadoEm', 'situacao'
+          'id', 'itemId', 'codigoItem', 'nomeItem', 'tipo', 'nome',
+          'chaveSolicitante', 'prova', 'criadoEm', 'situacao'
         ]) &&
         data.keys().hasOnly([
-          'id', 'itemId', 'codigoItem', 'nomeItem', 'nome',
-          'matricula', 'prova', 'criadoEm', 'situacao'
+          'id', 'itemId', 'codigoItem', 'nomeItem', 'tipo', 'nome',
+          'matricula', 'cpf', 'contato', 'chaveSolicitante', 'prova',
+          'criadoEm', 'situacao'
         ]) &&
         isValidId(data.id) &&
         data.id == alegacaoId &&
         isValidId(data.itemId) &&
         data.codigoItem is string && data.codigoItem.size() >= 4 && data.codigoItem.size() <= 24 &&
         data.nomeItem is string && data.nomeItem.size() >= 1 && data.nomeItem.size() <= 80 &&
-        data.nome is string && data.nome.size() >= 4 && data.nome.size() <= 100 &&
-        isValidMatricula(data.matricula) &&
+        isValidTipoDono(data.tipo) &&
+        data.nome is string && data.nome.size() >= 4 && data.nome.size() <= 80 &&
+        isValidChaveSolicitante(data.chaveSolicitante) &&
+        (
+          (
+            data.tipo == 'Aluno' &&
+            'matricula' in data &&
+            isValidMatricula(data.matricula) &&
+            data.chaveSolicitante == ('aluno_' + data.matricula) &&
+            !('cpf' in data) &&
+            !('contato' in data)
+          ) ||
+          (
+            data.tipo == 'Público externo' &&
+            'cpf' in data &&
+            isValidCpfFormatado(data.cpf) &&
+            'contato' in data &&
+            data.contato is string &&
+            data.contato.size() >= 5 &&
+            data.contato.size() <= 160 &&
+            data.chaveSolicitante.matches('^externo_[0-9]{11}$') &&
+            !('matricula' in data)
+          ) ||
+          (
+            data.tipo == 'Servidor' &&
+            data.chaveSolicitante.matches('^servidor_[0-9a-f]{16}$') &&
+            !('matricula' in data) &&
+            !('cpf' in data) &&
+            !('contato' in data)
+          ) ||
+          (
+            data.tipo == 'Terceirizado' &&
+            data.chaveSolicitante.matches('^terceirizado_[0-9a-f]{16}$') &&
+            !('matricula' in data) &&
+            !('cpf' in data) &&
+            !('contato' in data)
+          )
+        ) &&
         data.prova is string && data.prova.size() >= 10 && data.prova.size() <= 300 &&
         data.criadoEm is timestamp && data.criadoEm == request.time &&
         data.situacao == 'pendente';
@@ -73,14 +125,14 @@ service cloud.firestore {
 
     function isValidAlegacaoUpdate(data, alegacaoId) {
       return data.keys().hasAll([
-          'id', 'itemId', 'codigoItem', 'nomeItem', 'nome',
-          'matricula', 'prova', 'criadoEm', 'situacao',
+          'id', 'itemId', 'codigoItem', 'nomeItem', 'tipo', 'nome',
+          'chaveSolicitante', 'prova', 'criadoEm', 'situacao',
           'analisadaPor', 'analisadaEm'
         ]) &&
         data.keys().hasOnly([
-          'id', 'itemId', 'codigoItem', 'nomeItem', 'nome',
-          'matricula', 'prova', 'criadoEm', 'situacao',
-          'analisadaPor', 'analisadaEm', 'motivoRecusa'
+          'id', 'itemId', 'codigoItem', 'nomeItem', 'tipo', 'nome',
+          'matricula', 'cpf', 'contato', 'chaveSolicitante', 'prova',
+          'criadoEm', 'situacao', 'analisadaPor', 'analisadaEm', 'motivoRecusa'
         ]) &&
         data.id == alegacaoId &&
         data.situacao in ['aprovada', 'recusada', 'encerrada'] &&
@@ -93,23 +145,23 @@ service cloud.firestore {
     }
 
     function isValidAlegacaoLock(data, lockId) {
-      return data.keys().hasAll(['alegacaoId', 'itemId', 'matricula', 'criadoEm']) &&
-        data.keys().hasOnly(['alegacaoId', 'itemId', 'matricula', 'criadoEm']) &&
+      return data.keys().hasAll(['alegacaoId', 'itemId', 'chaveSolicitante', 'criadoEm']) &&
+        data.keys().hasOnly(['alegacaoId', 'itemId', 'chaveSolicitante', 'criadoEm']) &&
         isValidId(data.alegacaoId) &&
         isValidId(data.itemId) &&
-        isValidMatricula(data.matricula) &&
-        lockId == (data.itemId + '_' + data.matricula) &&
+        isValidChaveSolicitante(data.chaveSolicitante) &&
+        lockId == (data.itemId + '_' + data.chaveSolicitante) &&
         data.criadoEm is timestamp && data.criadoEm == request.time;
     }
 
     function isValidAlegacaoSlot(data, slotId) {
-      return data.keys().hasAll(['alegacaoId', 'matricula', 'hourKey', 'slot', 'criadoEm']) &&
-        data.keys().hasOnly(['alegacaoId', 'matricula', 'hourKey', 'slot', 'criadoEm']) &&
+      return data.keys().hasAll(['alegacaoId', 'chaveSolicitante', 'hourKey', 'slot', 'criadoEm']) &&
+        data.keys().hasOnly(['alegacaoId', 'chaveSolicitante', 'hourKey', 'slot', 'criadoEm']) &&
         isValidId(data.alegacaoId) &&
-        isValidMatricula(data.matricula) &&
+        isValidChaveSolicitante(data.chaveSolicitante) &&
         data.hourKey is string && data.hourKey == currentHourKey() &&
         data.slot is int && data.slot >= 1 && data.slot <= 3 &&
-        slotId == (data.matricula + '_' + currentHourKey() + '_' + string(data.slot)) &&
+        slotId == (data.chaveSolicitante + '_' + currentHourKey() + '_' + string(data.slot)) &&
         data.criadoEm is timestamp && data.criadoEm == request.time;
     }
 
@@ -138,21 +190,21 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(alegacaoId) &&
         isValidAlegacaoCreate(incoming(), alegacaoId) &&
-        !exists(/databases/$(database)/documents/alegacoes_locks/$(incoming().itemId + '_' + incoming().matricula)) &&
-        existsAfter(/databases/$(database)/documents/alegacoes_locks/$(incoming().itemId + '_' + incoming().matricula)) &&
+        !exists(/databases/$(database)/documents/alegacoes_locks/$(incoming().itemId + '_' + incoming().chaveSolicitante)) &&
+        existsAfter(/databases/$(database)/documents/alegacoes_locks/$(incoming().itemId + '_' + incoming().chaveSolicitante)) &&
         existsAfter(/databases/$(database)/documents/itens_status_alegacao/$(incoming().itemId)) &&
         (
           (
-            !exists(/databases/$(database)/documents/alegacoes_slots/$(incoming().matricula + '_' + currentHourKey() + '_1')) &&
-            existsAfter(/databases/$(database)/documents/alegacoes_slots/$(incoming().matricula + '_' + currentHourKey() + '_1'))
+            !exists(/databases/$(database)/documents/alegacoes_slots/$(incoming().chaveSolicitante + '_' + currentHourKey() + '_1')) &&
+            existsAfter(/databases/$(database)/documents/alegacoes_slots/$(incoming().chaveSolicitante + '_' + currentHourKey() + '_1'))
           ) ||
           (
-            !exists(/databases/$(database)/documents/alegacoes_slots/$(incoming().matricula + '_' + currentHourKey() + '_2')) &&
-            existsAfter(/databases/$(database)/documents/alegacoes_slots/$(incoming().matricula + '_' + currentHourKey() + '_2'))
+            !exists(/databases/$(database)/documents/alegacoes_slots/$(incoming().chaveSolicitante + '_' + currentHourKey() + '_2')) &&
+            existsAfter(/databases/$(database)/documents/alegacoes_slots/$(incoming().chaveSolicitante + '_' + currentHourKey() + '_2'))
           ) ||
           (
-            !exists(/databases/$(database)/documents/alegacoes_slots/$(incoming().matricula + '_' + currentHourKey() + '_3')) &&
-            existsAfter(/databases/$(database)/documents/alegacoes_slots/$(incoming().matricula + '_' + currentHourKey() + '_3'))
+            !exists(/databases/$(database)/documents/alegacoes_slots/$(incoming().chaveSolicitante + '_' + currentHourKey() + '_3')) &&
+            existsAfter(/databases/$(database)/documents/alegacoes_slots/$(incoming().chaveSolicitante + '_' + currentHourKey() + '_3'))
           )
         );
       allow update: if isValidId(alegacaoId) &&
@@ -163,15 +215,19 @@ service cloud.firestore {
         incoming().itemId == existing().itemId &&
         incoming().codigoItem == existing().codigoItem &&
         incoming().nomeItem == existing().nomeItem &&
+        incoming().tipo == existing().tipo &&
         incoming().nome == existing().nome &&
-        incoming().matricula == existing().matricula &&
+        incoming().chaveSolicitante == existing().chaveSolicitante &&
+        incoming().get('matricula', '') == existing().get('matricula', '') &&
+        incoming().get('cpf', '') == existing().get('cpf', '') &&
+        incoming().get('contato', '') == existing().get('contato', '') &&
         incoming().prova == existing().prova &&
         incoming().criadoEm == existing().criadoEm &&
         incoming().diff(existing()).affectedKeys().hasOnly(['situacao', 'analisadaPor', 'analisadaEm', 'motivoRecusa']);
       allow delete: if isValidId(alegacaoId) && isAdmin();
     }
 
-    // Travas determinísticas itemId + matricula (sem leitura pública para proteger matrículas)
+    // Travas determinísticas itemId + chaveSolicitante (sem leitura pública para proteger dados)
     match /alegacoes_locks/{lockId} {
       allow get: if isValidId(lockId) && isAdmin();
       allow list: if isAdmin();
@@ -182,7 +238,7 @@ service cloud.firestore {
       allow delete: if isValidId(lockId) && isAdmin();
     }
 
-    // Slots horários de cota anti-spam por matrícula (1 a 3 por hora UTC)
+    // Slots horários de cota anti-spam por solicitante (1 a 3 por hora UTC)
     match /alegacoes_slots/{slotId} {
       allow get: if isValidId(slotId) && isAdmin();
       allow list: if isAdmin();

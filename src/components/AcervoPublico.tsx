@@ -47,7 +47,8 @@ const PASSOS_ACERVO = [
   {
     numero: '02',
     titulo: 'Clique em É meu e preencha seus dados',
-    descricao: 'Informe sua matrícula e descreva algo que só o dono saberia.',
+    descricao:
+      'Escolha seu vínculo, informe seus dados e descreva algo que só o dono saberia.',
   },
   {
     numero: '03',

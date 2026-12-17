@@ -12,6 +12,7 @@ import type {
   AlegacaoItem,
   ItemAcervoPublico,
   ItemAchado,
+  TipoDono,
 } from '../types/sigap';
 import {
   obterChaveHoraAtualUtc,
@@ -67,15 +68,19 @@ async function espelharAlegacaoFirestoreAuxiliar(params: {
   itemId: string;
   codigoItem: string;
   nomeItem: string;
+  tipo: TipoDono;
   nome: string;
-  matricula: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
+  chaveSolicitante: string;
   prova: string;
 }): Promise<void> {
-  const lockId = `${params.itemId}_${params.matricula}`;
+  const lockId = `${params.itemId}_${params.chaveSolicitante}`;
   const hourKey = obterChaveHoraAtualUtc();
 
   for (let slot = 1; slot <= 3; slot += 1) {
-    const slotId = `${params.matricula}_${hourKey}_${slot}`;
+    const slotId = `${params.chaveSolicitante}_${hourKey}_${slot}`;
     const batch = writeBatch(db);
 
     batch.set(doc(db, 'alegacoes', params.alegacaoId), {
@@ -83,8 +88,18 @@ async function espelharAlegacaoFirestoreAuxiliar(params: {
       itemId: params.itemId,
       codigoItem: params.codigoItem,
       nomeItem: params.nomeItem,
+      tipo: params.tipo,
       nome: params.nome,
-      matricula: params.matricula,
+      ...(params.tipo === 'Aluno' && params.matricula
+        ? { matricula: params.matricula }
+        : {}),
+      ...(params.tipo === 'Público externo' && params.cpf
+        ? { cpf: params.cpf }
+        : {}),
+      ...(params.tipo === 'Público externo' && params.contato
+        ? { contato: params.contato }
+        : {}),
+      chaveSolicitante: params.chaveSolicitante,
       prova: params.prova,
       criadoEm: serverTimestamp(),
       situacao: 'pendente',
@@ -93,13 +108,13 @@ async function espelharAlegacaoFirestoreAuxiliar(params: {
     batch.set(doc(db, 'alegacoes_locks', lockId), {
       alegacaoId: params.alegacaoId,
       itemId: params.itemId,
-      matricula: params.matricula,
+      chaveSolicitante: params.chaveSolicitante,
       criadoEm: serverTimestamp(),
     });
 
     batch.set(doc(db, 'alegacoes_slots', slotId), {
       alegacaoId: params.alegacaoId,
-      matricula: params.matricula,
+      chaveSolicitante: params.chaveSolicitante,
       hourKey,
       slot,
       criadoEm: serverTimestamp(),
@@ -123,14 +138,20 @@ async function espelharAlegacaoFirestoreAuxiliar(params: {
 
 export async function enviarAlegacaoPublica(params: {
   item: ItemAcervoPublico;
+  tipo?: TipoDono | '';
   nome: string;
-  matricula: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
   prova: string;
   declarouVerdade: boolean;
 }): Promise<{ alegacaoId: string }> {
   const validacao = validarAlegacaoCompleta({
+    tipo: params.tipo,
     nome: params.nome,
     matricula: params.matricula,
+    cpf: params.cpf,
+    contato: params.contato,
     prova: params.prova,
     declarouVerdade: params.declarouVerdade,
   });
@@ -139,17 +160,29 @@ export async function enviarAlegacaoPublica(params: {
     throw new Error(validacao.erros[0] || 'Dados da alegação inválidos.');
   }
 
-  const { nome, matricula, prova } = validacao.dadosLimpos;
+  const {
+    tipo,
+    nome,
+    matricula,
+    cpf,
+    contato,
+    chaveSolicitante,
+    prova,
+  } = validacao.dadosLimpos;
   const itemId = sanitizarTexto(params.item.id, 128);
   if (!/^[a-zA-Z0-9_\-]+$/.test(itemId)) {
     throw new Error('Identificador do objeto inválido para alegação.');
   }
 
-  const chaveSessao = `${itemId}:${matricula}`;
+  const chaveSessao = `${itemId}:${chaveSolicitante}`;
   if (alegacoesEnviadasSessao.has(chaveSessao)) {
-    throw new Error(
-      'Esta matrícula já registrou uma alegação para este objeto.'
-    );
+    const msgDuplicada =
+      tipo === 'Aluno'
+        ? 'Esta matrícula já registrou uma alegação para este objeto.'
+        : tipo === 'Público externo'
+          ? 'Este CPF já registrou uma alegação para este objeto.'
+          : 'Já existe uma alegação registrada com este nome e vínculo para este objeto.';
+    throw new Error(msgDuplicada);
   }
 
   const codigoItem = sanitizarTexto(params.item.codigo, 24) || 'SIG-0000';
@@ -162,8 +195,11 @@ export async function enviarAlegacaoPublica(params: {
     corpo: {
       itemId,
       alegacaoId,
+      tipo,
       nome,
-      matricula,
+      ...(matricula ? { matricula } : {}),
+      ...(cpf ? { cpf } : {}),
+      ...(contato ? { contato } : {}),
       prova,
       declarouVerdade: true,
     },
@@ -177,8 +213,12 @@ export async function enviarAlegacaoPublica(params: {
     itemId,
     codigoItem,
     nomeItem,
+    tipo,
     nome,
-    matricula,
+    ...(matricula ? { matricula } : {}),
+    ...(cpf ? { cpf } : {}),
+    ...(contato ? { contato } : {}),
+    chaveSolicitante,
     prova,
   });
 
@@ -192,7 +232,7 @@ export function interpretarErroEnvioAlegacao(erro: unknown): string {
       const parsed = JSON.parse(bruto) as { error?: string };
       const interno = String(parsed.error || '').toLowerCase();
       if (interno.includes('permission') || interno.includes('insufficient')) {
-        return 'Não foi possível registrar a alegação. Verifique se esta matrícula já enviou uma alegação para este objeto ou se atingiu o limite de 3 envios por hora.';
+        return 'Não foi possível registrar a alegação. Verifique se você já enviou uma solicitação para este objeto ou se atingiu o limite de 3 envios por hora.';
       }
     } catch {
       // segue para mensagem padrão

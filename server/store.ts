@@ -439,8 +439,12 @@ export class StoreSigap {
           item_id TEXT NOT NULL,
           codigo_item TEXT NOT NULL,
           nome_item TEXT NOT NULL,
+          tipo_vinculo TEXT,
           nome TEXT NOT NULL,
-          matricula TEXT NOT NULL,
+          matricula TEXT,
+          cpf TEXT,
+          contato TEXT,
+          chave_solicitante TEXT,
           prova TEXT NOT NULL,
           criado_em TEXT NOT NULL,
           situacao TEXT NOT NULL,
@@ -448,6 +452,12 @@ export class StoreSigap {
           analisada_em TEXT,
           motivo_recusa TEXT
         );
+
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS tipo_vinculo TEXT;
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS cpf TEXT;
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS contato TEXT;
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS chave_solicitante TEXT;
+        ALTER TABLE sigap_alegacoes ALTER COLUMN matricula DROP NOT NULL;
 
         CREATE TABLE IF NOT EXISTS sigap_contadores (
           chave TEXT PRIMARY KEY,
@@ -680,8 +690,16 @@ export class StoreSigap {
       itemId: String(r.item_id),
       codigoItem: String(r.codigo_item),
       nomeItem: String(r.nome_item),
+      ...(r.tipo_vinculo != null ? { tipo: r.tipo_vinculo as TipoDono } : {}),
       nome: String(r.nome),
-      matricula: String(r.matricula),
+      ...(r.matricula != null && String(r.matricula) !== ''
+        ? { matricula: String(r.matricula) }
+        : {}),
+      ...(r.cpf != null ? { cpf: String(r.cpf) } : {}),
+      ...(r.contato != null ? { contato: String(r.contato) } : {}),
+      ...(r.chave_solicitante != null
+        ? { chaveSolicitante: String(r.chave_solicitante) }
+        : {}),
       prova: String(r.prova),
       criadoEm: String(r.criado_em),
       situacao: (r.situacao as SituacaoAlegacaoServidor) || 'pendente',
@@ -1018,9 +1036,10 @@ export class StoreSigap {
       if (antesAlegMap.get(a.id) !== JSON.stringify(a)) {
         await client.query(
           `INSERT INTO sigap_alegacoes (
-            id, item_id, codigo_item, nome_item, nome, matricula, prova,
+            id, item_id, codigo_item, nome_item, tipo_vinculo, nome, matricula,
+            cpf, contato, chave_solicitante, prova,
             criado_em, situacao, analisada_por, analisada_em, motivo_recusa
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
           ON CONFLICT (id) DO UPDATE SET
             situacao = EXCLUDED.situacao,
             analisada_por = EXCLUDED.analisada_por,
@@ -1031,8 +1050,12 @@ export class StoreSigap {
             a.itemId,
             a.codigoItem,
             a.nomeItem,
+            a.tipo ?? null,
             a.nome,
-            a.matricula,
+            a.matricula ?? null,
+            a.cpf ?? null,
+            a.contato ?? null,
+            a.chaveSolicitante ?? null,
             a.prova,
             a.criadoEm,
             a.situacao,

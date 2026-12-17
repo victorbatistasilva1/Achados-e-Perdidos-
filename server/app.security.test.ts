@@ -1356,3 +1356,174 @@ test('Alegações públicas e painel admin automático: matrícula/e-mail acessa
   assert.equal(item2PubDepois?.temAlegacaoPendente, false);
 });
 
+test('Alegações públicas suportam Aluno, Servidor, Terceirizado e Público externo com deduplicação e aprovação fiel', async (t) => {
+  const srv = await iniciarServidorTeste();
+  t.after(() => srv.fechar());
+
+  const boot = await reqJson(srv.baseUrl, '/api/auth/bootstrap-superadmin', {
+    method: 'POST',
+    body: {
+      nome: 'Administrador Geral',
+      email: 'ericksantana.profissional@gmail.com',
+      senha: 'SuperSenhaForte123',
+    },
+  });
+  assert.equal(boot.status, 201);
+  const superToken = String(boot.json.token);
+
+  const itensIds: string[] = [];
+  for (let i = 1; i <= 3; i += 1) {
+    const resItem = await reqJson(srv.baseUrl, '/api/itens', {
+      method: 'POST',
+      token: superToken,
+      body: {
+        nome: `Objeto Vínculo ${i}`,
+        descricao: `Descrição detalhada do objeto vínculo ${i}`,
+        local: 'Auditório',
+        sala: 'Recepção',
+        turno: 'Vespertino',
+        dataAchado: dataFuturaISO(0),
+        encontradoPor: 'Equipe Campus',
+        encontradoPorTipo: 'Servidor',
+      },
+    });
+    assert.equal(resItem.status, 201);
+    itensIds.push(String((resItem.json.item as Record<string, unknown>).id));
+  }
+
+  // Rejeita vínculo vazio ou inválido e CPF inválido para Público externo
+  const vinculoVazio = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      tipo: '',
+      nome: 'Mariana Costa Dias',
+      prova: 'Possui adesivo azul na parte interna.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(vinculoVazio.status, 400);
+
+  const externoCpfInvalido = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      tipo: 'Público externo',
+      nome: 'Mariana Costa Dias',
+      cpf: '111.111.111-11',
+      contato: '(84) 99988-7766',
+      prova: 'Possui chaveiro metálico com iniciais M.C.D.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(externoCpfInvalido.status, 400);
+
+  // Público externo válido -> não devolve automaticamente e não vaza CPF/contato na resposta
+  const alegExterno = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      tipo: 'Público externo',
+      nome: 'Mariana Costa Dias',
+      cpf: '52998224725',
+      contato: '(84) 99988-7766',
+      prova: 'Possui chaveiro metálico com iniciais M.C.D.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(alegExterno.status, 201);
+  assert.equal('cpf' in alegExterno.json, false);
+  assert.equal('contato' in alegExterno.json, false);
+  assert.equal('nome' in alegExterno.json, false);
+
+  // Mesmo CPF no mesmo objeto é bloqueado (mesmo com máscara diferente)
+  const externoDup = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[0],
+      tipo: 'Público externo',
+      nome: 'Mariana Costa Dias',
+      cpf: '529.982.247-25',
+      contato: 'mariana@exemplo.com',
+      prova: 'Tentativa duplicada com o mesmo CPF.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(externoDup.status, 409);
+
+  // Servidor e Terceirizado válidos
+  const alegServidor = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[1],
+      tipo: 'Servidor',
+      nome: 'José André Lima',
+      prova: 'Pasta preta com etiqueta do setor acadêmico.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(alegServidor.status, 201);
+
+  const servidorDup = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[1],
+      tipo: 'Servidor',
+      nome: 'jose andre lima',
+      prova: 'Tentativa duplicada com variação de acentuação.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(servidorDup.status, 409);
+
+  const alegTerceirizado = await reqJson(srv.baseUrl, '/api/public/alegacoes', {
+    method: 'POST',
+    body: {
+      itemId: itensIds[2],
+      tipo: 'Terceirizado',
+      nome: 'Antônio Carlos Souza',
+      prova: 'Garrafa verde com tampa cinza e risco na base.',
+      declarouVerdade: true,
+    },
+  });
+  assert.equal(alegTerceirizado.status, 201);
+
+  // Antes da aprovação, todos os itens permanecem aguardando no acervo público
+  const pubAntes = await reqJson(srv.baseUrl, '/api/public/acervo');
+  const pubAntesIds = new Set(
+    (pubAntes.json.itens as Array<Record<string, unknown>>).map((item) =>
+      String(item.id)
+    )
+  );
+  for (const id of itensIds) {
+    assert.equal(pubAntesIds.has(id), true);
+  }
+
+  // Aprovar Público externo preenche donoTipo, donoCpf e donoContato corretamente
+  const aprovExterno = await reqJson(
+    srv.baseUrl,
+    `/api/alegacoes/${String(alegExterno.json.alegacaoId)}/aprovar`,
+    { method: 'POST', token: superToken }
+  );
+  assert.equal(aprovExterno.status, 200);
+  const itemExt = aprovExterno.json.item as Record<string, unknown>;
+  assert.equal(itemExt.status, 'devolvido');
+  assert.equal(itemExt.donoTipo, 'Público externo');
+  assert.equal(itemExt.donoNome, 'Mariana Costa Dias');
+  assert.equal(itemExt.donoCpf, '529.982.247-25');
+  assert.equal(itemExt.donoContato, '(84) 99988-7766');
+
+  // Aprovar Servidor preenche donoTipo = 'Servidor' sem donoMatricula
+  const aprovServidor = await reqJson(
+    srv.baseUrl,
+    `/api/alegacoes/${String(alegServidor.json.alegacaoId)}/aprovar`,
+    { method: 'POST', token: superToken }
+  );
+  assert.equal(aprovServidor.status, 200);
+  const itemServ = aprovServidor.json.item as Record<string, unknown>;
+  assert.equal(itemServ.status, 'devolvido');
+  assert.equal(itemServ.donoTipo, 'Servidor');
+  assert.equal(itemServ.donoMatricula, undefined);
+});
+
+

@@ -2,12 +2,12 @@ import { AlertCircle, Loader2, PackageCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  VINCULOS_DONO,
   type DevolucaoInput,
   type ItemAchado,
   type TipoDono,
 } from '../types/sigap';
-import { formatarCpf, validarDevolucao } from '../utils/sigapLogic';
+import { validarDevolucao } from '../utils/sigapLogic';
+import { CamposIdentificacaoDono } from './CamposIdentificacaoDono';
 
 interface ModalDevolucaoProps {
   item: ItemAchado;
@@ -174,179 +174,39 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
         )}
 
         <form onSubmit={aoEnviar} noValidate>
-          <div className="form-grupo">
-            <span id="rotulo-dono-vinculo" className="form-label">
-              Vínculo do dono<span className="form-obrigatorio" aria-hidden="true">*</span>
-            </span>
-            <div
-              className="turnos-grupo turnos-grupo-quatro"
-              role="radiogroup"
-              aria-labelledby="rotulo-dono-vinculo"
-              aria-required="true"
-            >
-              {VINCULOS_DONO.map((opcao, indice) => {
-                const selecionado = donoTipo === opcao;
-                return (
-                  <button
-                    key={opcao}
-                    ref={indice === 0 ? primeiroVinculoRef : undefined}
-                    type="button"
-                    role="radio"
-                    aria-checked={selecionado}
-                    className={`btn-turno ${selecionado ? 'btn-turno-ativo' : ''}`}
-                    onClick={() => aoSelecionarTipo(opcao)}
-                  >
-                    {opcao}
-                  </button>
-                );
-              })}
-            </div>
-            {erros.donoTipo && (
-              <p className="form-erro" role="alert">
-                <AlertCircle size={14} aria-hidden="true" />
-                <span>{erros.donoTipo}</span>
-              </p>
-            )}
-          </div>
-
-          <div className="form-grupo">
-            <label htmlFor="campo-dono-nome" className="form-label">
-              Nome completo<span className="form-obrigatorio" aria-hidden="true">*</span>
-            </label>
-            <input
-              id="campo-dono-nome"
-              type="text"
-              className={`form-input ${
-                donoNome.trim().length >= 2 && !erros.donoNome ? 'form-campo-valido' : ''
-              }`.trim()}
-              maxLength={80}
-              value={donoNome}
-              onChange={(e) => {
-                setDonoNome(e.target.value);
-                if (erros.donoNome) setErros((prev) => ({ ...prev, donoNome: undefined }));
-              }}
-              placeholder="Ex.: Maria Oliveira da Silva"
-              aria-invalid={Boolean(erros.donoNome)}
-              required
-            />
-            {erros.donoNome && (
-              <p className="form-erro" role="alert">
-                <AlertCircle size={14} aria-hidden="true" />
-                <span>{erros.donoNome}</span>
-              </p>
-            )}
-          </div>
-
-          {donoTipo === 'Aluno' && (
-            <div className="form-grupo form-subcampo-animado">
-              <label htmlFor="campo-dono-matricula" className="form-label">
-                Matrícula<span className="form-obrigatorio" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="campo-dono-matricula"
-                type="text"
-                inputMode="numeric"
-                className={`form-input ${
-                  donoMatricula.trim().length >= 5 && !erros.donoMatricula
-                    ? 'form-campo-valido'
-                    : ''
-                }`.trim()}
-                maxLength={15}
-                value={donoMatricula}
-                onChange={(e) => {
-                  setDonoMatricula(e.target.value);
-                  if (erros.donoMatricula) {
-                    setErros((prev) => ({ ...prev, donoMatricula: undefined }));
-                  }
-                }}
-                placeholder="Ex.: 20241012345"
-                aria-invalid={Boolean(erros.donoMatricula)}
-                required
-              />
-              {erros.donoMatricula && (
-                <p className="form-erro" role="alert">
-                  <AlertCircle size={14} aria-hidden="true" />
-                  <span>{erros.donoMatricula}</span>
-                </p>
-              )}
-            </div>
-          )}
-
-          {donoTipo === 'Público externo' && (
-            <div className="form-subcampo-animado">
-              <div className="form-grupo">
-                <label htmlFor="campo-dono-cpf" className="form-label">
-                  CPF<span className="form-obrigatorio" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="campo-dono-cpf"
-                  type="text"
-                  inputMode="numeric"
-                  className={`form-input ${
-                    donoCpf.replace(/\D/g, '').length === 11 && !erros.donoCpf
-                      ? 'form-campo-valido'
-                      : ''
-                  }`.trim()}
-                  maxLength={14}
-                  value={donoCpf}
-                  onChange={(e) => {
-                    setDonoCpf(formatarCpf(e.target.value));
-                    if (erros.donoCpf) {
-                      setErros((prev) => ({ ...prev, donoCpf: undefined }));
-                    }
-                  }}
-                  placeholder="000.000.000-00"
-                  aria-invalid={Boolean(erros.donoCpf)}
-                  required
-                />
-                {erros.donoCpf && (
-                  <p className="form-erro" role="alert">
-                    <AlertCircle size={14} aria-hidden="true" />
-                    <span>{erros.donoCpf}</span>
-                  </p>
-                )}
-              </div>
-
-              <div className="form-grupo">
-                <label htmlFor="campo-dono-contato" className="form-label">
-                  Contato (e-mail ou telefone)
-                  <span className="form-obrigatorio" aria-hidden="true">*</span>
-                </label>
-                <input
-                  id="campo-dono-contato"
-                  type="text"
-                  className={`form-input ${
-                    donoContato.trim().length >= 5 && !erros.donoContato
-                      ? 'form-campo-valido'
-                      : ''
-                  }`.trim()}
-                  maxLength={160}
-                  value={donoContato}
-                  onChange={(e) => {
-                    setDonoContato(e.target.value);
-                    if (erros.donoContato) {
-                      setErros((prev) => ({ ...prev, donoContato: undefined }));
-                    }
-                  }}
-                  placeholder="Ex.: nome@exemplo.com ou (84) 99999-9999"
-                  aria-invalid={Boolean(erros.donoContato)}
-                  required
-                />
-                {erros.donoContato && (
-                  <p className="form-erro" role="alert">
-                    <AlertCircle size={14} aria-hidden="true" />
-                    <span>{erros.donoContato}</span>
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-
-          {(donoTipo === 'Servidor' || donoTipo === 'Terceirizado') && (
-            <p className="form-situacao-inicial form-subcampo-animado">
-              Confira um documento oficial com foto ou crachá funcional antes de confirmar a entrega na Sala D3.
-            </p>
-          )}
+          <CamposIdentificacaoDono
+            idPrefixo="campo-dono"
+            rotuloVinculo="Vínculo do dono"
+            donoTipo={donoTipo}
+            donoNome={donoNome}
+            donoMatricula={donoMatricula}
+            donoCpf={donoCpf}
+            donoContato={donoContato}
+            erros={erros}
+            mensagemVinculoSemNumero="Confira um documento oficial com foto ou crachá funcional antes de confirmar a entrega na Sala D3."
+            primeiroVinculoRef={primeiroVinculoRef}
+            aoSelecionarTipo={aoSelecionarTipo}
+            aoMudarNome={(valor) => {
+              setDonoNome(valor);
+              if (erros.donoNome) setErros((prev) => ({ ...prev, donoNome: undefined }));
+            }}
+            aoMudarMatricula={(valor) => {
+              setDonoMatricula(valor);
+              if (erros.donoMatricula) {
+                setErros((prev) => ({ ...prev, donoMatricula: undefined }));
+              }
+            }}
+            aoMudarCpf={(valor) => {
+              setDonoCpf(valor);
+              if (erros.donoCpf) setErros((prev) => ({ ...prev, donoCpf: undefined }));
+            }}
+            aoMudarContato={(valor) => {
+              setDonoContato(valor);
+              if (erros.donoContato) {
+                setErros((prev) => ({ ...prev, donoContato: undefined }));
+              }
+            }}
+          />
 
           <div className="modal-acoes">
             <button

@@ -53,8 +53,12 @@ export interface AlegacaoServidor {
   itemId: string;
   codigoItem: string;
   nomeItem: string;
+  tipo?: TipoDono;
   nome: string;
-  matricula: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
+  chaveSolicitante?: string;
   prova: string;
   criadoEm: string;
   situacao: SituacaoAlegacaoServidor;
@@ -591,22 +595,86 @@ export function projetarItemParaPerfil(
   };
 }
 
+function gerarHashHex64Servidor(texto: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
+export function normalizarNomeChaveServidor(nome: string): string {
+  return sanitizarTexto(nome, 80)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function gerarChaveSolicitanteServidor(params: {
+  tipo?: TipoDono;
+  nome: string;
+  matricula?: string;
+  cpf?: string;
+}): string {
+  const tipoEfetivo: TipoDono =
+    params.tipo && VINCULOS_DONO.includes(params.tipo) ? params.tipo : 'Aluno';
+  if (tipoEfetivo === 'Aluno') {
+    const mat = sanitizarTexto(params.matricula || '', 30).replace(/\D/g, '');
+    return `aluno_${mat}`;
+  }
+  if (tipoEfetivo === 'Público externo') {
+    const cpfDigitos = String(params.cpf || '').replace(/\D/g, '');
+    return `externo_${cpfDigitos}`;
+  }
+  const prefixo = tipoEfetivo === 'Servidor' ? 'servidor' : 'terceirizado';
+  return `${prefixo}_${gerarHashHex64Servidor(`${prefixo}:${normalizarNomeChaveServidor(params.nome)}`)}`;
+}
+
 export function validarAlegacaoServidor(input: {
+  tipo?: unknown;
   nome: unknown;
-  matricula: unknown;
+  matricula?: unknown;
+  cpf?: unknown;
+  contato?: unknown;
   prova: unknown;
   declarouVerdade: unknown;
 }): {
   valido: boolean;
   erro?: string;
   dadosLimpos?: {
+    tipo: TipoDono;
     nome: string;
-    matricula: string;
+    matricula?: string;
+    cpf?: string;
+    contato?: string;
+    chaveSolicitante: string;
     prova: string;
   };
 } {
-  const nome = sanitizarTexto(input.nome, 100);
-  const palavrasNome = nome.split(/\s+/).filter(Boolean);
+  let tipo: TipoDono;
+  if (input.tipo === undefined) {
+    tipo = 'Aluno';
+  } else if (
+    typeof input.tipo === 'string' &&
+    VINCULOS_DONO.includes(input.tipo as TipoDono)
+  ) {
+    tipo = input.tipo as TipoDono;
+  } else {
+    return {
+      valido: false,
+      erro: 'Selecione seu vínculo (Aluno, Servidor, Terceirizado ou Público externo).',
+    };
+  }
+
+  const nome = sanitizarTexto(input.nome, 80).replace(/\s+/g, ' ');
+  const palavrasNome = nome.split(' ').filter((p) => p.length >= 2);
   if (nome.length < 4 || palavrasNome.length < 2) {
     return {
       valido: false,
@@ -614,12 +682,37 @@ export function validarAlegacaoServidor(input: {
     };
   }
 
-  const matRes = validarMatricula(input.matricula);
-  if (!matRes.valido) {
-    return {
-      valido: false,
-      erro: matRes.erro || 'Use apenas números, de 5 a 15 dígitos.',
-    };
+  let matricula: string | undefined;
+  let cpf: string | undefined;
+  let contato: string | undefined;
+
+  if (tipo === 'Aluno') {
+    const matRes = validarMatricula(input.matricula);
+    if (!matRes.valido) {
+      return {
+        valido: false,
+        erro: matRes.erro || 'Use apenas números, de 5 a 15 dígitos.',
+      };
+    }
+    matricula = matRes.matriculaLimpa;
+  } else if (tipo === 'Público externo') {
+    const cpfRes = validarCpf(input.cpf);
+    if (!cpfRes.valido) {
+      return {
+        valido: false,
+        erro: cpfRes.erro || 'Informe um CPF válido com 11 dígitos.',
+      };
+    }
+    cpf = cpfRes.cpfFormatado;
+
+    const contatoRes = validarContatoExterno(input.contato);
+    if (!contatoRes.valido) {
+      return {
+        valido: false,
+        erro: contatoRes.erro || 'Informe um e-mail ou telefone para contato.',
+      };
+    }
+    contato = contatoRes.contatoLimpo;
   }
 
   const prova = sanitizarTexto(input.prova, 300);
@@ -637,11 +730,22 @@ export function validarAlegacaoServidor(input: {
     };
   }
 
+  const chaveSolicitante = gerarChaveSolicitanteServidor({
+    tipo,
+    nome,
+    matricula,
+    cpf,
+  });
+
   return {
     valido: true,
     dadosLimpos: {
+      tipo,
       nome,
-      matricula: matRes.matriculaLimpa,
+      ...(matricula ? { matricula } : {}),
+      ...(cpf ? { cpf } : {}),
+      ...(contato ? { contato } : {}),
+      chaveSolicitante,
       prova,
     },
   };

@@ -14,6 +14,8 @@ import {
   formatarDonoItemSeguro,
   formatarEncontradoPorItem,
   formatarLocalItem,
+  formatarResumoSolicitanteAlegacao,
+  gerarChaveSolicitanteAlegacao,
   gerarCsvItens,
   gerarProximoCodigo,
   mascararContato,
@@ -834,11 +836,101 @@ test('validação de alegação pública exige nome completo, matrícula numéri
     declarouVerdade: true,
   });
   assert.equal(valida.valido, true);
-  assert.deepEqual(valida.dadosLimpos, {
-    nome: 'João Pedro Souza',
-    matricula: '20241012345',
-    prova: 'Possui chaveiro vermelho com meu nome gravado.',
+  assert.equal(valida.dadosLimpos?.tipo, 'Aluno');
+  assert.equal(valida.dadosLimpos?.nome, 'João Pedro Souza');
+  assert.equal(valida.dadosLimpos?.matricula, '20241012345');
+  assert.equal(
+    valida.dadosLimpos?.prova,
+    'Possui chaveiro vermelho com meu nome gravado.'
+  );
+  assert.equal(valida.dadosLimpos?.chaveSolicitante, 'aluno_20241012345');
+});
+
+test('validarAlegacaoCompleta suporta os 4 vínculos (Aluno, Servidor, Terceirizado e Público externo)', () => {
+  const semVinculo = validarAlegacaoCompleta({
+    tipo: '',
+    nome: 'Maria Clara Souza',
+    prova: 'Possui etiqueta interna com meu nome completo.',
+    declarouVerdade: true,
   });
+  assert.equal(semVinculo.valido, false);
+  assert.ok(semVinculo.errosCampos.tipo);
+
+  const servidorValido = validarAlegacaoCompleta({
+    tipo: 'Servidor',
+    nome: 'Carlos Eduardo Lima',
+    matricula: '999999', // deve ser ignorada quando tipo != Aluno
+    cpf: '529.982.247-25', // deve ser ignorado quando tipo != Público externo
+    prova: 'Tem crachá funcional guardado no bolso frontal.',
+    declarouVerdade: true,
+  });
+  assert.equal(servidorValido.valido, true);
+  assert.equal(servidorValido.dadosLimpos?.tipo, 'Servidor');
+  assert.equal(servidorValido.dadosLimpos?.matricula, undefined);
+  assert.equal(servidorValido.dadosLimpos?.cpf, undefined);
+  assert.match(servidorValido.dadosLimpos?.chaveSolicitante || '', /^servidor_[0-9a-f]{16}$/);
+
+  const terceirizadoValido = validarAlegacaoCompleta({
+    tipo: 'Terceirizado',
+    nome: 'José Roberto Santos',
+    prova: 'Marmita azul com tampa travada e colher inox dentro.',
+    declarouVerdade: true,
+  });
+  assert.equal(terceirizadoValido.valido, true);
+  assert.equal(terceirizadoValido.dadosLimpos?.tipo, 'Terceirizado');
+  assert.match(
+    terceirizadoValido.dadosLimpos?.chaveSolicitante || '',
+    /^terceirizado_[0-9a-f]{16}$/
+  );
+
+  const externoInvalido = validarAlegacaoCompleta({
+    tipo: 'Público externo',
+    nome: 'Mariana Costa Dias',
+    cpf: '111.111.111-11',
+    contato: '12',
+    prova: 'Guarda-chuva preto com cabo de madeira.',
+    declarouVerdade: true,
+  });
+  assert.equal(externoInvalido.valido, false);
+  assert.ok(externoInvalido.errosCampos.cpf);
+  assert.ok(externoInvalido.errosCampos.contato);
+
+  const externoValido = validarAlegacaoCompleta({
+    tipo: 'Público externo',
+    nome: 'Mariana Costa Dias',
+    cpf: '52998224725',
+    contato: '(84) 99988-7766',
+    prova: 'Guarda-chuva preto com cabo de madeira.',
+    declarouVerdade: true,
+  });
+  assert.equal(externoValido.valido, true);
+  assert.equal(externoValido.dadosLimpos?.tipo, 'Público externo');
+  assert.equal(externoValido.dadosLimpos?.cpf, '529.982.247-25');
+  assert.equal(externoValido.dadosLimpos?.contato, '(84) 99988-7766');
+  assert.equal(externoValido.dadosLimpos?.chaveSolicitante, 'externo_52998224725');
+
+  // Mesma pessoa com acentuação diferente gera mesma chave para Servidor/Terceirizado
+  assert.equal(
+    gerarChaveSolicitanteAlegacao({ tipo: 'Servidor', nome: 'José André Silva' }),
+    gerarChaveSolicitanteAlegacao({ tipo: 'Servidor', nome: 'jose  andre silva' })
+  );
+
+  assert.equal(
+    formatarResumoSolicitanteAlegacao({
+      tipo: 'Público externo',
+      nome: 'Mariana Costa Dias',
+      cpf: '529.982.247-25',
+      contato: '(84) 99988-7766',
+    }),
+    'Mariana Costa Dias (Público externo) · CPF 529.982.247-25 · (84) 99988-7766'
+  );
+  assert.equal(
+    formatarResumoSolicitanteAlegacao({
+      tipo: 'Servidor',
+      nome: 'Carlos Eduardo Lima',
+    }),
+    'Carlos Eduardo Lima (Servidor)'
+  );
 });
 
 test('obterChaveHoraAtualUtc e filtrarItensMaisDe60Dias calculam janela UTC e itens antigos em espera', () => {

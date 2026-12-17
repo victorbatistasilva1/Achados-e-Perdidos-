@@ -1383,12 +1383,62 @@ export function caminhoPorAba(aba: RotaAbaSigap): string {
   }
 }
 
+export type CampoErroAlegacao =
+  | 'tipo'
+  | 'nome'
+  | 'matricula'
+  | 'cpf'
+  | 'contato'
+  | 'prova'
+  | 'declaracao';
+
+function gerarHashHex64(texto: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}`;
+}
+
+export function normalizarNomeChaveAlegacao(nome: string): string {
+  return sanitizarTexto(nome, 80)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function gerarChaveSolicitanteAlegacao(params: {
+  tipo: TipoDono;
+  nome: string;
+  matricula?: string;
+  cpf?: string;
+}): string {
+  if (params.tipo === 'Aluno') {
+    const mat = sanitizarTexto(params.matricula || '', 30).replace(/\D/g, '');
+    return `aluno_${mat}`;
+  }
+  if (params.tipo === 'Público externo') {
+    const cpfDigitos = String(params.cpf || '').replace(/\D/g, '');
+    return `externo_${cpfDigitos}`;
+  }
+  const prefixo = params.tipo === 'Servidor' ? 'servidor' : 'terceirizado';
+  const base = `${prefixo}:${normalizarNomeChaveAlegacao(params.nome)}`;
+  return `${prefixo}_${gerarHashHex64(base)}`;
+}
+
 export function validarNomeSobrenomeAlegacao(nomeBruto: string): {
   valido: boolean;
   nomeLimpo: string;
   erro?: string;
 } {
-  const nomeLimpo = sanitizarTexto(nomeBruto, 100).replace(/\s+/g, ' ');
+  const nomeLimpo = sanitizarTexto(nomeBruto, 80).replace(/\s+/g, ' ');
   const partes = nomeLimpo.split(' ').filter((p) => p.length >= 2);
   if (!nomeLimpo || partes.length < 2 || nomeLimpo.length < 4) {
     return {
@@ -1424,51 +1474,140 @@ export function validarProvaAlegacao(provaBruta: string): {
 }
 
 export function validarAlegacaoCompleta(input: {
+  tipo?: TipoDono | '';
   nome: string;
-  matricula: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
   prova: string;
   declarouVerdade: boolean;
 }): {
   valido: boolean;
   erros: string[];
-  dadosLimpos: { nome: string; matricula: string; prova: string } | null;
+  errosCampos: Partial<Record<CampoErroAlegacao, string>>;
+  dadosLimpos: {
+    tipo: TipoDono;
+    nome: string;
+    matricula?: string;
+    cpf?: string;
+    contato?: string;
+    chaveSolicitante: string;
+    prova: string;
+  } | null;
 } {
   const erros: string[] = [];
+  const errosCampos: Partial<Record<CampoErroAlegacao, string>> = {};
+
+  const tipoResolvido =
+    input.tipo === undefined
+      ? 'Aluno'
+      : VINCULOS_DONO.includes(input.tipo as TipoDono)
+        ? (input.tipo as TipoDono)
+        : undefined;
+
+  if (!tipoResolvido) {
+    const msg =
+      'Selecione seu vínculo (Aluno, Servidor, Terceirizado ou Público externo).';
+    erros.push(msg);
+    errosCampos.tipo = msg;
+  }
+
   const nomeRes = validarNomeSobrenomeAlegacao(input.nome);
   if (!nomeRes.valido && nomeRes.erro) {
     erros.push(nomeRes.erro);
+    errosCampos.nome = nomeRes.erro;
   }
 
-  const matBruta = sanitizarTexto(input.matricula, 30);
-  const matRes = validarMatricula(matBruta);
-  if (!matRes.valido) {
-    erros.push('Matrícula inválida: use apenas números, de 5 a 15 dígitos.');
+  let matricula: string | undefined;
+  let cpf: string | undefined;
+  let contato: string | undefined;
+
+  if (tipoResolvido === 'Aluno') {
+    const matBruta = sanitizarTexto(input.matricula || '', 30);
+    const matRes = validarMatricula(matBruta);
+    if (!matRes.valido) {
+      const msg = 'Matrícula inválida: use apenas números, de 5 a 15 dígitos.';
+      erros.push(msg);
+      errosCampos.matricula = matRes.erro || msg;
+    } else {
+      matricula = matRes.matriculaLimpa;
+    }
+  } else if (tipoResolvido === 'Público externo') {
+    const cpfRes = validarCpf(input.cpf || '');
+    if (!cpfRes.valido) {
+      const msg = cpfRes.erro || 'Informe um CPF válido com 11 dígitos.';
+      erros.push(msg);
+      errosCampos.cpf = msg;
+    } else {
+      cpf = cpfRes.cpfFormatado;
+    }
+
+    const contatoRes = validarContatoExterno(input.contato || '');
+    if (!contatoRes.valido) {
+      const msg = contatoRes.erro || 'Informe um e-mail ou telefone para contato.';
+      erros.push(msg);
+      errosCampos.contato = msg;
+    } else {
+      contato = contatoRes.contatoLimpo;
+    }
   }
 
   const provaRes = validarProvaAlegacao(input.prova);
   if (!provaRes.valido && provaRes.erro) {
     erros.push(provaRes.erro);
+    errosCampos.prova = provaRes.erro;
   }
 
   if (!input.declarouVerdade) {
-    erros.push(
-      'Marque a declaração confirmando que as informações são verdadeiras e que levará documento com foto.'
-    );
+    const msg =
+      'Marque a declaração confirmando que as informações são verdadeiras e que levará documento com foto.';
+    erros.push(msg);
+    errosCampos.declaracao = msg;
   }
 
-  if (erros.length > 0) {
-    return { valido: false, erros, dadosLimpos: null };
+  if (erros.length > 0 || !tipoResolvido) {
+    return { valido: false, erros, errosCampos, dadosLimpos: null };
   }
+
+  const chaveSolicitante = gerarChaveSolicitanteAlegacao({
+    tipo: tipoResolvido,
+    nome: nomeRes.nomeLimpo,
+    matricula,
+    cpf,
+  });
 
   return {
     valido: true,
     erros: [],
+    errosCampos: {},
     dadosLimpos: {
+      tipo: tipoResolvido,
       nome: nomeRes.nomeLimpo,
-      matricula: matRes.matriculaLimpa,
+      ...(matricula ? { matricula } : {}),
+      ...(cpf ? { cpf } : {}),
+      ...(contato ? { contato } : {}),
+      chaveSolicitante,
       prova: provaRes.provaLimpa,
     },
   };
+}
+
+export function formatarResumoSolicitanteAlegacao(alegacao: {
+  tipo?: TipoDono;
+  nome: string;
+  matricula?: string;
+  cpf?: string;
+  contato?: string;
+}): string {
+  const tipo = alegacao.tipo || (alegacao.matricula ? 'Aluno' : 'Solicitante');
+  const partes: string[] = [`${alegacao.nome} (${tipo})`];
+  if (tipo === 'Aluno' && alegacao.matricula) {
+    partes.push(`Matrícula ${alegacao.matricula}`);
+  } else if (tipo === 'Público externo') {
+    if (alegacao.cpf) partes.push(`CPF ${alegacao.cpf}`);
+    if (alegacao.contato) partes.push(alegacao.contato);
+  }
+  return partes.join(' · ');
 }
 
 export function obterChaveHoraAtualUtc(agora: Date = new Date()): string {

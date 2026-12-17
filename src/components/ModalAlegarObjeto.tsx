@@ -6,8 +6,13 @@ import {
   enviarAlegacaoPublica,
   interpretarErroEnvioAlegacao,
 } from '../services/alegacoesService';
-import type { ItemAcervoPublico } from '../types/sigap';
-import { formatarLocalItem, validarAlegacaoCompleta } from '../utils/sigapLogic';
+import type { ItemAcervoPublico, TipoDono } from '../types/sigap';
+import {
+  formatarLocalItem,
+  validarAlegacaoCompleta,
+  type CampoErroAlegacao,
+} from '../utils/sigapLogic';
+import { CamposIdentificacaoDono } from './CamposIdentificacaoDono';
 
 interface ModalAlegarObjetoProps {
   item: ItemAcervoPublico;
@@ -16,24 +21,31 @@ interface ModalAlegarObjetoProps {
 }
 
 /**
- * Janela modal acessível ("Este objeto é meu") com foco preso, fechamento por Esc
- * e validação completa abaixo do formulário em role="alert".
+ * Janela modal acessível ("Este objeto é meu") com seleção obrigatória de
+ * vínculo (Aluno, Servidor, Terceirizado ou Público externo) reutilizando os
+ * mesmos campos, máscaras e validações do fluxo de devolução na Sala D3.
  */
 export function ModalAlegarObjeto({
   item,
   aoFechar,
   aoConcluirEnvio,
 }: ModalAlegarObjetoProps) {
+  const [tipo, setTipo] = useState<TipoDono | ''>('');
   const [nome, setNome] = useState('');
   const [matricula, setMatricula] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [contato, setContato] = useState('');
   const [prova, setProva] = useState('');
   const [declarouVerdade, setDeclarouVerdade] = useState(false);
   const [erros, setErros] = useState<string[]>([]);
+  const [errosCampos, setErrosCampos] = useState<
+    Partial<Record<CampoErroAlegacao, string>>
+  >({});
   const [enviando, setEnviando] = useState(false);
   const [enviadoSucesso, setEnviadoSucesso] = useState(false);
 
   const modalRef = useRef<HTMLDivElement | null>(null);
-  const nomeInputRef = useRef<HTMLInputElement | null>(null);
+  const primeiroVinculoRef = useRef<HTMLButtonElement | null>(null);
   const btnSucessoRef = useRef<HTMLButtonElement | null>(null);
   const enviandoRef = useRef(false);
 
@@ -41,7 +53,7 @@ export function ModalAlegarObjeto({
     if (enviadoSucesso) {
       btnSucessoRef.current?.focus();
     } else {
-      nomeInputRef.current?.focus();
+      primeiroVinculoRef.current?.focus();
     }
   }, [enviadoSucesso]);
 
@@ -78,31 +90,52 @@ export function ModalAlegarObjeto({
     return () => document.removeEventListener('keydown', aoPressionarTecla);
   }, [aoFechar, enviando]);
 
+  function aoSelecionarTipo(opcao: TipoDono) {
+    setTipo(opcao);
+    setErros([]);
+    setErrosCampos((prev) => ({
+      ...prev,
+      tipo: undefined,
+      ...(opcao !== 'Aluno' ? { matricula: undefined } : {}),
+      ...(opcao !== 'Público externo'
+        ? { cpf: undefined, contato: undefined }
+        : {}),
+    }));
+  }
+
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
     if (enviandoRef.current || enviadoSucesso) return;
 
     const validacao = validarAlegacaoCompleta({
+      tipo,
       nome,
-      matricula,
+      matricula: tipo === 'Aluno' ? matricula : '',
+      cpf: tipo === 'Público externo' ? cpf : '',
+      contato: tipo === 'Público externo' ? contato : '',
       prova,
       declarouVerdade,
     });
 
     if (!validacao.valido || !validacao.dadosLimpos) {
       setErros(validacao.erros);
+      setErrosCampos(validacao.errosCampos);
       return;
     }
 
     setErros([]);
+    setErrosCampos({});
     enviandoRef.current = true;
     setEnviando(true);
 
     try {
       await enviarAlegacaoPublica({
         item,
+        tipo: validacao.dadosLimpos.tipo,
         nome: validacao.dadosLimpos.nome,
         matricula: validacao.dadosLimpos.matricula,
+        cpf: validacao.dadosLimpos.cpf,
+        contato: validacao.dadosLimpos.contato,
         prova: validacao.dadosLimpos.prova,
         declarouVerdade: true,
       });
@@ -140,7 +173,7 @@ export function ModalAlegarObjeto({
               Este objeto é meu
             </h2>
             <p className="modal-subtitulo">
-              Preencha seus dados para que a equipe da Secretaria Acadêmica faça a conferência.
+              Informe seu vínculo e seus dados para que a equipe da Secretaria Acadêmica faça a conferência.
             </p>
           </div>
           <button
@@ -167,9 +200,9 @@ export function ModalAlegarObjeto({
               <SinalFerroviarioSucesso tamanho={26} />
             </div>
             <p className="alegacao-sucesso-texto">
-              Alegação enviada. A equipe do SIGAP foi avisada e vai conferir seus dados.
-              Vá à Secretaria Acadêmica (sala D3) com um documento com foto para retirar o
-              objeto.
+              Solicitação enviada. A equipe do SIGAP foi avisada e fará a conferência dos
+              seus dados. Compareça à Secretaria Acadêmica (sala D3) com um documento
+              oficial com foto para validação e retirada do objeto.
             </p>
             <div className="modal-acoes">
               <button
@@ -184,43 +217,52 @@ export function ModalAlegarObjeto({
           </div>
         ) : (
           <form onSubmit={aoEnviar} noValidate>
-            <div className="form-grupo">
-              <label htmlFor="alegacao-nome" className="form-label">
-                Nome completo
-                <span className="form-obrigatorio" aria-hidden="true">*</span>
-              </label>
-              <input
-                ref={nomeInputRef}
-                id="alegacao-nome"
-                type="text"
-                className={`form-input ${nome.trim().length >= 3 ? 'form-campo-valido' : ''}`.trim()}
-                maxLength={100}
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                placeholder="Ex.: João Pedro Ferreira"
-                autoComplete="name"
-                required
-              />
-            </div>
-
-            <div className="form-grupo">
-              <label htmlFor="alegacao-matricula" className="form-label">
-                Matrícula
-                <span className="form-obrigatorio" aria-hidden="true">*</span>
-              </label>
-              <input
-                id="alegacao-matricula"
-                type="text"
-                inputMode="numeric"
-                className={`form-input ${matricula.length >= 5 ? 'form-campo-valido' : ''}`.trim()}
-                maxLength={15}
-                value={matricula}
-                onChange={(e) => setMatricula(e.target.value.replace(/\D/g, ''))}
-                placeholder="Somente números (5 a 15 dígitos)"
-                autoComplete="off"
-                required
-              />
-            </div>
+            <CamposIdentificacaoDono
+              idPrefixo="alegacao"
+              rotuloVinculo="Seu vínculo"
+              donoTipo={tipo}
+              donoNome={nome}
+              donoMatricula={matricula}
+              donoCpf={cpf}
+              donoContato={contato}
+              erros={{
+                donoTipo: errosCampos.tipo,
+                donoNome: errosCampos.nome,
+                donoMatricula: errosCampos.matricula,
+                donoCpf: errosCampos.cpf,
+                donoContato: errosCampos.contato,
+              }}
+              mensagemVinculoSemNumero="Na retirada presencial na Sala D3, apresente documento oficial com foto ou crachá funcional para conferência."
+              nomePlaceholder="Ex.: João Pedro Ferreira"
+              matriculaPlaceholder="Somente números (5 a 15 dígitos)"
+              limparMatriculaDigitada
+              primeiroVinculoRef={primeiroVinculoRef}
+              aoSelecionarTipo={aoSelecionarTipo}
+              aoMudarNome={(valor) => {
+                setNome(valor);
+                if (errosCampos.nome) {
+                  setErrosCampos((prev) => ({ ...prev, nome: undefined }));
+                }
+              }}
+              aoMudarMatricula={(valor) => {
+                setMatricula(valor);
+                if (errosCampos.matricula) {
+                  setErrosCampos((prev) => ({ ...prev, matricula: undefined }));
+                }
+              }}
+              aoMudarCpf={(valor) => {
+                setCpf(valor);
+                if (errosCampos.cpf) {
+                  setErrosCampos((prev) => ({ ...prev, cpf: undefined }));
+                }
+              }}
+              aoMudarContato={(valor) => {
+                setContato(valor);
+                if (errosCampos.contato) {
+                  setErrosCampos((prev) => ({ ...prev, contato: undefined }));
+                }
+              }}
+            />
 
             <div className="form-grupo">
               <div className="alegacao-prova-topo">
@@ -239,36 +281,64 @@ export function ModalAlegarObjeto({
               <textarea
                 id="alegacao-prova"
                 className={`form-input alegacao-textarea ${
-                  prova.trim().length >= 10 ? 'form-campo-valido' : ''
+                  prova.trim().length >= 10 && !errosCampos.prova
+                    ? 'form-campo-valido'
+                    : ''
                 }`.trim()}
                 rows={4}
                 maxLength={300}
                 value={prova}
-                onChange={(e) => setProva(e.target.value)}
+                onChange={(e) => {
+                  setProva(e.target.value);
+                  if (errosCampos.prova) {
+                    setErrosCampos((prev) => ({ ...prev, prova: undefined }));
+                  }
+                }}
                 placeholder="Ex.: Tem um adesivo do IFRN atrás da capa e um papel dobrado no bolso interno..."
+                aria-invalid={Boolean(errosCampos.prova)}
                 required
               />
+              {errosCampos.prova && (
+                <p className="form-erro" role="alert">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{errosCampos.prova}</span>
+                </p>
+              )}
               <p className="alegacao-ajuda-privacidade">
                 <ShieldAlert size={13} aria-hidden="true" />
                 <span>
-                  Descreva algo que só o dono saberia. Essa informação não aparece para outros alunos.
+                  Descreva algo que só o dono saberia. Seus dados não aparecem publicamente no acervo.
                 </span>
               </p>
             </div>
 
-            <label className="checkbox-termos-wrap" htmlFor="alegacao-declaracao">
-              <input
-                id="alegacao-declaracao"
-                type="checkbox"
-                checked={declarouVerdade}
-                onChange={(e) => setDeclarouVerdade(e.target.checked)}
-                required
-              />
-              <span>
-                Declaro que as informações são verdadeiras e que levarei documento com foto à
-                Secretaria.
-              </span>
-            </label>
+            <div className="form-grupo">
+              <label className="checkbox-termos-wrap" htmlFor="alegacao-declaracao">
+                <input
+                  id="alegacao-declaracao"
+                  type="checkbox"
+                  checked={declarouVerdade}
+                  onChange={(e) => {
+                    setDeclarouVerdade(e.target.checked);
+                    if (errosCampos.declaracao) {
+                      setErrosCampos((prev) => ({ ...prev, declaracao: undefined }));
+                    }
+                  }}
+                  aria-invalid={Boolean(errosCampos.declaracao)}
+                  required
+                />
+                <span>
+                  Declaro que as informações são verdadeiras e que levarei documento com foto à
+                  Secretaria.
+                </span>
+              </label>
+              {errosCampos.declaracao && (
+                <p className="form-erro" role="alert">
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{errosCampos.declaracao}</span>
+                </p>
+              )}
+            </div>
 
             <div className="modal-acoes">
               <button
