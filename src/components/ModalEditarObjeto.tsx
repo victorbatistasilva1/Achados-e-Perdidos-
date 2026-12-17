@@ -491,6 +491,7 @@ export function ModalEditarObjeto({
       if (err instanceof ErroApiSigap && err.status === 409) {
         setConflitoVersao(true);
       }
+      setSenhaAtual('');
       setErroSenha(
         err instanceof Error
           ? err.message
@@ -1446,7 +1447,7 @@ export function ModalEditarObjeto({
                       if (erroSenha) setErroSenha(null);
                     }}
                     placeholder="Informe sua senha atual"
-                    autoComplete="current-password"
+                    autoComplete="off"
                     aria-invalid={Boolean(erroSenha)}
                     required
                   />

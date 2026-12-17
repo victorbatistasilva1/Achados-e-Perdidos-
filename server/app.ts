@@ -2543,14 +2543,9 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         'ITEM_DEVOLVIDO',
       ]);
 
-      const historico = snapshot.auditLogs
-        .filter(
-          (ev) =>
-            ev.alvoTipo === 'item' &&
-            ev.alvoId === alvo.codigo &&
-            acoesVisiveis.has(ev.acao)
-        )
-        .slice(0, 50)
+      const eventosItem = await store.obterHistoricoItemAsync(alvo.codigo);
+      const historico = eventosItem
+        .filter((ev) => acoesVisiveis.has(ev.acao))
         .map((ev) => {
           const atorConta = usuariosPorUid.get(ev.atorUid);
           const atorIdentificador =

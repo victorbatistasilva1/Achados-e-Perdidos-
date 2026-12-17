@@ -254,8 +254,17 @@ function podarRetencaoEstado(estado: EstadoBancoSigap): void {
   const agora = Date.now();
   estado.sessoes = estado.sessoes.filter((s) => !s.revogada && s.expiraEm > agora);
   estado.resetTokens = estado.resetTokens.filter((t) => !t.usado && t.expiraEm > agora);
+  // Histórico de alterações de objetos (alvoTipo === 'item') é permanente e nunca podado.
   if (estado.auditLogs.length > 2000) {
-    estado.auditLogs = estado.auditLogs.slice(0, 2000);
+    let eventosOperacionaisMantidos = 0;
+    estado.auditLogs = estado.auditLogs.filter((ev) => {
+      if (ev.alvoTipo === 'item') return true;
+      if (eventosOperacionaisMantidos < 2000) {
+        eventosOperacionaisMantidos += 1;
+        return true;
+      }
+      return false;
+    });
   }
   if (!Array.isArray(estado.alegacoes)) {
     estado.alegacoes = [];
@@ -269,6 +278,32 @@ function podarRetencaoEstado(estado: EstadoBancoSigap): void {
   if (estado.lgpdRequests.length > 500) {
     estado.lgpdRequests = estado.lgpdRequests.slice(0, 500);
   }
+}
+
+function mapearAuditLogRowPg(r: Record<string, unknown>): EventoAuditoriaServidor {
+  let alteracoes: AlteracaoCampoObjetoServidor[] | undefined;
+  if (typeof r.alteracoes_json === 'string' && r.alteracoes_json.trim()) {
+    try {
+      const parsed = JSON.parse(r.alteracoes_json) as unknown;
+      if (Array.isArray(parsed)) {
+        alteracoes = parsed as AlteracaoCampoObjetoServidor[];
+      }
+    } catch {
+      // ignora JSON inválido legado
+    }
+  }
+  return {
+    id: String(r.id),
+    criadoEm: String(r.criado_em),
+    acao: String(r.acao),
+    atorUid: String(r.ator_uid),
+    atorEmail: String(r.ator_email),
+    atorPerfil: String(r.ator_perfil),
+    alvoTipo: String(r.alvo_tipo),
+    alvoId: String(r.alvo_id),
+    detalhes: String(r.detalhes),
+    ...(alteracoes ? { alteracoes } : {}),
+  };
 }
 
 export class StoreSigap {
@@ -481,6 +516,7 @@ export class StoreSigap {
         CREATE INDEX IF NOT EXISTS idx_sigap_sessoes_uid ON sigap_sessoes(uid);
         CREATE INDEX IF NOT EXISTS idx_sigap_itens_criado_em ON sigap_itens(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_audit_criado_em ON sigap_audit_logs(criado_em DESC);
+        CREATE INDEX IF NOT EXISTS idx_sigap_audit_alvo ON sigap_audit_logs(alvo_tipo, alvo_id, criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_criado_em ON sigap_alegacoes(criado_em DESC);
         CREATE INDEX IF NOT EXISTS idx_sigap_alegacoes_item_id ON sigap_alegacoes(item_id);
       `);
@@ -655,31 +691,9 @@ export class StoreSigap {
       usado: Boolean(r.usado),
     }));
 
-    const auditLogs: EventoAuditoriaServidor[] = auditRes.rows.map((r) => {
-      let alteracoes: AlteracaoCampoObjetoServidor[] | undefined;
-      if (typeof r.alteracoes_json === 'string' && r.alteracoes_json.trim()) {
-        try {
-          const parsed = JSON.parse(r.alteracoes_json) as unknown;
-          if (Array.isArray(parsed)) {
-            alteracoes = parsed as AlteracaoCampoObjetoServidor[];
-          }
-        } catch {
-          // ignora JSON inválido legado
-        }
-      }
-      return {
-        id: String(r.id),
-        criadoEm: String(r.criado_em),
-        acao: String(r.acao),
-        atorUid: String(r.ator_uid),
-        atorEmail: String(r.ator_email),
-        atorPerfil: String(r.ator_perfil),
-        alvoTipo: String(r.alvo_tipo),
-        alvoId: String(r.alvo_id),
-        detalhes: String(r.detalhes),
-        ...(alteracoes ? { alteracoes } : {}),
-      };
-    });
+    const auditLogs: EventoAuditoriaServidor[] = auditRes.rows.map(
+      mapearAuditLogRowPg
+    );
 
     const lgpdRequests: SolicitacaoLgpdServidor[] = lgpdRes.rows.map((r) => ({
       id: String(r.id),
@@ -988,13 +1002,8 @@ export class StoreSigap {
       }
     }
 
+    // Trilha de auditoria é estritamente append-only e permanente no PostgreSQL (nunca exclui linhas).
     const antesAudMap = new Map(antes.auditLogs.map((a) => [a.id, JSON.stringify(a)]));
-    const depoisAudSet = new Set(depois.auditLogs.map((a) => a.id));
-    for (const a of antes.auditLogs) {
-      if (!depoisAudSet.has(a.id)) {
-        await client.query('DELETE FROM sigap_audit_logs WHERE id = $1', [a.id]);
-      }
-    }
     for (const a of depois.auditLogs) {
       if (antesAudMap.get(a.id) !== JSON.stringify(a)) {
         await client.query(
@@ -1264,6 +1273,34 @@ export class StoreSigap {
       const carregado = await this.carregarEstadoPg(pool);
       this.estado = carregado;
       return carregado;
+    } catch {
+      throw new ErroBancoSigap(
+        'Banco de dados PostgreSQL temporariamente indisponível.',
+        503
+      );
+    }
+  }
+
+  async obterHistoricoItemAsync(
+    codigoItem: string
+  ): Promise<EventoAuditoriaServidor[]> {
+    const pool = this.obterPool();
+    if (!pool) {
+      const snapshot = await this.obterSnapshotAsync();
+      return snapshot.auditLogs.filter(
+        (ev) => ev.alvoTipo === 'item' && ev.alvoId === codigoItem
+      );
+    }
+
+    try {
+      await this.inicializar();
+      const res = await pool.query<Record<string, unknown>>(
+        `SELECT * FROM sigap_audit_logs
+         WHERE alvo_tipo = 'item' AND alvo_id = $1
+         ORDER BY criado_em DESC`,
+        [codigoItem]
+      );
+      return res.rows.map(mapearAuditLogRowPg);
     } catch {
       throw new ErroBancoSigap(
         'Banco de dados PostgreSQL temporariamente indisponível.',

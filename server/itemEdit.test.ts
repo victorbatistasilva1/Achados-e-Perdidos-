@@ -818,3 +818,137 @@ test('Edição Segura (Cenários 5, 8, 9 e 10): fotos, histórico protegido, ger
   );
   assert.equal(htmlSemPermissao.includes('btn-editar-objeto-'), false);
 });
+
+test('Edição Segura (Reautenticação contínua e histórico permanente): exige senha a cada edição e preserva histórico completo mesmo além de 2000 eventos', async (t) => {
+  const ctx = await prepararAmbienteEdicao(t);
+
+  // 1. Primeira edição com senha válida (200)
+  const edicao1 = await reqJson(
+    ctx.srv.baseUrl,
+    `/api/itens/${ctx.itemAdmin.id}`,
+    {
+      method: 'PATCH',
+      token: ctx.adminToken,
+      body: {
+        nome: ctx.itemAdmin.nome,
+        descricao: 'Descrição atualizada 1',
+        local: 'Cantina',
+        sala: 'Balcão',
+        turno: ctx.itemAdmin.turno,
+        dataAchado: ctx.itemAdmin.dataAchado,
+        encontradoPor: ctx.itemAdmin.encontradoPor,
+        encontradoPorTipo: ctx.itemAdmin.encontradoPorTipo,
+        fotoUrl: PNG_1X1_B,
+        senhaAtual: 'AdminSenhaEdit123',
+      },
+    }
+  );
+  assert.equal(edicao1.status, 200);
+
+  // 2. Segunda edição na MESMA sessão autenticada sem enviar senha novamente é bloqueada (400)
+  const edicao2SemSenha = await reqJson(
+    ctx.srv.baseUrl,
+    `/api/itens/${ctx.itemAdmin.id}`,
+    {
+      method: 'PATCH',
+      token: ctx.adminToken,
+      body: {
+        nome: ctx.itemAdmin.nome,
+        descricao: 'Tentativa sem redigitar senha',
+        local: 'Pátio',
+        sala: '',
+        turno: ctx.itemAdmin.turno,
+        dataAchado: ctx.itemAdmin.dataAchado,
+        encontradoPor: ctx.itemAdmin.encontradoPor,
+        encontradoPorTipo: ctx.itemAdmin.encontradoPorTipo,
+      },
+    }
+  );
+  assert.equal(edicao2SemSenha.status, 400);
+
+  // 3. Somente ao informar a senha novamente a segunda edição é autorizada (200)
+  const edicao2ComSenha = await reqJson(
+    ctx.srv.baseUrl,
+    `/api/itens/${ctx.itemAdmin.id}`,
+    {
+      method: 'PATCH',
+      token: ctx.adminToken,
+      body: {
+        nome: ctx.itemAdmin.nome,
+        descricao: 'Descrição atualizada 2',
+        local: 'Pátio',
+        sala: 'Entrada',
+        turno: ctx.itemAdmin.turno,
+        dataAchado: ctx.itemAdmin.dataAchado,
+        encontradoPor: ctx.itemAdmin.encontradoPor,
+        encontradoPorTipo: ctx.itemAdmin.encontradoPorTipo,
+        senhaAtual: 'AdminSenhaEdit123',
+      },
+    }
+  );
+  assert.equal(edicao2ComSenha.status, 200);
+
+  // 4. Simula mais de 2.200 eventos operacionais recentes (login/exportação) para acionar a poda de retenção
+  const storeDireto = new StoreSigap(ctx.srv.storePath);
+  await storeDireto.executarExclusivo((estado) => {
+    for (let i = 0; i < 2250; i += 1) {
+      estado.auditLogs.unshift({
+        id: `aud-noise-${i}`,
+        criadoEm: new Date().toISOString(),
+        acao: 'LOGIN_SUCESSO',
+        atorUid: 'usr-noise',
+        atorEmail: 'ruido@ifrn.edu.br',
+        atorPerfil: 'admin',
+        alvoTipo: 'sessao',
+        alvoId: 'usr-noise',
+        detalhes: `Login operacional ${i}`,
+      });
+    }
+  });
+
+  // Reinicia servidor lendo o store já podado
+  await ctx.srv.fecharHttp();
+  const srvPosPoda = await iniciarServidorEm(ctx.dir);
+  ctx.servidores.push(srvPosPoda);
+
+  const histRes = await reqJson(
+    srvPosPoda.baseUrl,
+    `/api/itens/${ctx.itemAdmin.id}/historico`,
+    { token: ctx.adminToken }
+  );
+  assert.equal(histRes.status, 200);
+  const eventos = histRes.json.historico as Array<{
+    acao: string;
+    atorNome?: string;
+    alteracoes?: Array<{ campo: string; valorNovo: string }>;
+  }>;
+
+  // Cadastro inicial + 2 edições permanecem intactos permanentemente (não foram podados)
+  assert.equal(
+    eventos.some((e) => e.acao === 'ITEM_REGISTRADO'),
+    true
+  );
+  const edicoes = eventos.filter((e) => e.acao === 'ITEM_EDITADO');
+  assert.equal(edicoes.length, 2);
+  assert.ok(edicoes.every((e) => e.atorNome === 'Servidora SEAC'));
+  assert.ok(
+    edicoes.some((e) =>
+      e.alteracoes?.some(
+        (a) => a.campo === 'descricao' && a.valorNovo === 'Descrição atualizada 1'
+      )
+    )
+  );
+  assert.ok(
+    edicoes.some((e) =>
+      e.alteracoes?.some((a) => a.campo === 'local' && a.valorNovo === 'Pátio')
+    )
+  );
+  assert.ok(
+    edicoes.some((e) =>
+      e.alteracoes?.some(
+        (a) => a.campo === 'fotoUrl' && a.valorNovo === 'Nova fotografia anexada'
+      )
+    )
+  );
+});
+
