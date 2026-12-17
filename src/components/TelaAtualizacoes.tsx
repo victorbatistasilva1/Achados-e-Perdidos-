@@ -108,7 +108,7 @@ export function TelaAtualizacoes({
     return null;
   }
 
-  return createPortal(
+  const conteudoModal = (
     <div
       className="modal-fundo"
       role="presentation"
@@ -302,7 +302,11 @@ export function TelaAtualizacoes({
           </button>
         </div>
       </div>
-    </div>,
-    document.body
+    </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(conteudoModal, document.body);
+  }
+  return conteudoModal;
 }

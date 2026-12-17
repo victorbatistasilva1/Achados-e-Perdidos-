@@ -15,6 +15,40 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    id: 'sigap-4.10.0',
+    versao: '4.10.0',
+    data: '2026-12-17',
+    titulo: 'Edição Segura de Objetos Cadastrados e Governança Permanente de Novidades',
+    resumo:
+      'Implementação da edição administrativa de objetos já registrados no acervo do SIGAP com confirmação obrigatória da senha pessoal a cada alteração, trilha permanente de modificações por objeto, sincronização imediata com o SIGAP Studio e fortalecimento das regras permanentes de registro de novidades.',
+    itens: [
+      {
+        tipo: 'novo',
+        titulo: 'Edição segura de objetos cadastrados',
+        descricao:
+          'Usuários autorizados passam a contar com a ação Editar (ícone de lápis) para atualizar nome, descrição, local encontrado, sala, turno, data do achado (conforme permissões), dados de quem encontrou e fotografia diretamente no registro existente, preservando o código SIG permanente e refletindo imediatamente no SIGAP Studio.',
+      },
+      {
+        tipo: 'seguranca',
+        titulo: 'Confirmação obrigatória por senha e histórico permanente de alterações',
+        descricao:
+          'Toda edição exige revalidação da senha pessoal no servidor pelo modal "CONFIRMAR ALTERAÇÕES" (sem armazenar senhas em texto puro nem registrar credenciais em logs), bloqueia modificações simultâneas obsoletas e grava um histórico permanente de alterações por objeto com responsável, data, horário e valores anteriores/novos.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Aprimoramento do histórico de atualizações e regras permanentes',
+        descricao:
+          'Incorporação do documento permanente CHANGELOG_RULES.md e ampliação da validação automatizada de releases para garantir que toda nova funcionalidade, correção ou melhoria seja registrada com consistência e preservação integral das versões anteriores.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Rotas PATCH/PUT /api/itens/:id e GET /api/itens/:id/historico em server/app.ts, validação de permissões, diff de campos e concorrência otimista em server/validation.ts.',
+      'Preservação permanente de eventos de auditoria de itens (alvoTipo === "item") e índices dedicados em server/store.ts.',
+      'Interface de edição, modal de senha e histórico colapsável em src/components/ModalEditarObjeto.tsx, src/components/EtiquetaObjeto.tsx, src/components/PostsInstagramAdmin.tsx e src/App.tsx.',
+      'Documentação permanente em CHANGELOG_RULES.md e validação ampliada em scripts/verificar-novidades.mjs e src/config/atualizacoes.test.ts.',
+    ],
+  },
+  {
     versao: '4.9.0',
     data: '2026-12-17',
     titulo: 'Enquadramento Integral de Fotos, Piso Tipográfico e Limpeza Visual no SIGAP Studio',

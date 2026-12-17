@@ -199,6 +199,7 @@ export interface ItemAtualizacao {
 }
 
 export interface RegistroAtualizacao {
+  id?: string;
   versao: string;
   data: string; // Formato AAAA-MM-DD
   titulo: string;

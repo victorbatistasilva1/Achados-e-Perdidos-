@@ -15,7 +15,7 @@ const CATEGORIAS_VALIDAS = new Set([
 ]);
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 const DATA_ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MINIMO_VERSOES_HISTORICAS = 37; // Garante preservação integral de todas as versões publicadas (1.1.0 até a atual)
+const MINIMO_VERSOES_HISTORICAS = 38; // Garante preservação integral de todas as versões publicadas (1.1.0 até a atual)
 
 function dataIsoValida(valor) {
   if (!DATA_ISO_RE.test(valor || '')) return false;
@@ -65,16 +65,36 @@ function verificarGitAlteracoes() {
     return null;
   }
   try {
-    const saida = execSync('git status --porcelain', {
+    const saidaStatus = execSync('git status --porcelain', {
       cwd: RAIZ,
       encoding: 'utf8',
     }).trim();
-    if (!saida) return null;
+    let saidaDiff = '';
+    try {
+      saidaDiff = execSync('git diff --name-only HEAD', {
+        cwd: RAIZ,
+        encoding: 'utf8',
+      }).trim();
+    } catch {
+      saidaDiff = '';
+    }
 
-    const arquivos = saida
-      .split('\n')
-      .map((linha) => linha.slice(3).trim())
-      .filter(Boolean);
+    const arquivosSet = new Set();
+    if (saidaStatus) {
+      for (const linha of saidaStatus.split('\n')) {
+        const arquivo = linha.slice(3).trim();
+        if (arquivo) arquivosSet.add(arquivo);
+      }
+    }
+    if (saidaDiff) {
+      for (const arquivo of saidaDiff.split('\n')) {
+        const limpo = arquivo.trim();
+        if (limpo) arquivosSet.add(limpo);
+      }
+    }
+
+    if (arquivosSet.size === 0) return null;
+    const arquivos = Array.from(arquivosSet);
 
     const alterouCodigo = arquivos.some(
       (f) =>
@@ -132,6 +152,12 @@ function executar() {
       );
     }
 
+    if (!String(maisRecente?.id || '').trim()) {
+      erros.push(
+        `A versão atual (${maisRecente?.versao}) deve possuir um identificador único "id" (ex.: sigap-${maisRecente?.versao}).`
+      );
+    }
+
     if (HISTORICO_ATUALIZACOES.length < MINIMO_VERSOES_HISTORICAS) {
       erros.push(
         `Histórico truncado: esperadas pelo menos ${MINIMO_VERSOES_HISTORICAS} versões preservadas, encontradas ${HISTORICO_ATUALIZACOES.length}.`
@@ -139,6 +165,7 @@ function executar() {
     }
 
     const vistas = new Set();
+    const idsVistos = new Set();
     let versaoAnterior = null;
 
     for (const reg of HISTORICO_ATUALIZACOES) {
@@ -150,6 +177,17 @@ function executar() {
         erros.push(`Versão duplicada no histórico: "${reg.versao}".`);
       }
       vistas.add(reg.versao);
+
+      if (reg.id !== undefined) {
+        const idLimpo = String(reg.id || '').trim();
+        if (!idLimpo) {
+          erros.push(`Identificador "id" vazio na versão ${reg.versao}.`);
+        } else if (idsVistos.has(idLimpo)) {
+          erros.push(`Identificador "id" duplicado no histórico: "${idLimpo}".`);
+        } else {
+          idsVistos.add(idLimpo);
+        }
+      }
 
       if (versaoAnterior && compararSemver(versaoAnterior, reg.versao) <= 0) {
         erros.push(
@@ -166,24 +204,34 @@ function executar() {
       if (!String(reg.titulo || '').trim()) {
         erros.push(`Título ausente na versão ${reg.versao}.`);
       }
-      if (!String(reg.resumo || '').trim()) {
-        erros.push(`Resumo ausente na versão ${reg.versao}.`);
+      if (String(reg.resumo || '').trim().length < 20) {
+        erros.push(
+          `Resumo ausente ou curto demais na versão ${reg.versao}.`
+        );
       }
       if (!Array.isArray(reg.itens) || reg.itens.length === 0) {
         erros.push(`Nenhum item registrado na versão ${reg.versao}.`);
       } else {
+        const titulosItens = new Set();
         for (const item of reg.itens) {
           if (!CATEGORIAS_VALIDAS.has(item.tipo)) {
             erros.push(
               `Categoria inválida "${item.tipo}" na versão ${reg.versao}.`
             );
           }
-          if (!String(item.titulo || '').trim()) {
+          const tituloItem = String(item.titulo || '').trim();
+          if (!tituloItem) {
             erros.push(`Item sem título na versão ${reg.versao}.`);
-          }
-          if (!String(item.descricao || '').trim()) {
+          } else if (titulosItens.has(tituloItem)) {
             erros.push(
-              `Item "${item.titulo}" sem descrição na versão ${reg.versao}.`
+              `Item duplicado "${tituloItem}" na versão ${reg.versao}.`
+            );
+          } else {
+            titulosItens.add(tituloItem);
+          }
+          if (String(item.descricao || '').trim().length < 15) {
+            erros.push(
+              `Item "${item.titulo}" sem descrição adequada na versão ${reg.versao}.`
             );
           }
         }
@@ -209,6 +257,39 @@ function executar() {
             `CHANGELOG.md deve registrar a versão atual com a mesma data: "${cabecalhoEsperado}".`
           );
         }
+        if (!changelog.includes(maisRecente.titulo)) {
+          erros.push(
+            `CHANGELOG.md deve conter o título oficial da versão atual: "${maisRecente.titulo}".`
+          );
+        }
+        for (const item of maisRecente.itens) {
+          if (!changelog.includes(item.titulo)) {
+            erros.push(
+              `CHANGELOG.md deve documentar o item "${item.titulo}" da versão ${maisRecente.versao}.`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  const rulesPath = resolve(RAIZ, 'CHANGELOG_RULES.md');
+  if (!existsSync(rulesPath)) {
+    erros.push(
+      'Documento obrigatório CHANGELOG_RULES.md não encontrado na raiz.'
+    );
+  } else {
+    const rules = readFileSync(rulesPath, 'utf8');
+    for (const marcador of [
+      'src/config/atualizacoes.ts',
+      'CHANGELOG.md',
+      'package.json',
+      'verificar:release',
+    ]) {
+      if (!rules.includes(marcador)) {
+        erros.push(
+          `CHANGELOG_RULES.md não referencia o item obrigatório "${marcador}".`
+        );
       }
     }
   }
@@ -221,6 +302,7 @@ function executar() {
   } else {
     const checklist = readFileSync(checklistPath, 'utf8');
     for (const marcador of [
+      'CHANGELOG_RULES.md',
       'src/config/atualizacoes.ts',
       'CHANGELOG.md',
       'package.json',

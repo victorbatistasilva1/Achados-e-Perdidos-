@@ -1,10 +1,10 @@
 # Política Permanente e Obrigatória de Atualização de Versões — SIGAP
 
-Este documento define a regra permanente e obrigatória para toda e qualquer manutenção ou evolução no **SIGAP — Sistema de Gestão de Achados & Perdidos do IFRN Campus Natal – Centro Histórico**.
+Este documento define a política operacional de verificação de releases para toda e qualquer manutenção ou evolução no **SIGAP — Sistema de Gestão de Achados & Perdidos do IFRN Campus Natal – Centro Histórico**, em conjunto com as diretrizes permanentes de `CHANGELOG_RULES.md`.
 
 ## 1. Regra Final Inegociável
 
-**Nenhuma alteração, melhoria, correção ou nova funcionalidade poderá ser considerada concluída sem a atualização do histórico de novidades da versão (`src/config/atualizacoes.ts`), do registro em `CHANGELOG.md`, do número de versão em `package.json` e da seção de novidades exibida aos usuários.**
+**Nenhuma alteração, melhoria, correção ou nova funcionalidade poderá ser considerada concluída sem a atualização do histórico de novidades da versão (`src/config/atualizacoes.ts`), do registro em `CHANGELOG.md`, do número de versão em `package.json` e da seção de novidades exibida aos usuários, conforme `CHANGELOG_RULES.md`.**
 
 A atualização do histórico faz parte da própria implementação — não é uma etapa opcional, não é uma tarefa para depois e não deve depender da memória do desenvolvedor.
 

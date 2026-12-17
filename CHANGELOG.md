@@ -2,7 +2,29 @@
 
 Todas as alterações relevantes do **SIGAP — Sistema de Gestão de Achados & Perdidos do IFRN Campus Natal – Centro Histórico** são documentadas neste arquivo e sincronizadas com `src/config/atualizacoes.ts` e `package.json`.
 
-Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`) e segue as diretrizes permanentes descritas em `RELEASE_CHECKLIST.md`.
+Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`) e segue as diretrizes permanentes descritas em `CHANGELOG_RULES.md` e `RELEASE_CHECKLIST.md`.
+
+---
+
+## [4.10.0] — 2026-12-17
+
+**Edição Segura de Objetos Cadastrados e Governança Permanente de Novidades**
+
+Implementação da edição administrativa de objetos já registrados no acervo do SIGAP com confirmação obrigatória da senha pessoal a cada alteração, trilha permanente de modificações por objeto, sincronização imediata com o SIGAP Studio e fortalecimento das regras permanentes de registro de novidades.
+
+### Novidades
+- **Edição segura de objetos cadastrados**: Usuários autorizados passam a contar com a ação `Editar` (ícone de lápis) para atualizar nome, descrição, local encontrado, sala, turno, data do achado (conforme permissões), dados de quem encontrou e fotografia diretamente no registro existente, preservando o código SIG permanente e refletindo imediatamente no SIGAP Studio.
+
+### Segurança
+- **Confirmação obrigatória por senha e histórico permanente de alterações**: Toda edição exige revalidação da senha pessoal no servidor pelo modal `CONFIRMAR ALTERAÇÕES` (sem armazenar senhas em texto puro nem registrar credenciais em logs), bloqueia modificações simultâneas obsoletas e grava um histórico permanente de alterações por objeto com responsável, data, horário e valores anteriores/novos.
+
+### Melhorias
+- **Aprimoramento do histórico de atualizações e regras permanentes**: Incorporação do documento permanente `CHANGELOG_RULES.md` e ampliação da validação automatizada de releases para garantir que toda nova funcionalidade, correção ou melhoria seja registrada com consistência e preservação integral das versões anteriores.
+
+### Detalhes técnicos complementares
+- `server/app.ts` (`PATCH`/`PUT /api/itens/:id` e `GET /api/itens/:id/historico`), `server/validation.ts`, `server/store.ts`.
+- `src/components/ModalEditarObjeto.tsx`, `src/components/EtiquetaObjeto.tsx`, `src/components/PostsInstagramAdmin.tsx`, `src/services/sigapRepo.ts` e `src/App.tsx`.
+- `CHANGELOG_RULES.md`, `RELEASE_CHECKLIST.md`, `scripts/verificar-novidades.mjs` e `src/config/atualizacoes.test.ts`.
 
 ---
 
