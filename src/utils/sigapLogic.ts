@@ -42,13 +42,98 @@ export function sanitizarTexto(valor: string, maxLength?: number): string {
   return limpo;
 }
 
+export const MENSAGEM_FOTO_OBRIGATORIA =
+  'É obrigatório adicionar pelo menos uma fotografia do objeto para concluir o cadastro.';
+
+export const MENSAGEM_FOTO_OBRIGATORIA_EDICAO =
+  'Todo objeto cadastrado no SIGAP deve possuir pelo menos uma fotografia válida. Envie uma fotografia antes de salvar.';
+
+export const MENSAGEM_REMOCAO_FOTO_PROIBIDA =
+  'Não é permitido deixar um objeto sem fotografia. Para alterar a imagem atual, envie uma nova foto.';
+
+const HOSTS_PLACEHOLDER_GENERICOS = new Set([
+  'via.placeholder.com',
+  'placeholder.com',
+  'www.placeholder.com',
+  'placehold.co',
+  'placehold.it',
+  'dummyimage.com',
+  'picsum.photos',
+  'lorempixel.com',
+  'loremflickr.com',
+  'fakeimg.pl',
+  'placekitten.com',
+  'placebeard.it',
+]);
+
+function ehHostnameLocalOuPrivado(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '::1' || h === '0.0.0.0') {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!ipv4) return false;
+  const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+  if (a === 127 || a === 10 || a === 0) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  return false;
+}
+
+export function ehUrlFotoPlaceholderOuGenerica(url: string): boolean {
+  const aparada = url.trim().toLowerCase();
+  if (!aparada) return true;
+  if (
+    aparada.startsWith('blob:') ||
+    aparada.startsWith('data:image/svg+xml') ||
+    aparada.startsWith('/assets/') ||
+    aparada.startsWith('./') ||
+    aparada.startsWith('../')
+  ) {
+    return true;
+  }
+  if (/^https:\/\//i.test(aparada)) {
+    try {
+      const parsed = new URL(aparada);
+      const host = parsed.hostname.toLowerCase();
+      if (HOSTS_PLACEHOLDER_GENERICOS.has(host) || ehHostnameLocalOuPrivado(host)) {
+        return true;
+      }
+      const caminho = parsed.pathname.toLowerCase();
+      if (
+        caminho.endsWith('.svg') ||
+        /(^|\/)(placeholder|sem-foto|sem_foto|no-image|no_image|default-avatar|default_image|favicon)(\.|\/|$)/i.test(
+          caminho
+        )
+      ) {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
+function calcularBytesBase64(b64: string): number {
+  const limpo = b64.replace(/\s+/g, '');
+  if (!limpo) return 0;
+  let padding = 0;
+  if (limpo.endsWith('==')) padding = 2;
+  else if (limpo.endsWith('=')) padding = 1;
+  return Math.floor((limpo.length * 3) / 4) - padding;
+}
+
 /**
- * Garante que URLs de imagens anexadas usem apenas esquemas seguros (HTTPS ou base64 raster).
+ * Garante que URLs de imagens anexadas usem apenas esquemas seguros (HTTPS ou base64 raster)
+ * e rejeita placeholders, imagens genéricas, SVGs, caminhos locais ou base64 corrompido.
  */
 export function sanitizarUrlImagem(url?: string): string | undefined {
   if (!url || typeof url !== 'string') return undefined;
   const aparada = url.trim();
-  if (!aparada) return undefined;
+  if (!aparada || ehUrlFotoPlaceholderOuGenerica(aparada)) return undefined;
 
   if (/^https:\/\//i.test(aparada)) {
     if (aparada.length > 500 || /[\s\u0000-\u001F\u007F]/.test(aparada)) {
@@ -70,14 +155,34 @@ export function sanitizarUrlImagem(url?: string): string | undefined {
     }
   }
 
+  const matchData = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(
+    aparada
+  );
   if (
+    matchData &&
     aparada.length <= 2_000_000 &&
-    /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(aparada)
+    calcularBytesBase64(matchData[2]) >= 32
   ) {
     return aparada;
   }
 
   return undefined;
+}
+
+/**
+ * Informa se o valor fornecido representa uma fotografia real e válida de objeto.
+ */
+export function ehFotoRealValida(url?: string): boolean {
+  return Boolean(sanitizarUrlImagem(url));
+}
+
+/**
+ * Identifica registros que não possuem fotografia real e válida associada.
+ */
+export function listarItensSemFotoValida<T extends Pick<ItemAchado, 'fotoUrl'>>(
+  itens: readonly T[]
+): T[] {
+  return itens.filter((item) => !ehFotoRealValida(item.fotoUrl));
 }
 
 /**
@@ -657,7 +762,7 @@ export function validarNovoItem(input: NovoItemInput): {
     encontradoPor: string;
     encontradoPorTipo: TipoEncontradoPor;
     encontradoPorMatricula?: string;
-    fotoUrl?: string;
+    fotoUrl: string;
   } | null;
 } {
   const erros: Partial<Record<keyof NovoItemInput, string>> = {};
@@ -677,10 +782,18 @@ export function validarNovoItem(input: NovoItemInput): {
     input.encontradoPorMatricula || '',
     30
   );
-  const fotoUrl = sanitizarUrlImagem(input.fotoUrl);
+  const fotoBruta = typeof input.fotoUrl === 'string' ? input.fotoUrl.trim() : '';
+  const fotoUrl = sanitizarUrlImagem(fotoBruta);
 
   if (!nome) {
     erros.nome = 'Informe o nome do objeto.';
+  }
+
+  if (!fotoBruta) {
+    erros.fotoUrl = MENSAGEM_FOTO_OBRIGATORIA;
+  } else if (!fotoUrl) {
+    erros.fotoUrl =
+      'A fotografia informada é inválida, corrompida ou genérica. Anexe uma foto real em PNG, JPEG ou WebP.';
   }
 
   if (!input.local || !LOCAIS_OPCOES.includes(input.local as LocalAchado)) {
@@ -713,7 +826,7 @@ export function validarNovoItem(input: NovoItemInput): {
   }
 
   const valido = Object.keys(erros).length === 0;
-  if (!valido || !encontradoPorTipo) {
+  if (!valido || !encontradoPorTipo || !fotoUrl) {
     return { valido: false, erros, dadosLimpos: null };
   }
 
@@ -731,7 +844,7 @@ export function validarNovoItem(input: NovoItemInput): {
       encontradoPor,
       encontradoPorTipo,
       ...(encontradoPorMatricula ? { encontradoPorMatricula } : {}),
-      ...(fotoUrl ? { fotoUrl } : {}),
+      fotoUrl,
     },
   };
 }

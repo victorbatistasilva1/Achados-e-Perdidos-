@@ -27,6 +27,7 @@ import {
   validarAcessoUsuarioAtual,
   type ResultadoAuth,
 } from './services/authService';
+import { ErroApiSigap } from './services/apiClient';
 import {
   comprimirImagemParaDataUrl,
   devolverItemApi,
@@ -110,9 +111,11 @@ const TutorialSigap = lazy(() =>
   import('./components/TutorialSigap').then((m) => ({ default: m.TutorialSigap }))
 );
 import {
+  MENSAGEM_FOTO_OBRIGATORIA,
   caminhoPorAba,
   deveExibirAnimacaoEntrada,
   deveExibirAtualizacaoAutomatica,
+  ehFotoRealValida,
   filtrarItens,
   filtrarItensMaisDe60Dias,
   gerarCsvItens,
@@ -766,32 +769,40 @@ function ConteudoSigap() {
       throw new Error(msg);
     }
 
-    let fotoUrl: string | undefined;
-    if (arquivoFoto) {
+    let fotoUrl = ehFotoRealValida(dados.fotoUrl) ? dados.fotoUrl : undefined;
+    if (!fotoUrl && arquivoFoto) {
       try {
         fotoUrl = await comprimirImagemParaDataUrl(arquivoFoto);
       } catch (err) {
         const msg =
           err instanceof Error
             ? err.message
-            : 'Não foi possível processar a imagem selecionada. Tente outro arquivo ou remova a foto.';
+            : 'Não foi possível processar a fotografia selecionada. Tente outro arquivo PNG, JPEG ou WebP.';
         exibirMensagemStatus(msg);
         throw new Error(msg);
       }
     }
+
+    if (!ehFotoRealValida(fotoUrl)) {
+      exibirMensagemStatus(MENSAGEM_FOTO_OBRIGATORIA);
+      throw new Error(MENSAGEM_FOTO_OBRIGATORIA);
+    }
+
     try {
       const novo = await registrarItemApi({ ...dados, fotoUrl });
       setItens((prev) => [novo, ...prev.filter((i) => i.id !== novo.id)]);
       setErroCarregamentoItens(null);
-      exibirMensagemStatus(`Objeto registrado como ${novo.codigo}`);
+      exibirMensagemStatus(`Objeto registrado como ${novo.codigo} com fotografia válida`);
       return novo.codigo;
     } catch (err) {
-      exibirMensagemStatus(
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível registrar o objeto.'
-      );
-      throw err;
+      const msg =
+        err instanceof ErroApiSigap && err.status === 0
+          ? 'Falha de conexão com o servidor ao enviar a fotografia e cadastrar o objeto. Verifique sua rede e tente novamente.'
+          : err instanceof Error
+            ? err.message
+            : 'Não foi possível concluir o armazenamento da fotografia e o cadastro do objeto.';
+      exibirMensagemStatus(msg);
+      throw new Error(msg);
     }
   }
 
@@ -1349,6 +1360,7 @@ function ConteudoSigap() {
                   prev.map((it) => (it.id === atualizado.id ? atualizado : it))
                 )
               }
+              aoSolicitarEdicaoItem={aoSolicitarEdicao}
               aoNotificar={exibirMensagemStatus}
               abaInicial={adminAbaSolicitada.aba}
               solicitarAbaTick={adminAbaSolicitada.tick}

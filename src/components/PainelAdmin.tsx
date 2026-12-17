@@ -8,6 +8,8 @@ import {
   FileText,
   GraduationCap,
   Image as ImageIcon,
+  ImageOff,
+  Pencil,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -51,6 +53,7 @@ import {
   adicionarDiasISO,
   formatarCpf,
   formatarDataBR,
+  listarItensSemFotoValida,
   obterDataHojeISO,
   obterIdentificadorUsuario,
   obterStatusVisualBolsista,
@@ -75,6 +78,7 @@ interface PainelAdminProps {
   usuarioAtual: UsuarioSessao;
   itens: ItemAchado[];
   aoAtualizarItem: (item: ItemAchado) => void;
+  aoSolicitarEdicaoItem?: (item: ItemAchado, origem: HTMLButtonElement) => void;
   aoNotificar: (msg: string) => void;
   abaInicial?: AbaPainelAdmin;
   solicitarAbaTick?: number;
@@ -114,6 +118,7 @@ export function PainelAdmin({
   usuarioAtual,
   itens,
   aoAtualizarItem,
+  aoSolicitarEdicaoItem,
   aoNotificar,
   abaInicial = 'usuarios',
   solicitarAbaTick = 0,
@@ -534,6 +539,8 @@ export function PainelAdmin({
     [solicitacoesLgpd]
   );
 
+  const itensSemFoto = useMemo(() => listarItensSemFotoValida(itens), [itens]);
+
   async function aoAtualizarStatusLgpd(
     solicitacao: SolicitacaoLgpd,
     novoStatus: StatusSolicitacaoLgpd
@@ -890,6 +897,59 @@ export function PainelAdmin({
             )}
           </div>
         </div>
+      )}
+
+      {itensSemFoto.length > 0 && (
+        <section
+          className="admin-pendencias-foto-cartao"
+          aria-labelledby="titulo-pendencias-foto-admin"
+          data-testid="painel-pendencias-fotografia"
+        >
+          <div className="admin-pendencias-foto-cabecalho">
+            <div className="admin-pendencias-foto-titulo-grupo">
+              <span className="admin-pendencias-foto-icone" aria-hidden="true">
+                <ImageOff size={18} />
+              </span>
+              <div>
+                <h2 id="titulo-pendencias-foto-admin" className="admin-pendencias-foto-titulo">
+                  Pendências de fotografia em registros legados ({itensSemFoto.length})
+                </h2>
+                <p className="admin-pendencias-foto-subtitulo">
+                  Objetos anteriores à regra institucional seguem preservados no acervo sem imagens fictícias. Anexe uma fotografia real para regularizar cada registro.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <ul className="admin-pendencias-foto-lista">
+            {itensSemFoto.map((item) => (
+              <li key={item.id} className="admin-pendencias-foto-item">
+                <div className="admin-pendencias-foto-meta">
+                  <span className="modal-item-codigo">{item.codigo}</span>
+                  <strong className="admin-pendencias-foto-nome">{item.nome}</strong>
+                  <span className="admin-pendencias-foto-detalhe">
+                    {item.local === 'Outro' && item.localOutro ? item.localOutro : item.local}
+                    {' · '}
+                    {formatarDataBR(item.dataAchado)}
+                    {' · '}
+                    {item.status === 'devolvido' ? 'Devolvido' : 'Aguardando dono'}
+                  </span>
+                </div>
+                {aoSolicitarEdicaoItem && (
+                  <button
+                    type="button"
+                    className="btn-secundario btn-arquivo"
+                    onClick={(e) => aoSolicitarEdicaoItem(item, e.currentTarget)}
+                    data-testid={`btn-regularizar-foto-${item.codigo}`}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>Adicionar fotografia</span>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {!carregando && usuarios.length > 0 && (

@@ -13,6 +13,8 @@ import type {
 } from '../types/sigap';
 import {
   detectarTipoImagemPorBytes,
+  ehFotoRealValida,
+  MENSAGEM_FOTO_OBRIGATORIA,
   sanitizarTexto,
 } from '../utils/sigapLogic';
 import { requisitarApi } from './apiClient';
@@ -49,7 +51,12 @@ export async function comprimirImagemParaDataUrl(arquivo: File): Promise<string>
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.72));
+        const resultado = canvas.toDataURL('image/jpeg', 0.72);
+        if (!ehFotoRealValida(resultado)) {
+          reject(new Error('Não foi possível gerar uma fotografia válida a partir deste arquivo.'));
+          return;
+        }
+        resolve(resultado);
       };
       img.src = String(leitor.result);
     };
@@ -62,7 +69,22 @@ export async function listarItensApi(): Promise<ItemAchado[]> {
   return Array.isArray(res.itens) ? res.itens : [];
 }
 
+export async function listarPendenciasFotografiaApi(): Promise<{
+  totalAcervo: number;
+  totalPendentes: number;
+  itens: ItemAchado[];
+}> {
+  return requisitarApi<{
+    totalAcervo: number;
+    totalPendentes: number;
+    itens: ItemAchado[];
+  }>('/api/itens/pendencias-fotografia');
+}
+
 export async function registrarItemApi(input: NovoItemInput): Promise<ItemAchado> {
+  if (!ehFotoRealValida(input.fotoUrl)) {
+    throw new Error(MENSAGEM_FOTO_OBRIGATORIA);
+  }
   const res = await requisitarApi<{ item: ItemAchado }>('/api/itens', {
     metodo: 'POST',
     corpo: input,

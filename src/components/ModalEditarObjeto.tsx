@@ -44,7 +44,9 @@ import {
 } from '../services/sigapRepo';
 import { ErroApiSigap } from '../services/apiClient';
 import {
+  MENSAGEM_FOTO_OBRIGATORIA_EDICAO,
   detectarTipoImagemPorBytes,
+  ehFotoRealValida,
   formatarDataBR,
   obterCamposModificadosEdicaoItem,
   podeEditarDataAchado,
@@ -141,7 +143,8 @@ export function ModalEditarObjeto({
 
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
   const [previewNovaFoto, setPreviewNovaFoto] = useState('');
-  const [removerFoto, setRemoverFoto] = useState(false);
+  const [novaFotoDataUrl, setNovaFotoDataUrl] = useState('');
+  const [processandoFoto, setProcessandoFoto] = useState(false);
 
   const [erros, setErros] = useState<
     Partial<Record<keyof NovoItemInput, string>>
@@ -263,12 +266,13 @@ export function ModalEditarObjeto({
     return () => document.removeEventListener('keydown', aoPressionarTecla);
   }, [aoFechar, etapaConfirmacao, salvando]);
 
-  const fotoAlterada = Boolean(
-    arquivoFoto || (removerFoto && Boolean(fotoOriginalSegura))
-  );
-  const fotoExibida = removerFoto
-    ? ''
-    : previewNovaFoto || fotoOriginalSegura;
+  const itemLegadoSemFoto = !fotoOriginalSegura;
+  const fotoAlterada = Boolean(arquivoFoto && ehFotoRealValida(novaFotoDataUrl));
+  const fotoExibida = previewNovaFoto || fotoOriginalSegura;
+  const fotoEfetivaValidacao = fotoAlterada
+    ? novaFotoDataUrl
+    : fotoOriginalSegura;
+  const possuiFotoValidaParaSalvar = ehFotoRealValida(fotoEfetivaValidacao);
 
   const camposModificados = useMemo(
     () =>
@@ -333,6 +337,9 @@ export function ModalEditarObjeto({
       return;
     }
 
+    setProcessandoFoto(true);
+    setErros((prev) => ({ ...prev, fotoUrl: undefined }));
+
     try {
       const buf = await arquivo.slice(0, 16).arrayBuffer();
       const tipoReal = detectarTipoImagemPorBytes(new Uint8Array(buf));
@@ -345,38 +352,42 @@ export function ModalEditarObjeto({
         if (inputFileRef.current) inputFileRef.current.value = '';
         return;
       }
-    } catch {
+
+      const dataUrlComprimida = await comprimirImagemParaDataUrl(arquivo);
+      if (!ehFotoRealValida(dataUrlComprimida)) {
+        setErros((prev) => ({
+          ...prev,
+          fotoUrl: 'Não foi possível validar a fotografia selecionada.',
+        }));
+        if (inputFileRef.current) inputFileRef.current.value = '';
+        return;
+      }
+
+      revogarPreviewUrl();
+      const urlObjeto = URL.createObjectURL(arquivo);
+      previewUrlRef.current = urlObjeto;
+      setArquivoFoto(arquivo);
+      setPreviewNovaFoto(urlObjeto);
+      setNovaFotoDataUrl(dataUrlComprimida);
+    } catch (err) {
       setErros((prev) => ({
         ...prev,
-        fotoUrl: 'Não foi possível validar o arquivo selecionado.',
+        fotoUrl:
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível validar o arquivo selecionado.',
       }));
-      return;
+      if (inputFileRef.current) inputFileRef.current.value = '';
+    } finally {
+      setProcessandoFoto(false);
     }
-
-    setErros((prev) => ({ ...prev, fotoUrl: undefined }));
-    revogarPreviewUrl();
-    const urlObjeto = URL.createObjectURL(arquivo);
-    previewUrlRef.current = urlObjeto;
-    setArquivoFoto(arquivo);
-    setPreviewNovaFoto(urlObjeto);
-    setRemoverFoto(false);
-  }
-
-  function removerOuLimparFoto() {
-    revogarPreviewUrl();
-    setArquivoFoto(null);
-    setPreviewNovaFoto('');
-    if (inputFileRef.current) {
-      inputFileRef.current.value = '';
-    }
-    setRemoverFoto(Boolean(fotoOriginalSegura));
   }
 
   function restaurarFotoOriginal() {
     revogarPreviewUrl();
     setArquivoFoto(null);
     setPreviewNovaFoto('');
-    setRemoverFoto(false);
+    setNovaFotoDataUrl('');
     if (inputFileRef.current) {
       inputFileRef.current.value = '';
     }
@@ -405,6 +416,17 @@ export function ModalEditarObjeto({
   function aoSolicitarSalvar(evento: FormEvent) {
     evento.preventDefault();
     setErroFormulario(null);
+    if (processandoFoto) return;
+
+    if (!possuiFotoValidaParaSalvar) {
+      setErros((prev) => ({
+        ...prev,
+        fotoUrl: MENSAGEM_FOTO_OBRIGATORIA_EDICAO,
+      }));
+      setErroFormulario(MENSAGEM_FOTO_OBRIGATORIA_EDICAO);
+      return;
+    }
+
     if (!temAlteracoes) return;
 
     const payloadValidacao: NovoItemInput = {
@@ -421,6 +443,7 @@ export function ModalEditarObjeto({
         encontradoPorTipo === 'Aluno' && !manterMatriculaOculta
           ? encontradoPorMatricula
           : '',
+      fotoUrl: fotoEfetivaValidacao,
     };
 
     const validacao = validarNovoItem(payloadValidacao);
@@ -455,8 +478,8 @@ export function ModalEditarObjeto({
     salvandoRef.current = true;
     setSalvando(true);
     try {
-      let novaFotoUrl: string | undefined;
-      if (!removerFoto && arquivoFoto) {
+      let novaFotoUrl = novaFotoDataUrl || undefined;
+      if (!novaFotoUrl && arquivoFoto) {
         novaFotoUrl = await comprimirImagemParaDataUrl(arquivoFoto);
       }
 
@@ -477,7 +500,7 @@ export function ModalEditarObjeto({
         manterEncontradoPorMatricula:
           encontradoPorTipo === 'Aluno' && manterMatriculaOculta,
         ...(novaFotoUrl ? { fotoUrl: novaFotoUrl } : {}),
-        removerFoto: removerFoto && Boolean(fotoOriginalSegura),
+        removerFoto: false,
         atualizadoEmEsperado: item.atualizadoEm || item.criadoEm,
         senhaAtual,
       });
@@ -640,41 +663,78 @@ export function ModalEditarObjeto({
             >
               <div className="form-label-linha">
                 <label htmlFor="editar-campo-foto" className="form-label">
-                  Fotografia do objeto{' '}
-                  <span className="form-opcional">(opcional · até 4 MB)</span>
+                  Fotografia do objeto
+                  <span className="form-obrigatorio" aria-hidden="true">
+                    *
+                  </span>{' '}
+                  <span className="form-opcional">(obrigatória · PNG, JPEG ou WebP até 4 MB)</span>
                 </label>
                 {camposModificados.has('fotoUrl') && (
                   <span className="tag-campo-modificado">Modificada</span>
                 )}
               </div>
+
+              {itemLegadoSemFoto && !fotoAlterada && (
+                <div
+                  className="alerta-atencao modal-editar-pendencia-foto"
+                  role="status"
+                  data-testid="aviso-legado-sem-foto"
+                >
+                  <AlertTriangle className="alerta-icone" size={16} aria-hidden="true" />
+                  <span>
+                    Registro legado sem fotografia. Anexe uma fotografia real deste objeto para regularizá-lo e salvar alterações.
+                  </span>
+                </div>
+              )}
+
               <div className="foto-campo">
                 <input
                   ref={inputFileRef}
                   id="editar-campo-foto"
                   type="file"
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
+                  aria-required={itemLegadoSemFoto}
+                  aria-invalid={Boolean(erros.fotoUrl)}
                   onChange={aoSelecionarFoto}
                 />
-                <div className="foto-controle">
+                <div
+                  className={`foto-controle ${
+                    erros.fotoUrl
+                      ? 'foto-controle-erro'
+                      : possuiFotoValidaParaSalvar
+                        ? 'foto-controle-valida'
+                        : ''
+                  }`.trim()}
+                >
                   <button
                     type="button"
                     className="btn-secundario btn-arquivo"
+                    disabled={processandoFoto || salvando}
                     onClick={() => inputFileRef.current?.click()}
+                    data-testid="btn-selecionar-foto-edicao"
                   >
-                    <ImagePlus size={15} aria-hidden="true" />
+                    {processandoFoto ? (
+                      <Loader2 size={15} className="girar-icone" aria-hidden="true" />
+                    ) : (
+                      <ImagePlus size={15} aria-hidden="true" />
+                    )}
                     <span>
-                      {fotoExibida ? 'Substituir foto' : 'Selecionar foto'}
+                      {processandoFoto
+                        ? 'Processando...'
+                        : fotoExibida
+                          ? 'Substituir foto'
+                          : 'Adicionar fotografia'}
                     </span>
                   </button>
                   <span className="foto-nome-arquivo">
-                    {arquivoFoto
-                      ? arquivoFoto.name
-                      : removerFoto
-                        ? 'Foto será removida ao salvar'
+                    {processandoFoto
+                      ? 'Validando e preparando nova fotografia...'
+                      : arquivoFoto
+                        ? arquivoFoto.name
                         : fotoOriginalSegura
-                          ? 'Fotografia atual mantida'
-                          : 'Nenhuma foto anexada'}
+                          ? 'Fotografia atual mantida (obrigatória)'
+                          : 'Nenhuma fotografia anexada — envio obrigatório'}
                   </span>
                 </div>
 
@@ -689,49 +749,30 @@ export function ModalEditarObjeto({
                       />
                       <span className="foto-preview-dica">
                         {arquivoFoto
-                          ? 'Nova fotografia pronta para salvar'
-                          : 'Fotografia atual cadastrada'}
+                          ? 'Nova fotografia validada e pronta para salvar'
+                          : 'Fotografia atual cadastrada (preservada)'}
                       </span>
                     </div>
-                    <div className="modal-editar-foto-acoes">
-                      {arquivoFoto && fotoOriginalSegura && (
+                    {arquivoFoto && (
+                      <div className="modal-editar-foto-acoes">
                         <button
                           type="button"
                           className="btn-secundario btn-arquivo"
+                          disabled={salvando || processandoFoto}
                           onClick={restaurarFotoOriginal}
                         >
                           <RotateCcw size={13} aria-hidden="true" />
-                          <span>Manter original</span>
+                          <span>
+                            {fotoOriginalSegura ? 'Manter original' : 'Limpar seleção'}
+                          </span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn-remover-foto"
-                        onClick={removerOuLimparFoto}
-                        data-testid="btn-remover-foto-edicao"
-                      >
-                        Remover foto
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {removerFoto && fotoOriginalSegura && (
-                  <div className="modal-editar-foto-removida">
-                    <span>A fotografia atual será removida ao confirmar.</span>
-                    <button
-                      type="button"
-                      className="btn-secundario btn-arquivo"
-                      onClick={restaurarFotoOriginal}
-                    >
-                      <RotateCcw size={13} aria-hidden="true" />
-                      <span>Desfazer remoção</span>
-                    </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
               {erros.fotoUrl && (
-                <p className="form-erro" role="alert">
+                <p className="form-erro" role="alert" data-testid="erro-foto-edicao">
                   <AlertCircle size={14} aria-hidden="true" />
                   <span>{erros.fotoUrl}</span>
                 </p>
@@ -1305,7 +1346,12 @@ export function ModalEditarObjeto({
               <button
                 type="submit"
                 className="btn-primario btn-com-icone"
-                disabled={!temAlteracoes || salvando}
+                disabled={
+                  !temAlteracoes ||
+                  !possuiFotoValidaParaSalvar ||
+                  processandoFoto ||
+                  salvando
+                }
                 data-testid="btn-salvar-alteracoes-objeto"
               >
                 <Save size={15} aria-hidden="true" />

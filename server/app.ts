@@ -30,6 +30,7 @@ import {
 import {
   CAMPUS_ID,
   LOCAIS_OPCOES,
+  MENSAGEM_REMOCAO_FOTO_PROIBIDA_SERVIDOR,
   TURNOS_OPCOES,
   VINCULOS_DONO,
   VINCULOS_ENCONTRADO_POR,
@@ -47,12 +48,12 @@ import {
   podeGerenciarUsuarioServidor,
   projetarAlteracoesHistoricoParaPerfil,
   projetarItemParaPerfil,
-  sanitizarFotoUrlServidor,
   sanitizarTexto,
   validarContatoExterno,
   validarCpf,
   validarEmail,
   validarForcaSenha,
+  validarFotoObrigatoriaServidor,
   validarMatricula,
   validarAlegacaoServidor,
   verificarExpiracaoUsuarioServidor,
@@ -1945,6 +1946,24 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
     })
   );
 
+  app.get(
+    '/api/itens/pendencias-fotografia',
+    exigirAutenticacao,
+    exigirAdmin,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      const perfil = req.usuario!.perfil;
+      const snapshot = await store.obterSnapshotAsync();
+      const pendentes = snapshot.itens.filter(
+        (item) => !validarFotoObrigatoriaServidor(item.fotoUrl, 'edicao').valido
+      );
+      res.json({
+        totalAcervo: snapshot.itens.length,
+        totalPendentes: pendentes.length,
+        itens: pendentes.map((item) => projetarItemParaPerfil(item, perfil)),
+      });
+    })
+  );
+
   app.post(
     '/api/itens',
     exigirAutenticacao,
@@ -2012,8 +2031,8 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         encontradoPorMatricula = matRes.matriculaLimpa;
       }
 
-      const fotoRes = sanitizarFotoUrlServidor(body.fotoUrl);
-      if (!fotoRes.valido) {
+      const fotoRes = validarFotoObrigatoriaServidor(body.fotoUrl, 'cadastro');
+      if (!fotoRes.valido || !fotoRes.url) {
         res.status(400).json({ erro: fotoRes.erro });
         return;
       }
@@ -2038,7 +2057,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           turno,
           dataAchado,
           status: 'aguardando',
-          ...(fotoRes.url ? { fotoUrl: fotoRes.url } : {}),
+          fotoUrl: fotoRes.url,
           campus: CAMPUS_ID,
           ...(encontradoPor ? { encontradoPor } : {}),
           encontradoPorTipo,
@@ -2063,6 +2082,13 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
 
         return novo;
       });
+
+      if (!novoItem.fotoUrl) {
+        res.status(500).json({
+          erro: 'Falha ao confirmar o armazenamento da fotografia do objeto.',
+        });
+        return;
+      }
 
       res.status(201).json({
         item: projetarItemParaPerfil(novoItem, usuario.perfil),
@@ -2136,6 +2162,16 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           return {
             status: 409 as const,
             erro: 'Este objeto já foi devolvido e não pode ser alterado.',
+          };
+        }
+        const fotoExistenteCheck = validarFotoObrigatoriaServidor(
+          alvo.fotoUrl,
+          'edicao'
+        );
+        if (!fotoExistenteCheck.valido) {
+          return {
+            status: 400 as const,
+            erro: 'Este registro legado ainda não possui fotografia válida. Edite o objeto para anexar uma fotografia real antes de concluir a devolução.',
           };
         }
 
@@ -2349,16 +2385,37 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           matriculaNovaExplicitamente = matRes.matriculaLimpa;
         }
 
+        if (removerFoto && !enviouNovaFoto) {
+          return {
+            status: 400 as const,
+            erro: MENSAGEM_REMOCAO_FOTO_PROIBIDA_SERVIDOR,
+          };
+        }
+
         let novaFotoUrlValidada: string | undefined;
-        if (!removerFoto && enviouNovaFoto) {
-          const fotoRes = sanitizarFotoUrlServidor(body.fotoUrl);
-          if (!fotoRes.valido) {
+        if (enviouNovaFoto) {
+          const fotoRes = validarFotoObrigatoriaServidor(body.fotoUrl, 'edicao');
+          if (!fotoRes.valido || !fotoRes.url) {
             return {
               status: 400 as const,
               erro: fotoRes.erro || 'Formato de imagem inválido.',
             };
           }
           novaFotoUrlValidada = fotoRes.url;
+        }
+
+        const fotoCandidata = novaFotoUrlValidada ?? alvo.fotoUrl;
+        const fotoObrigatoriaCheck = validarFotoObrigatoriaServidor(
+          fotoCandidata,
+          'edicao'
+        );
+        if (!fotoObrigatoriaCheck.valido || !fotoObrigatoriaCheck.url) {
+          return {
+            status: 400 as const,
+            erro:
+              fotoObrigatoriaCheck.erro ||
+              'Todo objeto cadastrado no SIGAP deve possuir pelo menos uma fotografia válida.',
+          };
         }
 
         const versaoAtual = obterVersaoConcorrenciaItemServidor(alvo);
@@ -2384,9 +2441,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           }
         }
 
-        const fotoFinal = removerFoto
-          ? undefined
-          : novaFotoUrlValidada ?? alvo.fotoUrl;
+        const fotoFinal = fotoObrigatoriaCheck.url;
 
         const agoraIso = new Date().toISOString();
         const responsavel = sanitizarTexto(
@@ -3293,6 +3348,16 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
             erro: 'Este objeto já foi devolvido anteriormente.',
           };
         }
+        const fotoExistenteCheck = validarFotoObrigatoriaServidor(
+          alvo.fotoUrl,
+          'edicao'
+        );
+        if (!fotoExistenteCheck.valido) {
+          return {
+            status: 400 as const,
+            erro: 'Este registro legado ainda não possui fotografia válida. Edite o objeto para anexar uma fotografia real antes de aprovar a devolução.',
+          };
+        }
 
         const agoraIso = new Date().toISOString();
         const responsavel =
@@ -3776,6 +3841,16 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
           return {
             status: 409 as const,
             erro: 'Objetos já devolvidos não podem registrar download de postagem.',
+          };
+        }
+        const fotoExistenteCheck = validarFotoObrigatoriaServidor(
+          atual.fotoUrl,
+          'edicao'
+        );
+        if (!fotoExistenteCheck.valido) {
+          return {
+            status: 400 as const,
+            erro: 'Este registro legado ainda não possui fotografia válida. Anexe uma fotografia real na edição do objeto antes de concluir esta operação.',
           };
         }
 

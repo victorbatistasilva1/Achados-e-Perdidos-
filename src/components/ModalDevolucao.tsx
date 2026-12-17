@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, PackageCheck, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Loader2, PackageCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -6,7 +6,7 @@ import {
   type ItemAchado,
   type TipoDono,
 } from '../types/sigap';
-import { validarDevolucao } from '../utils/sigapLogic';
+import { ehFotoRealValida, validarDevolucao } from '../utils/sigapLogic';
 import { CamposIdentificacaoDono } from './CamposIdentificacaoDono';
 
 interface ModalDevolucaoProps {
@@ -89,9 +89,11 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
     }
   }
 
+  const itemSemFotoValida = !ehFotoRealValida(item.fotoUrl);
+
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
-    if (enviandoRef.current) return;
+    if (enviandoRef.current || itemSemFotoValida) return;
     setErroEnvio(null);
 
     const validacao = validarDevolucao({
@@ -166,6 +168,15 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
           <span className="modal-item-nome">{item.nome}</span>
         </div>
 
+        {itemSemFotoValida && (
+          <div className="alerta-atencao" role="alert" data-testid="aviso-devolucao-sem-foto">
+            <AlertTriangle className="alerta-icone" size={17} aria-hidden="true" />
+            <span>
+              Este registro legado ainda não possui fotografia válida. Use a opção Editar para anexar uma fotografia real antes de concluir a devolução.
+            </span>
+          </div>
+        )}
+
         {erroEnvio && (
           <div className="alerta-erro" role="alert">
             <AlertCircle className="alerta-icone" size={17} aria-hidden="true" />
@@ -220,7 +231,7 @@ export function ModalDevolucao({ item, aoFechar, aoConfirmar }: ModalDevolucaoPr
             <button
               type="submit"
               className="btn-primario btn-com-icone"
-              disabled={enviando}
+              disabled={enviando || itemSemFotoValida}
             >
               {enviando ? (
                 <Loader2 size={16} className="girar-icone" aria-hidden="true" />

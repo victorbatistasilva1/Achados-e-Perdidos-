@@ -121,7 +121,7 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
         </span>
       </div>
 
-      {fotoSegura && (
+      {fotoSegura ? (
         <div className="etiqueta-foto-wrap">
           {!falhaFoto ? (
             aoAmpliarFoto ? (
@@ -166,6 +166,15 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
               <span>Imagem indisponível</span>
             </div>
           )}
+        </div>
+      ) : (
+        <div
+          className="etiqueta-pendencia-foto"
+          role="note"
+          data-testid={`pendencia-foto-${item.codigo}`}
+        >
+          <ImageOff size={15} aria-hidden="true" />
+          <span>Registro legado sem fotografia — pendente de regularização</span>
         </div>
       )}
 

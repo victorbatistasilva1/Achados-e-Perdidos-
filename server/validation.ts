@@ -341,6 +341,46 @@ export function podeGerenciarUsuarioServidor(
   return alvoPerfil === 'bolsista';
 }
 
+export const MENSAGEM_FOTO_OBRIGATORIA_SERVIDOR =
+  'É obrigatório adicionar pelo menos uma fotografia do objeto para concluir o cadastro.';
+
+export const MENSAGEM_FOTO_OBRIGATORIA_EDICAO_SERVIDOR =
+  'Todo objeto cadastrado no SIGAP deve possuir pelo menos uma fotografia válida. Anexe uma imagem real antes de salvar.';
+
+export const MENSAGEM_REMOCAO_FOTO_PROIBIDA_SERVIDOR =
+  'Não é permitido deixar um objeto sem fotografia. Envie uma nova foto para substituir a atual.';
+
+const HOSTS_PLACEHOLDER_SERVIDOR = new Set([
+  'via.placeholder.com',
+  'placeholder.com',
+  'www.placeholder.com',
+  'placehold.co',
+  'placehold.it',
+  'dummyimage.com',
+  'picsum.photos',
+  'lorempixel.com',
+  'loremflickr.com',
+  'fakeimg.pl',
+  'placekitten.com',
+  'placebeard.it',
+]);
+
+function ehHostLocalOuPrivadoServidor(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '::1' || h === '0.0.0.0') {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!ipv4) return false;
+  const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+  if (a === 127 || a === 10 || a === 0) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  return false;
+}
+
 export function sanitizarFotoUrlServidor(url: unknown): {
   valido: boolean;
   url?: string;
@@ -354,6 +394,20 @@ export function sanitizarFotoUrlServidor(url: unknown): {
   }
   const aparada = url.trim();
   if (!aparada) return { valido: true, url: undefined };
+
+  const aparadaLower = aparada.toLowerCase();
+  if (
+    aparadaLower.startsWith('blob:') ||
+    aparadaLower.startsWith('data:image/svg+xml') ||
+    aparadaLower.startsWith('/assets/') ||
+    aparadaLower.startsWith('./') ||
+    aparadaLower.startsWith('../')
+  ) {
+    return {
+      valido: false,
+      erro: 'Imagens de demonstração, ícones, SVGs ou caminhos temporários não são aceitos como fotografia real do objeto.',
+    };
+  }
 
   if (/^https:\/\//i.test(aparada)) {
     if (aparada.length > 500 || /[\s\u0000-\u001F\u007F]/.test(aparada)) {
@@ -373,6 +427,26 @@ export function sanitizarFotoUrlServidor(url: unknown): {
         return {
           valido: false,
           erro: 'Informe uma URL HTTPS válida sem credenciais embutidas.',
+        };
+      }
+      const host = parsed.hostname.toLowerCase();
+      if (ehHostLocalOuPrivadoServidor(host)) {
+        return {
+          valido: false,
+          erro: 'URLs de endereço local ou rede privada não são permitidas para fotografias.',
+        };
+      }
+      const caminho = parsed.pathname.toLowerCase();
+      if (
+        HOSTS_PLACEHOLDER_SERVIDOR.has(host) ||
+        caminho.endsWith('.svg') ||
+        /(^|\/)(placeholder|sem-foto|sem_foto|no-image|no_image|default-avatar|default_image|favicon)(\.|\/|$)/i.test(
+          caminho
+        )
+      ) {
+        return {
+          valido: false,
+          erro: 'Imagens de demonstração, placeholders ou ícones genéricos não substituem uma fotografia real do objeto.',
         };
       }
       return { valido: true, url: parsed.toString() };
@@ -397,7 +471,15 @@ export function sanitizarFotoUrlServidor(url: unknown): {
     };
   }
 
-  const bytes = Buffer.from(matchData[2].slice(0, 32), 'base64');
+  const decoded = Buffer.from(matchData[2], 'base64');
+  if (decoded.length < 32) {
+    return {
+      valido: false,
+      erro: 'O arquivo de fotografia está incompleto ou corrompido.',
+    };
+  }
+
+  const bytes = decoded.subarray(0, 16);
   const tipo = matchData[1].toLowerCase();
   const ehPng =
     bytes.length >= 8 &&
@@ -433,6 +515,30 @@ export function sanitizarFotoUrlServidor(url: unknown): {
   }
 
   return { valido: true, url: aparada };
+}
+
+export function validarFotoObrigatoriaServidor(
+  url: unknown,
+  contexto: 'cadastro' | 'edicao' = 'cadastro'
+): {
+  valido: boolean;
+  url?: string;
+  erro?: string;
+} {
+  const res = sanitizarFotoUrlServidor(url);
+  if (!res.valido) {
+    return res;
+  }
+  if (!res.url) {
+    return {
+      valido: false,
+      erro:
+        contexto === 'cadastro'
+          ? MENSAGEM_FOTO_OBRIGATORIA_SERVIDOR
+          : MENSAGEM_FOTO_OBRIGATORIA_EDICAO_SERVIDOR,
+    };
+  }
+  return { valido: true, url: res.url };
 }
 
 export function validarMatricula(matriculaBruta: unknown): {

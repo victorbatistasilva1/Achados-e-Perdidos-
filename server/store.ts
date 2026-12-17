@@ -6,6 +6,7 @@ import {
   CAMPUS_ID,
   sanitizarTexto,
   validarEmail,
+  validarFotoObrigatoriaServidor,
   type AlteracaoCampoObjetoServidor,
   type AlegacaoServidor,
   type ItemAchadoServidor,
@@ -555,6 +556,21 @@ export class StoreSigap {
       await client.query(
         `INSERT INTO sigap_contadores (chave, valor) VALUES ('lgpd', 0) ON CONFLICT (chave) DO NOTHING`
       );
+
+      // Garante integridade de fotografia no banco para todo novo registro e atualização,
+      // preservando registros legados pré-existentes sem foto (NOT VALID).
+      await client.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint WHERE conname = 'chk_sigap_itens_foto_obrigatoria'
+          ) THEN
+            ALTER TABLE sigap_itens
+              ADD CONSTRAINT chk_sigap_itens_foto_obrigatoria
+              CHECK (foto_url IS NOT NULL AND length(btrim(foto_url)) > 0) NOT VALID;
+          END IF;
+        END $$;
+      `);
 
       await client.query('COMMIT');
     } catch (err) {
@@ -1173,6 +1189,26 @@ export class StoreSigap {
     return inicial;
   }
 
+  private validarIntegridadeItensAlterados(
+    antes: EstadoBancoSigap,
+    depois: EstadoBancoSigap
+  ): void {
+    const antesMap = new Map(antes.itens.map((i) => [i.id, JSON.stringify(i)]));
+    for (const item of depois.itens) {
+      const serialAntes = antesMap.get(item.id);
+      if (serialAntes === undefined || serialAntes !== JSON.stringify(item)) {
+        const fotoCheck = validarFotoObrigatoriaServidor(item.fotoUrl, 'edicao');
+        if (!fotoCheck.valido || !fotoCheck.url) {
+          throw new ErroBancoSigap(
+            fotoCheck.erro ||
+              'Falha de integridade no armazenamento: todo objeto salvo deve possuir uma fotografia válida.',
+            400
+          );
+        }
+      }
+    }
+  }
+
   private persistirSincrono(estado: EstadoBancoSigap): void {
     const dir = path.dirname(this.arquivo);
     if (!fs.existsSync(dir)) {
@@ -1211,6 +1247,7 @@ export class StoreSigap {
           const antes = clonarEstado(estadoAtual);
 
           const resultado = await fn(estadoAtual);
+          this.validarIntegridadeItensAlterados(antes, estadoAtual);
           podarRetencaoEstado(estadoAtual);
 
           await this.sincronizarDiffPg(client, antes, estadoAtual);
@@ -1238,10 +1275,24 @@ export class StoreSigap {
 
     this.garantirArquivoLocalCarregado();
     const tarefa = this.fila.then(async () => {
-      const resultado = await fn(this.estado);
-      podarRetencaoEstado(this.estado);
-      this.persistirSincrono(this.estado);
-      return resultado;
+      const antes = clonarEstado(this.estado);
+      try {
+        const resultado = await fn(this.estado);
+        this.validarIntegridadeItensAlterados(antes, this.estado);
+        podarRetencaoEstado(this.estado);
+        try {
+          this.persistirSincrono(this.estado);
+        } catch {
+          throw new ErroBancoSigap(
+            'Falha ao gravar o registro e sua fotografia no armazenamento persistente. Nenhuma alteração incompleta foi mantida.',
+            500
+          );
+        }
+        return resultado;
+      } catch (err) {
+        this.estado = antes;
+        throw err;
+      }
     });
 
     this.fila = tarefa.catch(() => undefined);

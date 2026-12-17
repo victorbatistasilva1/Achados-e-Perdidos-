@@ -21,8 +21,11 @@ import {
   type TipoEncontradoPor,
   type Turno,
 } from '../types/sigap';
+import { comprimirImagemParaDataUrl } from '../services/sigapRepo';
 import {
+  MENSAGEM_FOTO_OBRIGATORIA,
   detectarTipoImagemPorBytes,
+  ehFotoRealValida,
   obterDataHojeISO,
   validarNovoItem,
 } from '../utils/sigapLogic';
@@ -56,6 +59,8 @@ export function FormularioObjeto({
   const [encontradoPorMatricula, setEncontradoPorMatricula] = useState('');
   const [arquivoFoto, setArquivoFoto] = useState<File | null>(null);
   const [previewFoto, setPreviewFoto] = useState<string>('');
+  const [fotoDataUrl, setFotoDataUrl] = useState<string>('');
+  const [processandoFoto, setProcessandoFoto] = useState(false);
   const [erros, setErros] = useState<Partial<Record<keyof NovoItemInput, string>>>({});
   const [erroEnvio, setErroEnvio] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -89,8 +94,10 @@ export function FormularioObjeto({
   async function aoSelecionarFoto(evento: ChangeEvent<HTMLInputElement>) {
     const arquivo = evento.target.files?.[0];
     if (!arquivo) {
+      revogarPreviewUrl();
       setArquivoFoto(null);
       setPreviewFoto('');
+      setFotoDataUrl('');
       return;
     }
 
@@ -100,6 +107,10 @@ export function FormularioObjeto({
         arquivo.type.toLowerCase()
       )
     ) {
+      revogarPreviewUrl();
+      setArquivoFoto(null);
+      setPreviewFoto('');
+      setFotoDataUrl('');
       setErros((prev) => ({
         ...prev,
         fotoUrl: 'Selecione apenas imagens nos formatos PNG, JPEG ou WebP.',
@@ -109,17 +120,27 @@ export function FormularioObjeto({
     }
 
     if (arquivo.size > 4 * 1024 * 1024) {
+      revogarPreviewUrl();
+      setArquivoFoto(null);
+      setPreviewFoto('');
+      setFotoDataUrl('');
       setErros((prev) => ({ ...prev, fotoUrl: 'A foto deve ter no máximo 4 MB.' }));
       if (inputFileRef.current) inputFileRef.current.value = '';
       return;
     }
 
+    setProcessandoFoto(true);
+    setErros((prev) => ({ ...prev, fotoUrl: undefined }));
+    setErroEnvio(null);
+
     try {
       const buf = await arquivo.slice(0, 16).arrayBuffer();
       const tipoReal = detectarTipoImagemPorBytes(new Uint8Array(buf));
       if (!tipoReal) {
+        revogarPreviewUrl();
         setArquivoFoto(null);
         setPreviewFoto('');
+        setFotoDataUrl('');
         setErros((prev) => ({
           ...prev,
           fotoUrl: 'Arquivo inválido. Selecione uma foto PNG, JPEG ou WebP autêntica.',
@@ -127,27 +148,54 @@ export function FormularioObjeto({
         if (inputFileRef.current) inputFileRef.current.value = '';
         return;
       }
-    } catch {
+
+      const dataUrlComprimida = await comprimirImagemParaDataUrl(arquivo);
+      if (!ehFotoRealValida(dataUrlComprimida)) {
+        revogarPreviewUrl();
+        setArquivoFoto(null);
+        setPreviewFoto('');
+        setFotoDataUrl('');
+        setErros((prev) => ({
+          ...prev,
+          fotoUrl: 'A imagem selecionada não pôde ser validada como fotografia real.',
+        }));
+        if (inputFileRef.current) inputFileRef.current.value = '';
+        return;
+      }
+
+      setArquivoFoto(arquivo);
+      setFotoDataUrl(dataUrlComprimida);
+      revogarPreviewUrl();
+      const urlObjeto = URL.createObjectURL(arquivo);
+      previewUrlRef.current = urlObjeto;
+      setPreviewFoto(urlObjeto);
+    } catch (err) {
+      revogarPreviewUrl();
+      setArquivoFoto(null);
+      setPreviewFoto('');
+      setFotoDataUrl('');
       setErros((prev) => ({
         ...prev,
-        fotoUrl: 'Não foi possível validar o arquivo selecionado.',
+        fotoUrl:
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível validar e preparar o arquivo selecionado.',
       }));
-      return;
+      if (inputFileRef.current) inputFileRef.current.value = '';
+    } finally {
+      setProcessandoFoto(false);
     }
-
-    setErros((prev) => ({ ...prev, fotoUrl: undefined }));
-    setArquivoFoto(arquivo);
-
-    revogarPreviewUrl();
-    const urlObjeto = URL.createObjectURL(arquivo);
-    previewUrlRef.current = urlObjeto;
-    setPreviewFoto(urlObjeto);
   }
 
   function limparFoto() {
     revogarPreviewUrl();
     setArquivoFoto(null);
     setPreviewFoto('');
+    setFotoDataUrl('');
+    setErros((prev) => ({
+      ...prev,
+      fotoUrl: MENSAGEM_FOTO_OBRIGATORIA,
+    }));
     if (inputFileRef.current) {
       inputFileRef.current.value = '';
     }
@@ -155,7 +203,7 @@ export function FormularioObjeto({
 
   async function aoEnviar(evento: FormEvent) {
     evento.preventDefault();
-    if (enviandoRef.current) return;
+    if (enviandoRef.current || processandoFoto) return;
     setMensagemSucesso(null);
     setErroEnvio(null);
 
@@ -171,6 +219,7 @@ export function FormularioObjeto({
       encontradoPorTipo,
       encontradoPorMatricula:
         encontradoPorTipo === 'Aluno' ? encontradoPorMatricula : '',
+      fotoUrl: fotoDataUrl,
     };
 
     const validacao = validarNovoItem(payload);
@@ -195,11 +244,17 @@ export function FormularioObjeto({
       setEncontradoPorTipo('');
       setEncontradoPorMatricula('');
       setDataAchado(obterDataHojeISO());
-      limparFoto();
+      revogarPreviewUrl();
+      setArquivoFoto(null);
+      setPreviewFoto('');
+      setFotoDataUrl('');
+      if (inputFileRef.current) {
+        inputFileRef.current.value = '';
+      }
 
       const textoSucesso = codigoGerado
-        ? `Objeto catalogado com o código ${codigoGerado}.`
-        : 'Objeto registrado no catálogo da Sala D3.';
+        ? `Objeto catalogado com o código ${codigoGerado}. Fotografia enviada e vinculada com sucesso.`
+        : 'Objeto registrado no catálogo da Sala D3 com fotografia vinculada.';
       setMensagemSucesso(textoSucesso);
       if (timerSucessoRef.current) {
         window.clearTimeout(timerSucessoRef.current);
@@ -219,17 +274,20 @@ export function FormularioObjeto({
     }
   }
 
-  const etapa1Completa = nome.trim().length >= 2;
-  const etapa2Completa = descricao.trim().length > 0 || Boolean(arquivoFoto);
+  const etapa1Completa = nome.trim().length >= 2 && ehFotoRealValida(fotoDataUrl);
+  const etapa2Completa = descricao.trim().length > 0;
   const etapa3Completa = Boolean(
     local && dataAchado && turno && (local !== 'Outro' || localOutro.trim().length > 0)
   );
   const etapa4Completa = Boolean(encontradoPorTipo);
+  const formularioProntoParaEnvio = Boolean(
+    etapa1Completa && etapa3Completa && etapa4Completa
+  );
 
   const etapasTrilho = [
-    { id: 'obj', numero: '01', rotulo: 'Objeto', concluida: etapa1Completa, ativa: etapa1Completa && !etapa2Completa },
-    { id: 'det', numero: '02', rotulo: 'Detalhes', concluida: etapa2Completa, ativa: etapa1Completa && etapa2Completa && !etapa3Completa },
-    { id: 'loc', numero: '03', rotulo: 'Local', concluida: etapa3Completa, ativa: etapa3Completa && !etapa4Completa },
+    { id: 'obj', numero: '01', rotulo: 'Objeto e foto', concluida: etapa1Completa, ativa: !etapa1Completa },
+    { id: 'det', numero: '02', rotulo: 'Detalhes', concluida: etapa2Completa, ativa: etapa1Completa && !etapa3Completa },
+    { id: 'loc', numero: '03', rotulo: 'Local', concluida: etapa3Completa, ativa: etapa1Completa && etapa3Completa && !etapa4Completa },
     { id: 'reg', numero: '04', rotulo: 'Registro', concluida: etapa4Completa, ativa: etapa4Completa },
   ];
 
@@ -348,28 +406,55 @@ export function FormularioObjeto({
 
           <div className="form-grupo">
             <label htmlFor="campo-foto" className="form-label">
-              Foto do objeto <span className="form-opcional">(opcional · até 4 MB)</span>
+              Fotografia do objeto<span className="form-obrigatorio" aria-hidden="true">*</span>{' '}
+              <span className="form-opcional">(PNG, JPEG ou WebP · até 4 MB)</span>
             </label>
             <div className="foto-campo">
               <input
                 ref={inputFileRef}
                 id="campo-foto"
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 className="sr-only"
+                aria-required="true"
+                aria-invalid={Boolean(erros.fotoUrl)}
                 onChange={aoSelecionarFoto}
               />
-              <div className="foto-controle">
+              <div
+                className={`foto-controle ${
+                  erros.fotoUrl
+                    ? 'foto-controle-erro'
+                    : fotoDataUrl
+                      ? 'foto-controle-valida'
+                      : ''
+                }`.trim()}
+              >
                 <button
                   type="button"
                   className="btn-secundario btn-arquivo"
+                  disabled={processandoFoto || enviando}
                   onClick={() => inputFileRef.current?.click()}
+                  data-testid="btn-selecionar-foto-cadastro"
                 >
-                  <ImagePlus size={15} aria-hidden="true" />
-                  <span>Selecionar foto</span>
+                  {processandoFoto ? (
+                    <Loader2 size={15} className="girar-icone" aria-hidden="true" />
+                  ) : (
+                    <ImagePlus size={15} aria-hidden="true" />
+                  )}
+                  <span>
+                    {processandoFoto
+                      ? 'Processando...'
+                      : previewFoto
+                        ? 'Substituir foto'
+                        : 'Selecionar foto'}
+                  </span>
                 </button>
                 <span className="foto-nome-arquivo">
-                  {arquivoFoto ? arquivoFoto.name : 'Nenhuma foto selecionada'}
+                  {processandoFoto
+                    ? 'Validando e preparando fotografia...'
+                    : arquivoFoto
+                      ? arquivoFoto.name
+                      : 'Obrigatório anexar fotografia real do objeto'}
                 </span>
               </div>
               {previewFoto && (
@@ -381,11 +466,14 @@ export function FormularioObjeto({
                       className="foto-preview-img"
                       referrerPolicy="no-referrer"
                     />
-                    <span className="foto-preview-dica">Pronta para envio</span>
+                    <span className="foto-preview-dica">
+                      Fotografia validada e pronta para envio
+                    </span>
                   </div>
                   <button
                     type="button"
                     className="btn-remover-foto"
+                    disabled={enviando || processandoFoto}
                     onClick={limparFoto}
                   >
                     Remover
@@ -394,7 +482,7 @@ export function FormularioObjeto({
               )}
             </div>
             {erros.fotoUrl && (
-              <p className="form-erro" role="alert">
+              <p className="form-erro" role="alert" data-testid="erro-foto-cadastro">
                 <AlertCircle size={14} aria-hidden="true" />
                 <span>{erros.fotoUrl}</span>
               </p>
@@ -769,16 +857,27 @@ export function FormularioObjeto({
         )}
 
         <div className="form-submit-area">
-          <button type="submit" className="btn-primario btn-com-icone" disabled={enviando}>
+          <button
+            type="submit"
+            className="btn-primario btn-com-icone"
+            disabled={enviando || processandoFoto || !formularioProntoParaEnvio}
+            data-testid="btn-registrar-objeto"
+          >
             {enviando ? (
               <Loader2 size={17} className="girar-icone" aria-hidden="true" />
             ) : (
               <PackagePlus size={17} aria-hidden="true" />
             )}
-            <span>{enviando ? 'Registrando...' : 'Registrar objeto'}</span>
+            <span>
+              {enviando
+                ? 'Enviando foto e registrando...'
+                : processandoFoto
+                  ? 'Preparando fotografia...'
+                  : 'Registrar objeto'}
+            </span>
           </button>
           <p className="form-nota-obrigatorios">
-            Campos marcados com <span className="form-obrigatorio">*</span> são obrigatórios.
+            Campos marcados com <span className="form-obrigatorio">*</span> (incluindo fotografia) são obrigatórios.
           </p>
         </div>
       </form>

@@ -1916,6 +1916,16 @@ body {
   border-color: var(--verde-principal);
 }
 
+.foto-controle-erro {
+  border-color: var(--vermelho-borda);
+  background-color: var(--vermelho-suave);
+}
+
+.foto-controle-valida {
+  border-style: solid;
+  border-color: var(--verde-claro-borda);
+}
+
 .btn-arquivo {
   min-height: 36px;
   padding: 6px 12px;
@@ -2967,6 +2977,20 @@ body {
   color: var(--texto-suave);
   font-size: 0.8125rem;
   background: var(--foto-fallback-bg);
+}
+
+.etiqueta-pendencia-foto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 9px 11px;
+  border-radius: var(--raio-md);
+  border: 1px dashed var(--borda-forte);
+  background-color: var(--fundo-pagina);
+  color: var(--texto-secundario);
+  font-size: 0.79rem;
+  font-weight: 500;
 }
 
 .etiqueta-identificacao {
@@ -14572,5 +14596,99 @@ body {
     flex: 1 1 110px;
   }
 }
+
+.modal-editar-pendencia-foto {
+  margin-bottom: 8px;
+}
+
+.admin-pendencias-foto-cartao {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: var(--raio-lg);
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  box-shadow: var(--sombra-cartao);
+}
+
+.admin-pendencias-foto-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.admin-pendencias-foto-titulo-grupo {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.admin-pendencias-foto-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--raio-md);
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  color: var(--texto-secundario);
+  flex-shrink: 0;
+}
+
+.admin-pendencias-foto-titulo {
+  margin: 0 0 2px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.admin-pendencias-foto-subtitulo {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+}
+
+.admin-pendencias-foto-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-pendencias-foto-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--raio-md);
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+}
+
+.admin-pendencias-foto-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-pendencias-foto-nome {
+  font-size: 0.88rem;
+  color: var(--texto);
+}
+
+.admin-pendencias-foto-detalhe {
+  font-size: 0.8rem;
+  color: var(--texto-secundario);
+}
+
 
 
