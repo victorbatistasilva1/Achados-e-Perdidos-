@@ -72,6 +72,7 @@ import {
 import {
   detectarDocumentoPessoal,
   formatarDataBrSimples,
+  formatarLocalSeguroPost,
   gerarKitTextosFallbackInstagram,
   gerarKitTextosResumoSemanalFallback,
   obterStatusDownloadInstagram,
@@ -1675,7 +1676,7 @@ export function PostsInstagramAdmin({
                         </strong>
 
                         <div className="ig-fila-item-meta ig-num-tabular">
-                          <span>{it.local}</span>
+                          <span>{formatarLocalSeguroPost(it)}</span>
                           <span aria-hidden="true">·</span>
                           <span>{it.turno}</span>
                           <span aria-hidden="true">·</span>
@@ -1754,7 +1755,7 @@ export function PostsInstagramAdmin({
                           {ehDoc ? 'Documento pessoal' : it.nome}
                         </strong>
                         <div className="ig-fila-item-meta ig-num-tabular">
-                          <span>{it.local}</span>
+                          <span>{formatarLocalSeguroPost(it)}</span>
                           <span aria-hidden="true">·</span>
                           <span>{formatarDataBrSimples(it.dataAchado)}</span>
                         </div>
@@ -2187,10 +2188,7 @@ export function PostsInstagramAdmin({
                                 }}
                                 data-testid="ig-check-incluir-foto"
                               />
-                              <span>
-                                Exibir foto do objeto na arte (oculta a
-                                descrição no cartão)
-                              </span>
+                              <span>Exibir foto do objeto na arte</span>
                             </label>
 
                             {fotosDisponiveisItem.length > 1 && incluirFoto && (

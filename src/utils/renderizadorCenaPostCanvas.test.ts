@@ -336,9 +336,10 @@ test('renderizarCenaPostCanvas desenha itemRes.meta em novos_cadastrados e linha
   });
 
   const itemLocal = cenaPaisagem.miolo.modulos.paisagemItens.find(
-    (m) => m.rotulo === 'Localização:'
+    (m) => m.rotulo === 'LOCAL ONDE FOI ENCONTRADO:'
   );
   assert.ok(itemLocal && itemLocal.valorLinhas.length > 1);
+  assert.ok(itemLocal.iconeLocalizacao);
   for (const vl of itemLocal.valorLinhas) {
     const achou = gravPaisagem.textos.find(
       (t) => t.texto === vl.texto && t.x === vl.x && t.y === vl.y
@@ -595,5 +596,64 @@ test('renderizador desenha assinatura Fraunces, painel Rotunda em paisagem sem f
   });
   assert.equal(gravPaisFoto.imagensDesenhadas.length, 1);
   assert.ok(gravPaisFoto.imagensDesenhadas[0].dx > cenaPaisFoto.miolo.codigoPlaca.x);
+});
+
+test('renderizador desenha ícone Lucide MapPin e identifica campus sem coordenadas falsas nos 4 formatos', () => {
+  const slide = {
+    itemId: 'mappin-test',
+    codigo: 'SIG-0988',
+    nome: 'Estojo azul',
+    descricao: 'Com canetas.',
+    local: 'Laboratório',
+    turno: 'Matutino' as const,
+    dataAchado: '2026-12-12',
+    documentoPessoal: false,
+    tema: 'claro' as const,
+    template: 'aguardando' as const,
+  };
+
+  for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+    const cena = resolverCenaPostInstagram({
+      slide,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+    });
+    const grav = criarContextoGravador();
+    renderizarCenaPostCanvas({
+      cena,
+      canvasDestino: grav.canvas,
+      opcoes: { criarPath2D: grav.criarPath2D },
+    });
+
+    assert.ok(
+      grav.strokesPath2D.some((d) => d.startsWith('M20 10c0 4.993')),
+      `[${formato}] Deve desenhar contorno vetorial do Lucide MapPin`
+    );
+    assert.ok(
+      grav.strokesPath2D.some((d) => d === 'M12 7v5l3.2 1.8'),
+      `[${formato}] Deve desenhar ponteiros vetoriais do Lucide Clock`
+    );
+    assert.ok(
+      grav.strokesPath2D.some((d) => d === 'M8 2.5v4M16 2.5v4M3 9.5h18'),
+      `[${formato}] Deve desenhar linhas vetoriais do Lucide Calendar`
+    );
+    assert.ok(
+      grav.arcs.some((a) => a.x === 12 && a.y === 10 && a.r === 3),
+      `[${formato}] Deve desenhar ponto central do MapPin`
+    );
+    assert.ok(
+      grav.textos.some((t) => t.texto === 'ROCAS · NATAL – RN'),
+      `[${formato}] Deve exibir ROCAS · NATAL – RN como identificação institucional`
+    );
+    assert.equal(
+      grav.textos.some((t) => /5°47/.test(t.texto)),
+      false,
+      `[${formato}] Não deve renderizar coordenadas aproximadas`
+    );
+    assert.ok(
+      grav.textos.some((t) => t.texto === 'Laboratório'),
+      `[${formato}] Deve renderizar exatamente o local real cadastrado`
+    );
+  }
 });
 

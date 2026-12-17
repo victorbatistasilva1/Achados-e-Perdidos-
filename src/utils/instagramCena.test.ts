@@ -207,8 +207,11 @@ test('paisagem quebra módulos longos em múltiplas linhas reais dentro do cart�
 
   assert.equal(cena.metricasFit.cabe, true);
   assert.equal(cena.miolo.modulos.modo, 'paisagem_inline');
-  const itemLocal = cena.miolo.modulos.paisagemItens.find((it) => it.rotulo === 'Localização:');
+  const itemLocal = cena.miolo.modulos.paisagemItens.find(
+    (it) => it.rotulo === 'LOCAL ONDE FOI ENCONTRADO:'
+  );
   assert.ok(itemLocal);
+  assert.ok(itemLocal.iconeLocalizacao, 'Paisagem deve incluir ícone Lucide MapPin no módulo de localização');
   assert.ok(itemLocal.valorLinhas.length > 1, 'Valor longo em paisagem deve quebrar em várias linhas');
   for (let i = 1; i < itemLocal.valorLinhas.length; i += 1) {
     assert.ok(itemLocal.valorLinhas[i].y > itemLocal.valorLinhas[i - 1].y);
@@ -379,11 +382,215 @@ test('cada um dos 4 formatos aplica composição própria sem espaços mortos, c
   assert.ok(cenaPaisagemSemFoto.miolo.painelAlternativo);
   assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.modo, 'painel_lateral');
   assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.desenhoRotunda, true);
-  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.editorialTexto, 'Entre Trilhos e Memórias');
+  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.etiquetaInstitucional, 'ACERVO · SIGAP');
+  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.editorialTexto, null);
+  assert.equal(cenaPaisagemSemFoto.rodape.assinaturaEditorial.ativo, true);
+  assert.equal(cenaPaisagemSemFoto.rodape.assinaturaEditorial.texto, 'Entre Trilhos e Memórias');
   assert.ok(
     cenaPaisagemSemFoto.miolo.painelAlternativo.x >=
       cenaPaisagemSemFoto.miolo.titulo.x + cenaPaisagemSemFoto.miolo.titulo.larguraMax
   );
   assert.equal(cenaPaisagemSemFoto.rodape.detalhe.ativo, true);
 });
+
+test('diferencia localização institucional do local do objeto nos 4 formatos, remove coordenadas falsas e valida 6 locais reais', () => {
+  const cenariosLocais = [
+    { rotulo: 'Biblioteca', localEntrada: 'Biblioteca', esperado: 'Biblioteca' },
+    { rotulo: 'Pátio', localEntrada: 'Pátio', esperado: 'Pátio' },
+    { rotulo: 'Sala de aula', localEntrada: 'Sala de aula', esperado: 'Sala de aula' },
+    { rotulo: 'Laboratório', localEntrada: 'Laboratório', esperado: 'Laboratório' },
+    {
+      rotulo: 'Localização extensa',
+      localEntrada:
+        'Laboratório de Informática Aplicada II – Bloco Acadêmico Superior, Ala Leste próximo à escadaria central',
+      esperado:
+        'Laboratório de Informática Aplicada II – Bloco Acadêmico Superior, Ala Leste próximo à escadaria central',
+    },
+    { rotulo: 'Campo de localização vazio', localEntrada: '   ', esperado: 'Local não informado' },
+  ];
+
+  for (const cenario of cenariosLocais) {
+    for (const comFoto of [false, true]) {
+      const slideBase = criarSlide({
+        nome: 'Garrafa térmica azul',
+        descricao: 'Com tampa rosqueável e alça lateral.',
+        local: cenario.localEntrada,
+        turno: 'Vespertino',
+        dataAchado: '2026-12-12',
+        fotoUrl: comFoto ? 'data:image/jpeg;base64,/9j/4AAQSkZJRg==' : undefined,
+        tema: comFoto ? 'claro' : 'escuro',
+        template: 'aguardando',
+      });
+
+      for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+        const cena = resolverCenaPostInstagram({
+          slide: slideBase,
+          formato,
+          medirTexto: estimarLarguraTextoSemCanvas,
+          fotoDimensoes: slideBase.fotoUrl ? { largura: 1200, altura: 900 } : null,
+        });
+
+      assert.equal(cena.metricasFit.cabe, true, `[${cenario.rotulo}/${formato}] Deve caber sem transbordo`);
+
+      // 1. Nenhuma coordenada não verificada em qualquer elemento da cena
+      const dumpTexto = JSON.stringify({
+        cabecalho: cena.cabecalho.subtitulo.linhas,
+        indicador: cena.miolo.indicadorLateral.texto,
+        painel: cena.miolo.painelAlternativo,
+        modulos: cena.miolo.modulos,
+        rodape: cena.rodape,
+      });
+      assert.equal(
+        /5°\s*4[67]|°\d+[′']?[NS]/i.test(dumpTexto),
+        false,
+        `[${cenario.rotulo}/${formato}] Não deve conter coordenadas aproximadas ou inventadas`
+      );
+
+      // 2. Identificação institucional clara no cabeçalho e no indicador lateral, sem repetição geográfica no painel
+      assert.equal(cena.cabecalho.subtitulo.linhas[0], 'Achados & Perdidos');
+      assert.equal(
+        cena.cabecalho.subtitulo.linhas.slice(1).join(' '),
+        'IFRN Campus Natal – Centro Histórico'
+      );
+      assert.equal(cena.miolo.indicadorLateral.ativo, true);
+      assert.equal(cena.miolo.indicadorLateral.texto, 'ROCAS · NATAL – RN');
+
+      if (cena.miolo.painelAlternativo) {
+        assert.equal(
+          cena.miolo.painelAlternativo.subtituloTexto.includes('IFRN Campus Natal'),
+          false,
+          'Painel interno não deve repetir endereço/campus do cabeçalho'
+        );
+        assert.equal(
+          cena.miolo.painelAlternativo.subtituloTexto.includes('Rocas'),
+          false,
+          'Painel interno não deve repetir bairro já exibido no indicador lateral'
+        );
+      }
+
+      // 3. Módulo de localização destaca exclusivamente o local real do objeto com MapPin
+      if (formato === 'paisagem') {
+        assert.equal(cena.miolo.modulos.modo, 'paisagem_inline');
+        const modLocal = cena.miolo.modulos.paisagemItens.find(
+          (m) => m.rotulo === 'LOCAL ONDE FOI ENCONTRADO:'
+        );
+        assert.ok(modLocal, `[${cenario.rotulo}] Paisagem deve exibir LOCAL ONDE FOI ENCONTRADO:`);
+        assert.ok(modLocal.iconeLocalizacao, `[${cenario.rotulo}] Paisagem deve ter ícone MapPin`);
+        const valorRenderizado = modLocal.valorLinhas.map((l) => l.texto).join(' ');
+        assert.equal(valorRenderizado, cenario.esperado);
+        assert.equal(valorRenderizado.includes('IFRN Campus'), false);
+        assert.equal(valorRenderizado.includes('Rocas'), false);
+      } else {
+        assert.equal(cena.miolo.modulos.modo, 'grade_colunas');
+        const celLocal = cena.miolo.modulos.celulas.find(
+          (c) => c.rotulo === 'LOCAL ONDE FOI ENCONTRADO'
+        );
+        assert.ok(celLocal, `[${cenario.rotulo}/${formato}] Deve exibir célula LOCAL ONDE FOI ENCONTRADO`);
+        assert.ok(celLocal.iconeLocalizacao, `[${cenario.rotulo}/${formato}] Deve incluir ícone MapPin`);
+        const valorRenderizado = celLocal.valorLinhas.map((l) => l.texto).join(' ');
+        assert.equal(valorRenderizado, cenario.esperado);
+        // Bento 1+2: célula de localização ocupa largura total do textoAreaW acima de Turno e Data
+        assert.equal(celLocal.largura, cena.metricasFit.textoAreaW);
+        assert.equal(cena.miolo.modulos.celulas.length, 3);
+        assert.ok(cena.miolo.modulos.celulas[1].y > celLocal.y + celLocal.altura);
+        if (formato === 'story') {
+          assert.ok(
+            celLocal.iconeLocalizacao.tamanho >= 22,
+            'Story deve dar destaque ampliado ao ícone de localização para smartphones'
+          );
+        }
+        }
+      }
+    }
+  }
+});
+
+test('refinamento final: reduz repetições, preserva descrição com foto, padroniza ícones dos metadados e garante margem em Paisagem', () => {
+  const slideFoto = criarSlide({
+    nome: 'Garrafa térmica azul metálica',
+    descricao: 'Encontrada próximo ao bebedouro central com tampa preta rosqueável.',
+    local: 'Pátio',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-12',
+    fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+  });
+  const slideSemFoto = criarSlide({
+    nome: 'Garrafa térmica azul metálica',
+    descricao: 'Encontrada próximo ao bebedouro central com tampa preta rosqueável.',
+    local: 'Pátio',
+    turno: 'Vespertino',
+    dataAchado: '2026-12-12',
+    fotoUrl: undefined,
+  });
+
+  for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
+    // 1. Cabeçalho inclui identificação COAPAC · SEAC · SALA D3 em todos os 4 formatos
+    const cenaSem = resolverCenaPostInstagram({
+      slide: slideSemFoto,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+    });
+    assert.equal(cenaSem.cabecalho.divisorTrilho.tipo, 'ferroviario');
+    assert.equal(cenaSem.cabecalho.divisorTrilho.rotulo, 'COAPAC · SEAC · SALA D3');
+
+    // 2. Painel interno sem repetições e com altura reduzida
+    const painel = cenaSem.miolo.painelAlternativo;
+    assert.ok(painel);
+    assert.equal(painel.etiquetaInstitucional, 'ACERVO · SIGAP');
+    assert.equal(painel.tituloSelo, '');
+    assert.equal(painel.subtituloTexto, '');
+    assert.equal(painel.editorialTexto, null);
+    assert.ok(
+      estimarLarguraTextoSemCanvas(painel.etiquetaInstitucional, painel.monoFonteCss) + 48 <= painel.largura,
+      `[${formato}] Etiqueta do painel deve caber com folga sem cortes`
+    );
+    if (formato === 'quadrado') assert.ok(painel.altura <= 60);
+    if (formato === 'feed') assert.ok(painel.altura <= 76);
+    if (formato === 'story') assert.ok(painel.altura <= 92);
+
+    // 3. Margem direita de segurança no rodapé (detalhe + assinatura editorial)
+    const detW = estimarLarguraTextoSemCanvas(cenaSem.rodape.detalhe.texto, cenaSem.rodape.detalhe.fonteCss);
+    const limiteDir = cenaSem.rodape.logoCampus.ativo
+      ? cenaSem.rodape.logoCampus.x - 12
+      : cenaSem.largura - cenaSem.zonaSegura.lateral;
+    assert.ok(cenaSem.rodape.detalhe.x + detW <= limiteDir);
+
+    // 4. Composição adaptativa com foto preserva descrição nos 4 formatos
+    const cenaCom = resolverCenaPostInstagram({
+      slide: slideFoto,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      fotoDimensoes: { largura: 1600, altura: 900 },
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+    });
+    assert.equal(cenaCom.metricasFit.cabe, true);
+    assert.equal(cenaCom.miolo.foto.ativo, true);
+    assert.equal(cenaCom.miolo.descricao.ativo, true, `[${formato}] Foto deve coexistir com a descrição do objeto`);
+    assert.ok(cenaCom.miolo.descricao.linhas.length >= 1);
+
+    // 5. Padronização dos metadados (MapPin + Clock + Calendar)
+    if (formato === 'paisagem') {
+      const tipos = cenaCom.miolo.modulos.paisagemItens.map((it) => it.iconeLocalizacao?.tipo);
+      assert.deepEqual(tipos, ['map_pin', 'clock', 'calendar']);
+    } else {
+      const tipos = cenaCom.miolo.modulos.celulas.map((c) => c.iconeLocalizacao?.tipo);
+      assert.deepEqual(tipos, ['map_pin', 'clock', 'calendar']);
+      assert.equal(cenaCom.miolo.modulos.celulas[1].altura, cenaCom.miolo.modulos.celulas[2].altura);
+    }
+  }
+
+  // 6. Cores semânticas preservadas em objeto devolvido
+  const cenaDev = resolverCenaPostInstagram({
+    slide: construirSlideDevolvidoSeguro(
+      criarItemTeste({ status: 'devolvido', devolvidoEm: '2026-12-14', donoTipo: 'Aluno' }),
+      'claro'
+    ),
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  const celDev = cenaDev.miolo.modulos.celulas[1];
+  assert.equal(celDev.barraAcento.cor, PALETA_SIGAP.verdeAcao);
+});
+
 

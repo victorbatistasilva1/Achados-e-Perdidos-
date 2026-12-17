@@ -64,7 +64,7 @@ export function montarPromptKitInstagramSeguro(params: {
         codigo: s.codigo,
         objeto: s.documentoPessoal ? 'Documento pessoal' : s.nome,
         detalhes: s.documentoPessoal ? '' : s.descricao,
-        local: s.local,
+        localOndeFoiEncontrado: (s.local || '').trim() || 'Local não informado',
         turno: s.turno,
         data: formatarDataBrSimples(s.dataAchado),
         documentoPessoal: s.documentoPessoal,
@@ -76,7 +76,7 @@ export function montarPromptKitInstagramSeguro(params: {
             codigo: slide.codigo,
             objeto: slide.documentoPessoal ? 'Documento pessoal' : slide.nome,
             detalhes: slide.documentoPessoal ? '' : slide.descricao,
-            local: slide.local,
+            localOndeFoiEncontrado: (slide.local || '').trim() || 'Local não informado',
             turno: slide.turno,
             data: formatarDataBrSimples(slide.dataAchado),
             documentoPessoal: slide.documentoPessoal,
@@ -89,16 +89,17 @@ export function montarPromptKitInstagramSeguro(params: {
   const incluiFoto = !ehResumo && !documentoPessoal && temFoto;
 
   return [
-    'Você gera textos em português do Brasil para a Central de Posts do Instagram do SIGAP (Achados & Perdidos do IFRN Campus Natal – Centro Histórico).',
+    'Você gera textos em português do Brasil para a Central de Posts do Instagram do SIGAP (Achados & Perdidos do IFRN Campus Natal – Centro Histórico, localizado no bairro das Rocas, Natal/RN).',
     `Modo: ${ehResumo ? 'resumo_semanal' : 'objeto_unico'}. Variação criativa #${variacao}.`,
-    `Dados sanitizados (NUNCA invente nomes, matrículas, CPFs ou dados de pessoas): ${JSON.stringify(lista)}.`,
+    `Dados sanitizados (NUNCA invente nomes, matrículas, CPFs, coordenadas ou locais): ${JSON.stringify(lista)}.`,
     'Regras obrigatórias:',
-    '- Escreva legendas claras e acolhedoras com código SIG-XXXX, local, turno e data.',
+    '- Diferencie claramente a localização institucional (IFRN Campus Natal – Centro Histórico, Rocas, Natal/RN) do local específico registrado no campo localOndeFoiEncontrado; nunca infira nem altere o local do objeto.',
+    '- Escreva legendas claras e acolhedoras com código SIG-XXXX, local onde foi encontrado, turno e data.',
     '- Inclua "É seu? Retire na Sala D3 com documento com foto" e "Acervo completo: link na bio" nas legendas.',
     '- Se documentoPessoal for true, NUNCA descreva nome ou detalhes do documento; use apenas "documento pessoal".',
     '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento).',
     '- Em "hashtags": retorne 5 a 8 hashtags separadas por espaço, começando obrigatoriamente por #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico.',
-    '- Em "textoStory": retorne texto curto de 3 linhas para overlay no Story (título curto, código + local, Retire na Sala D3).',
+    '- Em "textoStory": retorne texto curto de 3 linhas para overlay no Story (título curto, código + local onde foi encontrado, Retire na Sala D3).',
     incluiFoto
       ? '- Em "altText": descreva o card visual e inclua literalmente a expressão "com a foto do objeto" (até 350 caracteres).'
       : '- Em "altText": descreva o card tipográfico sem mencionar foto e sem dados pessoais (até 350 caracteres).',

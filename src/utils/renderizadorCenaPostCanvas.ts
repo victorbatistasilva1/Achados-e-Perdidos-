@@ -5,7 +5,11 @@ import {
 } from '../components/FachadasCampus';
 import { obterCamadasEmblemaEstaticoSigap } from '../config/marcaSigapVetores';
 import { ErroAssetPost, type ImagemAssetCarregada } from './carregadorAssetsPost';
-import { type CenaPostInstagram, calcularRecorteCover } from './instagramCena';
+import {
+  type CenaPostInstagram,
+  type IconeLocalizacaoCena,
+  calcularRecorteCover,
+} from './instagramCena';
 
 export interface AssetsRenderizacaoCena {
   readonly foto?: ImagemAssetCarregada | null;
@@ -55,6 +59,81 @@ function retanguloArredondado(
   ctx.arcTo(x, y + h, x, y, raio);
   ctx.arcTo(x, y, x + w, y, raio);
   ctx.closePath();
+}
+
+const LUCIDE_MAP_PIN_PATH =
+  'M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0';
+const LUCIDE_CLOCK_HANDS_PATH = 'M12 7v5l3.2 1.8';
+const LUCIDE_CALENDAR_LINES_PATH = 'M8 2.5v4M16 2.5v4M3 9.5h18';
+
+function desenharIconeModuloCanvas(
+  ctx: CanvasRenderingContext2D,
+  icone: IconeLocalizacaoCena,
+  criarPath2DFn?: (d: string) => Path2D
+) {
+  const escala = icone.tamanho / 24;
+  const tipo = icone.tipo ?? 'map_pin';
+  ctx.save();
+  ctx.translate(icone.x, icone.y);
+  ctx.scale(escala, escala);
+  ctx.strokeStyle = icone.corTraco;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (tipo === 'clock') {
+    ctx.beginPath();
+    ctx.arc(12, 12, 9.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const p = criarPath(LUCIDE_CLOCK_HANDS_PATH, criarPath2DFn);
+    if (p) {
+      ctx.stroke(p);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(12, 7);
+      ctx.lineTo(12, 12);
+      ctx.lineTo(15.2, 13.8);
+      ctx.stroke();
+    }
+  } else if (tipo === 'calendar') {
+    retanguloArredondado(ctx, 3, 4.5, 18, 16.5, 2.2);
+    ctx.stroke();
+
+    const p = criarPath(LUCIDE_CALENDAR_LINES_PATH, criarPath2DFn);
+    if (p) {
+      ctx.stroke(p);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(8, 2.5);
+      ctx.lineTo(8, 6.5);
+      ctx.moveTo(16, 2.5);
+      ctx.lineTo(16, 6.5);
+      ctx.moveTo(3, 9.5);
+      ctx.lineTo(21, 9.5);
+      ctx.stroke();
+    }
+  } else {
+    const p = criarPath(LUCIDE_MAP_PIN_PATH, criarPath2DFn);
+    if (p) {
+      ctx.stroke(p);
+    } else {
+      ctx.beginPath();
+      ctx.arc(12, 10, 8, Math.PI, 0, false);
+      ctx.lineTo(12, 22);
+      ctx.lineTo(4, 10);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(12, 10, 3, 0, Math.PI * 2);
+    ctx.fillStyle = icone.corPonto;
+    ctx.fill();
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  ctx.restore();
 }
 
 function desenharGruposLineArtCanvas(
@@ -275,7 +354,7 @@ function desenharPainelAlternativoPatrimonial(
   ctx.fillRect(x, y, 6, h);
 
   if (painel.modo === 'painel_lateral') {
-    // Painel horizontal direito (Paisagem sem fotografia): Rotunda + trilho + Fraunces
+    // Painel horizontal direito (Paisagem sem fotografia): etiqueta curta + Rotunda subordinada + trilho
     const padP = 18;
     ctx.fillStyle = painel.corAcento;
     retanguloArredondado(ctx, x + padP, y + padP + 2, 10, 10, 2);
@@ -285,19 +364,23 @@ function desenharPainelAlternativoPatrimonial(
     ctx.textBaseline = 'top';
     ctx.font = painel.monoFonteCss;
     ctx.fillStyle = painel.corSecundaria;
-    ctx.fillText(painel.coordenadaTexto, x + padP + 18, y + padP);
+    ctx.fillText(painel.etiquetaInstitucional, x + padP + 18, y + padP);
 
     if (painel.desenhoRotunda) {
-      const escalaRot = Math.min(0.92, (w - padP * 2) / 224);
+      const escalaRot = Math.min(0.86, (w - padP * 2) / 224);
       const rotW = 224 * escalaRot;
       const rotH = 54 * escalaRot;
       const rotX = x + Math.round((w - rotW) / 2);
-      const rotY = y + Math.max(padP + 28, Math.round(h * 0.44 - rotH / 2));
+      const topoLivre = y + padP + 28;
+      const baseLivre = y + h - (painel.editorialTexto ? padP + 28 : padP + 10);
+      const rotY = Math.round(
+        topoLivre + Math.max(4, (baseLivre - topoLivre - rotH - 12) / 2)
+      );
       desenharGruposLineArtCanvas(
         ctx,
         ROTUNDA_LINEART_GRUPOS,
         painel.corTraco,
-        0.52,
+        0.44,
         rotX,
         rotY,
         escalaRot,
@@ -307,7 +390,7 @@ function desenharPainelAlternativoPatrimonial(
       const linhaTrilhoY = Math.round(rotY + rotH + 10);
       ctx.save();
       ctx.strokeStyle = painel.corTraco;
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = 0.3;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(x + padP, linhaTrilhoY);
@@ -328,40 +411,63 @@ function desenharPainelAlternativoPatrimonial(
       ctx.fillText(painel.editorialTexto, x + w / 2, y + h - padP + 2);
     }
   } else {
-    // Faixa interna patrimonial (Feed / Stories sem fotografia): arcos da Rotunda + selo institucional
-    const arcCx = x + w - 46;
+    // Faixa arquitetônica interna compacta (Feed / Quadrado / Stories sem foto): círculos da Rotunda + filete vermelho
+    const arcCx = x + w - Math.max(36, Math.round(h * 0.62));
     const arcCy = y + h / 2;
+    const raios = [
+      Math.round(h * 0.42),
+      Math.round(h * 0.72),
+      Math.round(h * 1.05),
+    ];
     ctx.save();
     ctx.strokeStyle = painel.corTraco;
-    ctx.globalAlpha = 0.16;
-    for (const r of [64, 98, 134]) {
-      ctx.lineWidth = r === 98 ? 2 : 1.5;
+    ctx.globalAlpha = 0.18;
+    for (let i = 0; i < raios.length; i += 1) {
+      ctx.lineWidth = i === 1 ? 1.8 : 1.4;
       ctx.beginPath();
-      ctx.arc(arcCx, arcCy, r, 0, Math.PI * 2);
+      ctx.arc(arcCx, arcCy, raios[i], 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
 
-    const padX = 28;
-    const padY = Math.max(12, Math.round((h - 82) / 2));
+    const padX = 24;
+    const temDetalhesExtras = Boolean(painel.tituloSelo || painel.subtituloTexto);
+    if (!temDetalhesExtras) {
+      ctx.fillStyle = painel.corAcento;
+      retanguloArredondado(ctx, x + padX, arcCy - 5, 10, 10, 2);
+      ctx.fill();
 
-    ctx.fillStyle = painel.corAcento;
-    retanguloArredondado(ctx, x + padX, y + padY + 2, 12, 12, 2);
-    ctx.fill();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = painel.monoFonteCss;
+      ctx.fillStyle = painel.corSecundaria;
+      ctx.fillText(painel.etiquetaInstitucional, x + padX + 18, arcCy + 1);
+      ctx.textBaseline = 'top';
+    } else {
+      const padY = Math.max(10, Math.round((h - 76) / 2));
 
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = painel.monoFonteCss;
-    ctx.fillStyle = painel.corSecundaria;
-    ctx.fillText(painel.coordenadaTexto, x + padX + 20, y + padY);
+      ctx.fillStyle = painel.corAcento;
+      retanguloArredondado(ctx, x + padX, y + padY + 2, 12, 12, 2);
+      ctx.fill();
 
-    ctx.font = painel.seloFonteCss;
-    ctx.fillStyle = painel.corTexto;
-    ctx.fillText(painel.tituloSelo, x + padX, y + padY + 26);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = painel.monoFonteCss;
+      ctx.fillStyle = painel.corSecundaria;
+      ctx.fillText(painel.etiquetaInstitucional, x + padX + 20, y + padY);
 
-    ctx.font = painel.subtituloFonteCss;
-    ctx.fillStyle = painel.corSubtexto;
-    ctx.fillText(painel.subtituloTexto, x + padX, y + padY + 58);
+      if (painel.tituloSelo) {
+        ctx.font = painel.seloFonteCss;
+        ctx.fillStyle = painel.corTexto;
+        ctx.fillText(painel.tituloSelo, x + padX, y + padY + 24);
+      }
+
+      if (painel.subtituloTexto) {
+        ctx.font = painel.subtituloFonteCss;
+        ctx.fillStyle = painel.corSubtexto;
+        ctx.fillText(painel.subtituloTexto, x + padX, y + padY + 54);
+      }
+    }
   }
 
   ctx.restore();
@@ -609,6 +715,20 @@ export function renderizarCenaPostCanvas(
     ctx.fillText(rodape.bio.texto, rodape.bio.x, rodape.bio.y);
   }
 
+  if (rodape.assinaturaEditorial?.ativo) {
+    ctx.save();
+    ctx.fillStyle = rodape.assinaturaEditorial.cor;
+    ctx.font = rodape.assinaturaEditorial.fonteCss;
+    ctx.textAlign = rodape.assinaturaEditorial.alinhamento;
+    ctx.textBaseline = 'top';
+    ctx.fillText(
+      rodape.assinaturaEditorial.texto,
+      rodape.assinaturaEditorial.x,
+      rodape.assinaturaEditorial.y
+    );
+    ctx.restore();
+  }
+
   if (rodape.logoCampus.ativo && assets?.logoCampus?.elemento) {
     ctx.drawImage(
       assets.logoCampus.elemento,
@@ -821,6 +941,9 @@ export function renderizarCenaPostCanvas(
   const { modulos } = miolo;
   if (modulos.modo === 'paisagem_inline') {
     for (const item of modulos.paisagemItens) {
+      if (item.iconeLocalizacao) {
+        desenharIconeModuloCanvas(ctx, item.iconeLocalizacao, criarPath2DFn);
+      }
       ctx.font = item.rotuloFonteCss;
       ctx.fillStyle = item.rotuloCor;
       ctx.fillText(item.rotulo, item.rotuloX, item.rotuloY);
@@ -843,6 +966,9 @@ export function renderizarCenaPostCanvas(
       ctx.setLineDash([]);
     }
     for (const item of modulos.listaColunaItens) {
+      if (item.iconeLocalizacao) {
+        desenharIconeModuloCanvas(ctx, item.iconeLocalizacao, criarPath2DFn);
+      }
       ctx.font = item.rotuloFonteCss;
       ctx.fillStyle = item.rotuloCor;
       ctx.fillText(item.rotulo, item.rotuloX, item.rotuloY);
@@ -869,6 +995,10 @@ export function renderizarCenaPostCanvas(
         cel.barraAcento.largura,
         cel.barraAcento.altura
       );
+
+      if (cel.iconeLocalizacao) {
+        desenharIconeModuloCanvas(ctx, cel.iconeLocalizacao, criarPath2DFn);
+      }
 
       ctx.font = cel.rotuloFonteCss;
       ctx.fillStyle = cel.rotuloCor;

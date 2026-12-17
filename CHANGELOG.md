@@ -6,6 +6,46 @@ Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`
 
 ---
 
+## [4.8.0] — 2026-12-17
+
+**Refinamento Final dos Templates do SIGAP Studio — Composição, Hierarquia e Consistência**
+
+Refinamento editorial e estrutural das quatro artes oficiais do SIGAP Studio (Feed Retrato 1080×1350, Quadrado 1080×1080, Stories/Reels 1080×1920 e Paisagem 1080×566), consolidando a hierarquia entre cabeçalho, cartão e rodapé, eliminando repetições institucionais, corrigindo o painel lateral do formato Paisagem, padronizando os cartões de metadados e preservando a descrição do objeto ao lado de fotografias reais.
+
+### Melhorias
+- **Hierarquia limpa sem repetições entre cabeçalho, cartão e rodapé**: O cabeçalho exibe a identificação completa do sistema, campus e setor (`COAPAC · SEAC · SALA D3`) em todos os quatro formatos, enquanto o painel interno assume perfil arquitetônico compacto (`ACERVO · SIGAP`) sem repetir logomarca, campus, Sala D3 ou assinatura editorial.
+- **Cartão institucional compacto, metadados padronizados e fotos com descrição**: Em Feed, Quadrado e Stories, o painel interno teve a altura reduzida mantendo os arcos circulares e o filete vermelho; os módulos de metadados unificam altura, bordas, tipografia e ícones vetoriais (`MapPin`, `Clock` e `Calendar`) com cores semânticas; e composições com fotografia real preservam a descrição do objeto nos quatro formatos.
+
+### Correções
+- **Correção do painel lateral e da margem do rodapé no formato Paisagem**: O rótulo do painel direito no Paisagem foi ajustado para eliminar cortes de texto, mantendo a Rotunda Ferroviária das Rocas subordinada às informações do objeto e garantindo margem direita segura para a assinatura *"Entre Trilhos e Memórias"* e as orientações de retirada.
+
+### Detalhes técnicos complementares
+- Refinamento da geometria de cabeçalho, `painelAlternativo`, metadados e rodapé em `src/utils/instagramCena.ts`.
+- Renderização vetorial de `MapPin`, `Clock`, `Calendar`, assinatura editorial e arcos proporcionais em `src/utils/renderizadorCenaPostCanvas.ts`.
+- Atualização de rótulos em `src/components/InstagramPostPreview.tsx` e `src/components/PostsInstagramAdmin.tsx` e ampliação da suíte de testes automatizados.
+
+---
+
+## [4.7.0] — 2026-12-17
+
+**Identificação Geográfica Institucional e Destaque de Localização nos Quatro Formatos do SIGAP Studio**
+
+Correção completa da apresentação geográfica e da localização dos objetos nos quatro formatos oficiais de publicação (Feed Retrato, Quadrado, Stories/Reels e Paisagem), diferenciando o endereço institucional do IFRN Campus Natal – Centro Histórico (Rocas · Natal – RN) do local exato onde cada item foi encontrado.
+
+### Correções
+- **Remoção de coordenadas aproximadas e eliminação de repetições institucionais**: Coordenadas aproximadas foram removidas das artes por não haver fonte geodésica oficial cadastrada no projeto. O cabeçalho e o indicador lateral identificam o campus (`IFRN Campus Natal – Centro Histórico` · `ROCAS · NATAL – RN`), enquanto o painel interno passa a funcionar como assinatura institucional compacta sem repetir informações geográficas.
+
+### Melhorias
+- **Campo padronizado "LOCAL ONDE FOI ENCONTRADO" com ícone MapPin**: Todos os quatro formatos exibem com destaque o rótulo padronizado `LOCAL ONDE FOI ENCONTRADO` acompanhado do ícone vetorial Lucide `MapPin` com detalhe gráfico em vermelho institucional e preservação fiel do local cadastrado (ou `Local não informado` quando vazio).
+- **Diagramação própria para Feed Retrato, Quadrado, Stories/Reels e Paisagem**: Feed Retrato (4:5), Quadrado (1:1) e Stories/Reels (9:16) adotam grade Bento 1+2 dedicada com leitura ampliada para smartphones no formato vertical, enquanto Paisagem (1,91:1) integra a localização em linha horizontal própria sem comprimir o nome ou a descrição do objeto.
+
+### Detalhes técnicos complementares
+- Padronização de `ROTULO_LOCAL_OBJETO_POST` e layout Bento/horizontal por formato em `src/utils/instagramCena.ts`, mantendo compatibilidade com os templates de comunicação.
+- Desenho vetorial do Lucide `MapPin` em `src/utils/renderizadorCenaPostCanvas.ts` e fallback neutro `"Local não informado"` em `formatarLocalSeguroPost` e legendas automáticas.
+- Testes automatizados ampliados para `Biblioteca`, `Pátio`, `Sala de aula`, `Laboratório`, localizações extensas e campo vazio nos 4 formatos.
+
+---
+
 ## [4.6.0] — 2026-12-17
 
 **Reconstrução Editorial e Responsiva dos Quatro Formatos do Estúdio de Posts (4:5, 1:1, 9:16 e 1,91:1)**

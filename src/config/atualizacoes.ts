@@ -15,6 +15,70 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '4.8.0',
+    data: '2026-12-17',
+    titulo: 'Refinamento Final dos Templates do SIGAP Studio — Composição, Hierarquia e Consistência',
+    resumo:
+      'Refinamento editorial e estrutural das quatro artes oficiais do SIGAP Studio (Feed Retrato 1080×1350, Quadrado 1080×1080, Stories/Reels 1080×1920 e Paisagem 1080×566), consolidando a hierarquia entre cabeçalho, cartão e rodapé, eliminando repetições institucionais, corrigindo o painel lateral do formato Paisagem, padronizando os cartões de metadados e preservando a descrição do objeto ao lado de fotografias reais.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Hierarquia limpa sem repetições entre cabeçalho, cartão e rodapé',
+        descricao:
+          'O cabeçalho passa a exibir a identificação completa do sistema, campus e setor (COAPAC · SEAC · SALA D3) em todos os quatro formatos, enquanto o painel interno assume perfil arquitetônico compacto ("ACERVO · SIGAP") sem repetir logomarca, campus, Sala D3 ou assinatura editorial.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Correção do painel lateral e da margem do rodapé no formato Paisagem',
+        descricao:
+          'O rótulo do painel direito no Paisagem foi ajustado para eliminar cortes de texto, subordinando a ilustração da Rotunda Ferroviária das Rocas ao conteúdo principal do objeto e garantindo margem direita segura para a assinatura "Entre Trilhos e Memórias" e as orientações de retirada.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Cartão institucional compacto, metadados padronizados e fotos com descrição',
+        descricao:
+          'Nos formatos Feed, Quadrado e Stories, o painel interno teve a altura reduzida preservando os arcos circulares e o filete vermelho; os cartões de metadados unificam altura, tipografia e ícones vetoriais (MapPin, Clock e Calendar) com cores semânticas; e objetos com fotografia mantêm sua descrição visível nos quatro formatos.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Refinamento da geometria de cabeçalho, painelAlternativo, metadados grade_colunas/paisagem_inline e rodapé em src/utils/instagramCena.ts.',
+      'Renderização vetorial dos ícones MapPin, Clock e Calendar e dos arcos proporcionais da Rotunda em src/utils/renderizadorCenaPostCanvas.ts.',
+      'Atualização de textos auxiliares em src/components/InstagramPostPreview.tsx e src/components/PostsInstagramAdmin.tsx e ampliação da suíte de testes de cena e canvas.',
+    ],
+  },
+  {
+    versao: '4.7.0',
+    data: '2026-12-17',
+    titulo: 'Identificação Geográfica Institucional e Destaque de Localização nos Quatro Formatos do SIGAP Studio',
+    resumo:
+      'Correção completa da apresentação geográfica e da localização dos objetos nos quatro formatos oficiais de publicação (Feed Retrato, Quadrado, Stories/Reels e Paisagem), diferenciando o endereço institucional do IFRN Campus Natal – Centro Histórico (Rocas · Natal – RN) do local exato onde cada item foi encontrado.',
+    itens: [
+      {
+        tipo: 'correcao',
+        titulo: 'Remoção de coordenadas aproximadas e eliminação de repetições institucionais',
+        descricao:
+          'Coordenadas aproximadas foram removidas das artes por não haver fonte geodésica oficial cadastrada no projeto. O cabeçalho e o indicador lateral identificam o campus (IFRN Campus Natal – Centro Histórico · Rocas · Natal – RN), enquanto o painel interno passa a funcionar como assinatura institucional compacta sem repetir informações geográficas.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Campo padronizado "LOCAL ONDE FOI ENCONTRADO" com ícone MapPin',
+        descricao:
+          'Todos os quatro formatos exibem com destaque o rótulo padronizado "LOCAL ONDE FOI ENCONTRADO" acompanhado do ícone vetorial Lucide MapPin com detalhe gráfico em vermelho institucional e preservação fiel do local cadastrado (ou "Local não informado" quando vazio).',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Diagramação própria para Feed Retrato, Quadrado, Stories/Reels e Paisagem',
+        descricao:
+          'Feed Retrato (4:5), Quadrado (1:1) e Stories/Reels (9:16) adotam grade Bento 1+2 dedicada com leitura ampliada para smartphones no formato vertical, enquanto Paisagem (1,91:1) integra a localização em linha horizontal própria sem comprimir o nome ou a descrição do objeto.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Padronização de ROTULO_LOCAL_OBJETO_POST e layout Bento/horizontal por formato em src/utils/instagramCena.ts, mantendo compatibilidade com os templates de comunicação.',
+      'Desenho vetorial do Lucide MapPin em src/utils/renderizadorCenaPostCanvas.ts e fallback neutro "Local não informado" em formatarLocalSeguroPost e legendas automáticas.',
+      'Testes automatizados ampliados para Biblioteca, Pátio, Sala de aula, Laboratório, localizações extensas e campo vazio nos 4 formatos.',
+    ],
+  },
+  {
     versao: '4.6.0',
     data: '2026-12-17',
     titulo: 'Reconstrução Editorial e Responsiva dos Quatro Formatos do Estúdio de Posts (4:5, 1:1, 9:16 e 1,91:1)',

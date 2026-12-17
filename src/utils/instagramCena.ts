@@ -92,6 +92,9 @@ export function criarMedidorTextoCanvas(ctx: CanvasRenderingContext2D): MedidorT
 export function estimarLarguraTextoSemCanvas(texto: string, fonteCss: string): number {
   const m = /(\d+(?:\.\d+)?)px/.exec(fonteCss);
   const px = m ? Number(m[1]) : 24;
+  if (fonteCss.includes('JetBrains Mono')) {
+    return texto.length * px * 0.61;
+  }
   const ehBold = /\b[78]00\b/.test(fonteCss);
   const fator = ehBold ? 0.56 : 0.51;
   let soma = 0;
@@ -170,6 +173,14 @@ export function obterLogoCampusSrcPorTema(tema: TemaArteInstagram): string {
     : '/assets/logos/logo-campus-negativa.png';
 }
 
+export const ROTULO_LOCAL_OBJETO_POST = 'Local onde foi encontrado' as const;
+export const FALLBACK_LOCAL_NAO_INFORMADO = 'Local não informado' as const;
+export const IDENTIFICACAO_INSTITUCIONAL_LOCAL = 'ROCAS · NATAL – RN' as const;
+
+export function ehRotuloLocalObjeto(rotulo: string): boolean {
+  return rotulo.trim().toLowerCase() === ROTULO_LOCAL_OBJETO_POST.toLowerCase();
+}
+
 export function obterModulosSlide(slide: SlidePostInstagram): ModuloInfoPostInstagram[] {
   if (slide.modulosInfo && slide.modulosInfo.length > 0) {
     return slide.modulosInfo;
@@ -181,8 +192,9 @@ export function obterModulosSlide(slide: SlidePostInstagram): ModuloInfoPostInst
       { rotulo: 'Retirada', valor: 'Sala D3 · SEAC' },
     ];
   }
+  const localSeguro = (slide.local || '').trim() || FALLBACK_LOCAL_NAO_INFORMADO;
   return [
-    { rotulo: 'Localização', valor: slide.local },
+    { rotulo: ROTULO_LOCAL_OBJETO_POST, valor: localSeguro },
     { rotulo: 'Turno', valor: slide.turno },
     { rotulo: 'Data', valor: formatarDataBrSimples(slide.dataAchado) },
   ];
@@ -251,7 +263,17 @@ export interface LinhaListaResumoCena extends RetanguloCena {
   readonly metaCor: string;
 }
 
+export interface IconeLocalizacaoCena {
+  readonly tipo?: 'map_pin' | 'clock' | 'calendar';
+  readonly x: number;
+  readonly y: number;
+  readonly tamanho: number;
+  readonly corTraco: string;
+  readonly corPonto: string;
+}
+
 export interface ItemModuloInlineCena {
+  readonly iconeLocalizacao?: IconeLocalizacaoCena | null;
   readonly rotulo: string;
   readonly rotuloX: number;
   readonly rotuloY: number;
@@ -268,6 +290,7 @@ export interface CelulaModuloGradeCena extends RetanguloCena {
   readonly borda: string;
   readonly larguraBorda: number;
   readonly barraAcento: RetanguloCena & { readonly cor: string };
+  readonly iconeLocalizacao?: IconeLocalizacaoCena | null;
   readonly rotulo: string;
   readonly rotuloX: number;
   readonly rotuloY: number;
@@ -525,7 +548,7 @@ export interface CenaPostInstagram {
       readonly corTexto: string;
       readonly corSubtexto: string;
       readonly desenhoRotunda: boolean;
-      readonly coordenadaTexto: string;
+      readonly etiquetaInstitucional: string;
       readonly tituloSelo: string;
       readonly subtituloTexto: string;
       readonly editorialTexto: string | null;
@@ -649,6 +672,16 @@ export interface CenaPostInstagram {
       readonly y: number;
       readonly tamanhoPx: number;
       readonly alturaLinha: number;
+      readonly fonteCss: string;
+      readonly cor: string;
+    };
+    readonly assinaturaEditorial: {
+      readonly ativo: boolean;
+      readonly texto: string;
+      readonly x: number;
+      readonly y: number;
+      readonly alinhamento: 'left' | 'right';
+      readonly tamanhoPx: number;
       readonly fonteCss: string;
       readonly cor: string;
     };
@@ -850,8 +883,8 @@ export function resolverCenaPostInstagram(
     subBlocoH,
     moverLogoParaRodape ? 0 : cabLogoH
   );
-  const cabPadBottom = ehPaisagem ? 8 : formato === 'quadrado' ? 12 : 18;
-  const trilhoCabH = ehPaisagem ? 0 : formato === 'quadrado' ? 14 : 18;
+  const cabPadBottom = ehPaisagem ? 6 : formato === 'quadrado' ? 12 : 18;
+  const trilhoCabH = ehPaisagem ? 14 : formato === 'quadrado' ? 14 : 18;
   const cabBottomY = padTop + cabContentH + cabPadBottom + trilhoCabH;
   const logoCampusSrc = obterLogoCampusSrcPorTema(temaAtivo);
 
@@ -869,13 +902,13 @@ export function resolverCenaPostInstagram(
         : 'Documento pessoal'
       : slide.nome;
 
-  // Descrição preservada inclusive em paisagem sem foto (oculta apenas se foto ativa no template aguardando ou sigilo LGPD)
+  // Descrição preservada inclusive quando há fotografia (oculta apenas em sigilo LGPD ou lista de paisagem; cai no fit progressivo apenas se houver transbordo físico)
   const descOriginal =
     ehListaPaisagemColunas
       ? ''
       : slide.ehCapaResumo || templateAtivo !== 'aguardando'
         ? (slide.descricao || '').trim()
-        : slide.documentoPessoal || temFoto
+        : slide.documentoPessoal
           ? ''
           : (slide.descricao || '').trim();
 
@@ -889,16 +922,16 @@ export function resolverCenaPostInstagram(
           : 44
       : formato === 'story'
         ? temFoto
-          ? 54
-          : 60
+          ? 50
+          : 58
         : formato === 'quadrado'
           ? temFoto
             ? 44
-            : 52
+            : 50
           : ehPaisagem
             ? 42
             : temFoto
-              ? 48
+              ? 46
               : 54;
 
   const tituloMin = 40;
@@ -908,24 +941,24 @@ export function resolverCenaPostInstagram(
     (usaPainelAltDisponivel && ehPaisagem);
   const rodChamadaBruta = slide.rodapeChamada || 'ENCONTRE. IDENTIFIQUE. RECUPERE.';
   const rodDetalheBruto =
-    slide.rodapeDetalhe || 'Retire na Sala D3 (SEAC) · seg–sex, 07h30–21h00';
+    slide.rodapeDetalhe || 'Retire na Sala D3 · seg–sex, 07h30–21h00 · doc. com foto';
   const rodBioBruta = 'Acervo completo: link na bio';
 
   // Reserva da faixa patrimonial dedicada (fora do cartão e fora do rodapé, sem colisão)
   const faixaPatrimonialSpec = ehPaisagem
     ? { ativa: false, altura: 0, gapAcima: 0, gapAbaixo: 0, escalaCasarao: 0, escalaRotunda: 0, fontEditorial: 0 }
     : formato === 'story'
-      ? { ativa: true, altura: 128, gapAcima: 24, gapAbaixo: 22, escalaCasarao: 1.12, escalaRotunda: 1.12, fontEditorial: 24 }
+      ? { ativa: true, altura: 124, gapAcima: 24, gapAbaixo: 20, escalaCasarao: 1.12, escalaRotunda: 1.12, fontEditorial: 24 }
       : formato === 'quadrado'
         ? { ativa: true, altura: 76, gapAcima: 18, gapAbaixo: 14, escalaCasarao: 0.76, escalaRotunda: 0.78, fontEditorial: 18 }
-        : { ativa: true, altura: 102, gapAcima: 24, gapAbaixo: 20, escalaCasarao: 0.96, escalaRotunda: 0.98, fontEditorial: 22 };
+        : { ativa: true, altura: 100, gapAcima: 24, gapAbaixo: 20, escalaCasarao: 0.96, escalaRotunda: 0.98, fontEditorial: 22 };
 
   function tentarComRodape(ocultarBioRodape: boolean) {
-    const rodPadTop = ehPaisagem ? 8 : formato === 'quadrado' ? 14 : 18;
-    const rodTituloFont = ehPaisagem ? 20 : formato === 'story' ? 30 : formato === 'quadrado' ? 24 : 26;
-    const rodSubFont = ehPaisagem ? 18 : formato === 'story' ? 25 : formato === 'quadrado' ? 20 : 22;
+    const rodPadTop = ehPaisagem ? 6 : formato === 'quadrado' ? 14 : 18;
+    const rodTituloFont = ehPaisagem ? 18 : formato === 'story' ? 30 : formato === 'quadrado' ? 24 : 26;
+    const rodSubFont = ehPaisagem ? 17 : formato === 'story' ? 25 : formato === 'quadrado' ? 20 : 22;
     const rodTituloH = Math.round(rodTituloFont * 1.2);
-    const rodSubLineH = Math.round(rodSubFont * 1.3);
+    const rodSubLineH = Math.round(rodSubFont * 1.25);
 
     let rodLogoW = 0;
     let rodLogoH = 0;
@@ -948,39 +981,43 @@ export function resolverCenaPostInstagram(
       }
     }
 
-    const rodTextoMaxW = Math.max(160, areaW - (rodLogoW > 0 ? rodLogoW + 18 : 0));
+    const rodMargemDirSegura = ehPaisagem ? 12 : 0;
+    const rodTextoMaxW = Math.max(
+      160,
+      areaW - rodMargemDirSegura - (rodLogoW > 0 ? rodLogoW + 18 : 0)
+    );
     const rodChamadaFonteCss = `800 ${rodTituloFont}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
     const rodSubFonteCssCalc = `500 ${rodSubFont}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
+    const rodEditorialFonteCss = `italic 500 17px ${TIPOGRAFIA_SIGAP.editorial.stack}`;
+    const rodEditorialW = ehPaisagem
+      ? medirTexto('Entre Trilhos e Memórias', rodEditorialFonteCss)
+      : 0;
+    const rodChamadaMaxW = ehPaisagem
+      ? Math.max(220, rodTextoMaxW - rodEditorialW - 24)
+      : rodTextoMaxW;
     const rodChamadaLinhasTxt = quebrarLinhas(
       medirTexto,
       rodChamadaFonteCss,
       rodChamadaBruta,
-      rodTextoMaxW,
+      rodChamadaMaxW,
       ehPaisagem ? 1 : 2
     ).linhas;
 
     const rodChamadaW =
       rodChamadaLinhasTxt.length === 1
         ? medirTexto(rodChamadaLinhasTxt[0], rodChamadaFonteCss)
-        : rodTextoMaxW;
+        : rodChamadaMaxW;
     const rodDetalheW = medirTexto(rodDetalheBruto, rodSubFonteCssCalc);
-    const paisagemRodapeEmLinha =
-      ehPaisagem &&
-      rodChamadaLinhasTxt.length === 1 &&
-      rodChamadaW + 24 + rodDetalheW <= rodTextoMaxW;
+    const paisagemEditorialNoRodape =
+      ehPaisagem && rodChamadaW + 24 + rodEditorialW <= rodTextoMaxW;
+    const paisagemRodapeEmLinha = false;
 
     const numChamadaLinhas = Math.max(1, rodChamadaLinhasTxt.length);
-    const numSubLinhas = ehPaisagem
-      ? paisagemRodapeEmLinha
-        ? 0
-        : 1
-      : ocultarBioRodape
-        ? 1
-        : 2;
+    const numSubLinhas = ehPaisagem ? 1 : ocultarBioRodape ? 1 : 2;
     const rodTextosH =
       numChamadaLinhas * rodTituloH +
       numSubLinhas * rodSubLineH +
-      (numSubLinhas > 0 ? 4 : 0);
+      (numSubLinhas > 0 ? (ehPaisagem ? 2 : 4) : 0);
 
     const rodContentH = Math.max(rodTextosH, rodLogoH);
     const rodTopY = H - padBottom - rodContentH - rodPadTop;
@@ -993,10 +1030,10 @@ export function resolverCenaPostInstagram(
     const midBottom = rodTopY - reservaFaixa;
     const midH = Math.max(80, midBottom - midTop);
 
-    const seloH = ehPaisagem ? 34 : formato === 'quadrado' ? 42 : 46;
-    const fotoColLargura = ehPaisagem ? 314 : 356;
-    const painelColLargura = 296;
-    const colGap = ehPaisagem ? 24 : 28;
+    const seloH = ehPaisagem ? 32 : formato === 'quadrado' ? 42 : 46;
+    const fotoColLargura = ehPaisagem ? 292 : 336;
+    const painelColLargura = 264;
+    const colGap = ehPaisagem ? 22 : 24;
 
     function medirEstado(opts: {
       tituloFont: number;
@@ -1007,10 +1044,10 @@ export function resolverCenaPostInstagram(
     }) {
       const gapSeloCard = opts.compacto
         ? ehPaisagem
-          ? 8
+          ? 6
           : 14
         : ehPaisagem
-          ? 10
+          ? 8
           : formato === 'quadrado'
             ? 16
             : 18;
@@ -1020,22 +1057,22 @@ export function resolverCenaPostInstagram(
           ? 20
           : 28
         : ehPaisagem
-          ? 26
+          ? 24
           : formato === 'quadrado'
-            ? 34
-            : 40;
+            ? 32
+            : 36;
       const ehStorySemFotoLista = formato === 'story' && !temFoto && !temLista;
       const cardPadY = opts.compacto
         ? ehPaisagem
           ? 12
           : 18
         : ehPaisagem
-          ? 16
+          ? 14
           : ehStorySemFotoLista
-            ? 34
+            ? 32
             : formato === 'quadrado'
-              ? 26
-              : 30;
+              ? 24
+              : 26;
       const painelAltAtivo = usaPainelAltDisponivel && !opts.ocultarPainelAlt;
       const ehDoisColunasEfetivo =
         (temFoto && (formato === 'quadrado' || ehPaisagem)) ||
@@ -1153,19 +1190,43 @@ export function resolverCenaPostInstagram(
       const metaRotUpperFonteCss = `700 ${metaLabelSize}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
       const metaValFonteCss = `700 ${metaFontSize}px ${TIPOGRAFIA_SIGAP.corpo.stack}`;
 
+      const ehObjetoComLocal = modulos.some((m) => ehRotuloLocalObjeto(m.rotulo));
+
       let metaBlocoH = 0;
       let modoModulos: 'paisagem_inline' | 'lista_duas_colunas' | 'grade_colunas' =
         'grade_colunas';
       let valorLinhaHGrade = Math.round(metaFontSize * 1.22);
 
       const celulasPreCalculadas: {
-        rotuloUpper: string;
-        valorLinhas: string[];
-        corBarra: string;
-      }[] = [];
+          relX: number;
+          relY: number;
+          largura: number;
+          altura: number;
+          padX: number;
+          padY: number;
+          rotuloUpper: string;
+          rotuloFonteCss: string;
+          rotuloCor: string;
+          rotuloXOffset: number;
+          rotuloYOffset: number;
+          iconeTam: number;
+          iconeTipo: 'map_pin' | 'clock' | 'calendar' | null;
+          valorYOffset: number;
+          valorLinhas: string[];
+          valorFonteCss: string;
+          valorLinhaH: number;
+          corBarra: string;
+        }[] = [];
 
       const paisagemPreCalculado: {
+        iconeTam: number;
+        iconeTipo: 'map_pin' | 'clock' | 'calendar' | null;
+        iconeCorTraco?: string;
+        iconeRelX: number;
+        iconeRelY: number;
         rotulo: string;
+        rotuloFonteCss: string;
+        rotuloCor: string;
         wRot: number;
         relX: number;
         relY: number;
@@ -1173,7 +1234,11 @@ export function resolverCenaPostInstagram(
       }[] = [];
 
       const listaColPreCalculada: {
+        iconeTam: number;
+        iconeRelY: number;
         rotulo: string;
+        rotuloFonteCss: string;
+        rotuloCor: string;
         wRot: number;
         relY: number;
         valorLinhas: { texto: string; relX: number; relY: number }[];
@@ -1182,68 +1247,386 @@ export function resolverCenaPostInstagram(
       if (ehPaisagem) {
         modoModulos = 'paisagem_inline';
         let curX = 0;
-        let curY = 4;
+        let curY = 2;
         let linhasUsadas = 0;
-        for (const m of modulos) {
-          const rot = `${m.rotulo}:`;
-          const wRot = medirTexto(rot, metaRotFonteCss);
-          const wVal = medirTexto(m.valor, metaValFonteCss);
-          const espDisp = Math.max(40, textoAreaW - wRot - 8);
-          if (wRot + 8 + wVal > textoAreaW) {
-            if (curX > 0) {
-              curY += metaLineH;
-              linhasUsadas += 1;
-              curX = 0;
-            }
-            const wrapped = quebrarLinhas(
-              medirTexto,
-              metaValFonteCss,
-              m.valor,
-              espDisp,
-              10
-            ).linhas;
-            const linhasEfetivas = wrapped.length > 0 ? wrapped : [m.valor];
+
+        if (ehObjetoComLocal) {
+          const localIdx = modulos.findIndex((m) => ehRotuloLocalObjeto(m.rotulo));
+          const localMod = modulos[localIdx];
+          const outrosModulos = modulos.filter((_, i) => i !== localIdx);
+          const iconeTam = opts.compacto ? 16 : 18;
+          const rotLocal = `${localMod.rotulo.toUpperCase()}:`;
+          const rotLocalFonteCss = `700 ${opts.compacto ? 14 : 15}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+          const wRotLocal = medirTexto(rotLocal, rotLocalFonteCss);
+          const rotRelX = iconeTam + 7;
+          const inlineValRelX = rotRelX + wRotLocal + 8;
+          const valorLocalTexto = (localMod.valor || '').trim() || FALLBACK_LOCAL_NAO_INFORMADO;
+          const wValLocal = medirTexto(valorLocalTexto, metaValFonteCss);
+
+          if (inlineValRelX + wValLocal <= textoAreaW) {
             paisagemPreCalculado.push({
-              rotulo: rot,
-              wRot,
-              relX: curX,
-              relY: curY,
-              valorLinhas: linhasEfetivas.map((ln, idx) => ({
-                texto: ln,
-                relX: curX + wRot + 8,
-                relY: curY + idx * metaLineH,
-              })),
-            });
-            curY += linhasEfetivas.length * metaLineH;
-            linhasUsadas += linhasEfetivas.length;
-            curX = 0;
-          } else {
-            if (linhasUsadas === 0 && curX === 0) {
-              linhasUsadas = 0;
-            }
-            if (curX + wRot + 8 + wVal > textoAreaW && curX > 0) {
-              curY += metaLineH;
-              linhasUsadas += 1;
-              curX = 0;
-            }
-            paisagemPreCalculado.push({
-              rotulo: rot,
-              wRot,
-              relX: curX,
-              relY: curY,
+              iconeTam,
+              iconeTipo: 'map_pin',
+              iconeRelX: 0,
+              iconeRelY: curY + 2,
+              rotulo: rotLocal,
+              rotuloFonteCss: rotLocalFonteCss,
+              rotuloCor: PALETA_SIGAP.verdeHistorico,
+              wRot: wRotLocal,
+              relX: rotRelX,
+              relY: curY + 2,
               valorLinhas: [
                 {
-                  texto: m.valor,
-                  relX: curX + wRot + 8,
+                  texto: valorLocalTexto,
+                  relX: inlineValRelX,
                   relY: curY,
                 },
               ],
             });
-            curX += wRot + 8 + wVal + 18;
+            curY += metaLineH + 3;
+            linhasUsadas += 1;
+          } else {
+            const rotLineH = Math.round(metaLineH * 0.84);
+            const wrapped = quebrarLinhas(
+              medirTexto,
+              metaValFonteCss,
+              valorLocalTexto,
+              textoAreaW,
+              8
+            ).linhas;
+            const linhasEfetivas = wrapped.length > 0 ? wrapped : [valorLocalTexto];
+            paisagemPreCalculado.push({
+              iconeTam,
+              iconeTipo: 'map_pin',
+              iconeRelX: 0,
+              iconeRelY: curY + 1,
+              rotulo: rotLocal,
+              rotuloFonteCss: rotLocalFonteCss,
+              rotuloCor: PALETA_SIGAP.verdeHistorico,
+              wRot: wRotLocal,
+              relX: rotRelX,
+              relY: curY + 1,
+              valorLinhas: linhasEfetivas.map((ln, idx) => ({
+                texto: ln,
+                relX: 0,
+                relY: curY + rotLineH + idx * metaLineH,
+              })),
+            });
+            curY += rotLineH + linhasEfetivas.length * metaLineH + 3;
+            linhasUsadas += 1 + linhasEfetivas.length;
           }
+
+          curX = 0;
+          for (const m of outrosModulos) {
+            const rotTrim = m.rotulo.trim().toLowerCase();
+            const iconeTipoOutro: 'clock' | 'calendar' | null =
+              rotTrim === 'turno'
+                ? 'clock'
+                : rotTrim === 'data' || rotTrim === 'devolvido em'
+                  ? 'calendar'
+                  : null;
+            const iconeOutroTam = iconeTipoOutro ? (opts.compacto ? 14 : 15) : 0;
+            const offsetIcone = iconeOutroTam > 0 ? iconeOutroTam + 6 : 0;
+            const ehSituacaoSucesso =
+              ehDevolvido && (rotTrim === 'situação' || rotTrim === 'devolvido em');
+            const corRotOutro = ehSituacaoSucesso
+              ? PALETA_SIGAP.verdeTextoClaro
+              : PALETA_SIGAP.textoSuave;
+            const corIconeOutro = ehSituacaoSucesso
+              ? PALETA_SIGAP.verdeAcao
+              : PALETA_SIGAP.verdeHistorico;
+
+            const rot = `${m.rotulo}:`;
+            const wRot = medirTexto(rot, metaRotFonteCss);
+            const wVal = medirTexto(m.valor, metaValFonteCss);
+            const espDisp = Math.max(40, textoAreaW - offsetIcone - wRot - 8);
+            if (offsetIcone + wRot + 8 + wVal > textoAreaW) {
+              if (curX > 0) {
+                curY += metaLineH;
+                curX = 0;
+              }
+              const wrapped = quebrarLinhas(
+                medirTexto,
+                metaValFonteCss,
+                m.valor,
+                espDisp,
+                4
+              ).linhas;
+              const linhasEfetivas = wrapped.length > 0 ? wrapped : [m.valor];
+              paisagemPreCalculado.push({
+                iconeTam: iconeOutroTam,
+                iconeTipo: iconeTipoOutro,
+                iconeCorTraco: corIconeOutro,
+                iconeRelX: curX,
+                iconeRelY: curY + Math.max(1, Math.round((metaLineH - iconeOutroTam) / 2)) - 2,
+                rotulo: rot,
+                rotuloFonteCss: metaRotFonteCss,
+                rotuloCor: corRotOutro,
+                wRot,
+                relX: curX + offsetIcone,
+                relY: curY,
+                valorLinhas: linhasEfetivas.map((ln, idx) => ({
+                  texto: ln,
+                  relX: curX + offsetIcone + wRot + 8,
+                  relY: curY + idx * metaLineH,
+                })),
+              });
+              curY += linhasEfetivas.length * metaLineH;
+              curX = 0;
+            } else {
+              if (curX + offsetIcone + wRot + 8 + wVal > textoAreaW && curX > 0) {
+                curY += metaLineH;
+                curX = 0;
+              }
+              paisagemPreCalculado.push({
+                iconeTam: iconeOutroTam,
+                iconeTipo: iconeTipoOutro,
+                iconeCorTraco: corIconeOutro,
+                iconeRelX: curX,
+                iconeRelY: curY + Math.max(1, Math.round((metaLineH - iconeOutroTam) / 2)) - 2,
+                rotulo: rot,
+                rotuloFonteCss: metaRotFonteCss,
+                rotuloCor: corRotOutro,
+                wRot,
+                relX: curX + offsetIcone,
+                relY: curY,
+                valorLinhas: [
+                  {
+                    texto: m.valor,
+                    relX: curX + offsetIcone + wRot + 8,
+                    relY: curY,
+                  },
+                ],
+              });
+              curX += offsetIcone + wRot + 8 + wVal + 18;
+            }
+          }
+          metaBlocoH = curX > 0 ? curY + metaLineH : curY;
+        } else {
+          for (const m of modulos) {
+            const rot = `${m.rotulo}:`;
+            const wRot = medirTexto(rot, metaRotFonteCss);
+            const wVal = medirTexto(m.valor, metaValFonteCss);
+            const espDisp = Math.max(40, textoAreaW - wRot - 8);
+            if (wRot + 8 + wVal > textoAreaW) {
+              if (curX > 0) {
+                curY += metaLineH;
+                linhasUsadas += 1;
+                curX = 0;
+              }
+              const wrapped = quebrarLinhas(
+                medirTexto,
+                metaValFonteCss,
+                m.valor,
+                espDisp,
+                10
+              ).linhas;
+              const linhasEfetivas = wrapped.length > 0 ? wrapped : [m.valor];
+              paisagemPreCalculado.push({
+                iconeTam: 0,
+                iconeTipo: null,
+                iconeRelX: 0,
+                iconeRelY: 0,
+                rotulo: rot,
+                rotuloFonteCss: metaRotFonteCss,
+                rotuloCor: PALETA_SIGAP.textoSuave,
+                wRot,
+                relX: curX,
+                relY: curY,
+                valorLinhas: linhasEfetivas.map((ln, idx) => ({
+                  texto: ln,
+                  relX: curX + wRot + 8,
+                  relY: curY + idx * metaLineH,
+                })),
+              });
+              curY += linhasEfetivas.length * metaLineH;
+              linhasUsadas += linhasEfetivas.length;
+              curX = 0;
+            } else {
+              if (linhasUsadas === 0 && curX === 0) {
+                linhasUsadas = 0;
+              }
+              if (curX + wRot + 8 + wVal > textoAreaW && curX > 0) {
+                curY += metaLineH;
+                linhasUsadas += 1;
+                curX = 0;
+              }
+              paisagemPreCalculado.push({
+                iconeTam: 0,
+                iconeTipo: null,
+                iconeRelX: 0,
+                iconeRelY: 0,
+                rotulo: rot,
+                rotuloFonteCss: metaRotFonteCss,
+                rotuloCor: PALETA_SIGAP.textoSuave,
+                wRot,
+                relX: curX,
+                relY: curY,
+                valorLinhas: [
+                  {
+                    texto: m.valor,
+                    relX: curX + wRot + 8,
+                    relY: curY,
+                  },
+                ],
+              });
+              curX += wRot + 8 + wVal + 18;
+            }
+          }
+          const totalRows = Math.max(1, curX > 0 ? linhasUsadas + 1 : linhasUsadas);
+          metaBlocoH = 4 + totalRows * metaLineH;
         }
-        const totalRows = Math.max(1, curX > 0 ? linhasUsadas + 1 : linhasUsadas);
-        metaBlocoH = 4 + totalRows * metaLineH;
+      } else if (ehObjetoComLocal) {
+        // Feed Retrato (4:5), Quadrado (1:1) e Stories/Reels (9:16): grade Bento 1+2 padronizada
+        modoModulos = 'grade_colunas';
+        const localIdx = modulos.findIndex((m) => ehRotuloLocalObjeto(m.rotulo));
+        const localMod = modulos[localIdx];
+        const outrosModulos = modulos.filter((_, i) => i !== localIdx).slice(0, 2);
+        const ehStory = formato === 'story';
+        const ehQuadrado = formato === 'quadrado';
+
+        const cellOffsetY = opts.compacto ? 8 : 10;
+        const padXCel = ehQuadrado ? 14 : 16;
+        const padYCel = ehQuadrado
+          ? opts.compacto
+            ? 9
+            : 11
+          : opts.compacto
+            ? 10
+            : 13;
+        const iconeTam = ehStory ? (opts.compacto ? 20 : 22) : ehQuadrado ? 16 : 18;
+        const rotLabelSize = ehStory
+          ? opts.compacto
+            ? 17
+            : 18
+          : ehQuadrado
+            ? opts.compacto
+              ? 14
+              : 15
+            : opts.compacto
+              ? 15
+              : 16;
+        const rotFonteCss = `700 ${rotLabelSize}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+        const rotLinhaH = ehStory ? 22 : ehQuadrado ? 19 : 21;
+
+        const valFontPx = ehStory
+          ? opts.compacto
+            ? 24
+            : ehStorySemFotoLista
+              ? 28
+              : 26
+          : ehQuadrado
+            ? opts.compacto
+              ? 20
+              : 21
+            : opts.compacto
+              ? 22
+              : 24;
+        const localValFonteCss = `800 ${valFontPx}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+        const row2ValFonteCss = `700 ${valFontPx}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+        const valLinhaH = Math.round(valFontPx * 1.2);
+        const gapRotVal = 5;
+
+        const localTextoSeguro = (localMod.valor || '').trim() || FALLBACK_LOCAL_NAO_INFORMADO;
+        const localValLinhasRaw = quebrarLinhas(
+          medirTexto,
+          localValFonteCss,
+          localTextoSeguro,
+          Math.max(80, textoAreaW - padXCel * 2),
+          5
+        ).linhas;
+        const localValLinhas =
+          localValLinhasRaw.length > 0 ? localValLinhasRaw : [localTextoSeguro];
+        const row1H =
+          padYCel * 2 + rotLinhaH + gapRotVal + localValLinhas.length * valLinhaH;
+
+        celulasPreCalculadas.push({
+          relX: 0,
+          relY: 0,
+          largura: textoAreaW,
+          altura: row1H,
+          padX: padXCel,
+          padY: padYCel,
+          rotuloUpper: localMod.rotulo.toUpperCase(),
+          rotuloFonteCss: rotFonteCss,
+          rotuloCor: PALETA_SIGAP.verdeHistorico,
+          rotuloXOffset: padXCel + iconeTam + 8,
+          rotuloYOffset: padYCel + Math.max(0, Math.round((iconeTam - rotLabelSize) / 2)),
+          iconeTam,
+          iconeTipo: 'map_pin',
+          valorYOffset: padYCel + rotLinhaH + gapRotVal,
+          valorLinhas: localValLinhas,
+          valorFonteCss: localValFonteCss,
+          valorLinhaH: valLinhaH,
+          corBarra: PALETA_SIGAP.vermelhoInstitucional,
+        });
+
+        let row2H = 0;
+        const gapRows = ehQuadrado ? (opts.compacto ? 8 : 10) : 12;
+        if (outrosModulos.length > 0) {
+          const colsRow2 = outrosModulos.length;
+          const colGapMeta = ehQuadrado ? 10 : 12;
+          const row2CellW = Math.floor(
+            (textoAreaW - colGapMeta * (colsRow2 - 1)) / colsRow2
+          );
+
+          let maxLinesRow2 = 1;
+          const row2Tmp = outrosModulos.map((m) => {
+            const vLinhas = quebrarLinhas(
+              medirTexto,
+              row2ValFonteCss,
+              m.valor,
+              Math.max(60, row2CellW - padXCel * 2),
+              3
+            ).linhas;
+            const linhasEf = vLinhas.length > 0 ? vLinhas : [m.valor];
+            maxLinesRow2 = Math.max(maxLinesRow2, linhasEf.length);
+            return { m, linhasEf };
+          });
+          row2H = padYCel * 2 + rotLinhaH + gapRotVal + maxLinesRow2 * valLinhaH;
+
+          row2Tmp.forEach((entry, idx) => {
+            const isUltimo = idx === row2Tmp.length - 1;
+            const cxRel = idx * (row2CellW + colGapMeta);
+            const cellWAtual = isUltimo ? textoAreaW - cxRel : row2CellW;
+            const rotTrim = entry.m.rotulo.trim().toLowerCase();
+            const iconeTipoCell: 'clock' | 'calendar' | null =
+              rotTrim === 'turno'
+                ? 'clock'
+                : rotTrim === 'data' || rotTrim === 'devolvido em'
+                  ? 'calendar'
+                  : null;
+            const ehSituacaoSucesso =
+              ehDevolvido && (rotTrim === 'situação' || rotTrim === 'devolvido em');
+            celulasPreCalculadas.push({
+              relX: cxRel,
+              relY: row1H + gapRows,
+              largura: cellWAtual,
+              altura: row2H,
+              padX: padXCel,
+              padY: padYCel,
+              rotuloUpper: entry.m.rotulo.toUpperCase(),
+              rotuloFonteCss: rotFonteCss,
+              rotuloCor: ehSituacaoSucesso ? PALETA_SIGAP.verdeTextoClaro : PALETA_SIGAP.textoSuave,
+              rotuloXOffset: padXCel + (iconeTipoCell ? iconeTam + 7 : 0),
+              rotuloYOffset:
+                padYCel +
+                (iconeTipoCell ? Math.max(0, Math.round((iconeTam - rotLabelSize) / 2)) : 0),
+              iconeTam: iconeTipoCell ? iconeTam : 0,
+              iconeTipo: iconeTipoCell,
+              valorYOffset: padYCel + rotLinhaH + gapRotVal,
+              valorLinhas: entry.linhasEf,
+              valorFonteCss: row2ValFonteCss,
+              valorLinhaH: valLinhaH,
+              corBarra: ehSituacaoSucesso
+                ? PALETA_SIGAP.verdeAcao
+                : PALETA_SIGAP.verdeHistorico,
+            });
+          });
+        }
+
+        valorLinhaHGrade = valLinhaH;
+        metaBlocoH = cellOffsetY + row1H + (outrosModulos.length > 0 ? gapRows + row2H : 0);
       } else if (ehDoisColunasEfetivo) {
         modoModulos = 'lista_duas_colunas';
         let totalH = 0;
@@ -1261,7 +1644,11 @@ export function resolverCenaPostInstagram(
           ).linhas;
           const linhasEfetivas = linhasRaw.length > 0 ? linhasRaw : [m.valor];
           listaColPreCalculada.push({
+            iconeTam: 0,
+            iconeRelY: 0,
             rotulo: rot,
+            rotuloFonteCss: metaRotFonteCss,
+            rotuloCor: PALETA_SIGAP.textoSuave,
             wRot,
             relY,
             valorLinhas: linhasEfetivas.map((ln, idx) => ({
@@ -1280,56 +1667,79 @@ export function resolverCenaPostInstagram(
         const colGapMeta = 12;
         const cellW = Math.floor((textoAreaW - colGapMeta * (cols - 1)) / cols);
         let maxLinesCell = 1;
-        modulos.slice(0, 3).forEach((m, idx) => {
-          const valorLinhas = quebrarLinhas(
+        const cellPadX = formato === 'quadrado' ? 14 : 16;
+        const cellPadY = opts.compacto ? 11 : 14;
+        const rotLabelSizeCom = formato === 'story' ? 18 : formato === 'quadrado' ? 15 : 16;
+        const rotFonteCom = `700 ${rotLabelSizeCom}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+        const valFonteCom = `700 ${metaFontSize}px ${TIPOGRAFIA_SIGAP.titulo.stack}`;
+        valorLinhaHGrade = Math.round(metaFontSize * 1.2);
+        const tmpCels = modulos.slice(0, 3).map((m, idx) => {
+          const valorLinhasRaw = quebrarLinhas(
             medirTexto,
-            metaValFonteCss,
+            valFonteCom,
             m.valor,
-            Math.max(60, cellW - 24),
+            Math.max(60, cellW - cellPadX * 2),
             4
           ).linhas;
+          const valorLinhas = valorLinhasRaw.length > 0 ? valorLinhasRaw : [m.valor];
           maxLinesCell = Math.max(maxLinesCell, valorLinhas.length);
+          return {
+            m,
+            idx,
+            valorLinhas,
+          };
+        });
+        const cellH = cellPadY * 2 + 21 + 5 + maxLinesCell * valorLinhaHGrade;
+        tmpCels.forEach(({ m, idx, valorLinhas }) => {
           celulasPreCalculadas.push({
+            relX: idx * (cellW + colGapMeta),
+            relY: 0,
+            largura: cellW,
+            altura: cellH,
+            padX: cellPadX,
+            padY: cellPadY,
             rotuloUpper: m.rotulo.toUpperCase(),
-            valorLinhas: valorLinhas.length > 0 ? valorLinhas : [m.valor],
+            rotuloFonteCss: rotFonteCom,
+            rotuloCor: PALETA_SIGAP.textoSuave,
+            rotuloXOffset: cellPadX,
+            rotuloYOffset: cellPadY,
+            iconeTam: 0,
+            iconeTipo: null,
+            valorYOffset: cellPadY + 26,
+            valorLinhas,
+            valorFonteCss: valFonteCom,
+            valorLinhaH: valorLinhaHGrade,
             corBarra:
               idx === 0 ? PALETA_SIGAP.vermelhoInstitucional : PALETA_SIGAP.verdeHistorico,
           });
         });
-        const cellPadY = opts.compacto ? 12 : 16;
-        valorLinhaHGrade = Math.round(metaFontSize * 1.22);
-        metaBlocoH =
-          (opts.compacto ? 10 : 14) +
-          cellPadY * 2 +
-          22 +
-          4 +
-          maxLinesCell * valorLinhaHGrade;
+        metaBlocoH = (opts.compacto ? 10 : 12) + cellH;
       }
 
       const fotoTopoH =
         temFoto && !ehDoisColunasEfetivo
           ? opts.compacto
             ? formato === 'story'
-              ? 330
-              : 245
+              ? 260
+              : 235
             : formato === 'story'
-              ? 410
-              : 320
+              ? 320
+              : 290
           : 0;
 
       const painelAltTopoH =
         painelAltAtivo && !ehPaisagem
           ? opts.compacto
             ? formato === 'story'
-              ? 188
+              ? 76
               : formato === 'quadrado'
-                ? 96
-                : 132
+                ? 52
+                : 64
             : formato === 'story'
-              ? 248
+              ? 92
               : formato === 'quadrado'
-                ? 124
-                : 176
+                ? 60
+                : 76
           : 0;
 
       let conteudoTextoH =
@@ -1344,10 +1754,10 @@ export function resolverCenaPostInstagram(
       if (ehDoisColunasEfetivo) {
         const minColH = ehPaisagem
           ? opts.compacto
-            ? 168
+            ? 162
             : temFoto
-              ? 204
-              : 210
+              ? 198
+              : 196
           : opts.compacto
             ? 240
             : 296;
@@ -1480,6 +1890,9 @@ export function resolverCenaPostInstagram(
     return {
       ocultarBioRodape,
       paisagemRodapeEmLinha,
+      paisagemEditorialNoRodape,
+      rodEditorialFonteCss,
+      rodEditorialW,
       rodPadTop,
       rodTituloFont,
       rodSubFont,
@@ -1532,13 +1945,13 @@ export function resolverCenaPostInstagram(
   const seloPadDir = ehPaisagem ? 18 : 24;
   const seloW = Math.round(seloTextoW + seloPadEsq + seloPadDir);
 
-  // Indicador lateral / slide
-  const indicadorAtivo = !ehPaisagem;
+  // Indicador institucional / slide (ativo nos 4 formatos, sem coordenadas não verificadas)
+  const indicadorAtivo = true;
   const indicadorTexto =
     typeof indiceSlide === 'number' && typeof totalSlides === 'number' && totalSlides > 1
       ? `SLIDE ${String(indiceSlide + 1).padStart(2, '0')}/${String(totalSlides).padStart(2, '0')}`
-      : '5°47′S · ROCAS';
-  const indicadorFonteCss = `600 20px ${TIPOGRAFIA_SIGAP.mono.stack}`;
+      : IDENTIFICACAO_INSTITUCIONAL_LOCAL;
+  const indicadorFonteCss = `600 ${ehPaisagem ? 17 : 20}px ${TIPOGRAFIA_SIGAP.mono.stack}`;
   const indicadorW = indicadorAtivo ? medirTexto(indicadorTexto, indicadorFonteCss) : 0;
 
   // Cartão principal branco
@@ -1575,7 +1988,7 @@ export function resolverCenaPostInstagram(
     : cardX + layoutFinal.cardPadX;
   const fotoY = cardY + 6 + layoutFinal.cardPadY;
 
-  // Painel patrimonial alternativo (para peças sem fotografia)
+  // Painel patrimonial alternativo (elemento gráfico arquitetônico compacto sem repetições)
   let painelAlternativoCena: CenaPostInstagram['miolo']['painelAlternativo'] = null;
   if (layoutFinal.painelAltAtivo) {
     const modoPainel = ehPaisagem ? 'painel_lateral' : 'faixa_interna';
@@ -1590,16 +2003,11 @@ export function resolverCenaPostInstagram(
       : cardX + layoutFinal.cardPadX;
     const pY = cardY + 6 + layoutFinal.cardPadY;
 
-    const seloPainelTexto = slide.documentoPessoal
-      ? 'SIGILO INSTITUCIONAL LGPD'
+    const etiquetaInstitucional = slide.documentoPessoal
+      ? 'SIGILO · LGPD'
       : ehDevolvido
-        ? 'OBJETO RESTITUÍDO · VIA LIVRE'
-        : templateAtivo === 'aguardando'
-          ? 'ACERVO OFICIAL · SEAC'
-          : resolverSeloTextoPost(slide);
-    const subPainelTexto = slide.documentoPessoal
-      ? 'Identidade preservada · Retirada mediante conferência na Sala D3'
-      : 'IFRN Campus Natal – Centro Histórico · Prédio das Rocas';
+        ? 'VIA LIVRE · SIGAP'
+        : 'ACERVO · SIGAP';
 
     painelAlternativoCena = {
       modo: modoPainel,
@@ -1611,20 +2019,20 @@ export function resolverCenaPostInstagram(
       fundo: PALETA_SIGAP.papelSuave,
       bordaCor: supClara.papelBorda,
       bordaLargura: 1.5,
-      corAcento: ehDevolvido ? PALETA_SIGAP.verdeAcao : PALETA_SIGAP.vermelhoInstitucional,
+      corAcento: PALETA_SIGAP.vermelhoInstitucional,
       corSecundaria: PALETA_SIGAP.verdeHistorico,
       corTraco: PALETA_SIGAP.verdeHistorico,
       corTexto: PALETA_SIGAP.textoPrincipal,
       corSubtexto: PALETA_SIGAP.textoSecundario,
       desenhoRotunda: ehPaisagem,
-      coordenadaTexto: '5°47′S · NATAL – RN',
-      tituloSelo: seloPainelTexto,
-      subtituloTexto: subPainelTexto,
-      editorialTexto: ehPaisagem ? 'Entre Trilhos e Memórias' : null,
-      editorialFonteCss: `italic 500 ${ehPaisagem ? 18 : 20}px ${TIPOGRAFIA_SIGAP.editorial.stack}`,
-      monoFonteCss: `600 ${ehPaisagem ? 15 : 17}px ${TIPOGRAFIA_SIGAP.mono.stack}`,
-      seloFonteCss: `800 ${ehPaisagem ? 17 : formato === 'story' ? 24 : 21}px ${TIPOGRAFIA_SIGAP.titulo.stack}`,
-      subtituloFonteCss: `500 ${ehPaisagem ? 15 : formato === 'story' ? 19 : 17}px ${TIPOGRAFIA_SIGAP.corpo.stack}`,
+      etiquetaInstitucional,
+      tituloSelo: '',
+      subtituloTexto: '',
+      editorialTexto: null,
+      editorialFonteCss: `italic 500 ${ehPaisagem ? 17 : 20}px ${TIPOGRAFIA_SIGAP.editorial.stack}`,
+      monoFonteCss: `600 ${ehPaisagem ? 15 : formato === 'quadrado' ? 15 : 16}px ${TIPOGRAFIA_SIGAP.mono.stack}`,
+      seloFonteCss: `800 ${ehPaisagem ? 17 : formato === 'story' ? 22 : 19}px ${TIPOGRAFIA_SIGAP.titulo.stack}`,
+      subtituloFonteCss: `500 ${ehPaisagem ? 15 : formato === 'story' ? 18 : 16}px ${TIPOGRAFIA_SIGAP.corpo.stack}`,
     };
   }
 
@@ -1816,11 +2224,22 @@ export function resolverCenaPostInstagram(
   const paisagemItens: ItemModuloInlineCena[] =
     layoutFinal.modoModulos === 'paisagem_inline'
       ? layoutFinal.paisagemPreCalculado.map((it) => ({
+          iconeLocalizacao:
+            it.iconeTam > 0
+              ? {
+                  tipo: it.iconeTipo ?? 'map_pin',
+                  x: modulosX + it.iconeRelX,
+                  y: modulosY + it.iconeRelY,
+                  tamanho: it.iconeTam,
+                  corTraco: it.iconeCorTraco ?? PALETA_SIGAP.verdeHistorico,
+                  corPonto: PALETA_SIGAP.vermelhoInstitucional,
+                }
+              : null,
           rotulo: it.rotulo,
           rotuloX: modulosX + it.relX,
           rotuloY: modulosY + it.relY + 2,
-          rotuloFonteCss: layoutFinal.metaRotFonteCss,
-          rotuloCor: PALETA_SIGAP.textoSuave,
+          rotuloFonteCss: it.rotuloFonteCss,
+          rotuloCor: it.rotuloCor,
           valorLinhas: it.valorLinhas.map((vl) => ({
             texto: vl.texto,
             x: modulosX + vl.relX,
@@ -1834,11 +2253,21 @@ export function resolverCenaPostInstagram(
   const listaColunaItens: ItemModuloInlineCena[] =
     layoutFinal.modoModulos === 'lista_duas_colunas'
       ? layoutFinal.listaColPreCalculada.map((it) => ({
+          iconeLocalizacao:
+            it.iconeTam > 0
+              ? {
+                  x: modulosX,
+                  y: modulosY + it.iconeRelY,
+                  tamanho: it.iconeTam,
+                  corTraco: PALETA_SIGAP.verdeHistorico,
+                  corPonto: PALETA_SIGAP.vermelhoInstitucional,
+                }
+              : null,
           rotulo: it.rotulo,
           rotuloX: modulosX,
           rotuloY: modulosY + it.relY + 2,
-          rotuloFonteCss: layoutFinal.metaRotFonteCss,
-          rotuloCor: PALETA_SIGAP.textoSuave,
+          rotuloFonteCss: it.rotuloFonteCss,
+          rotuloCor: it.rotuloCor,
           valorLinhas: it.valorLinhas.map((vl) => ({
             texto: vl.texto,
             x: modulosX + vl.relX,
@@ -1851,54 +2280,61 @@ export function resolverCenaPostInstagram(
 
   const celulasGrade: CelulaModuloGradeCena[] = [];
   if (layoutFinal.modoModulos === 'grade_colunas') {
-    const cols = Math.min(3, Math.max(1, modulos.length));
-    const colGapMeta = 12;
-    const cellW = Math.floor((layoutFinal.textoAreaW - colGapMeta * (cols - 1)) / cols);
-    const cellOffsetY = layoutFinal.compacto ? 10 : 14;
-    const cellH = Math.max(64, layoutFinal.metaBlocoH - cellOffsetY);
-    const cellPadY = layoutFinal.compacto ? 12 : 16;
-    const celY = modulosY + cellOffsetY;
+    const cellOffsetY = layoutFinal.compacto ? 8 : 10;
+    const celBaseY = modulosY + cellOffsetY;
 
-    layoutFinal.celulasPreCalculadas.forEach((cel, idx) => {
-      const cx = modulosX + idx * (cellW + colGapMeta);
+    layoutFinal.celulasPreCalculadas.forEach((cel) => {
+      const cx = modulosX + cel.relX;
+      const cy = celBaseY + cel.relY;
       celulasGrade.push({
         x: cx,
-        y: celY,
-        largura: cellW,
-        altura: cellH,
+        y: cy,
+        largura: cel.largura,
+        altura: cel.altura,
         raio: 10,
         fundo: supClara.modulo,
         borda: supClara.borda,
         larguraBorda: 1.5,
         barraAcento: {
-          x: cx + 12,
-          y: celY,
-          largura: Math.min(36, cellW - 24),
+          x: cx + cel.padX,
+          y: cy,
+          largura: Math.min(44, cel.largura - cel.padX * 2),
           altura: 4,
           cor: cel.corBarra,
         },
+        iconeLocalizacao:
+          cel.iconeTam > 0 && cel.iconeTipo
+            ? {
+                tipo: cel.iconeTipo,
+                x: cx + cel.padX,
+                y: cy + cel.padY,
+                tamanho: cel.iconeTam,
+                corTraco: PALETA_SIGAP.verdeHistorico,
+                corPonto: PALETA_SIGAP.vermelhoInstitucional,
+              }
+            : null,
         rotulo: cel.rotuloUpper,
-        rotuloX: cx + 12,
-        rotuloY: celY + cellPadY,
-        rotuloFonteCss: layoutFinal.metaRotUpperFonteCss,
-        rotuloCor: PALETA_SIGAP.textoSuave,
+        rotuloX: cx + cel.rotuloXOffset,
+        rotuloY: cy + cel.rotuloYOffset,
+        rotuloFonteCss: cel.rotuloFonteCss,
+        rotuloCor: cel.rotuloCor,
         valorLinhas: cel.valorLinhas.map((lv, lIdx) => ({
           texto: lv,
-          x: cx + 12,
-          y: celY + cellPadY + 24 + lIdx * layoutFinal.valorLinhaHGrade,
+          x: cx + cel.padX,
+          y: cy + cel.valorYOffset + lIdx * cel.valorLinhaH,
         })),
-        valorLinhaH: layoutFinal.valorLinhaHGrade,
-        valorFonteCss: layoutFinal.metaValFonteCss,
+        valorLinhaH: cel.valorLinhaH,
+        valorFonteCss: cel.valorFonteCss,
         valorCor: PALETA_SIGAP.textoPrincipal,
       });
     });
   }
 
-  // Divisor ferroviário do cabeçalho
-  const trilhoY = ehPaisagem ? cabBottomY : cabBottomY - 8;
+  // Divisor ferroviário do cabeçalho (presente em todos os 4 formatos com COAPAC · SEAC · SALA D3)
+  const trilhoY = ehPaisagem ? cabBottomY - 6 : cabBottomY - 8;
   const trilhoRotulo = 'COAPAC · SEAC · SALA D3';
-  const trilhoRotFonteCss = `600 18px ${TIPOGRAFIA_SIGAP.mono.stack}`;
-  const trilhoRotW = !ehPaisagem ? medirTexto(trilhoRotulo, trilhoRotFonteCss) + 34 : 0;
+  const trilhoRotFonteCss = `600 ${ehPaisagem ? 15 : 18}px ${TIPOGRAFIA_SIGAP.mono.stack}`;
+  const trilhoRotW = medirTexto(trilhoRotulo, trilhoRotFonteCss) + (ehPaisagem ? 28 : 34);
   const centroW = W / 2;
 
   // Faixa patrimonial dedicada e não-sobreposta (entre miolo.bottomY e rodape.topY)
@@ -1924,27 +2360,22 @@ export function resolverCenaPostInstagram(
   const gapLivreCentro = rotundaPosX - (casaraoPosX + casaraoW);
   const editorialAtiva = faixaPatrimonialSpec.ativa && editorialW + 32 <= gapLivreCentro;
 
-  // Rodapé posicionado
+  // Rodapé posicionado com margem de segurança à direita garantida
   const rodChamadaYInicio = layoutFinal.rodTopY + layoutFinal.rodPadTop;
   const rodSubFonteCss = layoutFinal.rodSubFonteCssCalc;
-  const rodDetalheFit = layoutFinal.paisagemRodapeEmLinha
-    ? rodDetalheBruto
-    : quebrarLinhas(
-        medirTexto,
-        rodSubFonteCss,
-        layoutFinal.rodDetalheBruto,
-        layoutFinal.rodTextoMaxW,
-        1
-      ).linhas[0] || layoutFinal.rodDetalheBruto;
-  const rodDetalheWFinal = medirTexto(rodDetalheFit, rodSubFonteCss);
-  const rodDetalheX = layoutFinal.paisagemRodapeEmLinha
-    ? Math.round(padX + layoutFinal.rodTextoMaxW - rodDetalheWFinal)
-    : padX;
-  const rodDetalheY = layoutFinal.paisagemRodapeEmLinha
-    ? rodChamadaYInicio + Math.max(0, Math.round((layoutFinal.rodTituloH - layoutFinal.rodSubLineH) / 2))
-    : rodChamadaYInicio +
-      Math.max(1, layoutFinal.rodChamadaLinhasTxt.length) * layoutFinal.rodTituloH +
-      4;
+  const rodDetalheFit =
+    quebrarLinhas(
+      medirTexto,
+      rodSubFonteCss,
+      layoutFinal.rodDetalheBruto,
+      layoutFinal.rodTextoMaxW,
+      1
+    ).linhas[0] || layoutFinal.rodDetalheBruto;
+  const rodDetalheX = padX;
+  const rodDetalheY =
+    rodChamadaYInicio +
+    Math.max(1, layoutFinal.rodChamadaLinhasTxt.length) * layoutFinal.rodTituloH +
+    (ehPaisagem ? 2 : 4);
   const rodBioY = rodDetalheY + layoutFinal.rodSubLineH;
   const rodBioFit =
     quebrarLinhas(
@@ -1954,6 +2385,10 @@ export function resolverCenaPostInstagram(
       layoutFinal.rodTextoMaxW,
       1
     ).linhas[0] || layoutFinal.rodBioBruta;
+  const rodAssinaturaRightX =
+    W - padX - (layoutFinal.rodLogoW > 0 ? layoutFinal.rodLogoW + 18 : 4);
+  const rodAssinaturaY =
+    rodChamadaYInicio + Math.max(0, Math.round((layoutFinal.rodTituloH - 20) / 2));
 
   return {
     versaoMotor: VERSAO_CENA_POST_INSTAGRAM,
@@ -2025,12 +2460,12 @@ export function resolverCenaPostInstagram(
         cor: ehClaro ? supClara.cruzPrancheta : supEscura.cruzPrancheta,
         opacidade: TOKENS_POST_INSTAGRAM_SIGAP.grafismos.opacidadeCruzetas,
         larguraLinha: 2,
-        tamanhoBraco: 10,
+        tamanhoBraco: ehPaisagem ? 8 : 10,
         pontos: [
-          { x: padX - 4, y: padTop + 8 },
-          { x: W - padX + 4, y: padTop + 8 },
-          { x: padX - 4, y: H - padBottom - 8 },
-          { x: W - padX + 4, y: H - padBottom - 8 },
+          { x: padX - (ehPaisagem ? 14 : 4), y: padTop + (ehPaisagem ? 2 : 8) },
+          { x: W - padX + (ehPaisagem ? 14 : 4), y: padTop + (ehPaisagem ? 2 : 8) },
+          { x: padX - (ehPaisagem ? 14 : 4), y: H - padBottom - (ehPaisagem ? 2 : 8) },
+          { x: W - padX + (ehPaisagem ? 14 : 4), y: H - padBottom - (ehPaisagem ? 2 : 8) },
         ],
       },
       fachadas: !faixaPatrimonialSpec.ativa
@@ -2127,19 +2562,19 @@ export function resolverCenaPostInstagram(
         altura: cabLogoH,
       },
       divisorTrilho: {
-        tipo: ehPaisagem ? 'simples' : 'ferroviario',
+        tipo: 'ferroviario',
         y: trilhoY,
         xInicio: padX,
         xFim: W - padX,
         larguraLinha: 2,
         corLinha: ehClaro ? 'rgba(16, 44, 34, 0.22)' : 'rgba(217, 211, 189, 0.28)',
         corMarco: PALETA_SIGAP.vermelhoInstitucional,
-        marcoCx: centroW - trilhoRotW / 2 + 12,
-        marcoRaio: 4.5,
+        marcoCx: centroW - trilhoRotW / 2 + (ehPaisagem ? 10 : 12),
+        marcoRaio: ehPaisagem ? 3.5 : 4.5,
         janelaCentroX1: centroW - trilhoRotW / 2,
         janelaCentroX2: centroW + trilhoRotW / 2,
         rotulo: trilhoRotulo,
-        rotuloX: centroW - trilhoRotW / 2 + 24,
+        rotuloX: centroW - trilhoRotW / 2 + (ehPaisagem ? 20 : 24),
         rotuloY: trilhoY + 1,
         rotuloFonteCss: trilhoRotFonteCss,
         rotuloCor: ehClaro ? supClara.textoSecundario : PALETA_SIGAP.areiaArquitetonica,
@@ -2194,7 +2629,7 @@ export function resolverCenaPostInstagram(
         ativo: indicadorAtivo,
         texto: indicadorTexto,
         x: W - padX - indicadorW,
-        y: inicioY + 11,
+        y: ehPaisagem ? inicioY + 8 : inicioY + 11,
         fonteCss: indicadorFonteCss,
         cor: ehClaro ? supClara.textoSecundario : PALETA_SIGAP.areiaArquitetonica,
       },
@@ -2379,6 +2814,16 @@ export function resolverCenaPostInstagram(
         alturaLinha: layoutFinal.rodSubLineH,
         fonteCss: rodSubFonteCss,
         cor: ehClaro ? supClara.textoSecundario : PALETA_SIGAP.verdeClaroMarca,
+      },
+      assinaturaEditorial: {
+        ativo: Boolean(ehPaisagem && layoutFinal.paisagemEditorialNoRodape),
+        texto: 'Entre Trilhos e Memórias',
+        x: rodAssinaturaRightX,
+        y: rodAssinaturaY,
+        alinhamento: 'right',
+        tamanhoPx: 17,
+        fonteCss: layoutFinal.rodEditorialFonteCss,
+        cor: ehClaro ? supClara.textoSecundario : PALETA_SIGAP.areiaArquitetonica,
       },
       logoCampus: {
         ativo: moverLogoParaRodape && layoutFinal.rodLogoW > 0 && layoutFinal.rodLogoH > 0,

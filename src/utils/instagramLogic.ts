@@ -30,13 +30,16 @@ export function formatarDataBrSimples(valor?: string | null): string {
 }
 
 export function formatarLocalSeguroPost(item: {
-  local: string;
-  localOutro?: string;
-  sala?: string;
+  local?: string | null;
+  localOutro?: string | null;
+  sala?: string | null;
 }): string {
-  const base =
-    item.local === 'Outro' && item.localOutro ? item.localOutro : item.local;
+  const localBruto = (item.local || '').trim();
+  const outroBruto = (item.localOutro || '').trim();
+  const base = localBruto === 'Outro' ? outroBruto : localBruto;
   const salaLimpa = (item.sala || '').trim();
+  if (!base && !salaLimpa) return 'Local não informado';
+  if (!base && salaLimpa) return `Sala ${salaLimpa}`;
   if (!salaLimpa) return base;
   if (base.toLowerCase() === 'sala de aula') {
     return `Sala ${salaLimpa}`;
@@ -272,15 +275,19 @@ export function gerarKitTextosFallbackInstagram(params: {
   const comFoto = Boolean((params.temFoto ?? Boolean(slide.fotoUrl)) && !slide.documentoPessoal);
   const dataBR = formatarDataBrSimples(slide.dataAchado);
   const turnoLower = slide.turno.toLowerCase();
+  const localObjeto = (slide.local || '').trim() || 'Local não informado';
   const obj = slide.documentoPessoal ? 'um documento pessoal' : slide.nome;
-  const onde = `Encontrado em ${slide.local} (turno ${turnoLower}), em ${dataBR}.`;
+  const onde =
+    localObjeto === 'Local não informado'
+      ? `Registrado sem local específico informado (turno ${turnoLower}), em ${dataBR}.`
+      : `Local onde foi encontrado: ${localObjeto} (turno ${turnoLower}), em ${dataBR}.`;
   const comoRetirar =
     'É seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00).';
 
   const aberturasCompleta = [
     slide.documentoPessoal
-      ? 'Um documento pessoal foi encontrado e está guardado em segurança no campus.'
-      : `Achado no campus: ${slide.nome}.`,
+      ? 'Um documento pessoal foi encontrado no campus e está guardado em segurança.'
+      : `Achado no IFRN Campus Natal – Centro Histórico: ${slide.nome}.`,
     slide.documentoPessoal
       ? 'Recolhemos um documento pessoal no campus e ele aguarda retirada na Secretaria Acadêmica.'
       : `Item aguardando dono no acervo: ${slide.nome}.`,
@@ -289,29 +296,29 @@ export function gerarKitTextosFallbackInstagram(params: {
 
   const completas = [
     `${abCompleta}\n\n${onde} Código ${slide.codigo}.\n\n${comoRetirar} Acervo completo: link na bio.`,
-    `${abCompleta} O registro ${slide.codigo} foi recolhido em ${slide.local} no turno ${turnoLower} (${dataBR}).\n\n${comoRetirar} Acervo completo: link na bio.`,
+    `${abCompleta} O registro ${slide.codigo} teve local registrado como ${localObjeto}, turno ${turnoLower} (${dataBR}).\n\n${comoRetirar} Acervo completo: link na bio.`,
   ];
 
   const curtas = [
     `Achado: ${obj} (${slide.codigo}). ${onde} É seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
-    `${slide.codigo} · ${slide.documentoPessoal ? 'Documento pessoal' : slide.nome} encontrado em ${slide.local} (${turnoLower}, ${dataBR}). É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+    `${slide.codigo} · ${slide.documentoPessoal ? 'Documento pessoal' : slide.nome} — local: ${localObjeto} (${turnoLower}, ${dataBR}). É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
   ];
 
   const institucionais = [
-    `A SEAC do IFRN Campus Natal – Centro Histórico informa que ${obj} (${slide.codigo}) encontra-se sob guarda do SIGAP. ${onde}\n\nÉ seu? Retire na Sala D3 com documento com foto, de segunda a sexta, das 07h30 às 21h00. Acervo completo: link na bio.`,
-    `Comunicado SIGAP — IFRN Campus Natal – Centro Histórico: ${obj} (${slide.codigo}) foi registrado em ${slide.local}, turno ${turnoLower}, em ${dataBR}.\n\nÉ seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
+    `A SEAC do IFRN Campus Natal – Centro Histórico (Rocas, Natal/RN) informa que ${obj} (${slide.codigo}) encontra-se sob guarda do SIGAP. ${onde}\n\nÉ seu? Retire na Sala D3 com documento com foto, de segunda a sexta, das 07h30 às 21h00. Acervo completo: link na bio.`,
+    `Comunicado SIGAP — IFRN Campus Natal – Centro Histórico (Rocas, Natal/RN): ${obj} (${slide.codigo}) foi registrado com localização "${localObjeto}", turno ${turnoLower}, em ${dataBR}.\n\nÉ seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
   ];
 
   const leves = [
     `Será que alguém está procurando ${obj}? Ele está esperando pelo dono na Sala D3!\n\n${onde} Código ${slide.codigo}.\n\nCompartilhe nos stories para ajudar! É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
-    `Alô, Campus Natal – Centro Histórico! Encontramos ${obj} (${slide.codigo}) em ${slide.local} no turno ${turnoLower} (${dataBR}).\n\nAjude a espalhar: é seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+    `Alô, Campus Natal – Centro Histórico! Recebemos ${obj} (${slide.codigo}) — local: ${localObjeto}, turno ${turnoLower} (${dataBR}).\n\nAjude a espalhar: é seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
   ];
 
   const idx = Math.abs(variacao) % 2;
   const hashtags = normalizarHashtagsInstagram('', slide.documentoPessoal);
   const textoStory = slide.documentoPessoal
-    ? `ACHADO: Documento pessoal\n${slide.codigo} · ${slide.local}\nRetire na Sala D3`
-    : `ACHADO: ${slide.nome}\n${slide.codigo} · ${slide.local}\nRetire na Sala D3`;
+    ? `ACHADO: Documento pessoal\n${slide.codigo} · ${localObjeto}\nRetire na Sala D3`
+    : `ACHADO: ${slide.nome}\n${slide.codigo} · ${localObjeto}\nRetire na Sala D3`;
 
   const altTema =
     slide.tema === 'claro'
@@ -382,10 +389,10 @@ export function gerarKitTextosFallbackInstagram(params: {
   }
 
   const altText = slide.documentoPessoal
-    ? `Arte do SIGAP ${altTema}, sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`
+    ? `Arte do SIGAP ${altTema}, sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`
     : `Arte do SIGAP ${altTema}${
         comFoto ? ' com a foto do objeto' : ''
-      }: ${slide.nome}, código ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
+      }: ${slide.nome}, código ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
 
   return {
     legendas: {
@@ -409,7 +416,7 @@ export function gerarKitTextosResumoSemanalFallback(
     .slice(0, 6)
     .map(
       (s) =>
-        `• ${s.codigo}: ${s.documentoPessoal ? 'Documento pessoal' : s.nome} (${s.local}, ${formatarDataBrSimples(s.dataAchado)})`
+        `• ${s.codigo}: ${s.documentoPessoal ? 'Documento pessoal' : s.nome} (${(s.local || '').trim() || 'Local não informado'}, ${formatarDataBrSimples(s.dataAchado)})`
     )
     .join('\n');
   const trecho60 =

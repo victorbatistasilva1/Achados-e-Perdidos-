@@ -207,3 +207,31 @@ test('construirSlideDevolvidoSeguro e gerarKitTextosFallbackInstagram removem in
   assert.match(kitAviso.hashtags, /#SIGAP/);
 });
 
+import { formatarLocalSeguroPost } from './instagramLogic';
+
+test('formatarLocalSeguroPost preserva locais cadastrados e aplica fallback neutro quando vazio', () => {
+  assert.equal(formatarLocalSeguroPost({ local: 'Biblioteca', sala: '' }), 'Biblioteca');
+  assert.equal(formatarLocalSeguroPost({ local: 'Pátio', sala: '' }), 'Pátio');
+  assert.equal(formatarLocalSeguroPost({ local: 'Sala de aula', sala: '' }), 'Sala de aula');
+  assert.equal(formatarLocalSeguroPost({ local: 'Sala de aula', sala: 'B-12' }), 'Sala B-12');
+  assert.equal(formatarLocalSeguroPost({ local: 'Laboratório', sala: '' }), 'Laboratório');
+  assert.equal(formatarLocalSeguroPost({ local: '', sala: '' }), 'Local não informado');
+  assert.equal(formatarLocalSeguroPost({ local: 'Outro', localOutro: '', sala: '' }), 'Local não informado');
+  assert.equal(
+    formatarLocalSeguroPost({ local: 'Outro', localOutro: 'Quadra Poliesportiva', sala: '' }),
+    'Quadra Poliesportiva'
+  );
+
+  const slideSemLocal = construirSlideSeguro(
+    criarItemExemplo({
+      local: '' as unknown as ItemAchado['local'],
+      sala: '',
+      nome: 'Caderno',
+    })
+  );
+  assert.equal(slideSemLocal.local, 'Local não informado');
+  const kitVazio = gerarKitTextosFallbackInstagram({ slide: slideSemLocal });
+  assert.match(kitVazio.legendas.completa, /sem local específico informado/i);
+  assert.match(kitVazio.textoStory, /Local não informado/);
+});
+

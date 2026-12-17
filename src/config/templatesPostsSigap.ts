@@ -251,7 +251,7 @@ export function construirSlideDevolvidoSeguro(
     rodapeChamada: 'MISSÃO CUMPRIDA · ENTRE TRILHOS E MEMÓRIAS',
     rodapeDetalhe: 'Perdeu algo no campus? Consulte o acervo: link na bio',
     modulosInfo: [
-      { rotulo: 'Encontrado em', valor: localTexto },
+      { rotulo: 'Local onde foi encontrado', valor: localTexto },
       { rotulo: 'Devolvido em', valor: dataDev || formatarDataBrSimples(item.dataAchado) },
       { rotulo: 'Situação', valor: 'Via livre · Sala D3' },
     ],
