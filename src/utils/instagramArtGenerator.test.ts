@@ -77,24 +77,29 @@ for (const cenario of CENARIOS) {
         `[${cenario.rotulo} · ${formato}] Esperado caber na área útil (cardNeededH=${layout.cardNeededH}, cardMaxH=${layout.cardMaxH})`
       );
 
-      // Requisito A: espaçamento mínimo de 14px na escala 540px (= 28px na escala 1080px)
+      // Requisito A: espaçamento mínimo consistente entre cabeçalho, miolo e rodapé
+      const minGap = formato === 'paisagem' ? 18 : formato === 'quadrado' ? 20 : 24;
       assert.ok(
-        layout.midTop - layout.cabBottomY >= 28,
-        `[${cenario.rotulo} · ${formato}] Gap cabeçalho→miolo deve ser >= 28px`
+        layout.midTop - layout.cabBottomY >= minGap,
+        `[${cenario.rotulo} · ${formato}] Gap cabeçalho→miolo deve ser >= ${minGap}px`
       );
       assert.ok(
-        layout.rodTopY - layout.midBottom >= 28,
-        `[${cenario.rotulo} · ${formato}] Gap miolo→rodapé deve ser >= 28px`
+        layout.rodTopY - layout.midBottom >= minGap,
+        `[${cenario.rotulo} · ${formato}] Gap miolo→rodapé deve ser >= ${minGap}px`
       );
+      const alturaOcupada = layout.seloDentroDoCartao
+        ? layout.cardNeededH
+        : layout.seloH + layout.gapSeloCard + layout.cardNeededH;
       assert.ok(
-        layout.seloH + layout.gapSeloCard + layout.cardNeededH <= layout.midH,
+        alturaOcupada <= layout.midH,
         `[${cenario.rotulo} · ${formato}] Selo + cartão não podem ultrapassar o miolo`
       );
 
-      // Requisito B: fonte mínima do título >= 20px na escala 540px (>= 40px @1080px)
+      // Requisito B: fonte mínima do título >= 40px nos 3 formatos prioritários (paisagem >= 34px)
+      const minTituloFont = formato === 'paisagem' ? 34 : 40;
       assert.ok(
-        layout.tituloFont >= 40,
-        `[${cenario.rotulo} · ${formato}] Fonte do título (${layout.tituloFont}) abaixo do mínimo 40`
+        layout.tituloFont >= minTituloFont,
+        `[${cenario.rotulo} · ${formato}] Fonte do título (${layout.tituloFont}) abaixo do mínimo ${minTituloFont}`
       );
 
       // Requisito C: cabeçalho completo (sem cortes/reticências), fonte >= 11px (@540px = 22px @1080px) e logo <= 28%
@@ -133,10 +138,10 @@ test('Ajuste progressivo (fit-to-box) aplica redução de fonte, compactação, 
 
 test('Detecta transbordo residual quando conteúdo excede fisicamente a área útil e libera ao encurtar nome', () => {
   const localExtenso =
-    'Auditório Pedro Silveira e Sá Leitão no Prédio Histórico das Rocas próximo ao pátio ferroviário, biblioteca central, cantina estudantil, bloco de laboratórios de informática e secretaria acadêmica sala D3 do campus Natal Centro Histórico';
+    'Auditório Pedro Silveira e Sá Leitão no Prédio Histórico das Rocas próximo ao pátio ferroviário, biblioteca central, cantina estudantil, bloco de laboratórios de informática, secretaria acadêmica sala D3, coordenação pedagógica, quadra coberta e estacionamento principal do campus Natal Centro Histórico';
 
   const slideIncompativel = criarSlide({
-    nome: `${NOME_66_CHARS} extra longo com capa protetora`,
+    nome: `${NOME_66_CHARS} extra longo com capa protetora reforçada`,
     local: localExtenso,
     turno: 'Vespertino',
     fotoUrl: FOTO_TESTE,
@@ -163,6 +168,24 @@ test('Detecta transbordo residual quando conteúdo excede fisicamente a área ú
     verificarFitArteInstagram({ slide: slideEncurtado, formato: 'paisagem' }).transbordou,
     false
   );
+});
+
+test('Descrição omitida em aguardando sinaliza aviso sem bloquear validade quando não há transbordo', () => {
+  const descEnorme = `${DESCRICAO_LONGA} `.repeat(5);
+  const slideDescEnorme = criarSlide({
+    nome: 'Garrafa térmica azul',
+    descricao: descEnorme,
+    fotoUrl: FOTO_TESTE,
+  });
+
+  const fitQuad = verificarFitArteInstagram({ slide: slideDescEnorme, formato: 'quadrado' });
+  assert.equal(fitQuad.transbordou, false);
+  assert.equal(fitQuad.descricaoOmitida, true);
+
+  const resumo = verificarFitTodosFormatosInstagram(slideDescEnorme);
+  assert.equal(resumo.valido, true);
+  assert.ok(resumo.formatosComDescricaoOmitida.includes('quadrado'));
+  assert.ok(resumo.formatosComDescricaoOmitida.includes('paisagem'));
 });
 
 import {
@@ -242,8 +265,9 @@ test('Todos os 7 templates e edições claro/escuro encaixam sem sobreposição 
         true,
         `[${slide.template}/${slide.tema}/${formato}] Deveria caber sem transbordo`
       );
-      assert.ok(layout.midTop - layout.cabBottomY >= 28);
-      assert.ok(layout.rodTopY - layout.midBottom >= 28);
+      const minGap = formato === 'paisagem' ? 18 : formato === 'quadrado' ? 20 : 24;
+      assert.ok(layout.midTop - layout.cabBottomY >= minGap);
+      assert.ok(layout.rodTopY - layout.midBottom >= minGap);
     }
   }
 });

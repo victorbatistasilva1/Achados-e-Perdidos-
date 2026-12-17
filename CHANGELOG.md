@@ -6,6 +6,24 @@ Este projeto adota [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`
 
 ---
 
+## [4.9.0] — 2026-12-17
+
+**Enquadramento Integral de Fotos, Piso Tipográfico e Limpeza Visual no SIGAP Studio**
+
+Atualização dos 7 templates do SIGAP Studio com remoção de elementos redundantes (`ROCAS · NATAL – RN`, `COAPAC · SEAC · SALA D3` e cruzetas inferiores), emblema ampliado para `64 px`, pisos tipográficos de leitura (`30 px` essenciais e `22 px` secundários) nos formatos prioritários (`4:5`, `1:1` e `9:16`), texto por extenso `documento com foto` e diagramação dedicada para `Aguardando dono` com fotografia inteira sem cortes.
+
+### Melhorias
+- **Fotografia inteira (`contain`) e arranjo dedicado no template `Aguardando dono`**: Em `4:5` e `9:16`, a foto passa ao topo do cartão com pelo menos `480 px` de altura e enquadramento `contain` sobre `#F4F6F8`, acompanhada de selo na linha do código e linha única `"Encontrado em:"`. Em `1:1` e `1,91:1` a foto também usa `contain`, e itens sem foto ampliam o título sem caixa vazia.
+- **Semáforo âmbar, remoção de `CATALOGADO` e descrição integral sem reticências**: Selo `"Aguardando dono"` e marcador do código passam a usar os tokens âmbar oficiais (`#B45309`), e descrições que não cabem inteiras são omitidas por completo com aviso não bloqueante no estúdio.
+
+### Correções
+- **Padronização global nos 7 templates e legibilidade mínima**: Remoção de `ROCAS · NATAL – RN` (em slide único), `COAPAC · SEAC · SALA D3` e das duas cruzetas inferiores, emblema SIGAP com `64 px`, expressão `"documento com foto"` por extenso e pisos tipográficos de `30 px` / `22 px` em `4:5`, `1:1` e `9:16`.
+
+### Detalhes técnicos complementares
+- `src/utils/instagramCena.ts`, `src/utils/renderizadorCenaPostCanvas.ts`, `src/utils/instagramArtGenerator.ts`, `src/components/InstagramPostPreview.tsx`, `src/components/PostsInstagramAdmin.tsx` e `src/config/templatesPostsSigap.ts`.
+
+---
+
 ## [4.8.0] — 2026-12-17
 
 **Refinamento Final dos Templates do SIGAP Studio — Composição, Hierarquia e Consistência**

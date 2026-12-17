@@ -349,13 +349,19 @@ test('Matriz 7 templates × 4 formatos + orientações de foto + textos curtos/l
         logoCampusDimensoes: { largura: 970, altura: 255 },
         medirTexto: estimarLarguraTextoSemCanvas,
       });
-      const recorteEsperado = calcularRecorteCover(
-        foto.w,
-        foto.h,
-        cena.miolo.foto.largura,
-        cena.miolo.foto.altura
+      assert.equal(cena.miolo.foto.modoAjuste, 'contain');
+      assert.equal(cena.miolo.foto.recorteCover, null);
+      assert.ok(cena.miolo.foto.destinoContain);
+      assert.ok(cena.miolo.foto.destinoContain.x >= cena.miolo.foto.x - 0.1);
+      assert.ok(cena.miolo.foto.destinoContain.y >= cena.miolo.foto.y - 0.1);
+      assert.ok(
+        cena.miolo.foto.destinoContain.x + cena.miolo.foto.destinoContain.largura <=
+          cena.miolo.foto.x + cena.miolo.foto.largura + 0.1
       );
-      assert.deepEqual(cena.miolo.foto.recorteCover, recorteEsperado);
+      assert.ok(
+        cena.miolo.foto.destinoContain.y + cena.miolo.foto.destinoContain.altura <=
+          cena.miolo.foto.y + cena.miolo.foto.altura + 0.1
+      );
       assert.equal(cena.metricasFit.transbordou, false, `Foto ${foto.rotulo} falhou em ${formato}`);
     }
   }

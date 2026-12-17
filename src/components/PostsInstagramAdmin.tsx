@@ -638,6 +638,7 @@ export function PostsInstagramAdmin({
         : {
             valido: true,
             formatosComTransbordo: [] as FormatoArteInstagram[],
+            formatosComDescricaoOmitida: [] as FormatoArteInstagram[],
           },
     [slideAtual]
   );
@@ -645,6 +646,10 @@ export function PostsInstagramAdmin({
   const transbordoFormatoAtual =
     transbordoDom || Boolean(fitFormatoAtual?.transbordou);
   const transbordoEmAlgumFormatoZip = transbordoDom || !fitTodosFormatos.valido;
+  const descricaoOmitidaAtual = Boolean(fitFormatoAtual?.descricaoOmitida);
+  const descricaoOmitidaEmAlgumFormato =
+    descricaoOmitidaAtual ||
+    fitTodosFormatos.formatosComDescricaoOmitida.length > 0;
 
   // Carrossel semanal opcional (+60 dias priorizados)
   const itensResumo = useMemo(
@@ -2331,6 +2336,27 @@ export function PostsInstagramAdmin({
                       aoSolicitarRecarregarFontes={aoLimparConfirmacaoFontes}
                     />
                   </div>
+
+                  {descricaoOmitidaEmAlgumFormato && !transbordoFormatoAtual && (
+                    <div
+                      className="ig-alerta-repeticao"
+                      role="status"
+                      data-testid="ig-alerta-descricao-omitida"
+                    >
+                      <AlertTriangle size={16} aria-hidden="true" />
+                      <span>
+                        <strong>Descrição omitida na arte</strong> para preservar a
+                        leitura integral sem cortes por reticências.{' '}
+                        {fitTodosFormatos.formatosComDescricaoOmitida.length > 0
+                          ? `Formatos afetados: ${fitTodosFormatos.formatosComDescricaoOmitida
+                              .map((fmt) => FORMATOS_INSTAGRAM_META[fmt].rotulo)
+                              .join(', ')}. `
+                          : ''}
+                        O download continua liberado e a legenda mantém o texto
+                        completo.
+                      </span>
+                    </div>
+                  )}
 
                   {(transbordoFormatoAtual || transbordoEmAlgumFormatoZip) && (
                     <div

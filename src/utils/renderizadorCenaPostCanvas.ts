@@ -8,6 +8,7 @@ import { ErroAssetPost, type ImagemAssetCarregada } from './carregadorAssetsPost
 import {
   type CenaPostInstagram,
   type IconeLocalizacaoCena,
+  calcularDestinoContain,
   calcularRecorteCover,
 } from './instagramCena';
 
@@ -473,17 +474,23 @@ function desenharPainelAlternativoPatrimonial(
   ctx.restore();
 }
 
-function desenharImagemCoverArredondada(
+function desenharImagemFotoArredondada(
   ctx: CanvasRenderingContext2D,
   fotoCfg: CenaPostInstagram['miolo']['foto'],
   fotoAsset: ImagemAssetCarregada
 ) {
-  const { x, y, largura: w, altura: h, raio, fundoNeutro, bordaCor, bordaLargura } = fotoCfg;
+  const {
+    x,
+    y,
+    largura: w,
+    altura: h,
+    raio,
+    fundoNeutro,
+    bordaCor,
+    bordaLargura,
+  } = fotoCfg;
   const imgW = fotoAsset.largura;
   const imgH = fotoAsset.altura;
-
-  const recorte =
-    fotoCfg.recorteCover ?? calcularRecorteCover(imgW, imgH, w, h);
 
   ctx.save();
   retanguloArredondado(ctx, x, y, w, h, raio);
@@ -493,17 +500,36 @@ function desenharImagemCoverArredondada(
   ctx.fillStyle = fundoNeutro;
   ctx.fillRect(x, y, w, h);
 
-  ctx.drawImage(
-    fotoAsset.elemento,
-    recorte.sx,
-    recorte.sy,
-    recorte.sw,
-    recorte.sh,
-    x,
-    y,
-    w,
-    h
-  );
+  if (fotoCfg.modoAjuste === 'contain') {
+    const dest =
+      fotoCfg.destinoContain ??
+      calcularDestinoContain(imgW, imgH, x, y, w, h);
+    ctx.drawImage(
+      fotoAsset.elemento,
+      0,
+      0,
+      imgW,
+      imgH,
+      dest.x,
+      dest.y,
+      dest.largura,
+      dest.altura
+    );
+  } else {
+    const recorte =
+      fotoCfg.recorteCover ?? calcularRecorteCover(imgW, imgH, w, h);
+    ctx.drawImage(
+      fotoAsset.elemento,
+      recorte.sx,
+      recorte.sy,
+      recorte.sw,
+      recorte.sh,
+      x,
+      y,
+      w,
+      h
+    );
+  }
   ctx.restore();
 
   if (bordaLargura > 0 && bordaCor) {
@@ -514,6 +540,50 @@ function desenharImagemCoverArredondada(
     ctx.stroke();
     ctx.restore();
   }
+}
+
+function desenharSeloSuperiorCanvas(
+  ctx: CanvasRenderingContext2D,
+  selo: CenaPostInstagram['miolo']['seloSuperior']
+) {
+  retanguloArredondado(ctx, selo.x, selo.y, selo.largura, selo.altura, selo.raio);
+  ctx.fillStyle = selo.fundo;
+  ctx.fill();
+  ctx.strokeStyle = selo.borda;
+  ctx.lineWidth = selo.larguraBorda;
+  ctx.stroke();
+
+  if (selo.ehDevolvido) {
+    ctx.save();
+    ctx.strokeStyle = selo.corIcone;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const cyS = selo.y + selo.altura / 2;
+    ctx.beginPath();
+    ctx.moveTo(selo.x + 16, cyS);
+    ctx.lineTo(selo.x + 22, cyS + 6);
+    ctx.lineTo(selo.x + 33, cyS - 6);
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.fillStyle = selo.corIcone;
+    retanguloArredondado(
+      ctx,
+      selo.marcador.x,
+      selo.marcador.y,
+      selo.marcador.tamanho,
+      selo.marcador.tamanho,
+      selo.marcador.raio
+    );
+    ctx.fill();
+  }
+
+  ctx.fillStyle = selo.corTexto;
+  ctx.font = selo.fonteCss;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(selo.texto, selo.textoX, selo.textoY);
+  ctx.textBaseline = 'top';
 }
 
 /**
@@ -706,7 +776,13 @@ export function renderizarCenaPostCanvas(
   if (rodape.detalhe.ativo) {
     ctx.fillStyle = rodape.detalhe.cor;
     ctx.font = rodape.detalhe.fonteCss;
-    ctx.fillText(rodape.detalhe.texto, rodape.detalhe.x, rodape.detalhe.y);
+    if (rodape.detalhe.linhas && rodape.detalhe.linhas.length > 0) {
+      for (const ln of rodape.detalhe.linhas) {
+        ctx.fillText(ln.texto, ln.x, ln.y);
+      }
+    } else {
+      ctx.fillText(rodape.detalhe.texto, rodape.detalhe.x, rodape.detalhe.y);
+    }
   }
 
   if (rodape.bio.ativo) {
@@ -746,46 +822,10 @@ export function renderizarCenaPostCanvas(
   ctx.rect(0, miolo.topY, W, miolo.alturaDisponivel);
   ctx.clip();
 
-  // Selo superior
-  const selo = miolo.seloSuperior;
-  retanguloArredondado(ctx, selo.x, selo.y, selo.largura, selo.altura, selo.raio);
-  ctx.fillStyle = selo.fundo;
-  ctx.fill();
-  ctx.strokeStyle = selo.borda;
-  ctx.lineWidth = selo.larguraBorda;
-  ctx.stroke();
-
-  if (selo.ehDevolvido) {
-    ctx.save();
-    ctx.strokeStyle = selo.corIcone;
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const cyS = selo.y + selo.altura / 2;
-    ctx.beginPath();
-    ctx.moveTo(selo.x + 16, cyS);
-    ctx.lineTo(selo.x + 22, cyS + 6);
-    ctx.lineTo(selo.x + 33, cyS - 6);
-    ctx.stroke();
-    ctx.restore();
-  } else {
-    ctx.fillStyle = selo.corIcone;
-    retanguloArredondado(
-      ctx,
-      selo.marcador.x,
-      selo.marcador.y,
-      selo.marcador.tamanho,
-      selo.marcador.tamanho,
-      selo.marcador.raio
-    );
-    ctx.fill();
+  // Selo superior (quando fora do cartão)
+  if (!miolo.seloDentroDoCartao) {
+    desenharSeloSuperiorCanvas(ctx, miolo.seloSuperior);
   }
-
-  ctx.fillStyle = selo.corTexto;
-  ctx.font = selo.fonteCss;
-  ctx.textBaseline = 'middle';
-  ctx.fillText(selo.texto, selo.textoX, selo.textoY);
-  ctx.textBaseline = 'top';
 
   if (miolo.indicadorLateral.ativo) {
     ctx.font = miolo.indicadorLateral.fonteCss;
@@ -838,9 +878,9 @@ export function renderizarCenaPostCanvas(
     card.barraTopo.altura
   );
 
-  // Foto validada (recorte cover) ou painel patrimonial alternativo oficial
+  // Foto validada (recorte cover ou contain) ou painel patrimonial alternativo oficial
   if (miolo.foto.ativo && assets?.foto) {
-    desenharImagemCoverArredondada(ctx, miolo.foto, assets.foto);
+    desenharImagemFotoArredondada(ctx, miolo.foto, assets.foto);
   } else if (miolo.painelAlternativo) {
     desenharPainelAlternativoPatrimonial(ctx, miolo.painelAlternativo, criarPath2DFn);
   }
@@ -877,6 +917,10 @@ export function renderizarCenaPostCanvas(
     ctx.fillText(cod.subtitulo.texto, cod.subtitulo.x, cod.subtitulo.y);
   }
   ctx.textBaseline = 'top';
+
+  if (miolo.seloDentroDoCartao) {
+    desenharSeloSuperiorCanvas(ctx, miolo.seloSuperior);
+  }
 
   // Título
   ctx.fillStyle = miolo.titulo.cor;
@@ -978,6 +1022,32 @@ export function renderizarCenaPostCanvas(
       for (const vl of item.valorLinhas) {
         ctx.fillText(vl.texto, vl.x, vl.y);
       }
+    }
+  } else if (modulos.modo === 'linha_unica_card' && modulos.linhaUnica) {
+    const lu = modulos.linhaUnica;
+    if (lu.divisorTopo) {
+      ctx.save();
+      ctx.strokeStyle = lu.divisorTopo.cor;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(lu.divisorTopo.x1, lu.divisorTopo.y);
+      ctx.lineTo(lu.divisorTopo.x2, lu.divisorTopo.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    if (lu.iconeLocalizacao) {
+      desenharIconeModuloCanvas(ctx, lu.iconeLocalizacao, criarPath2DFn);
+    }
+    ctx.font = lu.rotuloFonteCss;
+    ctx.fillStyle = lu.rotuloCor;
+    ctx.fillText(lu.rotulo, lu.rotuloX, lu.rotuloY);
+
+    ctx.font = lu.valorFonteCss;
+    ctx.fillStyle = lu.valorCor;
+    for (const vl of lu.valorLinhas) {
+      ctx.fillText(vl.texto, vl.x, vl.y);
     }
   } else {
     for (const cel of modulos.celulas) {

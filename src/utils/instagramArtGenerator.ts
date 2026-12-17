@@ -71,6 +71,7 @@ export interface ResultadoAvaliacaoLayoutInstagram {
   tituloFontPx540: number;
   clamp3: boolean;
   ocultarDescricao: boolean;
+  descricaoOmitida: boolean;
 }
 
 export function resolverLayoutInstagram(params: {
@@ -131,6 +132,7 @@ export function resolverLayoutInstagram(params: {
     midBottom: miolo.bottomY,
     midH: metricasFit.midH,
     seloH: miolo.seloSuperior.altura,
+    seloDentroDoCartao: Boolean(miolo.seloDentroDoCartao),
     ehDoisColunas: cena.ehDoisColunas,
     fotoColLargura: miolo.foto.larguraColuna,
     colGap: miolo.foto.gapColuna,
@@ -163,6 +165,7 @@ export function resolverLayoutInstagram(params: {
     compacto: metricasFit.compacto,
     clamp3: metricasFit.clamp3,
     ocultarDesc: metricasFit.ocultarDesc,
+    descricaoOmitida: metricasFit.descricaoOmitida,
   };
 }
 
@@ -194,22 +197,30 @@ export function verificarFitArteInstagram(params: {
     tituloFontPx540: Math.round(cena.metricasFit.tituloFontPx / 2),
     clamp3: cena.metricasFit.clamp3,
     ocultarDescricao: cena.metricasFit.ocultarDesc,
+    descricaoOmitida: cena.metricasFit.descricaoOmitida,
   };
 }
 
-export function verificarFitTodosFormatosInstagram(
-  slide: SlidePostInstagram
-): { valido: boolean; formatosComTransbordo: FormatoArteInstagram[] } {
+export function verificarFitTodosFormatosInstagram(slide: SlidePostInstagram): {
+  valido: boolean;
+  formatosComTransbordo: FormatoArteInstagram[];
+  formatosComDescricaoOmitida: FormatoArteInstagram[];
+} {
   const formatosComTransbordo: FormatoArteInstagram[] = [];
+  const formatosComDescricaoOmitida: FormatoArteInstagram[] = [];
   for (const fmt of ORDEM_FORMATOS_INSTAGRAM) {
     const res = verificarFitArteInstagram({ slide, formato: fmt });
     if (res.transbordou) {
       formatosComTransbordo.push(fmt);
     }
+    if (res.descricaoOmitida) {
+      formatosComDescricaoOmitida.push(fmt);
+    }
   }
   return {
     valido: formatosComTransbordo.length === 0,
     formatosComTransbordo,
+    formatosComDescricaoOmitida,
   };
 }
 

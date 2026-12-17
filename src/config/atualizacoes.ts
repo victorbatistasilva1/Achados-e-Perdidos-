@@ -15,6 +15,38 @@ import type { RegistroAtualizacao } from '../types/sigap';
  */
 export const HISTORICO_ATUALIZACOES: RegistroAtualizacao[] = [
   {
+    versao: '4.9.0',
+    data: '2026-12-17',
+    titulo: 'Enquadramento Integral de Fotos, Piso Tipográfico e Limpeza Visual no SIGAP Studio',
+    resumo:
+      'Atualização dos 7 templates do SIGAP Studio com remoção de elementos redundantes (ROCAS · NATAL – RN, COAPAC · SEAC · SALA D3 e cruzetas inferiores), emblema ampliado para 64 px, pisos tipográficos de leitura (30 px essenciais e 22 px secundários) nos formatos prioritários, texto por extenso "documento com foto" e diagramação dedicada para "Aguardando dono" com fotografia inteira sem cortes.',
+    itens: [
+      {
+        tipo: 'melhoria',
+        titulo: 'Fotografia inteira (contain) e arranjo dedicado no template Aguardando dono',
+        descricao:
+          'Nos formatos 4:5 e 9:16, a foto passa a ocupar o topo do cartão com altura mínima de 480 px e enquadramento contain sobre #F4F6F8, acompanhada de selo e código na mesma faixa e linha única de achado ("Encontrado em:"). Em 1:1 e 1,91:1 a foto também é preservada inteira sem cortes, e itens sem foto ampliam o título sem caixas vazias.',
+      },
+      {
+        tipo: 'melhoria',
+        titulo: 'Semáforo âmbar, remoção de CATALOGADO e descrição preservada integralmente',
+        descricao:
+          'O selo "Aguardando dono" e o marcador do código utilizam os tokens âmbar oficiais (#B45309). A descrição nunca é cortada com reticências e, quando excede o espaço útil, é omitida por inteiro com aviso não bloqueante no estúdio.',
+      },
+      {
+        tipo: 'correcao',
+        titulo: 'Padronização global nos 7 templates e piso mínimo de legibilidade',
+        descricao:
+          'Todos os 7 templates removem "ROCAS · NATAL – RN" (em slide único), "COAPAC · SEAC · SALA D3" e as cruzetas inferiores, adotam emblema SIGAP com 64 px, escrevem "documento com foto" por extenso e respeitam 30 px para textos essenciais e 22 px para secundários em 4:5, 1:1 e 9:16.',
+      },
+    ],
+    detalhesTecnicos: [
+      'Enquadramento contain (calcularDestinoContain), seloDentroDoCartao, linha_unica_card, pisos tipográficos e omissão integral de descrição em src/utils/instagramCena.ts.',
+      'Desenho Canvas de contain, selo interno ao cartão, múltiplas linhas no rodapé e módulo linha_unica_card em src/utils/renderizadorCenaPostCanvas.ts.',
+      'Aviso não bloqueante de descrição omitida em src/utils/instagramArtGenerator.ts e src/components/PostsInstagramAdmin.tsx, além de textos por extenso em src/config/templatesPostsSigap.ts.',
+    ],
+  },
+  {
     versao: '4.8.0',
     data: '2026-12-17',
     titulo: 'Refinamento Final dos Templates do SIGAP Studio — Composição, Hierarquia e Consistência',

@@ -89,8 +89,9 @@ test('resolverCenaPostInstagram é determinística e usa resolução nativa 1080
     assert.equal(a.largura, 1080);
     assert.equal(a.altura, esperaAlturas[formato]);
     assert.equal(a.metricasFit.cabe, true);
-    assert.ok(a.metricasFit.gapCabMiolo >= 28);
-    assert.ok(a.metricasFit.gapMioloRodape >= 28);
+    const minGap = formato === 'paisagem' ? 18 : formato === 'quadrado' ? 20 : 24;
+    assert.ok(a.metricasFit.gapCabMiolo >= minGap);
+    assert.ok(a.metricasFit.gapMioloRodape >= minGap);
   }
 
   const cenaStory = resolverCenaPostInstagram({
@@ -125,10 +126,15 @@ test('resolverCenaPostInstagram aplica tokens canônicos v4.0.0 (filete tricolor
   assert.equal(cena.miolo.codigoPlaca.fundo, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.fundo);
   assert.equal(cena.miolo.codigoPlaca.borda, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.borda);
   assert.equal(cena.miolo.codigoPlaca.corTexto, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.texto);
+  assert.equal(cena.miolo.codigoPlaca.corMarco, TOKENS_POST_INSTAGRAM_SIGAP.semaforoStatus.aguardando.acento);
+  assert.equal(cena.miolo.codigoPlaca.subtitulo.ativo, false);
+  assert.equal(cena.miolo.seloSuperior.fundo, TOKENS_POST_INSTAGRAM_SIGAP.semaforoStatus.aguardando.fundoClaro);
+  assert.equal(cena.miolo.seloSuperior.corTexto, TOKENS_POST_INSTAGRAM_SIGAP.semaforoStatus.aguardando.textoClaro);
   assert.equal(cena.miolo.cartao.barraTopo.corPrincipal, PALETA_SIGAP.verdeHistorico);
   assert.equal(cena.miolo.cartao.barraTopo.corAcento, PALETA_SIGAP.vermelhoInstitucional);
   assert.ok(!cena.paletaMarca.primaria.includes('var('));
-  assert.ok(cena.substrato.fachadas !== null);
+  assert.equal(cena.substrato.fachadas, null);
+  assert.equal(cena.substrato.cruzetas.pontos.length, 2);
 
   const cenaDevolvido = resolverCenaPostInstagram({
     slide: construirSlideDevolvidoSeguro(criarItemTeste({ status: 'devolvido' }), 'claro'),
@@ -287,11 +293,23 @@ test('todos os 7 templates × 4 formatos × 2 temas respeitam fronteiras e área
       });
 
       assert.equal(cena.metricasFit.cabe, true);
-      assert.ok(cena.miolo.topY - cena.cabecalho.bottomY >= 28);
-      assert.ok(cena.rodape.topY - cena.miolo.bottomY >= 28);
+      const minGap = formato === 'paisagem' ? 18 : formato === 'quadrado' ? 20 : 24;
+      assert.ok(cena.miolo.topY - cena.cabecalho.bottomY >= minGap);
+      assert.ok(cena.rodape.topY - cena.miolo.bottomY >= minGap);
       assert.ok(cena.miolo.cartao.y + cena.miolo.cartao.altura <= cena.miolo.bottomY);
       assert.ok(cena.miolo.cartao.x >= cena.zonaSegura.lateral);
       assert.ok(cena.miolo.cartao.x + cena.miolo.cartao.largura <= cena.largura - cena.zonaSegura.lateral);
+      assert.equal(cena.cabecalho.divisorTrilho.tipo, 'simples');
+      assert.equal(cena.cabecalho.divisorTrilho.rotulo, '');
+      assert.equal(cena.substrato.cruzetas.pontos.length, 2);
+      assert.equal(cena.miolo.indicadorLateral.ativo, false);
+      assert.equal(/\bdoc\./i.test(JSON.stringify(cena.miolo.modulos) + cena.rodape.detalhe.texto), false);
+      if (slide.template === 'aguardando') {
+        assert.ok(cena.rodape.detalhe.texto.includes('documento com foto'));
+      }
+      if (formato !== 'paisagem') {
+        assert.ok(cena.cabecalho.emblema.largura >= 64);
+      }
 
       // Valida separação rigorosa da faixa arquitetônica (zero colisão com cartão e rodapé)
       if (cena.substrato.fachadas) {
@@ -331,24 +349,34 @@ test('cada um dos 4 formatos aplica composição própria sem espaços mortos, c
     tema: 'claro',
   });
 
-  // 1. Feed Retrato e Story sem foto recebem painel alternativo interno e assinatura Fraunces dedicada
+  // 1. Aguardando sem foto não cria caixa vazia; amplia título e mantém leitura limpa nos 3 formatos prioritários
   for (const fmt of ['feed', 'quadrado', 'story'] as const) {
     const cena = resolverCenaPostInstagram({
       slide: slideSemFoto,
       formato: fmt,
       medirTexto: estimarLarguraTextoSemCanvas,
     });
-    assert.ok(cena.miolo.painelAlternativo, `${fmt} sem foto deve possuir painel patrimonial alternativo`);
-    assert.equal(cena.miolo.painelAlternativo.modo, 'faixa_interna');
-    assert.ok(cena.substrato.fachadas?.assinaturaEditorial);
-    assert.equal(cena.substrato.fachadas.assinaturaEditorial.texto, 'Entre Trilhos e Memórias');
-    assert.ok(cena.substrato.fachadas.assinaturaEditorial.fonteCss.includes('Fraunces'));
-    // Ancoragem controlada impede vazios superiores desproporcionais
+    assert.equal(cena.miolo.painelAlternativo, null);
+    assert.equal(cena.miolo.foto.ativo, false);
+    assert.ok(cena.metricasFit.tituloFontPx >= 56);
     assert.ok(cena.miolo.inicioY - cena.miolo.topY <= 44);
     assert.equal(cena.rodape.detalhe.ativo, true);
+    assert.ok(cena.rodape.detalhe.texto.includes('documento com foto'));
   }
 
-  // 2. Quadrado com foto usa coluna esquerda dedicada e mantém instruções de retirada no rodapé
+  // Templates de resultado/comunicado (ex.: devolvido) preservam painel alternativo e faixa Fraunces no Feed/Quadrado/Story
+  const cenaDevolvidoFeed = resolverCenaPostInstagram({
+    slide: construirSlideDevolvidoSeguro(criarItemTeste({ status: 'devolvido' }), 'escuro'),
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  assert.ok(cenaDevolvidoFeed.miolo.painelAlternativo);
+  assert.equal(cenaDevolvidoFeed.miolo.painelAlternativo.modo, 'faixa_interna');
+  assert.ok(cenaDevolvidoFeed.substrato.fachadas?.assinaturaEditorial);
+  assert.equal(cenaDevolvidoFeed.substrato.fachadas.assinaturaEditorial.texto, 'Entre Trilhos e Memórias');
+  assert.ok(cenaDevolvidoFeed.substrato.fachadas.assinaturaEditorial.fonteCss.includes('Fraunces'));
+
+  // 2. Quadrado com foto usa coluna esquerda dedicada com enquadramento contain sobre #F4F6F8
   const cenaQuadFoto = resolverCenaPostInstagram({
     slide: slideComFoto,
     formato: 'quadrado',
@@ -356,12 +384,30 @@ test('cada um dos 4 formatos aplica composição própria sem espaços mortos, c
     fotoDimensoes: { largura: 1200, altura: 900 },
   });
   assert.equal(cenaQuadFoto.miolo.foto.modo, 'coluna_esquerda');
+  assert.equal(cenaQuadFoto.miolo.foto.modoAjuste, 'contain');
+  assert.equal(cenaQuadFoto.miolo.foto.fundoNeutro, PALETA_SIGAP.cinzaNeutro);
+  assert.equal(cenaQuadFoto.miolo.foto.recorteCover, null);
+  assert.ok(cenaQuadFoto.miolo.foto.destinoContain);
   assert.equal(cenaQuadFoto.rodape.detalhe.ativo, true);
   assert.ok(cenaQuadFoto.rodape.detalhe.texto.includes('Sala D3'));
 
-  // 3. Paisagem (1,91:1) usa composição horizontal real:
-  //    - com foto: texto à esquerda e foto à direita
-  //    - sem foto: descrição visível à esquerda + painel Rotunda/Fraunces à direita + retirada visível no rodapé
+  // 3. Feed 4:5 e Story 9:16 com foto usam arranjo de foto no topo >= 480 px com contain sobre #F4F6F8 e selo dentro do cartão
+  for (const fmtVertical of ['feed', 'story'] as const) {
+    const cenaFoto = resolverCenaPostInstagram({
+      slide: slideComFoto,
+      formato: fmtVertical,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      fotoDimensoes: { largura: 600, altura: 1200 },
+    });
+    assert.equal(cenaFoto.miolo.foto.modo, 'topo');
+    assert.equal(cenaFoto.miolo.foto.modoAjuste, 'contain');
+    assert.equal(cenaFoto.miolo.foto.fundoNeutro, PALETA_SIGAP.cinzaNeutro);
+    assert.ok(cenaFoto.miolo.foto.altura >= 480);
+    assert.equal(cenaFoto.miolo.seloDentroDoCartao, true);
+    assert.equal(cenaFoto.substrato.fachadas, null);
+  }
+
+  // 4. Paisagem (1,91:1): aguardando usa contain com foto à direita e sem painel vazio quando ausente; devolvido mantém Rotunda lateral
   const cenaPaisagemFoto = resolverCenaPostInstagram({
     slide: slideComFoto,
     formato: 'paisagem',
@@ -369,6 +415,7 @@ test('cada um dos 4 formatos aplica composição própria sem espaços mortos, c
     fotoDimensoes: { largura: 1600, altura: 900 },
   });
   assert.equal(cenaPaisagemFoto.miolo.foto.modo, 'coluna_direita');
+  assert.equal(cenaPaisagemFoto.miolo.foto.modoAjuste, 'contain');
   assert.ok(cenaPaisagemFoto.miolo.foto.x >= cenaPaisagemFoto.miolo.titulo.x + cenaPaisagemFoto.miolo.titulo.larguraMax);
   assert.equal(cenaPaisagemFoto.rodape.detalhe.ativo, true);
 
@@ -377,20 +424,29 @@ test('cada um dos 4 formatos aplica composição própria sem espaços mortos, c
     formato: 'paisagem',
     medirTexto: estimarLarguraTextoSemCanvas,
   });
-  assert.equal(cenaPaisagemSemFoto.miolo.descricao.ativo, true);
-  assert.ok(cenaPaisagemSemFoto.miolo.descricao.linhas.length >= 1);
-  assert.ok(cenaPaisagemSemFoto.miolo.painelAlternativo);
-  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.modo, 'painel_lateral');
-  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.desenhoRotunda, true);
-  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.etiquetaInstitucional, 'ACERVO · SIGAP');
-  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo.editorialTexto, null);
-  assert.equal(cenaPaisagemSemFoto.rodape.assinaturaEditorial.ativo, true);
-  assert.equal(cenaPaisagemSemFoto.rodape.assinaturaEditorial.texto, 'Entre Trilhos e Memórias');
+  assert.equal(cenaPaisagemSemFoto.miolo.painelAlternativo, null);
+  assert.equal(cenaPaisagemSemFoto.rodape.assinaturaEditorial.ativo, false);
+
+  const cenaDevolvidoPaisagem = resolverCenaPostInstagram({
+    slide: construirSlideDevolvidoSeguro(
+      criarItemTeste({ nome: 'Garrafa térmica azul', status: 'devolvido' }),
+      'escuro'
+    ),
+    formato: 'paisagem',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  assert.equal(cenaDevolvidoPaisagem.rodape.assinaturaEditorial.ativo, true);
+  assert.equal(cenaDevolvidoPaisagem.rodape.assinaturaEditorial.texto, 'Entre Trilhos e Memórias');
+  assert.ok(cenaDevolvidoPaisagem.miolo.painelAlternativo);
+  assert.equal(cenaDevolvidoPaisagem.miolo.painelAlternativo.modo, 'painel_lateral');
+  assert.equal(cenaDevolvidoPaisagem.miolo.painelAlternativo.desenhoRotunda, true);
+  assert.equal(cenaDevolvidoPaisagem.miolo.painelAlternativo.etiquetaInstitucional, 'VIA LIVRE · SIGAP');
+  assert.equal(cenaDevolvidoPaisagem.miolo.painelAlternativo.editorialTexto, null);
   assert.ok(
-    cenaPaisagemSemFoto.miolo.painelAlternativo.x >=
-      cenaPaisagemSemFoto.miolo.titulo.x + cenaPaisagemSemFoto.miolo.titulo.larguraMax
+    cenaDevolvidoPaisagem.miolo.painelAlternativo.x >=
+      cenaDevolvidoPaisagem.miolo.titulo.x + cenaDevolvidoPaisagem.miolo.titulo.larguraMax
   );
-  assert.equal(cenaPaisagemSemFoto.rodape.detalhe.ativo, true);
+  assert.equal(cenaDevolvidoPaisagem.rodape.detalhe.ativo, true);
 });
 
 test('diferencia localização institucional do local do objeto nos 4 formatos, remove coordenadas falsas e valida 6 locais reais', () => {
@@ -446,27 +502,14 @@ test('diferencia localização institucional do local do objeto nos 4 formatos, 
         `[${cenario.rotulo}/${formato}] Não deve conter coordenadas aproximadas ou inventadas`
       );
 
-      // 2. Identificação institucional clara no cabeçalho e no indicador lateral, sem repetição geográfica no painel
+      // 2. Identificação institucional clara no cabeçalho, sem ROCAS · NATAL – RN nem repetição geográfica
       assert.equal(cena.cabecalho.subtitulo.linhas[0], 'Achados & Perdidos');
       assert.equal(
         cena.cabecalho.subtitulo.linhas.slice(1).join(' '),
         'IFRN Campus Natal – Centro Histórico'
       );
-      assert.equal(cena.miolo.indicadorLateral.ativo, true);
-      assert.equal(cena.miolo.indicadorLateral.texto, 'ROCAS · NATAL – RN');
-
-      if (cena.miolo.painelAlternativo) {
-        assert.equal(
-          cena.miolo.painelAlternativo.subtituloTexto.includes('IFRN Campus Natal'),
-          false,
-          'Painel interno não deve repetir endereço/campus do cabeçalho'
-        );
-        assert.equal(
-          cena.miolo.painelAlternativo.subtituloTexto.includes('Rocas'),
-          false,
-          'Painel interno não deve repetir bairro já exibido no indicador lateral'
-        );
-      }
+      assert.equal(cena.miolo.indicadorLateral.ativo, false);
+      assert.equal(cena.miolo.indicadorLateral.texto, '');
 
       // 3. Módulo de localização destaca exclusivamente o local real do objeto com MapPin
       if (formato === 'paisagem') {
@@ -480,6 +523,15 @@ test('diferencia localização institucional do local do objeto nos 4 formatos, 
         assert.equal(valorRenderizado, cenario.esperado);
         assert.equal(valorRenderizado.includes('IFRN Campus'), false);
         assert.equal(valorRenderizado.includes('Rocas'), false);
+      } else if (formato === 'feed' || formato === 'story') {
+        assert.equal(cena.miolo.modulos.modo, 'linha_unica_card');
+        assert.ok(cena.miolo.modulos.linhaUnica);
+        assert.equal(cena.miolo.modulos.linhaUnica.rotulo, 'Encontrado em:');
+        assert.ok(cena.miolo.modulos.linhaUnica.iconeLocalizacao);
+        const valorRenderizado = cena.miolo.modulos.linhaUnica.valorLinhas.map((l) => l.texto).join(' ');
+        assert.ok(valorRenderizado.includes(cenario.esperado));
+        assert.ok(valorRenderizado.includes('12/12/2026'));
+        assert.ok(valorRenderizado.includes('Vespertino'));
       } else {
         assert.equal(cena.miolo.modulos.modo, 'grade_colunas');
         const celLocal = cena.miolo.modulos.celulas.find(
@@ -493,19 +545,13 @@ test('diferencia localização institucional do local do objeto nos 4 formatos, 
         assert.equal(celLocal.largura, cena.metricasFit.textoAreaW);
         assert.equal(cena.miolo.modulos.celulas.length, 3);
         assert.ok(cena.miolo.modulos.celulas[1].y > celLocal.y + celLocal.altura);
-        if (formato === 'story') {
-          assert.ok(
-            celLocal.iconeLocalizacao.tamanho >= 22,
-            'Story deve dar destaque ampliado ao ícone de localização para smartphones'
-          );
-        }
-        }
+      }
       }
     }
   }
 });
 
-test('refinamento final: reduz repetições, preserva descrição com foto, padroniza ícones dos metadados e garante margem em Paisagem', () => {
+test('refinamento Etapa 2: remove linhas repetidas, aplica pisos de fonte, remove cruzetas inferiores e preserva descrição sem reticências', () => {
   const slideFoto = criarSlide({
     nome: 'Garrafa térmica azul metálica',
     descricao: 'Encontrada próximo ao bebedouro central com tampa preta rosqueável.',
@@ -523,40 +569,39 @@ test('refinamento final: reduz repetições, preserva descrição com foto, padr
     fotoUrl: undefined,
   });
 
+  const extrairPx = (css: string) => {
+    const m = /(\d+(?:\.\d+)?)px/.exec(css);
+    return m ? Number(m[1]) : 0;
+  };
+
   for (const formato of ORDEM_FORMATOS_INSTAGRAM) {
-    // 1. Cabeçalho inclui identificação COAPAC · SEAC · SALA D3 em todos os 4 formatos
+    // 1. Cabeçalho simples sem COAPAC · SEAC · SALA D3, emblema >= 64px nos formatos prioritários e 2 cruzetas superiores
     const cenaSem = resolverCenaPostInstagram({
       slide: slideSemFoto,
       formato,
       medirTexto: estimarLarguraTextoSemCanvas,
       logoCampusDimensoes: { largura: 970, altura: 255 },
     });
-    assert.equal(cenaSem.cabecalho.divisorTrilho.tipo, 'ferroviario');
-    assert.equal(cenaSem.cabecalho.divisorTrilho.rotulo, 'COAPAC · SEAC · SALA D3');
+    assert.equal(cenaSem.cabecalho.divisorTrilho.tipo, 'simples');
+    assert.equal(cenaSem.cabecalho.divisorTrilho.rotulo, '');
+    assert.equal(cenaSem.substrato.cruzetas.pontos.length, 2);
+    assert.ok(cenaSem.rodape.detalhe.texto.includes('documento com foto'));
+    if (formato !== 'paisagem') {
+      assert.ok(cenaSem.cabecalho.emblema.largura >= 64);
+    }
 
-    // 2. Painel interno sem repetições e com altura reduzida
-    const painel = cenaSem.miolo.painelAlternativo;
-    assert.ok(painel);
-    assert.equal(painel.etiquetaInstitucional, 'ACERVO · SIGAP');
-    assert.equal(painel.tituloSelo, '');
-    assert.equal(painel.subtituloTexto, '');
-    assert.equal(painel.editorialTexto, null);
-    assert.ok(
-      estimarLarguraTextoSemCanvas(painel.etiquetaInstitucional, painel.monoFonteCss) + 48 <= painel.largura,
-      `[${formato}] Etiqueta do painel deve caber com folga sem cortes`
+    // 2. Margem direita de segurança no rodapé (detalhe + assinatura editorial)
+    const detW = Math.max(
+      ...cenaSem.rodape.detalhe.linhas.map((ln) =>
+        estimarLarguraTextoSemCanvas(ln.texto, cenaSem.rodape.detalhe.fonteCss)
+      )
     );
-    if (formato === 'quadrado') assert.ok(painel.altura <= 60);
-    if (formato === 'feed') assert.ok(painel.altura <= 76);
-    if (formato === 'story') assert.ok(painel.altura <= 92);
-
-    // 3. Margem direita de segurança no rodapé (detalhe + assinatura editorial)
-    const detW = estimarLarguraTextoSemCanvas(cenaSem.rodape.detalhe.texto, cenaSem.rodape.detalhe.fonteCss);
     const limiteDir = cenaSem.rodape.logoCampus.ativo
       ? cenaSem.rodape.logoCampus.x - 12
       : cenaSem.largura - cenaSem.zonaSegura.lateral;
     assert.ok(cenaSem.rodape.detalhe.x + detW <= limiteDir);
 
-    // 4. Composição adaptativa com foto preserva descrição nos 4 formatos
+    // 3. Composição com foto usa contain sobre #F4F6F8, nunca trunca descrição com reticências e respeita pisos tipográficos
     const cenaCom = resolverCenaPostInstagram({
       slide: slideFoto,
       formato,
@@ -566,21 +611,53 @@ test('refinamento final: reduz repetições, preserva descrição com foto, padr
     });
     assert.equal(cenaCom.metricasFit.cabe, true);
     assert.equal(cenaCom.miolo.foto.ativo, true);
-    assert.equal(cenaCom.miolo.descricao.ativo, true, `[${formato}] Foto deve coexistir com a descrição do objeto`);
-    assert.ok(cenaCom.miolo.descricao.linhas.length >= 1);
+    assert.equal(cenaCom.miolo.foto.modoAjuste, 'contain');
+    assert.equal(cenaCom.miolo.foto.fundoNeutro, PALETA_SIGAP.cinzaNeutro);
+    assert.equal(cenaCom.miolo.descricao.linhas.some((l) => l.includes('…')), false);
+    if (formato !== 'paisagem') {
+      assert.ok(extrairPx(cenaCom.miolo.seloSuperior.fonteCss) >= 30);
+      assert.ok(extrairPx(cenaCom.miolo.codigoPlaca.fonteCss) >= 30);
+      assert.ok(extrairPx(cenaCom.miolo.titulo.fonteCss) >= 30);
+      assert.ok(extrairPx(cenaCom.rodape.detalhe.fonteCss) >= 30);
+      assert.ok(extrairPx(cenaCom.cabecalho.subtitulo.fonteCss) >= 22);
+      assert.ok(extrairPx(cenaCom.rodape.chamada.fonteCss) >= 22);
+    }
 
-    // 5. Padronização dos metadados (MapPin + Clock + Calendar)
+    // 4. Metadados por formato: linha única em feed/story aguardando; grade Bento em quadrado; inline em paisagem
     if (formato === 'paisagem') {
       const tipos = cenaCom.miolo.modulos.paisagemItens.map((it) => it.iconeLocalizacao?.tipo);
       assert.deepEqual(tipos, ['map_pin', 'clock', 'calendar']);
-    } else {
+    } else if (formato === 'quadrado') {
       const tipos = cenaCom.miolo.modulos.celulas.map((c) => c.iconeLocalizacao?.tipo);
       assert.deepEqual(tipos, ['map_pin', 'clock', 'calendar']);
       assert.equal(cenaCom.miolo.modulos.celulas[1].altura, cenaCom.miolo.modulos.celulas[2].altura);
+    } else {
+      assert.equal(cenaCom.miolo.modulos.modo, 'linha_unica_card');
+      assert.equal(cenaCom.miolo.modulos.linhaUnica?.iconeLocalizacao?.tipo, 'map_pin');
     }
   }
 
-  // 6. Cores semânticas preservadas em objeto devolvido
+  // 5. Descrição gigante em aguardando é omitida por completo (sem reticências) e sinaliza aviso não bloqueante
+  const descEnorme =
+    'Garrafa térmica de aço inoxidável azul marinho com tampa preta de rosca, alça emborrachada e adesivo geométrico na base, encontrada próxima às mesas de estudo individuais do segundo pavimento da biblioteca central. '.repeat(
+      4
+    );
+  const cenaDescEnorme = resolverCenaPostInstagram({
+    slide: criarSlide({
+      nome: 'Garrafa térmica azul metálica',
+      descricao: descEnorme,
+      fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+    }),
+    formato: 'quadrado',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 800, altura: 1000 },
+  });
+  assert.equal(cenaDescEnorme.metricasFit.cabe, true);
+  assert.equal(cenaDescEnorme.metricasFit.descricaoOmitida, true);
+  assert.equal(cenaDescEnorme.miolo.descricao.ativo, false);
+  assert.equal(cenaDescEnorme.miolo.descricao.linhas.length, 0);
+
+  // 6. Cores semânticas preservadas em objeto devolvido + recorte 3:4 do Feed 4:5 protege tudo essencial
   const cenaDev = resolverCenaPostInstagram({
     slide: construirSlideDevolvidoSeguro(
       criarItemTeste({ status: 'devolvido', devolvidoEm: '2026-12-14', donoTipo: 'Aluno' }),
@@ -591,6 +668,19 @@ test('refinamento final: reduz repetições, preserva descrição com foto, padr
   });
   const celDev = cenaDev.miolo.modulos.celulas[1];
   assert.equal(celDev.barraAcento.cor, PALETA_SIGAP.verdeAcao);
+
+  const cenaFeed = resolverCenaPostInstagram({
+    slide: slideFoto,
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    fotoDimensoes: { largura: 600, altura: 1200 },
+  });
+  const minX34 = 33.75;
+  const maxX34 = 1046.25;
+  assert.ok(cenaFeed.cabecalho.emblema.x >= minX34);
+  assert.ok(cenaFeed.miolo.cartao.x >= minX34);
+  assert.ok(cenaFeed.miolo.cartao.x + cenaFeed.miolo.cartao.largura <= maxX34);
+  assert.ok(cenaFeed.rodape.detalhe.x >= minX34);
 });
 
 

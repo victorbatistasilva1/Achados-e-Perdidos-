@@ -364,7 +364,8 @@ export function InstagramPostPreview({
   const rodapeChamada =
     slide.rodapeChamada || 'ENCONTRE. IDENTIFIQUE. RECUPERE.';
   const rodapeDetalhe =
-    slide.rodapeDetalhe || 'Retire na Sala D3 · seg–sex, 07h30–21h00 · doc. com foto';
+    slide.rodapeDetalhe ||
+    'Retire na Sala D3 · seg–sex, 07h30–21h00 · documento com foto';
 
   const temControlesExtras =
     totalSlides > 1 || Boolean(erroFoto) || Boolean(erroFonte);

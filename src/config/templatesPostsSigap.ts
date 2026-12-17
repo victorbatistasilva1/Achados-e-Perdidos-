@@ -204,7 +204,7 @@ export const PRESETS_COMUNICACAO_INSTAGRAM: Record<
       modulos: [
         { rotulo: '01 · Consultar', valor: 'Busque no acervo (bio)' },
         { rotulo: '02 · Comprovar', valor: 'Informe código SIG-XXXX' },
-        { rotulo: '03 · Retirar', valor: 'Sala D3 com doc. c/ foto' },
+        { rotulo: '03 · Retirar', valor: 'Sala D3 · documento com foto' },
       ],
       rodapeChamada: 'ENCONTRE. IDENTIFIQUE. RECUPERE.',
       rodapeDetalhe: 'Atendimento seg–sex, 07h30–21h00 · link na bio',
@@ -298,7 +298,7 @@ export function construirSlideNovosCadastrados(
     itensListaResumo: lista,
     modulosInfo: [
       { rotulo: 'Registros', valor: `${total} aguardando dono` },
-      { rotulo: 'Retirada', valor: 'Sala D3 · Doc. com foto' },
+      { rotulo: 'Retirada', valor: 'Sala D3 · documento com foto' },
     ],
   };
 }

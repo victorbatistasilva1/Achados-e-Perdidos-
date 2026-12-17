@@ -216,18 +216,10 @@ function criarItemTeste(parcial: Partial<ItemAchado> = {}): ItemAchado {
 test('renderizarCenaPostCanvas pinta base opaca, filete tricolor v4.0.0 e line-art arquitetônica em resolução nativa', () => {
   const gravador = criarContextoGravador();
   const cena = resolverCenaPostInstagram({
-    slide: {
-      itemId: '1',
-      codigo: 'SIG-0777',
-      nome: 'Estojo escolar verde',
-      descricao: 'Com zíper duplo.',
-      local: 'Corredor',
-      turno: 'Vespertino',
-      dataAchado: '2026-12-11',
-      documentoPessoal: false,
-      tema: 'escuro',
-      template: 'aguardando',
-    },
+    slide: construirSlideDevolvidoSeguro(
+      criarItemTeste({ status: 'devolvido', donoTipo: 'Aluno' }),
+      'escuro'
+    ),
     formato: 'feed',
     medirTexto: estimarLarguraTextoSemCanvas,
   });
@@ -259,7 +251,7 @@ test('renderizarCenaPostCanvas pinta base opaca, filete tricolor v4.0.0 e line-a
     FILETE_TRICOLOR_SIGAP.map((f) => f.cor)
   );
 
-  // Line-art pura das fachadas (Casarão + Rotunda) desenhada por stroke/rect/Path2D
+  // Line-art pura das fachadas (Casarão + Rotunda) desenhada por stroke/rect/Path2D em devolvido
   const esperadosCasaraoRects = CASARAO_LINEART_GRUPOS.flatMap((g) => g.primitivas).filter(
     (p) => p.kind === 'rect'
   ).length;
@@ -269,20 +261,49 @@ test('renderizarCenaPostCanvas pinta base opaca, filete tricolor v4.0.0 e line-a
   ).length;
   assert.ok(gravador.strokesPath2D.length >= rotundaPathsCount);
 
-  // Placa de código com fonte JetBrains Mono, cor #174C36 e marcador quadrado (#C52B40)
-  const textoCodigo = gravador.textos.find((t) => t.texto === 'SIG-0777');
+  // Em aguardando, placa de código usa marcador âmbar #B45309, sem subtítulo CATALOGADO e sem fachadas
+  const gravAguardando = criarContextoGravador();
+  const cenaAguardando = resolverCenaPostInstagram({
+    slide: {
+      itemId: '1',
+      codigo: 'SIG-0777',
+      nome: 'Estojo escolar verde',
+      descricao: 'Com zíper duplo.',
+      local: 'Corredor',
+      turno: 'Vespertino',
+      dataAchado: '2026-12-11',
+      documentoPessoal: false,
+      tema: 'escuro',
+      template: 'aguardando',
+    },
+    formato: 'feed',
+    medirTexto: estimarLarguraTextoSemCanvas,
+  });
+  renderizarCenaPostCanvas({
+    cena: cenaAguardando,
+    canvasDestino: gravAguardando.canvas,
+    opcoes: { criarPath2D: gravAguardando.criarPath2D },
+  });
+
+  const textoCodigo = gravAguardando.textos.find((t) => t.texto === 'SIG-0777');
   assert.ok(textoCodigo);
   assert.equal(textoCodigo.fillStyle, TOKENS_POST_INSTAGRAM_SIGAP.seloCodigo.claro.texto);
-  assert.equal(textoCodigo.x, cena.miolo.codigoPlaca.textoX);
-  assert.equal(textoCodigo.y, cena.miolo.codigoPlaca.textoY);
+  assert.equal(textoCodigo.x, cenaAguardando.miolo.codigoPlaca.textoX);
+  assert.equal(textoCodigo.y, cenaAguardando.miolo.codigoPlaca.textoY);
+  assert.equal(gravAguardando.textos.some((t) => t.texto === 'CATALOGADO'), false);
+  assert.equal(gravAguardando.getStrokeRectCount(), 0);
+  assert.equal(
+    cenaAguardando.miolo.codigoPlaca.corMarco,
+    TOKENS_POST_INSTAGRAM_SIGAP.semaforoStatus.aguardando.acento
+  );
 
-  const usouArcoNaPlaca = gravador.arcs.some(
+  const usouArcoNaPlaca = gravAguardando.arcs.some(
     (a) =>
-      Math.abs(a.x - cena.miolo.codigoPlaca.marcoCx) < 0.5 &&
-      Math.abs(a.y - cena.miolo.codigoPlaca.marcoCy) < 0.5
+      Math.abs(a.x - cenaAguardando.miolo.codigoPlaca.marcoCx) < 0.5 &&
+      Math.abs(a.y - cenaAguardando.miolo.codigoPlaca.marcoCy) < 0.5
   );
   assert.equal(usouArcoNaPlaca, false, 'Marcador da placa de código deve ser quadrado, não círculo');
-  assert.ok(gravador.getArcToCount() > 0);
+  assert.ok(gravAguardando.getArcToCount() > 0);
 });
 
 test('renderizarCenaPostCanvas desenha itemRes.meta em novos_cadastrados e linhas quebradas em paisagem', () => {
@@ -348,7 +369,7 @@ test('renderizarCenaPostCanvas desenha itemRes.meta em novos_cadastrados e linha
   }
 });
 
-test('renderizarCenaPostCanvas compõe foto com cover crop e rejeita erro explícito sem mascarar falha', () => {
+test('renderizarCenaPostCanvas compõe foto inteira com contain sobre #F4F6F8 e rejeita erro explícito sem mascarar falha', () => {
   const cenaComFoto = resolverCenaPostInstagram({
     slide: {
       itemId: 'foto-1',
@@ -384,7 +405,7 @@ test('renderizarCenaPostCanvas compõe foto com cover crop e rejeita erro explí
     (err: unknown) => err instanceof ErroAssetPost && err.tipo === 'cors'
   );
 
-  // Sucesso com asset validado e cover crop fiel
+  // Sucesso com asset validado e enquadramento contain sem cortes
   const gravFoto = criarContextoGravador();
   const fakeAsset: ImagemAssetCarregada = {
     chaveCache: 'k1',
@@ -408,20 +429,22 @@ test('renderizarCenaPostCanvas compõe foto com cover crop e rejeita erro explí
 
   assert.equal(gravFoto.imagensDesenhadas.length, 1);
   const draw = gravFoto.imagensDesenhadas[0];
-  assert.equal(draw.dx, cenaComFoto.miolo.foto.x);
-  assert.equal(draw.dy, cenaComFoto.miolo.foto.y);
-  assert.equal(draw.dw, cenaComFoto.miolo.foto.largura);
-  assert.equal(draw.dh, cenaComFoto.miolo.foto.altura);
-  assert.equal(draw.sx, cenaComFoto.miolo.foto.recorteCover?.sx);
-  assert.equal(draw.sy, cenaComFoto.miolo.foto.recorteCover?.sy);
+  assert.equal(draw.sx, 0);
+  assert.equal(draw.sy, 0);
+  assert.equal(draw.sw, 1600);
+  assert.equal(draw.sh, 900);
+  assert.equal(draw.dx, cenaComFoto.miolo.foto.destinoContain?.x);
+  assert.equal(draw.dy, cenaComFoto.miolo.foto.destinoContain?.y);
+  assert.equal(draw.dw, cenaComFoto.miolo.foto.destinoContain?.largura);
+  assert.equal(draw.dh, cenaComFoto.miolo.foto.destinoContain?.altura);
 
-  // Verifica que fundo neutro da foto é #EBF5EE (papelSuave) na composição final
+  // Verifica que fundo neutro da foto é #F4F6F8 (cinzaNeutro) na composição final
   assert.ok(
     gravFoto.rects.some(
       (r) =>
         r.x === cenaComFoto.miolo.foto.x &&
         r.y === cenaComFoto.miolo.foto.y &&
-        r.fillStyle === PALETA_SIGAP.papelSuave
+        r.fillStyle === PALETA_SIGAP.cinzaNeutro
     )
   );
 });
@@ -513,64 +536,68 @@ test('renderizarCenaPostCanvas desenha todos os 4 objetos de novos_cadastrados e
   assert.equal(cenaDevolvido.miolo.codigoPlaca.corMarco, PALETA_SIGAP.verdeAcao);
 });
 
-test('renderizador desenha assinatura Fraunces, painel Rotunda em paisagem sem foto e foto à direita em paisagem com foto', () => {
-  const slideSemFoto = {
-    itemId: 'pais-sem-foto',
-    codigo: 'SIG-0950',
-    nome: 'Caderno universitário',
-    descricao: 'Capa verde com espiral metálico.',
-    local: 'Biblioteca',
-    turno: 'Matutino' as const,
-    dataAchado: '2026-12-12',
-    documentoPessoal: false,
-    tema: 'escuro' as const,
-    template: 'aguardando' as const,
-  };
+test('renderizador desenha assinatura Fraunces em devolvido, painel Rotunda em paisagem e foto inteira à direita em paisagem aguardando', () => {
+  const slideDevolvido = construirSlideDevolvidoSeguro(
+    criarItemTeste({ status: 'devolvido', donoTipo: 'Aluno' }),
+    'escuro'
+  );
 
-  // Feed sem foto desenha Fraunces na faixa patrimonial dedicada
-  const cenaFeed = resolverCenaPostInstagram({
-    slide: slideSemFoto,
+  // Feed devolvido desenha Fraunces na faixa patrimonial dedicada
+  const cenaFeedDev = resolverCenaPostInstagram({
+    slide: slideDevolvido,
     formato: 'feed',
     medirTexto: estimarLarguraTextoSemCanvas,
   });
-  const gravFeed = criarContextoGravador();
+  const gravFeedDev = criarContextoGravador();
   renderizarCenaPostCanvas({
-    cena: cenaFeed,
-    canvasDestino: gravFeed.canvas,
-    opcoes: { criarPath2D: gravFeed.criarPath2D },
+    cena: cenaFeedDev,
+    canvasDestino: gravFeedDev.canvas,
+    opcoes: { criarPath2D: gravFeedDev.criarPath2D },
   });
   assert.ok(
-    gravFeed.textos.some(
+    gravFeedDev.textos.some(
       (t) => t.texto === 'Entre Trilhos e Memórias' && t.font.includes('Fraunces')
     )
   );
 
-  // Paisagem sem foto desenha Rotunda no painel direito, descrição, Fraunces e instrução Sala D3 no rodapé
-  const cenaPaisSemFoto = resolverCenaPostInstagram({
-    slide: slideSemFoto,
+  // Paisagem devolvido desenha Rotunda no painel direito, Fraunces e instrução Sala D3 com documento com foto no rodapé
+  const cenaPaisDev = resolverCenaPostInstagram({
+    slide: slideDevolvido,
     formato: 'paisagem',
     medirTexto: estimarLarguraTextoSemCanvas,
   });
-  const gravPaisSemFoto = criarContextoGravador();
+  const gravPaisDev = criarContextoGravador();
   renderizarCenaPostCanvas({
-    cena: cenaPaisSemFoto,
-    canvasDestino: gravPaisSemFoto.canvas,
-    opcoes: { criarPath2D: gravPaisSemFoto.criarPath2D },
+    cena: cenaPaisDev,
+    canvasDestino: gravPaisDev.canvas,
+    opcoes: { criarPath2D: gravPaisDev.criarPath2D },
   });
   const rotundaPathsCount = ROTUNDA_LINEART_GRUPOS.flatMap((g) => g.primitivas).filter(
     (p) => p.kind === 'path'
   ).length;
-  assert.ok(gravPaisSemFoto.strokesPath2D.length >= rotundaPathsCount);
+  assert.ok(gravPaisDev.strokesPath2D.length >= rotundaPathsCount);
   assert.ok(
-    gravPaisSemFoto.textos.some(
+    gravPaisDev.textos.some(
       (t) => t.texto === 'Entre Trilhos e Memórias' && t.font.includes('Fraunces')
     )
   );
-  assert.ok(gravPaisSemFoto.textos.some((t) => t.texto.includes('Sala D3')));
+  assert.ok(gravPaisDev.textos.some((t) => t.texto.includes('Sala D3')));
 
-  // Paisagem com foto posiciona foto à direita do código e título
+  // Paisagem aguardando com foto posiciona foto inteira (contain) à direita do código e título e rodapé com documento com foto
   const cenaPaisFoto = resolverCenaPostInstagram({
-    slide: { ...slideSemFoto, fotoUrl: 'https://exemplo.com/caderno.jpg' },
+    slide: {
+      itemId: 'pais-foto',
+      codigo: 'SIG-0950',
+      nome: 'Caderno universitário',
+      descricao: 'Capa verde com espiral metálico.',
+      local: 'Biblioteca',
+      turno: 'Matutino' as const,
+      dataAchado: '2026-12-12',
+      documentoPessoal: false,
+      tema: 'escuro' as const,
+      template: 'aguardando' as const,
+      fotoUrl: 'https://exemplo.com/caderno.jpg',
+    },
     formato: 'paisagem',
     medirTexto: estimarLarguraTextoSemCanvas,
     fotoDimensoes: { largura: 1600, altura: 900 },
@@ -598,7 +625,7 @@ test('renderizador desenha assinatura Fraunces, painel Rotunda em paisagem sem f
   assert.ok(gravPaisFoto.imagensDesenhadas[0].dx > cenaPaisFoto.miolo.codigoPlaca.x);
 });
 
-test('renderizador desenha ícone Lucide MapPin e identifica campus sem coordenadas falsas nos 4 formatos', () => {
+test('renderizador desenha ícone Lucide MapPin sem ROCAS · NATAL – RN nem coordenadas falsas nos 4 formatos', () => {
   const slide = {
     itemId: 'mappin-test',
     codigo: 'SIG-0988',
@@ -630,20 +657,23 @@ test('renderizador desenha ícone Lucide MapPin e identifica campus sem coordena
       `[${formato}] Deve desenhar contorno vetorial do Lucide MapPin`
     );
     assert.ok(
-      grav.strokesPath2D.some((d) => d === 'M12 7v5l3.2 1.8'),
-      `[${formato}] Deve desenhar ponteiros vetoriais do Lucide Clock`
-    );
-    assert.ok(
-      grav.strokesPath2D.some((d) => d === 'M8 2.5v4M16 2.5v4M3 9.5h18'),
-      `[${formato}] Deve desenhar linhas vetoriais do Lucide Calendar`
-    );
-    assert.ok(
       grav.arcs.some((a) => a.x === 12 && a.y === 10 && a.r === 3),
       `[${formato}] Deve desenhar ponto central do MapPin`
     );
-    assert.ok(
-      grav.textos.some((t) => t.texto === 'ROCAS · NATAL – RN'),
-      `[${formato}] Deve exibir ROCAS · NATAL – RN como identificação institucional`
+    if (formato === 'quadrado' || formato === 'paisagem') {
+      assert.ok(
+        grav.strokesPath2D.some((d) => d === 'M12 7v5l3.2 1.8'),
+        `[${formato}] Deve desenhar ponteiros vetoriais do Lucide Clock`
+      );
+      assert.ok(
+        grav.strokesPath2D.some((d) => d === 'M8 2.5v4M16 2.5v4M3 9.5h18'),
+        `[${formato}] Deve desenhar linhas vetoriais do Lucide Calendar`
+      );
+    }
+    assert.equal(
+      grav.textos.some((t) => t.texto.includes('ROCAS · NATAL')),
+      false,
+      `[${formato}] Não deve exibir ROCAS · NATAL – RN`
     );
     assert.equal(
       grav.textos.some((t) => /5°47/.test(t.texto)),
@@ -651,7 +681,7 @@ test('renderizador desenha ícone Lucide MapPin e identifica campus sem coordena
       `[${formato}] Não deve renderizar coordenadas aproximadas`
     );
     assert.ok(
-      grav.textos.some((t) => t.texto === 'Laboratório'),
+      grav.textos.some((t) => t.texto.includes('Laboratório')),
       `[${formato}] Deve renderizar exatamente o local real cadastrado`
     );
   }
