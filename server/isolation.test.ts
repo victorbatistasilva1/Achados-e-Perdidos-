@@ -360,7 +360,7 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
   });
   assert.equal(trocaSenhaAlheia.status, 400);
 
-  // B não consegue editar campos de item criado por A
+  // B não consegue editar campos de item criado por A (sem senha -> 400; mesmo com a própria senha -> 403)
   assert.equal(
     (
       await reqApi(srv.baseUrl, `/api/itens/${String(itemA.id)}`, {
@@ -369,17 +369,27 @@ test('Isolamento entre usuários e controle de acesso (Usuário A, Usuário B, A
         body: { nome: 'Adulterado por B' },
       })
     ).status,
-    404
+    400
+  );
+  assert.equal(
+    (
+      await reqApi(srv.baseUrl, `/api/itens/${String(itemA.id)}`, {
+        method: 'PATCH',
+        token: tokenB,
+        body: { nome: 'Adulterado por B', senhaAtual: 'SenhaUserB123' },
+      })
+    ).status,
+    403
   );
   assert.equal(
     (
       await reqApi(srv.baseUrl, `/api/itens/${String(itemA.id)}`, {
         method: 'PUT',
         token: tokenB,
-        body: { nome: 'Adulterado por B' },
+        body: { nome: 'Adulterado por B', senhaAtual: 'SenhaUserB123' },
       })
     ).status,
-    404
+    403
   );
 
   // =========================================================================

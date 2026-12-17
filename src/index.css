@@ -14192,3 +14192,385 @@ body {
   }
 }
 
+/* ==========================================================================
+   Edição Segura de Objetos Cadastrados (Botão Editar, Destaque e Histórico)
+   ========================================================================== */
+.btn-etiqueta-editar {
+  min-height: 39px;
+  padding: 8px 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--fonte-corpo);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--verde-texto-forte);
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  border-radius: var(--raio-md);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.16s var(--curva-padrao), border-color 0.16s var(--curva-padrao), color 0.16s var(--curva-padrao), transform 0.16s var(--curva-padrao);
+}
+
+.btn-etiqueta-editar:hover {
+  background-color: var(--verde-principal);
+  border-color: var(--verde-principal);
+  color: var(--branco-puro);
+  transform: translateY(-1px);
+}
+
+.btn-etiqueta-editar:active {
+  transform: scale(0.988);
+}
+
+.btn-etiqueta-editar-discreto {
+  flex: 1 1 110px;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.81rem;
+}
+
+.etiqueta-recibo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.etiqueta-recibo-acoes .btn-etiqueta-excluir-discreto {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.modal-editar-cartao {
+  max-width: 640px;
+}
+
+.modal-fundo-superior {
+  z-index: 105;
+}
+
+.modal-confirmar-edicao {
+  max-width: 480px;
+}
+
+.modal-etapa-seguranca {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  padding: 2px 8px;
+  border-radius: var(--raio-sm);
+  background-color: var(--amber-suave);
+  border: 1px solid var(--amber-borda);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--amber-texto);
+}
+
+.modal-editar-etiqueta-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 6px;
+}
+
+.modal-editar-status {
+  padding: 2px 8px;
+  border-radius: var(--raio-sm);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.modal-editar-status-aguardando {
+  background-color: var(--amber-suave);
+  color: var(--amber-texto);
+  border: 1px solid var(--amber-borda);
+}
+
+.modal-editar-status-devolvido {
+  background-color: var(--verde-suave);
+  color: var(--verde-texto-forte);
+  border: 1px solid var(--verde-claro-borda);
+}
+
+.modal-editar-badge-alteracoes {
+  padding: 2px 8px;
+  border-radius: var(--raio-sm);
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--verde-texto-forte);
+}
+
+.form-label-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.form-label-linha .form-label {
+  margin-bottom: 0;
+}
+
+.tag-campo-modificado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: var(--raio-sm);
+  background-color: var(--amber-suave);
+  border: 1px solid var(--amber-borda);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--amber-texto);
+  white-space: nowrap;
+}
+
+.form-campo-modificado-grupo {
+  padding: 10px 12px;
+  border-radius: var(--raio-md);
+  background-color: var(--amber-suave);
+  border: 1px solid var(--amber-borda);
+}
+
+.form-input-modificado {
+  border-color: var(--amber-borda);
+}
+
+.modal-editar-linha-dupla {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 140px);
+}
+
+.modal-editar-ajuda-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.modal-editar-foto-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.modal-editar-foto-removida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--raio-md);
+  background-color: var(--cor-erro-fundo);
+  border: 1px solid var(--cor-erro-borda);
+  color: var(--cor-erro-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.btn-link-inline {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--fonte-corpo);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--verde-texto);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.modal-editar-metadados {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--raio-md);
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  font-size: 0.79rem;
+  color: var(--texto-secundario);
+}
+
+.modal-editar-historico {
+  margin-top: 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-lg);
+  background-color: var(--fundo-pagina);
+  overflow: hidden;
+}
+
+.modal-editar-historico-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--texto);
+  font-family: var(--fonte-corpo);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.modal-editar-historico-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.modal-editar-historico-contagem {
+  padding: 1px 7px;
+  border-radius: var(--raio-sm);
+  background-color: var(--verde-suave);
+  border: 1px solid var(--verde-claro-borda);
+  font-family: var(--fonte-mono);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--verde-texto-forte);
+}
+
+.modal-editar-historico-corpo {
+  padding: 0 13px 12px;
+  border-top: 1px solid var(--borda-divisoria-sutil);
+}
+
+.modal-editar-historico-vazio {
+  margin: 10px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.modal-editar-historico-lista {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.modal-editar-historico-item {
+  padding: 9px 11px;
+  border-radius: var(--raio-md);
+  background-color: var(--cartao-branco);
+  border: 1px solid var(--borda);
+  font-size: 0.79rem;
+}
+
+.modal-editar-historico-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.modal-editar-historico-acao {
+  font-weight: 700;
+  color: var(--verde-texto-forte);
+}
+
+.modal-editar-historico-data {
+  font-family: var(--fonte-mono);
+  font-size: 0.73rem;
+  color: var(--texto-suave);
+}
+
+.modal-editar-historico-autor {
+  margin: 0 0 4px;
+  color: var(--texto-secundario);
+}
+
+.modal-editar-historico-diffs {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--texto);
+}
+
+.diff-anterior {
+  color: var(--cor-erro-texto);
+  text-decoration: line-through;
+}
+
+.diff-novo {
+  color: var(--verde-texto-forte);
+  font-weight: 600;
+}
+
+.modal-editar-historico-detalhe {
+  margin: 0;
+  color: var(--texto-secundario);
+}
+
+.modal-confirmar-campos-lista {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--raio-md);
+  background-color: var(--fundo-pagina);
+  border: 1px solid var(--borda);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-confirmar-campos-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--texto-secundario);
+}
+
+.modal-confirmar-campos-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alerta-erro-conteudo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.modal-editar-acoes {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .modal-editar-linha-dupla {
+    grid-template-columns: 1fr;
+  }
+
+  .etiqueta-rodape .btn-etiqueta-editar,
+  .etiqueta-rodape .btn-etiqueta-excluir {
+    flex: 1 1 110px;
+  }
+}
+
+

@@ -513,7 +513,7 @@ export function PostsInstagramAdmin({
     };
   }, [fotosDisponiveisItem, fotosRedimensionadas, errosFotosPorFonte]);
 
-  // Ao trocar de objeto, inicializa estado de privacidade, nome editável e foto
+  // Ao trocar ou atualizar um objeto cadastrado, sincroniza estado de privacidade, nome e foto
   useEffect(() => {
     if (!itemAtual) return;
     const ehDoc = detectarDocumentoPessoal(itemAtual.nome, itemAtual.descricao);
@@ -533,7 +533,13 @@ export function PostsInstagramAdmin({
     setVariacaoIa(0);
     setEstadoExportacao('pronto');
     setDetalheEstadoExportacao('');
-  }, [itemAtual?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    itemAtual?.id,
+    itemAtual?.atualizadoEm,
+    itemAtual?.nome,
+    itemAtual?.descricao,
+    itemAtual?.fotoUrl,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Reseta status visual de exportação quando há alterações na arte
   useEffect(() => {
@@ -866,7 +872,9 @@ export function PostsInstagramAdmin({
   }, [
     templateAtivo,
     itemAtual?.id,
+    itemAtual?.atualizadoEm,
     itemDevolvidoAtual?.id,
+    itemDevolvidoAtual?.atualizadoEm,
     novosIdsSelecionados,
     comCodigoTag,
     comTitulo,

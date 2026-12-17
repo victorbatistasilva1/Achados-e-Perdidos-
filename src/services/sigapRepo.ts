@@ -1,6 +1,9 @@
 import type {
+  AlteracaoCampoObjeto,
   DevolucaoInput,
+  EditarItemInput,
   EventoAuditoria,
+  HistoricoAlteracaoItem,
   ItemAchado,
   NovoItemInput,
   SolicitacaoLgpd,
@@ -79,6 +82,33 @@ export async function devolverItemApi(
     }
   );
   return res.item;
+}
+
+export async function editarItemApi(
+  itemId: string,
+  input: EditarItemInput & { manterEncontradoPorMatricula?: boolean }
+): Promise<{
+  item: ItemAchado;
+  mensagem: string;
+  alteracoes: AlteracaoCampoObjeto[];
+}> {
+  return requisitarApi<{
+    item: ItemAchado;
+    mensagem: string;
+    alteracoes: AlteracaoCampoObjeto[];
+  }>(`/api/itens/${encodeURIComponent(itemId)}`, {
+    metodo: 'PATCH',
+    corpo: input,
+  });
+}
+
+export async function listarHistoricoItemApi(
+  itemId: string
+): Promise<HistoricoAlteracaoItem[]> {
+  const res = await requisitarApi<{ historico: HistoricoAlteracaoItem[] }>(
+    `/api/itens/${encodeURIComponent(itemId)}/historico`
+  );
+  return Array.isArray(res.historico) ? res.historico : [];
 }
 
 export async function excluirItemApi(

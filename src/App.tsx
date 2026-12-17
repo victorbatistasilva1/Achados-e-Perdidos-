@@ -69,6 +69,11 @@ const MinhaConta = lazy(() =>
 const ModalDevolucao = lazy(() =>
   import('./components/ModalDevolucao').then((m) => ({ default: m.ModalDevolucao }))
 );
+const ModalEditarObjeto = lazy(() =>
+  import('./components/ModalEditarObjeto').then((m) => ({
+    default: m.ModalEditarObjeto,
+  }))
+);
 const ModalExcluirObjeto = lazy(() =>
   import('./components/ModalExcluirObjeto').then((m) => ({
     default: m.ModalExcluirObjeto,
@@ -112,6 +117,7 @@ import {
   filtrarItensMaisDe60Dias,
   gerarCsvItens,
   obterDataHojeISO,
+  podeEditarItemUsuario,
   resolverAbaPorCaminho,
   rotuloFuncaoUsuario,
   verificarExpiracaoUsuario,
@@ -270,6 +276,10 @@ function ConteudoSigap() {
   // Estado do modal de exclusão definitiva e botão de origem para restauração de foco
   const [itemParaExcluir, setItemParaExcluir] = useState<ItemAchado | null>(null);
   const botaoOrigemExcluirRef = useRef<HTMLButtonElement | null>(null);
+
+  // Estado do modal de edição segura e botão de origem para restauração de foco
+  const [itemParaEditar, setItemParaEditar] = useState<ItemAchado | null>(null);
+  const botaoOrigemEditarRef = useRef<HTMLButtonElement | null>(null);
 
   // Estado do modal de ampliação de foto (Lightbox)
   const [fotoAmpliada, setFotoAmpliada] = useState<{
@@ -900,6 +910,45 @@ function ConteudoSigap() {
     fecharModalExclusao();
     exibirMensagemStatus(`Objeto ${res.codigo} excluído do acervo`);
   }
+
+  const aoSolicitarEdicao = useCallback(
+    (item: ItemAchado, origem: HTMLButtonElement) => {
+      botaoOrigemEditarRef.current = origem;
+      setItemParaEditar(item);
+    },
+    []
+  );
+
+  const fecharModalEdicao = useCallback(() => {
+    setItemParaEditar(null);
+    window.setTimeout(() => {
+      botaoOrigemEditarRef.current?.focus();
+    }, 0);
+  }, []);
+
+  const aoAtualizarItemEditado = useCallback(
+    (itemAtualizado: ItemAchado, mensagem: string) => {
+      setItens((prev) => {
+        const existe = prev.some((it) => it.id === itemAtualizado.id);
+        if (!existe) return [itemAtualizado, ...prev];
+        return prev.map((it) =>
+          it.id === itemAtualizado.id ? itemAtualizado : it
+        );
+      });
+      if (podeVerDadosSensiveis) {
+        void recarregarAlegacoesAdmin(true);
+      }
+      setErroCarregamentoItens(null);
+      fecharModalEdicao();
+      exibirMensagemStatus(mensagem || 'OBJETO ATUALIZADO COM SUCESSO.');
+    },
+    [
+      exibirMensagemStatus,
+      fecharModalEdicao,
+      podeVerDadosSensiveis,
+      recarregarAlegacoesAdmin,
+    ]
+  );
 
   function baixarArquivoBlob(blob: Blob, nomeArquivo: string) {
     const url = URL.createObjectURL(blob);
@@ -1542,19 +1591,18 @@ function ConteudoSigap() {
               <>
                 <div className="grade-etiquetas" data-testid="grade-etiquetas">
                   {itensVisiveis.map((item) => {
-                    const podeExcluirItem =
-                      usuario.perfil === 'superadmin' ||
-                      usuario.perfil === 'admin' ||
-                      (Boolean(item.registradoPorUid) &&
-                        item.registradoPorUid === usuario.uid);
+                    const podeEditarItem = podeEditarItemUsuario(usuario, item);
+                    const podeExcluirItem = podeEditarItem;
                     return (
                       <EtiquetaObjeto
                         key={item.id}
                         item={item}
                         podeVerDadosSensiveis={podeVerDadosSensiveis}
+                        podeEditar={podeEditarItem}
                         podeExcluir={podeExcluirItem}
                         podeAbrirInstagram={podeVerDadosSensiveis}
                         aoSolicitarDevolucao={aoSolicitarDevolucao}
+                        aoSolicitarEdicao={aoSolicitarEdicao}
                         aoSolicitarExclusao={aoSolicitarExclusao}
                         aoAbrirCentralInstagram={(it) => aoAbrirCentralInstagram(it)}
                         aoAmpliarFoto={aoAmpliarFoto}
@@ -1600,6 +1648,19 @@ function ConteudoSigap() {
             item={itemParaDevolver}
             aoFechar={fecharModalDevolucao}
             aoConfirmar={aoConfirmarDevolucao}
+          />
+        </Suspense>
+      )}
+
+      {usuario && itemParaEditar && (
+        <Suspense fallback={null}>
+          <ModalEditarObjeto
+            item={itemParaEditar}
+            usuario={usuario}
+            podeVerDadosSensiveis={podeVerDadosSensiveis}
+            aoFechar={fecharModalEdicao}
+            aoAtualizarItem={aoAtualizarItemEditado}
+            aoRecarregarCatalogo={recarregarCatalogo}
           />
         </Suspense>
       )}

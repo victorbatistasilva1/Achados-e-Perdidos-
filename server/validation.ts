@@ -86,6 +86,9 @@ export interface ItemAchadoServidor {
   registradoPor: string;
   registradoPorUid?: string;
   criadoEm: string;
+  atualizadoEm?: string;
+  atualizadoPor?: string;
+  atualizadoPorUid?: string;
   donoNome?: string;
   donoTipo?: TipoDono;
   donoMatricula?: string;
@@ -96,6 +99,13 @@ export interface ItemAchadoServidor {
   devolvidoPorUid?: string;
   baixadoEm?: string;
   baixadoPor?: string;
+}
+
+export interface AlteracaoCampoObjetoServidor {
+  campo: string;
+  rotulo: string;
+  valorAnterior: string;
+  valorNovo: string;
 }
 
 export function sanitizarTexto(valor: unknown, maxLength?: number): string {
@@ -749,4 +759,128 @@ export function validarAlegacaoServidor(input: {
       prova,
     },
   };
+}
+
+export function podeEditarItemServidor(
+  conta: { uid: string; perfil: PerfilUsuario },
+  item: Pick<ItemAchadoServidor, 'registradoPorUid'>
+): boolean {
+  if (conta.perfil === 'superadmin' || conta.perfil === 'admin') {
+    return true;
+  }
+  return Boolean(item.registradoPorUid) && item.registradoPorUid === conta.uid;
+}
+
+export function podeEditarDataAchadoServidor(perfil: PerfilUsuario): boolean {
+  return perfil === 'superadmin' || perfil === 'admin';
+}
+
+export function obterVersaoConcorrenciaItemServidor(
+  item: Pick<ItemAchadoServidor, 'atualizadoEm' | 'criadoEm'>
+): string {
+  return item.atualizadoEm || item.criadoEm;
+}
+
+function formatarValorCampoParaAuditoria(
+  campo: string,
+  valor?: string | null
+): string {
+  const texto = String(valor ?? '').trim();
+  if (!texto) return 'Não informado';
+  if (campo === 'dataAchado') {
+    return formatarDataBR(texto) || texto;
+  }
+  if (campo === 'local') {
+    return texto === 'Outro' ? 'Outro local' : texto;
+  }
+  return texto;
+}
+
+export function calcularAlteracoesItemServidor(
+  antes: ItemAchadoServidor,
+  depois: ItemAchadoServidor
+): AlteracaoCampoObjetoServidor[] {
+  const alteracoes: AlteracaoCampoObjetoServidor[] = [];
+
+  const camposTexto: Array<{
+    campo: keyof Pick<
+      ItemAchadoServidor,
+      | 'nome'
+      | 'descricao'
+      | 'local'
+      | 'localOutro'
+      | 'sala'
+      | 'turno'
+      | 'dataAchado'
+      | 'encontradoPor'
+      | 'encontradoPorTipo'
+      | 'encontradoPorMatricula'
+    >;
+    rotulo: string;
+  }> = [
+    { campo: 'nome', rotulo: 'Nome do objeto' },
+    { campo: 'descricao', rotulo: 'Descrição e características' },
+    { campo: 'local', rotulo: 'Local' },
+    { campo: 'localOutro', rotulo: 'Outro local (especificação)' },
+    { campo: 'sala', rotulo: 'Sala' },
+    { campo: 'turno', rotulo: 'Turno' },
+    { campo: 'dataAchado', rotulo: 'Data do achado' },
+    { campo: 'encontradoPor', rotulo: 'Encontrado por' },
+    { campo: 'encontradoPorTipo', rotulo: 'Vínculo de quem encontrou' },
+    { campo: 'encontradoPorMatricula', rotulo: 'Matrícula de quem encontrou' },
+  ];
+
+  for (const { campo, rotulo } of camposTexto) {
+    const valAntes = String(antes[campo] ?? '').trim();
+    const valDepois = String(depois[campo] ?? '').trim();
+    if (valAntes !== valDepois) {
+      alteracoes.push({
+        campo,
+        rotulo,
+        valorAnterior: formatarValorCampoParaAuditoria(campo, valAntes),
+        valorNovo: formatarValorCampoParaAuditoria(campo, valDepois),
+      });
+    }
+  }
+
+  const fotoAntes = String(antes.fotoUrl ?? '').trim();
+  const fotoDepois = String(depois.fotoUrl ?? '').trim();
+  if (fotoAntes !== fotoDepois) {
+    alteracoes.push({
+      campo: 'fotoUrl',
+      rotulo: 'Fotografia do objeto',
+      valorAnterior: fotoAntes ? 'Fotografia anexada' : 'Sem fotografia',
+      valorNovo: fotoDepois
+        ? fotoAntes
+          ? 'Nova fotografia anexada'
+          : 'Fotografia adicionada'
+        : 'Fotografia removida',
+    });
+  }
+
+  return alteracoes;
+}
+
+export function projetarAlteracoesHistoricoParaPerfil(
+  alteracoes: AlteracaoCampoObjetoServidor[] | undefined,
+  perfil: PerfilUsuario
+): AlteracaoCampoObjetoServidor[] | undefined {
+  if (!Array.isArray(alteracoes) || alteracoes.length === 0) {
+    return undefined;
+  }
+  if (perfil === 'superadmin' || perfil === 'admin') {
+    return alteracoes;
+  }
+  return alteracoes.map((alt) => {
+    if (alt.campo !== 'encontradoPorMatricula') {
+      return alt;
+    }
+    const mascarar = (v: string) =>
+      v && v !== 'Não informado' ? mascararMatricula(v) : v;
+    return {
+      ...alt,
+      valorAnterior: mascarar(alt.valorAnterior),
+      valorNovo: mascarar(alt.valorNovo),
+    };
+  });
 }

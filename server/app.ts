@@ -34,13 +34,18 @@ import {
   VINCULOS_DONO,
   VINCULOS_ENCONTRADO_POR,
   analisarIdentificadorLoginServidor,
+  calcularAlteracoesItemServidor,
   gerarChaveSolicitanteServidor,
   mascararIdentificadorUsuario,
   normalizarEmail,
   obterDataHojeISO,
+  obterVersaoConcorrenciaItemServidor,
   parseDataLocalISO,
   podeCriarPerfilServidor,
+  podeEditarDataAchadoServidor,
+  podeEditarItemServidor,
   podeGerenciarUsuarioServidor,
+  projetarAlteracoesHistoricoParaPerfil,
   projetarItemParaPerfil,
   sanitizarFotoUrlServidor,
   sanitizarTexto,
@@ -658,7 +663,7 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       res.setHeader('Vary', 'Origin');
       res.setHeader(
         'Access-Control-Allow-Methods',
-        'GET, POST, PATCH, DELETE, OPTIONS'
+        'GET, POST, PUT, PATCH, DELETE, OPTIONS'
       );
       res.setHeader(
         'Access-Control-Allow-Headers',
@@ -736,6 +741,17 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       'Muitas tentativas de confirmação de senha ao excluir objetos. Aguarde alguns minutos antes de tentar novamente.',
     obterChave: () => '/itens/excluir',
     prefixo: 'item-del',
+    desabilitarExterno: desabilitarRateLimitExterno,
+  });
+
+  const limitadorEdicaoItem = criarRateLimiter({
+    janelaMs: 5 * 60 * 1000,
+    maxTentativas: maxAuth,
+    mensagem:
+      'Muitas tentativas de confirmação de senha ao editar objetos. Aguarde alguns minutos antes de tentar novamente.',
+    obterChave: (req) =>
+      `/itens/editar:${(req as RequisicaoAutenticada).usuario?.uid || 'anon'}`,
+    prefixo: 'item-edit',
     desabilitarExterno: desabilitarRateLimitExterno,
   });
 
@@ -2172,6 +2188,399 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
       res.json({
         item: projetarItemParaPerfil(resultado.item, usuario.perfil),
       });
+    })
+  );
+
+  const manipularEdicaoItem = asyncHandler(
+    async (req: RequisicaoAutenticada, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: 'Corpo da requisição inválido.' });
+        return;
+      }
+
+      const usuarioAtual = req.usuario!;
+      const itemId = limparParametroId(req.params.id);
+      const body = req.body;
+      const senhaAtual =
+        typeof body.senhaAtual === 'string' ? body.senhaAtual : '';
+
+      if (!itemId) {
+        res.status(400).json({ erro: 'Identificador do objeto inválido.' });
+        return;
+      }
+      if (!senhaAtual || senhaAtual.length > 128) {
+        res.status(400).json({
+          erro: 'Informe sua senha para confirmar as alterações.',
+        });
+        return;
+      }
+
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const conta = estado.usuarios.find(
+          (u) => u.uid === usuarioAtual.uid && !u.arquivado
+        );
+        if (!conta) {
+          return { status: 404 as const, erro: 'Conta não encontrada.' };
+        }
+
+        const expCheck = verificarExpiracaoUsuarioServidor(conta);
+        if (expCheck.bloqueado) {
+          return {
+            status: 403 as const,
+            erro: expCheck.mensagem || 'Acesso bloqueado.',
+          };
+        }
+
+        const idx = estado.itens.findIndex((i) => i.id === itemId);
+        if (idx === -1) {
+          return { status: 404 as const, erro: 'Objeto não encontrado.' };
+        }
+        const alvo = estado.itens[idx];
+
+        if (!podeEditarItemServidor(conta, alvo)) {
+          return {
+            status: 403 as const,
+            erro: 'Apenas administradores ou quem registrou o objeto podem editá-lo.',
+          };
+        }
+
+        if (!conta.senhaHash) {
+          return {
+            status: 400 as const,
+            erro: 'Sua conta não possui senha configurada para confirmar alterações.',
+          };
+        }
+
+        const senhaConfere = await verificarHashSenhaServidor(
+          senhaAtual,
+          conta.senhaHash
+        );
+        if (!senhaConfere) {
+          store.registrarAuditoria(estado, {
+            acao: 'ITEM_EDICAO_SENHA_INVALIDA',
+            atorUid: conta.uid,
+            atorEmail: obterIdentificadorConta(conta),
+            atorPerfil: conta.perfil,
+            alvoTipo: 'item',
+            alvoId: alvo.codigo,
+            detalhes: `Tentativa de edição do objeto "${alvo.nome}" (${alvo.codigo}) bloqueada por senha incorreta.`,
+          });
+          return {
+            status: 400 as const,
+            erro: 'SENHA INCORRETA. AS ALTERAÇÕES NÃO FORAM SALVAS.',
+          };
+        }
+
+        const nome = sanitizarTexto(body.nome, 60);
+        const descricao = sanitizarTexto(body.descricao, 200);
+        const local = body.local as LocalAchado;
+        const localOutro = sanitizarTexto(body.localOutro || '', 80);
+        const sala = sanitizarTexto(body.sala || '', 30);
+        const turno = body.turno as Turno;
+        const dataAchado = sanitizarTexto(body.dataAchado || '', 10);
+        const encontradoPor = sanitizarTexto(body.encontradoPor || '', 80);
+        const encontradoPorTipo = body.encontradoPorTipo as TipoEncontradoPor;
+        const manterEncontradoPorMatricula =
+          body.manterEncontradoPorMatricula === true;
+        const encontradoPorMatriculaBruta = sanitizarTexto(
+          body.encontradoPorMatricula || '',
+          30
+        );
+        const removerFoto = body.removerFoto === true;
+        const enviouNovaFoto =
+          typeof body.fotoUrl === 'string' && body.fotoUrl.trim() !== '';
+        const atualizadoEmEsperado = sanitizarTexto(
+          body.atualizadoEmEsperado || '',
+          64
+        );
+
+        if (!nome) {
+          return { status: 400 as const, erro: 'Informe o nome do objeto.' };
+        }
+        if (!LOCAIS_OPCOES.includes(local)) {
+          return {
+            status: 400 as const,
+            erro: 'Selecione o local onde o objeto foi encontrado.',
+          };
+        }
+        if (local === 'Outro' && !localOutro) {
+          return {
+            status: 400 as const,
+            erro: 'Digite onde o objeto foi encontrado.',
+          };
+        }
+        if (!parseDataLocalISO(dataAchado)) {
+          return { status: 400 as const, erro: 'Informe uma data válida.' };
+        }
+        if (!TURNOS_OPCOES.includes(turno)) {
+          return { status: 400 as const, erro: 'Selecione o turno.' };
+        }
+        if (!VINCULOS_ENCONTRADO_POR.includes(encontradoPorTipo)) {
+          return {
+            status: 400 as const,
+            erro: 'Selecione o vínculo de quem encontrou (Aluno, Servidor ou Terceirizado).',
+          };
+        }
+
+        if (
+          !podeEditarDataAchadoServidor(conta.perfil) &&
+          dataAchado !== alvo.dataAchado
+        ) {
+          return {
+            status: 403 as const,
+            erro: 'Somente administradores podem alterar a data do achado após o cadastro.',
+          };
+        }
+
+        let matriculaNovaExplicitamente: string | undefined;
+        if (
+          encontradoPorTipo === 'Aluno' &&
+          !manterEncontradoPorMatricula &&
+          encontradoPorMatriculaBruta &&
+          !encontradoPorMatriculaBruta.includes('•')
+        ) {
+          const matRes = validarMatricula(encontradoPorMatriculaBruta);
+          if (!matRes.valido) {
+            return {
+              status: 400 as const,
+              erro: matRes.erro || 'Use apenas números, de 5 a 15 dígitos.',
+            };
+          }
+          matriculaNovaExplicitamente = matRes.matriculaLimpa;
+        }
+
+        let novaFotoUrlValidada: string | undefined;
+        if (!removerFoto && enviouNovaFoto) {
+          const fotoRes = sanitizarFotoUrlServidor(body.fotoUrl);
+          if (!fotoRes.valido) {
+            return {
+              status: 400 as const,
+              erro: fotoRes.erro || 'Formato de imagem inválido.',
+            };
+          }
+          novaFotoUrlValidada = fotoRes.url;
+        }
+
+        const versaoAtual = obterVersaoConcorrenciaItemServidor(alvo);
+        if (atualizadoEmEsperado && atualizadoEmEsperado !== versaoAtual) {
+          return {
+            status: 409 as const,
+            erro: 'Este objeto foi modificado por outro usuário. Atualize os dados antes de salvar suas alterações.',
+          };
+        }
+
+        let encontradoPorMatriculaFinal: string | undefined;
+        if (encontradoPorTipo === 'Aluno') {
+          if (
+            manterEncontradoPorMatricula ||
+            (body.encontradoPorMatricula === undefined &&
+              alvo.encontradoPorTipo === 'Aluno') ||
+            (encontradoPorMatriculaBruta.includes('•') &&
+              conta.perfil === 'bolsista')
+          ) {
+            encontradoPorMatriculaFinal = alvo.encontradoPorMatricula;
+          } else {
+            encontradoPorMatriculaFinal = matriculaNovaExplicitamente;
+          }
+        }
+
+        const fotoFinal = removerFoto
+          ? undefined
+          : novaFotoUrlValidada ?? alvo.fotoUrl;
+
+        const agoraIso = new Date().toISOString();
+        const responsavel = sanitizarTexto(
+          conta.nome || obterIdentificadorConta(conta),
+          120
+        );
+
+        const atualizadoSemMeta: ItemAchadoServidor = {
+          ...alvo,
+          nome,
+          descricao,
+          local,
+          sala,
+          turno,
+          dataAchado,
+          encontradoPorTipo,
+        };
+
+        if (local === 'Outro' && localOutro) {
+          atualizadoSemMeta.localOutro = localOutro;
+        } else {
+          delete atualizadoSemMeta.localOutro;
+        }
+
+        if (encontradoPor) {
+          atualizadoSemMeta.encontradoPor = encontradoPor;
+        } else {
+          delete atualizadoSemMeta.encontradoPor;
+        }
+
+        if (encontradoPorMatriculaFinal) {
+          atualizadoSemMeta.encontradoPorMatricula = encontradoPorMatriculaFinal;
+        } else {
+          delete atualizadoSemMeta.encontradoPorMatricula;
+        }
+
+        if (fotoFinal) {
+          atualizadoSemMeta.fotoUrl = fotoFinal;
+        } else {
+          delete atualizadoSemMeta.fotoUrl;
+        }
+
+        const alteracoes = calcularAlteracoesItemServidor(
+          alvo,
+          atualizadoSemMeta
+        );
+        if (alteracoes.length === 0) {
+          return {
+            status: 200 as const,
+            item: alvo,
+            alteracoes: [],
+          };
+        }
+
+        const atualizado: ItemAchadoServidor = {
+          ...atualizadoSemMeta,
+          atualizadoEm: agoraIso,
+          atualizadoPor: responsavel,
+          atualizadoPorUid: conta.uid,
+        };
+
+        estado.itens[idx] = atualizado;
+
+        if (alvo.nome !== atualizado.nome) {
+          for (const aleg of estado.alegacoes) {
+            if (aleg.itemId === atualizado.id && aleg.situacao === 'pendente') {
+              aleg.nomeItem = atualizado.nome;
+            }
+          }
+        }
+
+        const resumoCampos = alteracoes.map((a) => a.rotulo).join(', ');
+        store.registrarAuditoria(estado, {
+          acao: 'ITEM_EDITADO',
+          atorUid: conta.uid,
+          atorEmail: obterIdentificadorConta(conta),
+          atorPerfil: conta.perfil,
+          alvoTipo: 'item',
+          alvoId: atualizado.codigo,
+          detalhes: `Objeto "${atualizado.nome}" (${atualizado.codigo}) atualizado por ${responsavel}. Campos alterados: ${resumoCampos}.`,
+          alteracoes,
+        });
+
+        return {
+          status: 200 as const,
+          item: atualizado,
+          alteracoes,
+        };
+      });
+
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        mensagem: 'OBJETO ATUALIZADO COM SUCESSO.',
+        item: projetarItemParaPerfil(resultado.item, usuarioAtual.perfil),
+        alteracoes:
+          projetarAlteracoesHistoricoParaPerfil(
+            resultado.alteracoes,
+            usuarioAtual.perfil
+          ) || [],
+      });
+    }
+  );
+
+  app.patch(
+    '/api/itens/:id',
+    exigirAutenticacao,
+    limitadorEdicaoItem,
+    manipularEdicaoItem
+  );
+
+  app.put(
+    '/api/itens/:id',
+    exigirAutenticacao,
+    limitadorEdicaoItem,
+    manipularEdicaoItem
+  );
+
+  app.get(
+    '/api/itens/:id/historico',
+    exigirAutenticacao,
+    asyncHandler(async (req: RequisicaoAutenticada, res) => {
+      const usuarioAtual = req.usuario!;
+      const itemId = limparParametroId(req.params.id);
+      if (!itemId) {
+        res.status(400).json({ erro: 'Identificador do objeto inválido.' });
+        return;
+      }
+
+      const snapshot = await store.obterSnapshotAsync();
+      const alvo = snapshot.itens.find((i) => i.id === itemId);
+      if (!alvo) {
+        res.status(404).json({ erro: 'Objeto não encontrado.' });
+        return;
+      }
+
+      if (!podeEditarItemServidor(usuarioAtual, alvo)) {
+        res.status(403).json({
+          erro: 'Você não tem permissão para consultar o histórico deste objeto.',
+        });
+        return;
+      }
+
+      const usuariosPorUid = new Map(
+        snapshot.usuarios.map((u) => [u.uid, u])
+      );
+      const acoesVisiveis = new Set([
+        'ITEM_EDITADO',
+        'ITEM_REGISTRADO',
+        'ITEM_DEVOLVIDO',
+      ]);
+
+      const historico = snapshot.auditLogs
+        .filter(
+          (ev) =>
+            ev.alvoTipo === 'item' &&
+            ev.alvoId === alvo.codigo &&
+            acoesVisiveis.has(ev.acao)
+        )
+        .slice(0, 50)
+        .map((ev) => {
+          const atorConta = usuariosPorUid.get(ev.atorUid);
+          const atorIdentificador =
+            usuarioAtual.perfil === 'superadmin' ||
+            usuarioAtual.perfil === 'admin'
+              ? ev.atorEmail
+              : atorConta
+                ? mascararIdentificadorUsuario(atorConta)
+                : 'usuário autorizado';
+          return {
+            id: ev.id,
+            criadoEm: ev.criadoEm,
+            acao: ev.acao,
+            ...(atorConta?.nome ? { atorNome: atorConta.nome } : {}),
+            atorIdentificador,
+            atorPerfil: ev.atorPerfil,
+            codigoItem: ev.alvoId,
+            detalhes: ev.detalhes,
+            ...(ev.alteracoes
+              ? {
+                  alteracoes: projetarAlteracoesHistoricoParaPerfil(
+                    ev.alteracoes,
+                    usuarioAtual.perfil
+                  ),
+                }
+              : {}),
+          };
+        });
+
+      res.json({ historico });
     })
   );
 

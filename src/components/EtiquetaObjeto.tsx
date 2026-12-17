@@ -5,6 +5,7 @@ import {
   ImageOff,
   Instagram,
   MapPin,
+  Pencil,
   Trash2,
   User,
   UserCheck,
@@ -25,9 +26,11 @@ import {
 interface EtiquetaObjetoProps {
   item: ItemAchado;
   podeVerDadosSensiveis?: boolean;
+  podeEditar?: boolean;
   podeExcluir?: boolean;
   podeAbrirInstagram?: boolean;
   aoSolicitarDevolucao: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
+  aoSolicitarEdicao?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoSolicitarExclusao?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoAbrirCentralInstagram?: (item: ItemAchado, elementoOrigem: HTMLButtonElement) => void;
   aoAmpliarFoto?: (
@@ -44,9 +47,11 @@ interface EtiquetaObjetoProps {
 export const EtiquetaObjeto = memo(function EtiquetaObjeto({
   item,
   podeVerDadosSensiveis = true,
+  podeEditar = false,
   podeExcluir = false,
   podeAbrirInstagram = false,
   aoSolicitarDevolucao,
+  aoSolicitarEdicao,
   aoSolicitarExclusao,
   aoAbrirCentralInstagram,
   aoAmpliarFoto,
@@ -231,17 +236,34 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
               {formatarDonoItemSeguro(item, podeVerDadosSensiveis)}
             </span>
           </div>
-          {podeExcluir && aoSolicitarExclusao && (
-            <button
-              type="button"
-              className="btn-etiqueta-excluir btn-etiqueta-excluir-discreto"
-              aria-label={`Excluir objeto ${item.codigo} ${item.nome} do acervo`}
-              onClick={(e) => aoSolicitarExclusao(item, e.currentTarget)}
-              data-testid={`btn-excluir-objeto-${item.codigo}`}
-            >
-              <Trash2 size={15} aria-hidden="true" />
-              <span>Excluir do acervo</span>
-            </button>
+          {((podeEditar && aoSolicitarEdicao) || (podeExcluir && aoSolicitarExclusao)) && (
+            <div className="etiqueta-recibo-acoes">
+              {podeEditar && aoSolicitarEdicao && (
+                <button
+                  type="button"
+                  className="btn-etiqueta-editar btn-etiqueta-editar-discreto"
+                  aria-label={`Editar objeto ${item.codigo} ${item.nome}`}
+                  title="Editar objeto cadastrado"
+                  onClick={(e) => aoSolicitarEdicao(item, e.currentTarget)}
+                  data-testid={`btn-editar-objeto-${item.codigo}`}
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                  <span>Editar</span>
+                </button>
+              )}
+              {podeExcluir && aoSolicitarExclusao && (
+                <button
+                  type="button"
+                  className="btn-etiqueta-excluir btn-etiqueta-excluir-discreto"
+                  aria-label={`Excluir objeto ${item.codigo} ${item.nome} do acervo`}
+                  onClick={(e) => aoSolicitarExclusao(item, e.currentTarget)}
+                  data-testid={`btn-excluir-objeto-${item.codigo}`}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  <span>Excluir do acervo</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       ) : (
@@ -279,6 +301,19 @@ export const EtiquetaObjeto = memo(function EtiquetaObjeto({
               </button>
             );
           })()}
+          {podeEditar && aoSolicitarEdicao && (
+            <button
+              type="button"
+              className="btn-etiqueta-editar"
+              aria-label={`Editar objeto ${item.codigo} ${item.nome}`}
+              title="Editar objeto cadastrado"
+              onClick={(e) => aoSolicitarEdicao(item, e.currentTarget)}
+              data-testid={`btn-editar-objeto-${item.codigo}`}
+            >
+              <Pencil size={15} aria-hidden="true" />
+              <span>Editar</span>
+            </button>
+          )}
           {podeExcluir && aoSolicitarExclusao && (
             <button
               type="button"

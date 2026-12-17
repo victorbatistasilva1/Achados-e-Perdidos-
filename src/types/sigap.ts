@@ -43,6 +43,13 @@ export interface UsuarioSistema {
   atualizadoEm: string; // ISO 8601
 }
 
+export interface AlteracaoCampoObjeto {
+  campo: string;
+  rotulo: string;
+  valorAnterior: string;
+  valorNovo: string;
+}
+
 export interface EventoAuditoria {
   id: string;
   criadoEm: string;
@@ -53,6 +60,19 @@ export interface EventoAuditoria {
   alvoTipo: string;
   alvoId: string;
   detalhes: string;
+  alteracoes?: AlteracaoCampoObjeto[];
+}
+
+export interface HistoricoAlteracaoItem {
+  id: string;
+  criadoEm: string;
+  acao: string;
+  atorNome?: string;
+  atorIdentificador: string;
+  atorPerfil: string;
+  codigoItem: string;
+  detalhes: string;
+  alteracoes?: AlteracaoCampoObjeto[];
 }
 
 export interface ItemAchado {
@@ -74,6 +94,9 @@ export interface ItemAchado {
   registradoPor: string;
   registradoPorUid?: string;
   criadoEm: string; // ISO 8601
+  atualizadoEm?: string; // ISO 8601 da última edição administrativa
+  atualizadoPor?: string;
+  atualizadoPorUid?: string;
   // Preenchidos somente após a devolução
   donoNome?: string;
   donoTipo?: TipoDono;
@@ -99,6 +122,12 @@ export interface NovoItemInput {
   encontradoPorTipo?: TipoEncontradoPor | '';
   encontradoPorMatricula?: string;
   fotoUrl?: string;
+}
+
+export interface EditarItemInput extends NovoItemInput {
+  removerFoto?: boolean;
+  atualizadoEmEsperado?: string;
+  senhaAtual: string;
 }
 
 export interface DevolucaoInput {

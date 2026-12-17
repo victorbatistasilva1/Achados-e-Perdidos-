@@ -1633,3 +1633,130 @@ export function filtrarItensMaisDe60Dias(
       calcularDiasNoAcervo(item.dataAchado, hojeISO) > 60
   );
 }
+
+export type CampoEditavelObjeto =
+  | 'nome'
+  | 'descricao'
+  | 'local'
+  | 'localOutro'
+  | 'sala'
+  | 'turno'
+  | 'dataAchado'
+  | 'encontradoPor'
+  | 'encontradoPorTipo'
+  | 'encontradoPorMatricula'
+  | 'fotoUrl';
+
+export function podeEditarItemUsuario(
+  usuario: Pick<UsuarioSistema, 'uid' | 'perfil'> | null | undefined,
+  item: Pick<ItemAchado, 'registradoPorUid'> | null | undefined
+): boolean {
+  if (!usuario || !item) return false;
+  if (usuario.perfil === 'superadmin' || usuario.perfil === 'admin') {
+    return true;
+  }
+  return Boolean(
+    usuario.uid && item.registradoPorUid && item.registradoPorUid === usuario.uid
+  );
+}
+
+export function podeEditarDataAchado(perfil?: PerfilUsuario | null): boolean {
+  return perfil === 'superadmin' || perfil === 'admin';
+}
+
+export function obterCamposModificadosEdicaoItem(
+  original: Pick<
+    ItemAchado,
+    | 'nome'
+    | 'descricao'
+    | 'local'
+    | 'localOutro'
+    | 'sala'
+    | 'turno'
+    | 'dataAchado'
+    | 'encontradoPor'
+    | 'encontradoPorTipo'
+    | 'encontradoPorMatricula'
+    | 'fotoUrl'
+  >,
+  rascunho: {
+    nome: string;
+    descricao: string;
+    local: LocalAchado | '';
+    localOutro?: string;
+    sala: string;
+    turno: Turno | '';
+    dataAchado: string;
+    encontradoPor?: string;
+    encontradoPorTipo?: TipoEncontradoPor | '';
+    encontradoPorMatricula?: string;
+    fotoAlterada: boolean;
+  }
+): Set<CampoEditavelObjeto> {
+  const alterados = new Set<CampoEditavelObjeto>();
+
+  if (sanitizarTexto(rascunho.nome, 60) !== sanitizarTexto(original.nome, 60)) {
+    alterados.add('nome');
+  }
+  if (
+    sanitizarTexto(rascunho.descricao, 200) !==
+    sanitizarTexto(original.descricao || '', 200)
+  ) {
+    alterados.add('descricao');
+  }
+  if (rascunho.local !== original.local) {
+    alterados.add('local');
+  }
+  const localOutroOrig =
+    original.local === 'Outro'
+      ? sanitizarTexto(original.localOutro || '', 80)
+      : '';
+  const localOutroNovo =
+    rascunho.local === 'Outro'
+      ? sanitizarTexto(rascunho.localOutro || '', 80)
+      : '';
+  if (localOutroNovo !== localOutroOrig) {
+    alterados.add('localOutro');
+  }
+  if (
+    sanitizarTexto(rascunho.sala, 30) !==
+    sanitizarTexto(original.sala || '', 30)
+  ) {
+    alterados.add('sala');
+  }
+  if (rascunho.turno !== original.turno) {
+    alterados.add('turno');
+  }
+  if (
+    sanitizarTexto(rascunho.dataAchado, 10) !==
+    sanitizarTexto(original.dataAchado, 10)
+  ) {
+    alterados.add('dataAchado');
+  }
+  if (
+    sanitizarTexto(rascunho.encontradoPor || '', 80) !==
+    sanitizarTexto(original.encontradoPor || '', 80)
+  ) {
+    alterados.add('encontradoPor');
+  }
+  if ((rascunho.encontradoPorTipo || '') !== (original.encontradoPorTipo || '')) {
+    alterados.add('encontradoPorTipo');
+  }
+  const matOrig =
+    original.encontradoPorTipo === 'Aluno'
+      ? sanitizarTexto(original.encontradoPorMatricula || '', 30)
+      : '';
+  const matNova =
+    rascunho.encontradoPorTipo === 'Aluno'
+      ? sanitizarTexto(rascunho.encontradoPorMatricula || '', 30)
+      : '';
+  if (matNova !== matOrig) {
+    alterados.add('encontradoPorMatricula');
+  }
+  if (rascunho.fotoAlterada) {
+    alterados.add('fotoUrl');
+  }
+
+  return alterados;
+}
+

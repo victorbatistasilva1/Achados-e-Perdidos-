@@ -6,6 +6,7 @@ import {
   CAMPUS_ID,
   sanitizarTexto,
   validarEmail,
+  type AlteracaoCampoObjetoServidor,
   type AlegacaoServidor,
   type ItemAchadoServidor,
   type LocalAchado,
@@ -70,6 +71,7 @@ export interface EventoAuditoriaServidor {
   alvoTipo: string;
   alvoId: string;
   detalhes: string;
+  alteracoes?: AlteracaoCampoObjetoServidor[];
 }
 
 export type TipoDireitoLgpdServidor =
@@ -389,6 +391,9 @@ export class StoreSigap {
 
         ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS baixado_em TEXT;
         ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS baixado_por TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS atualizado_em TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS atualizado_por TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS atualizado_por_uid TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_sessoes (
           token_hash TEXT PRIMARY KEY,
@@ -416,8 +421,11 @@ export class StoreSigap {
           ator_perfil TEXT NOT NULL,
           alvo_tipo TEXT NOT NULL,
           alvo_id TEXT NOT NULL,
-          detalhes TEXT NOT NULL
+          detalhes TEXT NOT NULL,
+          alteracoes_json TEXT
         );
+
+        ALTER TABLE sigap_audit_logs ADD COLUMN IF NOT EXISTS alteracoes_json TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_lgpd_requests (
           id TEXT PRIMARY KEY,
@@ -611,6 +619,11 @@ export class StoreSigap {
         ? { registradoPorUid: String(r.registrado_por_uid) }
         : {}),
       criadoEm: String(r.criado_em),
+      ...(r.atualizado_em != null ? { atualizadoEm: String(r.atualizado_em) } : {}),
+      ...(r.atualizado_por != null ? { atualizadoPor: String(r.atualizado_por) } : {}),
+      ...(r.atualizado_por_uid != null
+        ? { atualizadoPorUid: String(r.atualizado_por_uid) }
+        : {}),
       ...(r.dono_nome != null ? { donoNome: String(r.dono_nome) } : {}),
       ...(r.dono_tipo != null ? { donoTipo: r.dono_tipo as TipoDono } : {}),
       ...(r.dono_matricula != null ? { donoMatricula: String(r.dono_matricula) } : {}),
@@ -642,17 +655,31 @@ export class StoreSigap {
       usado: Boolean(r.usado),
     }));
 
-    const auditLogs: EventoAuditoriaServidor[] = auditRes.rows.map((r) => ({
-      id: String(r.id),
-      criadoEm: String(r.criado_em),
-      acao: String(r.acao),
-      atorUid: String(r.ator_uid),
-      atorEmail: String(r.ator_email),
-      atorPerfil: String(r.ator_perfil),
-      alvoTipo: String(r.alvo_tipo),
-      alvoId: String(r.alvo_id),
-      detalhes: String(r.detalhes),
-    }));
+    const auditLogs: EventoAuditoriaServidor[] = auditRes.rows.map((r) => {
+      let alteracoes: AlteracaoCampoObjetoServidor[] | undefined;
+      if (typeof r.alteracoes_json === 'string' && r.alteracoes_json.trim()) {
+        try {
+          const parsed = JSON.parse(r.alteracoes_json) as unknown;
+          if (Array.isArray(parsed)) {
+            alteracoes = parsed as AlteracaoCampoObjetoServidor[];
+          }
+        } catch {
+          // ignora JSON inválido legado
+        }
+      }
+      return {
+        id: String(r.id),
+        criadoEm: String(r.criado_em),
+        acao: String(r.acao),
+        atorUid: String(r.ator_uid),
+        atorEmail: String(r.ator_email),
+        atorPerfil: String(r.ator_perfil),
+        alvoTipo: String(r.alvo_tipo),
+        alvoId: String(r.alvo_id),
+        detalhes: String(r.detalhes),
+        ...(alteracoes ? { alteracoes } : {}),
+      };
+    });
 
     const lgpdRequests: SolicitacaoLgpdServidor[] = lgpdRes.rows.map((r) => ({
       id: String(r.id),
@@ -799,7 +826,8 @@ export class StoreSigap {
         id, codigo, nome, descricao, local, local_outro, sala, turno,
         data_achado, status, foto_url, campus, encontrado_por,
         encontrado_por_tipo, encontrado_por_matricula, registrado_por,
-        registrado_por_uid, criado_em, dono_nome, dono_tipo, dono_matricula,
+        registrado_por_uid, criado_em, atualizado_em, atualizado_por, atualizado_por_uid,
+        dono_nome, dono_tipo, dono_matricula,
         dono_cpf, dono_contato, devolvido_em, devolvido_por, devolvido_por_uid,
         baixado_em, baixado_por
       ) VALUES (
@@ -807,8 +835,9 @@ export class StoreSigap {
         $9, $10, $11, $12, $13,
         $14, $15, $16,
         $17, $18, $19, $20, $21,
-        $22, $23, $24, $25, $26,
-        $27, $28
+        $22, $23, $24,
+        $25, $26, $27, $28, $29,
+        $30, $31
       )
       ON CONFLICT (id) DO UPDATE SET
         codigo = EXCLUDED.codigo,
@@ -828,6 +857,9 @@ export class StoreSigap {
         registrado_por = EXCLUDED.registrado_por,
         registrado_por_uid = EXCLUDED.registrado_por_uid,
         criado_em = EXCLUDED.criado_em,
+        atualizado_em = EXCLUDED.atualizado_em,
+        atualizado_por = EXCLUDED.atualizado_por,
+        atualizado_por_uid = EXCLUDED.atualizado_por_uid,
         dono_nome = EXCLUDED.dono_nome,
         dono_tipo = EXCLUDED.dono_tipo,
         dono_matricula = EXCLUDED.dono_matricula,
@@ -857,6 +889,9 @@ export class StoreSigap {
         i.registradoPor,
         i.registradoPorUid ?? null,
         i.criadoEm,
+        i.atualizadoEm ?? null,
+        i.atualizadoPor ?? null,
+        i.atualizadoPorUid ?? null,
         i.donoNome ?? null,
         i.donoTipo ?? null,
         i.donoMatricula ?? null,
@@ -965,8 +1000,8 @@ export class StoreSigap {
         await client.query(
           `INSERT INTO sigap_audit_logs (
             id, criado_em, acao, ator_uid, ator_email, ator_perfil,
-            alvo_tipo, alvo_id, detalhes
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            alvo_tipo, alvo_id, detalhes, alteracoes_json
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
           ON CONFLICT (id) DO NOTHING`,
           [
             a.id,
@@ -978,6 +1013,7 @@ export class StoreSigap {
             a.alvoTipo,
             a.alvoId,
             a.detalhes,
+            a.alteracoes ? JSON.stringify(a.alteracoes) : null,
           ]
         );
       }

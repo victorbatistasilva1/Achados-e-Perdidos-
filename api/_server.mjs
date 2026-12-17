@@ -851,6 +851,86 @@ function validarAlegacaoServidor(input) {
     }
   };
 }
+function podeEditarItemServidor(conta, item) {
+  if (conta.perfil === "superadmin" || conta.perfil === "admin") {
+    return true;
+  }
+  return Boolean(item.registradoPorUid) && item.registradoPorUid === conta.uid;
+}
+function podeEditarDataAchadoServidor(perfil) {
+  return perfil === "superadmin" || perfil === "admin";
+}
+function obterVersaoConcorrenciaItemServidor(item) {
+  return item.atualizadoEm || item.criadoEm;
+}
+function formatarValorCampoParaAuditoria(campo, valor) {
+  const texto = String(valor ?? "").trim();
+  if (!texto) return "N\xE3o informado";
+  if (campo === "dataAchado") {
+    return formatarDataBR(texto) || texto;
+  }
+  if (campo === "local") {
+    return texto === "Outro" ? "Outro local" : texto;
+  }
+  return texto;
+}
+function calcularAlteracoesItemServidor(antes, depois) {
+  const alteracoes = [];
+  const camposTexto = [
+    { campo: "nome", rotulo: "Nome do objeto" },
+    { campo: "descricao", rotulo: "Descri\xE7\xE3o e caracter\xEDsticas" },
+    { campo: "local", rotulo: "Local" },
+    { campo: "localOutro", rotulo: "Outro local (especifica\xE7\xE3o)" },
+    { campo: "sala", rotulo: "Sala" },
+    { campo: "turno", rotulo: "Turno" },
+    { campo: "dataAchado", rotulo: "Data do achado" },
+    { campo: "encontradoPor", rotulo: "Encontrado por" },
+    { campo: "encontradoPorTipo", rotulo: "V\xEDnculo de quem encontrou" },
+    { campo: "encontradoPorMatricula", rotulo: "Matr\xEDcula de quem encontrou" }
+  ];
+  for (const { campo, rotulo } of camposTexto) {
+    const valAntes = String(antes[campo] ?? "").trim();
+    const valDepois = String(depois[campo] ?? "").trim();
+    if (valAntes !== valDepois) {
+      alteracoes.push({
+        campo,
+        rotulo,
+        valorAnterior: formatarValorCampoParaAuditoria(campo, valAntes),
+        valorNovo: formatarValorCampoParaAuditoria(campo, valDepois)
+      });
+    }
+  }
+  const fotoAntes = String(antes.fotoUrl ?? "").trim();
+  const fotoDepois = String(depois.fotoUrl ?? "").trim();
+  if (fotoAntes !== fotoDepois) {
+    alteracoes.push({
+      campo: "fotoUrl",
+      rotulo: "Fotografia do objeto",
+      valorAnterior: fotoAntes ? "Fotografia anexada" : "Sem fotografia",
+      valorNovo: fotoDepois ? fotoAntes ? "Nova fotografia anexada" : "Fotografia adicionada" : "Fotografia removida"
+    });
+  }
+  return alteracoes;
+}
+function projetarAlteracoesHistoricoParaPerfil(alteracoes, perfil) {
+  if (!Array.isArray(alteracoes) || alteracoes.length === 0) {
+    return void 0;
+  }
+  if (perfil === "superadmin" || perfil === "admin") {
+    return alteracoes;
+  }
+  return alteracoes.map((alt) => {
+    if (alt.campo !== "encontradoPorMatricula") {
+      return alt;
+    }
+    const mascarar = (v) => v && v !== "N\xE3o informado" ? mascararMatricula(v) : v;
+    return {
+      ...alt,
+      valorAnterior: mascarar(alt.valorAnterior),
+      valorNovo: mascarar(alt.valorNovo)
+    };
+  });
+}
 
 // server/store.ts
 var { Pool: PgPool } = pg;
@@ -1090,6 +1170,9 @@ var StoreSigap = class {
 
         ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS baixado_em TEXT;
         ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS baixado_por TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS atualizado_em TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS atualizado_por TEXT;
+        ALTER TABLE sigap_itens ADD COLUMN IF NOT EXISTS atualizado_por_uid TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_sessoes (
           token_hash TEXT PRIMARY KEY,
@@ -1117,8 +1200,11 @@ var StoreSigap = class {
           ator_perfil TEXT NOT NULL,
           alvo_tipo TEXT NOT NULL,
           alvo_id TEXT NOT NULL,
-          detalhes TEXT NOT NULL
+          detalhes TEXT NOT NULL,
+          alteracoes_json TEXT
         );
+
+        ALTER TABLE sigap_audit_logs ADD COLUMN IF NOT EXISTS alteracoes_json TEXT;
 
         CREATE TABLE IF NOT EXISTS sigap_lgpd_requests (
           id TEXT PRIMARY KEY,
@@ -1291,6 +1377,9 @@ var StoreSigap = class {
       registradoPor: String(r.registrado_por),
       ...r.registrado_por_uid != null ? { registradoPorUid: String(r.registrado_por_uid) } : {},
       criadoEm: String(r.criado_em),
+      ...r.atualizado_em != null ? { atualizadoEm: String(r.atualizado_em) } : {},
+      ...r.atualizado_por != null ? { atualizadoPor: String(r.atualizado_por) } : {},
+      ...r.atualizado_por_uid != null ? { atualizadoPorUid: String(r.atualizado_por_uid) } : {},
       ...r.dono_nome != null ? { donoNome: String(r.dono_nome) } : {},
       ...r.dono_tipo != null ? { donoTipo: r.dono_tipo } : {},
       ...r.dono_matricula != null ? { donoMatricula: String(r.dono_matricula) } : {},
@@ -1317,17 +1406,30 @@ var StoreSigap = class {
       expiraEm: Number(r.expira_em),
       usado: Boolean(r.usado)
     }));
-    const auditLogs = auditRes.rows.map((r) => ({
-      id: String(r.id),
-      criadoEm: String(r.criado_em),
-      acao: String(r.acao),
-      atorUid: String(r.ator_uid),
-      atorEmail: String(r.ator_email),
-      atorPerfil: String(r.ator_perfil),
-      alvoTipo: String(r.alvo_tipo),
-      alvoId: String(r.alvo_id),
-      detalhes: String(r.detalhes)
-    }));
+    const auditLogs = auditRes.rows.map((r) => {
+      let alteracoes;
+      if (typeof r.alteracoes_json === "string" && r.alteracoes_json.trim()) {
+        try {
+          const parsed = JSON.parse(r.alteracoes_json);
+          if (Array.isArray(parsed)) {
+            alteracoes = parsed;
+          }
+        } catch {
+        }
+      }
+      return {
+        id: String(r.id),
+        criadoEm: String(r.criado_em),
+        acao: String(r.acao),
+        atorUid: String(r.ator_uid),
+        atorEmail: String(r.ator_email),
+        atorPerfil: String(r.ator_perfil),
+        alvoTipo: String(r.alvo_tipo),
+        alvoId: String(r.alvo_id),
+        detalhes: String(r.detalhes),
+        ...alteracoes ? { alteracoes } : {}
+      };
+    });
     const lgpdRequests = lgpdRes.rows.map((r) => ({
       id: String(r.id),
       protocolo: String(r.protocolo),
@@ -1446,7 +1548,8 @@ var StoreSigap = class {
         id, codigo, nome, descricao, local, local_outro, sala, turno,
         data_achado, status, foto_url, campus, encontrado_por,
         encontrado_por_tipo, encontrado_por_matricula, registrado_por,
-        registrado_por_uid, criado_em, dono_nome, dono_tipo, dono_matricula,
+        registrado_por_uid, criado_em, atualizado_em, atualizado_por, atualizado_por_uid,
+        dono_nome, dono_tipo, dono_matricula,
         dono_cpf, dono_contato, devolvido_em, devolvido_por, devolvido_por_uid,
         baixado_em, baixado_por
       ) VALUES (
@@ -1454,8 +1557,9 @@ var StoreSigap = class {
         $9, $10, $11, $12, $13,
         $14, $15, $16,
         $17, $18, $19, $20, $21,
-        $22, $23, $24, $25, $26,
-        $27, $28
+        $22, $23, $24,
+        $25, $26, $27, $28, $29,
+        $30, $31
       )
       ON CONFLICT (id) DO UPDATE SET
         codigo = EXCLUDED.codigo,
@@ -1475,6 +1579,9 @@ var StoreSigap = class {
         registrado_por = EXCLUDED.registrado_por,
         registrado_por_uid = EXCLUDED.registrado_por_uid,
         criado_em = EXCLUDED.criado_em,
+        atualizado_em = EXCLUDED.atualizado_em,
+        atualizado_por = EXCLUDED.atualizado_por,
+        atualizado_por_uid = EXCLUDED.atualizado_por_uid,
         dono_nome = EXCLUDED.dono_nome,
         dono_tipo = EXCLUDED.dono_tipo,
         dono_matricula = EXCLUDED.dono_matricula,
@@ -1504,6 +1611,9 @@ var StoreSigap = class {
         i.registradoPor,
         i.registradoPorUid ?? null,
         i.criadoEm,
+        i.atualizadoEm ?? null,
+        i.atualizadoPor ?? null,
+        i.atualizadoPorUid ?? null,
         i.donoNome ?? null,
         i.donoTipo ?? null,
         i.donoMatricula ?? null,
@@ -1603,8 +1713,8 @@ var StoreSigap = class {
         await client.query(
           `INSERT INTO sigap_audit_logs (
             id, criado_em, acao, ator_uid, ator_email, ator_perfil,
-            alvo_tipo, alvo_id, detalhes
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            alvo_tipo, alvo_id, detalhes, alteracoes_json
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
           ON CONFLICT (id) DO NOTHING`,
           [
             a.id,
@@ -1615,7 +1725,8 @@ var StoreSigap = class {
             a.atorPerfil,
             a.alvoTipo,
             a.alvoId,
-            a.detalhes
+            a.detalhes,
+            a.alteracoes ? JSON.stringify(a.alteracoes) : null
           ]
         );
       }
@@ -3177,7 +3288,7 @@ function criarAppSigap(opcoes) {
       res.setHeader("Vary", "Origin");
       res.setHeader(
         "Access-Control-Allow-Methods",
-        "GET, POST, PATCH, DELETE, OPTIONS"
+        "GET, POST, PUT, PATCH, DELETE, OPTIONS"
       );
       res.setHeader(
         "Access-Control-Allow-Headers",
@@ -3239,6 +3350,14 @@ function criarAppSigap(opcoes) {
     mensagem: "Muitas tentativas de confirma\xE7\xE3o de senha ao excluir objetos. Aguarde alguns minutos antes de tentar novamente.",
     obterChave: () => "/itens/excluir",
     prefixo: "item-del",
+    desabilitarExterno: desabilitarRateLimitExterno
+  });
+  const limitadorEdicaoItem = criarRateLimiter({
+    janelaMs: 5 * 60 * 1e3,
+    maxTentativas: maxAuth,
+    mensagem: "Muitas tentativas de confirma\xE7\xE3o de senha ao editar objetos. Aguarde alguns minutos antes de tentar novamente.",
+    obterChave: (req) => `/itens/editar:${req.usuario?.uid || "anon"}`,
+    prefixo: "item-edit",
     desabilitarExterno: desabilitarRateLimitExterno
   });
   const limitadorAlegacaoPublica = criarRateLimiter({
@@ -4440,6 +4559,326 @@ function criarAppSigap(opcoes) {
       res.json({
         item: projetarItemParaPerfil(resultado.item, usuario.perfil)
       });
+    })
+  );
+  const manipularEdicaoItem = asyncHandler(
+    async (req, res) => {
+      if (!ehObjetoJson(req.body)) {
+        res.status(400).json({ erro: "Corpo da requisi\xE7\xE3o inv\xE1lido." });
+        return;
+      }
+      const usuarioAtual = req.usuario;
+      const itemId = limparParametroId(req.params.id);
+      const body = req.body;
+      const senhaAtual = typeof body.senhaAtual === "string" ? body.senhaAtual : "";
+      if (!itemId) {
+        res.status(400).json({ erro: "Identificador do objeto inv\xE1lido." });
+        return;
+      }
+      if (!senhaAtual || senhaAtual.length > 128) {
+        res.status(400).json({
+          erro: "Informe sua senha para confirmar as altera\xE7\xF5es."
+        });
+        return;
+      }
+      const resultado = await store.executarExclusivo(async (estado) => {
+        const conta = estado.usuarios.find(
+          (u) => u.uid === usuarioAtual.uid && !u.arquivado
+        );
+        if (!conta) {
+          return { status: 404, erro: "Conta n\xE3o encontrada." };
+        }
+        const expCheck = verificarExpiracaoUsuarioServidor(conta);
+        if (expCheck.bloqueado) {
+          return {
+            status: 403,
+            erro: expCheck.mensagem || "Acesso bloqueado."
+          };
+        }
+        const idx = estado.itens.findIndex((i) => i.id === itemId);
+        if (idx === -1) {
+          return { status: 404, erro: "Objeto n\xE3o encontrado." };
+        }
+        const alvo = estado.itens[idx];
+        if (!podeEditarItemServidor(conta, alvo)) {
+          return {
+            status: 403,
+            erro: "Apenas administradores ou quem registrou o objeto podem edit\xE1-lo."
+          };
+        }
+        if (!conta.senhaHash) {
+          return {
+            status: 400,
+            erro: "Sua conta n\xE3o possui senha configurada para confirmar altera\xE7\xF5es."
+          };
+        }
+        const senhaConfere = await verificarHashSenhaServidor(
+          senhaAtual,
+          conta.senhaHash
+        );
+        if (!senhaConfere) {
+          store.registrarAuditoria(estado, {
+            acao: "ITEM_EDICAO_SENHA_INVALIDA",
+            atorUid: conta.uid,
+            atorEmail: obterIdentificadorConta(conta),
+            atorPerfil: conta.perfil,
+            alvoTipo: "item",
+            alvoId: alvo.codigo,
+            detalhes: `Tentativa de edi\xE7\xE3o do objeto "${alvo.nome}" (${alvo.codigo}) bloqueada por senha incorreta.`
+          });
+          return {
+            status: 400,
+            erro: "SENHA INCORRETA. AS ALTERA\xC7\xD5ES N\xC3O FORAM SALVAS."
+          };
+        }
+        const nome = sanitizarTexto(body.nome, 60);
+        const descricao = sanitizarTexto(body.descricao, 200);
+        const local = body.local;
+        const localOutro = sanitizarTexto(body.localOutro || "", 80);
+        const sala = sanitizarTexto(body.sala || "", 30);
+        const turno = body.turno;
+        const dataAchado = sanitizarTexto(body.dataAchado || "", 10);
+        const encontradoPor = sanitizarTexto(body.encontradoPor || "", 80);
+        const encontradoPorTipo = body.encontradoPorTipo;
+        const manterEncontradoPorMatricula = body.manterEncontradoPorMatricula === true;
+        const encontradoPorMatriculaBruta = sanitizarTexto(
+          body.encontradoPorMatricula || "",
+          30
+        );
+        const removerFoto = body.removerFoto === true;
+        const enviouNovaFoto = typeof body.fotoUrl === "string" && body.fotoUrl.trim() !== "";
+        const atualizadoEmEsperado = sanitizarTexto(
+          body.atualizadoEmEsperado || "",
+          64
+        );
+        if (!nome) {
+          return { status: 400, erro: "Informe o nome do objeto." };
+        }
+        if (!LOCAIS_OPCOES.includes(local)) {
+          return {
+            status: 400,
+            erro: "Selecione o local onde o objeto foi encontrado."
+          };
+        }
+        if (local === "Outro" && !localOutro) {
+          return {
+            status: 400,
+            erro: "Digite onde o objeto foi encontrado."
+          };
+        }
+        if (!parseDataLocalISO(dataAchado)) {
+          return { status: 400, erro: "Informe uma data v\xE1lida." };
+        }
+        if (!TURNOS_OPCOES.includes(turno)) {
+          return { status: 400, erro: "Selecione o turno." };
+        }
+        if (!VINCULOS_ENCONTRADO_POR.includes(encontradoPorTipo)) {
+          return {
+            status: 400,
+            erro: "Selecione o v\xEDnculo de quem encontrou (Aluno, Servidor ou Terceirizado)."
+          };
+        }
+        if (!podeEditarDataAchadoServidor(conta.perfil) && dataAchado !== alvo.dataAchado) {
+          return {
+            status: 403,
+            erro: "Somente administradores podem alterar a data do achado ap\xF3s o cadastro."
+          };
+        }
+        let matriculaNovaExplicitamente;
+        if (encontradoPorTipo === "Aluno" && !manterEncontradoPorMatricula && encontradoPorMatriculaBruta && !encontradoPorMatriculaBruta.includes("\u2022")) {
+          const matRes = validarMatricula(encontradoPorMatriculaBruta);
+          if (!matRes.valido) {
+            return {
+              status: 400,
+              erro: matRes.erro || "Use apenas n\xFAmeros, de 5 a 15 d\xEDgitos."
+            };
+          }
+          matriculaNovaExplicitamente = matRes.matriculaLimpa;
+        }
+        let novaFotoUrlValidada;
+        if (!removerFoto && enviouNovaFoto) {
+          const fotoRes = sanitizarFotoUrlServidor(body.fotoUrl);
+          if (!fotoRes.valido) {
+            return {
+              status: 400,
+              erro: fotoRes.erro || "Formato de imagem inv\xE1lido."
+            };
+          }
+          novaFotoUrlValidada = fotoRes.url;
+        }
+        const versaoAtual = obterVersaoConcorrenciaItemServidor(alvo);
+        if (atualizadoEmEsperado && atualizadoEmEsperado !== versaoAtual) {
+          return {
+            status: 409,
+            erro: "Este objeto foi modificado por outro usu\xE1rio. Atualize os dados antes de salvar suas altera\xE7\xF5es."
+          };
+        }
+        let encontradoPorMatriculaFinal;
+        if (encontradoPorTipo === "Aluno") {
+          if (manterEncontradoPorMatricula || body.encontradoPorMatricula === void 0 && alvo.encontradoPorTipo === "Aluno" || encontradoPorMatriculaBruta.includes("\u2022") && conta.perfil === "bolsista") {
+            encontradoPorMatriculaFinal = alvo.encontradoPorMatricula;
+          } else {
+            encontradoPorMatriculaFinal = matriculaNovaExplicitamente;
+          }
+        }
+        const fotoFinal = removerFoto ? void 0 : novaFotoUrlValidada ?? alvo.fotoUrl;
+        const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
+        const responsavel = sanitizarTexto(
+          conta.nome || obterIdentificadorConta(conta),
+          120
+        );
+        const atualizadoSemMeta = {
+          ...alvo,
+          nome,
+          descricao,
+          local,
+          sala,
+          turno,
+          dataAchado,
+          encontradoPorTipo
+        };
+        if (local === "Outro" && localOutro) {
+          atualizadoSemMeta.localOutro = localOutro;
+        } else {
+          delete atualizadoSemMeta.localOutro;
+        }
+        if (encontradoPor) {
+          atualizadoSemMeta.encontradoPor = encontradoPor;
+        } else {
+          delete atualizadoSemMeta.encontradoPor;
+        }
+        if (encontradoPorMatriculaFinal) {
+          atualizadoSemMeta.encontradoPorMatricula = encontradoPorMatriculaFinal;
+        } else {
+          delete atualizadoSemMeta.encontradoPorMatricula;
+        }
+        if (fotoFinal) {
+          atualizadoSemMeta.fotoUrl = fotoFinal;
+        } else {
+          delete atualizadoSemMeta.fotoUrl;
+        }
+        const alteracoes = calcularAlteracoesItemServidor(
+          alvo,
+          atualizadoSemMeta
+        );
+        if (alteracoes.length === 0) {
+          return {
+            status: 200,
+            item: alvo,
+            alteracoes: []
+          };
+        }
+        const atualizado = {
+          ...atualizadoSemMeta,
+          atualizadoEm: agoraIso,
+          atualizadoPor: responsavel,
+          atualizadoPorUid: conta.uid
+        };
+        estado.itens[idx] = atualizado;
+        if (alvo.nome !== atualizado.nome) {
+          for (const aleg of estado.alegacoes) {
+            if (aleg.itemId === atualizado.id && aleg.situacao === "pendente") {
+              aleg.nomeItem = atualizado.nome;
+            }
+          }
+        }
+        const resumoCampos = alteracoes.map((a) => a.rotulo).join(", ");
+        store.registrarAuditoria(estado, {
+          acao: "ITEM_EDITADO",
+          atorUid: conta.uid,
+          atorEmail: obterIdentificadorConta(conta),
+          atorPerfil: conta.perfil,
+          alvoTipo: "item",
+          alvoId: atualizado.codigo,
+          detalhes: `Objeto "${atualizado.nome}" (${atualizado.codigo}) atualizado por ${responsavel}. Campos alterados: ${resumoCampos}.`,
+          alteracoes
+        });
+        return {
+          status: 200,
+          item: atualizado,
+          alteracoes
+        };
+      });
+      if (resultado.status !== 200) {
+        res.status(resultado.status).json({ erro: resultado.erro });
+        return;
+      }
+      res.json({
+        ok: true,
+        mensagem: "OBJETO ATUALIZADO COM SUCESSO.",
+        item: projetarItemParaPerfil(resultado.item, usuarioAtual.perfil),
+        alteracoes: projetarAlteracoesHistoricoParaPerfil(
+          resultado.alteracoes,
+          usuarioAtual.perfil
+        ) || []
+      });
+    }
+  );
+  app.patch(
+    "/api/itens/:id",
+    exigirAutenticacao,
+    limitadorEdicaoItem,
+    manipularEdicaoItem
+  );
+  app.put(
+    "/api/itens/:id",
+    exigirAutenticacao,
+    limitadorEdicaoItem,
+    manipularEdicaoItem
+  );
+  app.get(
+    "/api/itens/:id/historico",
+    exigirAutenticacao,
+    asyncHandler(async (req, res) => {
+      const usuarioAtual = req.usuario;
+      const itemId = limparParametroId(req.params.id);
+      if (!itemId) {
+        res.status(400).json({ erro: "Identificador do objeto inv\xE1lido." });
+        return;
+      }
+      const snapshot = await store.obterSnapshotAsync();
+      const alvo = snapshot.itens.find((i) => i.id === itemId);
+      if (!alvo) {
+        res.status(404).json({ erro: "Objeto n\xE3o encontrado." });
+        return;
+      }
+      if (!podeEditarItemServidor(usuarioAtual, alvo)) {
+        res.status(403).json({
+          erro: "Voc\xEA n\xE3o tem permiss\xE3o para consultar o hist\xF3rico deste objeto."
+        });
+        return;
+      }
+      const usuariosPorUid = new Map(
+        snapshot.usuarios.map((u) => [u.uid, u])
+      );
+      const acoesVisiveis = /* @__PURE__ */ new Set([
+        "ITEM_EDITADO",
+        "ITEM_REGISTRADO",
+        "ITEM_DEVOLVIDO"
+      ]);
+      const historico = snapshot.auditLogs.filter(
+        (ev) => ev.alvoTipo === "item" && ev.alvoId === alvo.codigo && acoesVisiveis.has(ev.acao)
+      ).slice(0, 50).map((ev) => {
+        const atorConta = usuariosPorUid.get(ev.atorUid);
+        const atorIdentificador = usuarioAtual.perfil === "superadmin" || usuarioAtual.perfil === "admin" ? ev.atorEmail : atorConta ? mascararIdentificadorUsuario(atorConta) : "usu\xE1rio autorizado";
+        return {
+          id: ev.id,
+          criadoEm: ev.criadoEm,
+          acao: ev.acao,
+          ...atorConta?.nome ? { atorNome: atorConta.nome } : {},
+          atorIdentificador,
+          atorPerfil: ev.atorPerfil,
+          codigoItem: ev.alvoId,
+          detalhes: ev.detalhes,
+          ...ev.alteracoes ? {
+            alteracoes: projetarAlteracoesHistoricoParaPerfil(
+              ev.alteracoes,
+              usuarioAtual.perfil
+            )
+          } : {}
+        };
+      });
+      res.json({ historico });
     })
   );
   app.delete(
