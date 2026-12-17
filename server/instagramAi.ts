@@ -1,10 +1,12 @@
 import { GoogleGenAI } from '@google/genai';
 import type {
+  FormatoArteInstagram,
   KitTextosInstagram,
   SlidePostInstagram,
 } from '../src/types/sigap.ts';
 import {
   formatarDataBrSimples,
+  gerarAltTextAguardandoInstagram,
   gerarKitTextosFallbackInstagram,
   gerarKitTextosResumoSemanalFallback,
   normalizarHashtagsInstagram,
@@ -15,6 +17,7 @@ export interface OpcoesGeracaoKitTextos {
   slidesResumo?: readonly SlidePostInstagram[];
   temFoto?: boolean;
   variacao?: number;
+  formato?: FormatoArteInstagram;
   apiKey?: string;
   atrasosMs?: readonly number[];
   executor?: (prompt: string, apiKey: string) => Promise<string>;
@@ -56,8 +59,9 @@ export function montarPromptKitInstagramSeguro(params: {
   slidesResumo?: readonly SlidePostInstagram[];
   temFoto: boolean;
   variacao: number;
+  formato?: FormatoArteInstagram;
 }): string {
-  const { slide, slidesResumo, temFoto, variacao } = params;
+  const { slide, slidesResumo, temFoto, variacao, formato = 'feed' } = params;
   const ehResumo = Boolean(slidesResumo && slidesResumo.length > 0);
   const lista = ehResumo
     ? (slidesResumo || []).map((s) => ({
@@ -87,6 +91,24 @@ export function montarPromptKitInstagramSeguro(params: {
 
   const documentoPessoal = !ehResumo && Boolean(slide?.documentoPessoal);
   const incluiFoto = !ehResumo && !documentoPessoal && temFoto;
+  const ehAguardando = !ehResumo && (!slide?.template || slide.template === 'aguardando');
+  const temaArte = slide?.tema === 'claro' ? 'tema claro (#F4F6F8)' : 'tema escuro (#102C22)';
+  const seloArte = slide?.seloTexto || 'Aguardando dono';
+  const temFachadas = ehAguardando && formato === 'quadrado';
+
+  const regraAltText = ehAguardando
+    ? `- Em "altText": descreva fielmente a arte real em ${temaArte}, selo "${seloArte}", filete tricolor e cartão branco${
+        temFachadas
+          ? ', incluindo traços das fachadas (Prédio Histórico e Rotunda das Rocas) e assinatura "Entre Trilhos e Memórias"'
+          : ', SEM mencionar fachadas arquitetônicas nem "Entre Trilhos e Memórias" (não existem neste formato)'
+      }${
+        incluiFoto
+          ? ', e inclua literalmente a expressão "com a foto do objeto"'
+          : ', sem mencionar foto e sem dados pessoais'
+      } (até 350 caracteres).`
+    : incluiFoto
+      ? '- Em "altText": descreva o card visual e inclua literalmente a expressão "com a foto do objeto" (até 350 caracteres).'
+      : '- Em "altText": descreva o card tipográfico sem mencionar foto e sem dados pessoais (até 350 caracteres).';
 
   return [
     'Você gera textos em português do Brasil para a Central de Posts do Instagram do SIGAP (Achados & Perdidos do IFRN Campus Natal – Centro Histórico, localizado no bairro das Rocas, Natal/RN).',
@@ -97,12 +119,12 @@ export function montarPromptKitInstagramSeguro(params: {
     '- Escreva legendas claras e acolhedoras com código SIG-XXXX, local onde foi encontrado, turno e data.',
     '- Inclua "É seu? Retire na Sala D3 com documento com foto" e "Acervo completo: link na bio" nas legendas.',
     '- Se documentoPessoal for true, NUNCA descreva nome ou detalhes do documento; use apenas "documento pessoal".',
-    '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento).',
+    ehAguardando
+      ? '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento, evitando concordância de gênero com o nome do objeto, ex.: "Será que alguém está procurando este achado? [Título] aguarda o dono na Sala D3!").'
+      : '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento).',
     '- Em "hashtags": retorne 5 a 8 hashtags separadas por espaço, começando obrigatoriamente por #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico.',
     '- Em "textoStory": retorne texto curto de 3 linhas para overlay no Story (título curto, código + local onde foi encontrado, Retire na Sala D3).',
-    incluiFoto
-      ? '- Em "altText": descreva o card visual e inclua literalmente a expressão "com a foto do objeto" (até 350 caracteres).'
-      : '- Em "altText": descreva o card tipográfico sem mencionar foto e sem dados pessoais (até 350 caracteres).',
+    regraAltText,
   ].join('\n');
 }
 
@@ -236,6 +258,7 @@ export async function gerarKitTextosInstagram(
           slide: opcoes.slide,
           temFoto: incluiFoto,
           variacao,
+          formato: opcoes.formato,
         })
       : {
           legendas: {
@@ -260,10 +283,15 @@ export async function gerarKitTextosInstagram(
     slidesResumo: opcoes.slidesResumo,
     temFoto: incluiFoto,
     variacao,
+    formato: opcoes.formato,
   });
   const atrasos = opcoes.atrasosMs ?? ATRASOS_PADRAO_MS;
   const executor = opcoes.executor ?? chamarGeminiInteractions;
   const maxTentativas = 3;
+  const ehAguardando =
+    !ehResumo &&
+    Boolean(opcoes.slide) &&
+    (!opcoes.slide?.template || opcoes.slide.template === 'aguardando');
 
   for (let tentativa = 1; tentativa <= maxTentativas; tentativa += 1) {
     try {
@@ -275,6 +303,14 @@ export async function gerarKitTextosInstagram(
       if (parsed) {
         return {
           ...parsed,
+          altText:
+            ehAguardando && opcoes.slide
+              ? gerarAltTextAguardandoInstagram({
+                  slide: opcoes.slide,
+                  formato: opcoes.formato,
+                  temFoto: incluiFoto,
+                })
+              : parsed.altText,
           origem: 'ia',
         };
       }

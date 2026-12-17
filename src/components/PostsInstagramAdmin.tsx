@@ -73,6 +73,7 @@ import {
   detectarDocumentoPessoal,
   formatarDataBrSimples,
   formatarLocalSeguroPost,
+  gerarAltTextAguardandoInstagram,
   gerarKitTextosFallbackInstagram,
   gerarKitTextosResumoSemanalFallback,
   obterStatusDownloadInstagram,
@@ -809,6 +810,7 @@ export function PostsInstagramAdmin({
           slide: slideAtual,
           temFoto: temFotoAtiva,
           variacao: proxVar,
+          formato,
         })
       );
 
@@ -822,9 +824,18 @@ export function PostsInstagramAdmin({
           documentoPessoal,
           temFoto: temFotoAtiva,
           variacao: proxVar,
+          formato,
+          tema: temaArte,
         });
         if (reqSeqRef.current === reqId) {
-          setKitTextos(kit);
+          setKitTextos({
+            ...kit,
+            altText: gerarAltTextAguardandoInstagram({
+              slide: slideAtual,
+              formato,
+              temFoto: temFotoAtiva,
+            }),
+          });
         }
       } catch {
         // mantém fallback local
@@ -841,6 +852,8 @@ export function PostsInstagramAdmin({
       slideAtual,
       temFotoAtiva,
       documentoPessoal,
+      formato,
+      temaArte,
     ]
   );
 
@@ -863,6 +876,41 @@ export function PostsInstagramAdmin({
     temFotoAtiva,
     modoResumoSemanal,
   ]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mantém o altText (e textos locais no modo modelo) sincronizado com formato, tema e título em "aguardando"
+  useEffect(() => {
+    if (modoResumoSemanal || templateAtivo !== 'aguardando' || !slideAtual) return;
+    setKitTextos((prev) => {
+      if (!prev) return prev;
+      if (prev.origem === 'modelo') {
+        return gerarKitTextosFallbackInstagram({
+          slide: slideAtual,
+          temFoto: temFotoAtiva,
+          variacao: variacaoIa,
+          formato,
+        });
+      }
+      const altAtualizado = gerarAltTextAguardandoInstagram({
+        slide: slideAtual,
+        formato,
+        temFoto: temFotoAtiva,
+      });
+      if (prev.altText === altAtualizado) return prev;
+      return {
+        ...prev,
+        altText: altAtualizado,
+      };
+    });
+  }, [
+    modoResumoSemanal,
+    templateAtivo,
+    slideAtual,
+    formato,
+    temaArte,
+    nomeArteEditado,
+    temFotoAtiva,
+    variacaoIa,
+  ]);
 
   async function aoGerarOutraVersao() {
     const prox = variacaoIa + 1;

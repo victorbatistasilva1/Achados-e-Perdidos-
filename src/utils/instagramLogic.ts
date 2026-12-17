@@ -1,4 +1,5 @@
 import type {
+  FormatoArteInstagram,
   ItemAchado,
   KitTextosInstagram,
   SlidePostInstagram,
@@ -262,6 +263,48 @@ export function normalizarHashtagsInstagram(
   return conjunto.slice(0, 8).join(' ');
 }
 
+export function gerarAltTextAguardandoInstagram(params: {
+  slide: SlidePostInstagram;
+  formato?: FormatoArteInstagram;
+  temFoto?: boolean;
+}): string {
+  const { slide } = params;
+  const formato = params.formato ?? 'feed';
+  const ehClaro = slide.tema === 'claro';
+  const comFoto = Boolean(
+    (params.temFoto ?? Boolean(slide.fotoUrl)) && !slide.documentoPessoal
+  );
+  const temFachadas = formato === 'quadrado';
+  const temEntreTrilhos = formato === 'quadrado';
+  const seloAlt = slide.seloTexto || 'Aguardando dono';
+  const dataBR = formatarDataBrSimples(slide.dataAchado);
+  const turnoLower = slide.turno.toLowerCase();
+  const localObjeto = (slide.local || '').trim() || 'Local não informado';
+
+  const partesVisuais = [
+    ehClaro
+      ? 'tema claro editorial (#F4F6F8)'
+      : 'tema escuro verde profundo (#102C22)',
+    'filete tricolor',
+    'cartão branco',
+  ];
+  if (temFachadas) {
+    partesVisuais.push('traços das fachadas (Prédio Histórico e Rotunda das Rocas)');
+  }
+  if (temEntreTrilhos) {
+    partesVisuais.push('assinatura "Entre Trilhos e Memórias"');
+  }
+  const descricaoVisual = `em ${partesVisuais.slice(0, -1).join(', ')} e ${partesVisuais[partesVisuais.length - 1]}`;
+
+  if (slide.documentoPessoal) {
+    return `Arte do SIGAP ${descricaoVisual}, selo "${seloAlt}", sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Retirada na Sala D3.`;
+  }
+
+  return `Arte do SIGAP ${descricaoVisual}, selo "${seloAlt}"${
+    comFoto ? ', com a foto do objeto' : ''
+  }: ${slide.nome}, código ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Retirada na Sala D3.`;
+}
+
 /**
  * Gera os 4 tons de legenda, hashtags (5 a 8), texto curto para Story e texto alternativo
  * seguindo rigorosamente o padrão visual e de privacidade do SIGAP.
@@ -270,6 +313,7 @@ export function gerarKitTextosFallbackInstagram(params: {
   slide: SlidePostInstagram;
   temFoto?: boolean;
   variacao?: number;
+  formato?: FormatoArteInstagram;
 }): KitTextosInstagram {
   const { slide, variacao = 0 } = params;
   const comFoto = Boolean((params.temFoto ?? Boolean(slide.fotoUrl)) && !slide.documentoPessoal);
@@ -309,9 +353,10 @@ export function gerarKitTextosFallbackInstagram(params: {
     `Comunicado SIGAP — IFRN Campus Natal – Centro Histórico (Rocas, Natal/RN): ${obj} (${slide.codigo}) foi registrado com localização "${localObjeto}", turno ${turnoLower}, em ${dataBR}.\n\nÉ seu? Retire na Sala D3 com documento com foto (seg–sex, 07h30–21h00). Acervo completo: link na bio.`,
   ];
 
+  const tituloAguardando = slide.documentoPessoal ? 'Documento pessoal' : slide.nome;
   const leves = [
-    `Será que alguém está procurando ${obj}? Ele está esperando pelo dono na Sala D3!\n\n${onde} Código ${slide.codigo}.\n\nCompartilhe nos stories para ajudar! É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
-    `Alô, Campus Natal – Centro Histórico! Recebemos ${obj} (${slide.codigo}) — local: ${localObjeto}, turno ${turnoLower} (${dataBR}).\n\nAjude a espalhar: é seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+    `Será que alguém está procurando este achado? ${tituloAguardando} aguarda o dono na Sala D3!\n\n${onde} Código ${slide.codigo}.\n\nCompartilhe nos stories para ajudar! É seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
+    `Alô, Campus Natal – Centro Histórico! Novo achado no acervo: ${tituloAguardando} (${slide.codigo}) aguarda o dono na Sala D3 — local: ${localObjeto}, turno ${turnoLower} (${dataBR}).\n\nAjude a espalhar: é seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
   ];
 
   const idx = Math.abs(variacao) % 2;
@@ -388,11 +433,11 @@ export function gerarKitTextosFallbackInstagram(params: {
     };
   }
 
-  const altText = slide.documentoPessoal
-    ? `Arte do SIGAP ${altTema}, sem foto nem detalhes pessoais: Documento pessoal, código ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`
-    : `Arte do SIGAP ${altTema}${
-        comFoto ? ' com a foto do objeto' : ''
-      }: ${slide.nome}, código ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
+  const altText = gerarAltTextAguardandoInstagram({
+    slide,
+    formato: params.formato,
+    temFoto: comFoto,
+  });
 
   return {
     legendas: {

@@ -741,21 +741,83 @@ function projetarItemParaPerfil(item, perfil) {
     ...item.donoContato ? { donoContato: mascararContato(item.donoContato) } : {}
   };
 }
+function gerarHashHex64Servidor(texto) {
+  let h1 = 2166136261;
+  let h2 = 16777619;
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 16777619) >>> 0;
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 2246822507) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+}
+function normalizarNomeChaveServidor(nome) {
+  return sanitizarTexto(nome, 80).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+function gerarChaveSolicitanteServidor(params) {
+  const tipoEfetivo = params.tipo && VINCULOS_DONO.includes(params.tipo) ? params.tipo : "Aluno";
+  if (tipoEfetivo === "Aluno") {
+    const mat = sanitizarTexto(params.matricula || "", 30).replace(/\D/g, "");
+    return `aluno_${mat}`;
+  }
+  if (tipoEfetivo === "P\xFAblico externo") {
+    const cpfDigitos = String(params.cpf || "").replace(/\D/g, "");
+    return `externo_${cpfDigitos}`;
+  }
+  const prefixo = tipoEfetivo === "Servidor" ? "servidor" : "terceirizado";
+  return `${prefixo}_${gerarHashHex64Servidor(`${prefixo}:${normalizarNomeChaveServidor(params.nome)}`)}`;
+}
 function validarAlegacaoServidor(input) {
-  const nome = sanitizarTexto(input.nome, 100);
-  const palavrasNome = nome.split(/\s+/).filter(Boolean);
+  let tipo;
+  if (input.tipo === void 0) {
+    tipo = "Aluno";
+  } else if (typeof input.tipo === "string" && VINCULOS_DONO.includes(input.tipo)) {
+    tipo = input.tipo;
+  } else {
+    return {
+      valido: false,
+      erro: "Selecione seu v\xEDnculo (Aluno, Servidor, Terceirizado ou P\xFAblico externo)."
+    };
+  }
+  const nome = sanitizarTexto(input.nome, 80).replace(/\s+/g, " ");
+  const palavrasNome = nome.split(" ").filter((p) => p.length >= 2);
   if (nome.length < 4 || palavrasNome.length < 2) {
     return {
       valido: false,
       erro: "Informe seu nome completo (pelo menos nome e sobrenome)."
     };
   }
-  const matRes = validarMatricula(input.matricula);
-  if (!matRes.valido) {
-    return {
-      valido: false,
-      erro: matRes.erro || "Use apenas n\xFAmeros, de 5 a 15 d\xEDgitos."
-    };
+  let matricula;
+  let cpf;
+  let contato;
+  if (tipo === "Aluno") {
+    const matRes = validarMatricula(input.matricula);
+    if (!matRes.valido) {
+      return {
+        valido: false,
+        erro: matRes.erro || "Use apenas n\xFAmeros, de 5 a 15 d\xEDgitos."
+      };
+    }
+    matricula = matRes.matriculaLimpa;
+  } else if (tipo === "P\xFAblico externo") {
+    const cpfRes = validarCpf(input.cpf);
+    if (!cpfRes.valido) {
+      return {
+        valido: false,
+        erro: cpfRes.erro || "Informe um CPF v\xE1lido com 11 d\xEDgitos."
+      };
+    }
+    cpf = cpfRes.cpfFormatado;
+    const contatoRes = validarContatoExterno(input.contato);
+    if (!contatoRes.valido) {
+      return {
+        valido: false,
+        erro: contatoRes.erro || "Informe um e-mail ou telefone para contato."
+      };
+    }
+    contato = contatoRes.contatoLimpo;
   }
   const prova = sanitizarTexto(input.prova, 300);
   if (prova.length < 10) {
@@ -770,11 +832,21 @@ function validarAlegacaoServidor(input) {
       erro: "Confirme a declara\xE7\xE3o de veracidade antes de enviar."
     };
   }
+  const chaveSolicitante = gerarChaveSolicitanteServidor({
+    tipo,
+    nome,
+    matricula,
+    cpf
+  });
   return {
     valido: true,
     dadosLimpos: {
+      tipo,
       nome,
-      matricula: matRes.matriculaLimpa,
+      ...matricula ? { matricula } : {},
+      ...cpf ? { cpf } : {},
+      ...contato ? { contato } : {},
+      chaveSolicitante,
       prova
     }
   };
@@ -1068,8 +1140,12 @@ var StoreSigap = class {
           item_id TEXT NOT NULL,
           codigo_item TEXT NOT NULL,
           nome_item TEXT NOT NULL,
+          tipo_vinculo TEXT,
           nome TEXT NOT NULL,
-          matricula TEXT NOT NULL,
+          matricula TEXT,
+          cpf TEXT,
+          contato TEXT,
+          chave_solicitante TEXT,
           prova TEXT NOT NULL,
           criado_em TEXT NOT NULL,
           situacao TEXT NOT NULL,
@@ -1077,6 +1153,12 @@ var StoreSigap = class {
           analisada_em TEXT,
           motivo_recusa TEXT
         );
+
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS tipo_vinculo TEXT;
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS cpf TEXT;
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS contato TEXT;
+        ALTER TABLE sigap_alegacoes ADD COLUMN IF NOT EXISTS chave_solicitante TEXT;
+        ALTER TABLE sigap_alegacoes ALTER COLUMN matricula DROP NOT NULL;
 
         CREATE TABLE IF NOT EXISTS sigap_contadores (
           chave TEXT PRIMARY KEY,
@@ -1274,8 +1356,12 @@ var StoreSigap = class {
       itemId: String(r.item_id),
       codigoItem: String(r.codigo_item),
       nomeItem: String(r.nome_item),
+      ...r.tipo_vinculo != null ? { tipo: r.tipo_vinculo } : {},
       nome: String(r.nome),
-      matricula: String(r.matricula),
+      ...r.matricula != null && String(r.matricula) !== "" ? { matricula: String(r.matricula) } : {},
+      ...r.cpf != null ? { cpf: String(r.cpf) } : {},
+      ...r.contato != null ? { contato: String(r.contato) } : {},
+      ...r.chave_solicitante != null ? { chaveSolicitante: String(r.chave_solicitante) } : {},
       prova: String(r.prova),
       criadoEm: String(r.criado_em),
       situacao: r.situacao || "pendente",
@@ -1586,9 +1672,10 @@ var StoreSigap = class {
       if (antesAlegMap.get(a.id) !== JSON.stringify(a)) {
         await client.query(
           `INSERT INTO sigap_alegacoes (
-            id, item_id, codigo_item, nome_item, nome, matricula, prova,
+            id, item_id, codigo_item, nome_item, tipo_vinculo, nome, matricula,
+            cpf, contato, chave_solicitante, prova,
             criado_em, situacao, analisada_por, analisada_em, motivo_recusa
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
           ON CONFLICT (id) DO UPDATE SET
             situacao = EXCLUDED.situacao,
             analisada_por = EXCLUDED.analisada_por,
@@ -1599,8 +1686,12 @@ var StoreSigap = class {
             a.itemId,
             a.codigoItem,
             a.nomeItem,
+            a.tipo ?? null,
             a.nome,
-            a.matricula,
+            a.matricula ?? null,
+            a.cpf ?? null,
+            a.contato ?? null,
+            a.chaveSolicitante ?? null,
             a.prova,
             a.criadoEm,
             a.situacao,
@@ -2096,8 +2187,12 @@ function formatarDataBrSimples(valor) {
   return `${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}/${dt.getFullYear()}`;
 }
 function formatarLocalSeguroPost(item) {
-  const base = item.local === "Outro" && item.localOutro ? item.localOutro : item.local;
+  const localBruto = (item.local || "").trim();
+  const outroBruto = (item.localOutro || "").trim();
+  const base = localBruto === "Outro" ? outroBruto : localBruto;
   const salaLimpa = (item.sala || "").trim();
+  if (!base && !salaLimpa) return "Local n\xE3o informado";
+  if (!base && salaLimpa) return `Sala ${salaLimpa}`;
   if (!salaLimpa) return base;
   if (base.toLowerCase() === "sala de aula") {
     return `Sala ${salaLimpa}`;
@@ -2185,16 +2280,47 @@ function normalizarHashtagsInstagram(tagsBrutas, documentoPessoal = false) {
   }
   return conjunto.slice(0, 8).join(" ");
 }
+function gerarAltTextAguardandoInstagram(params) {
+  const { slide } = params;
+  const formato = params.formato ?? "feed";
+  const ehClaro = slide.tema === "claro";
+  const comFoto = Boolean(
+    (params.temFoto ?? Boolean(slide.fotoUrl)) && !slide.documentoPessoal
+  );
+  const temFachadas = formato === "quadrado";
+  const temEntreTrilhos = formato === "quadrado";
+  const seloAlt = slide.seloTexto || "Aguardando dono";
+  const dataBR = formatarDataBrSimples(slide.dataAchado);
+  const turnoLower = slide.turno.toLowerCase();
+  const localObjeto = (slide.local || "").trim() || "Local n\xE3o informado";
+  const partesVisuais = [
+    ehClaro ? "tema claro editorial (#F4F6F8)" : "tema escuro verde profundo (#102C22)",
+    "filete tricolor",
+    "cart\xE3o branco"
+  ];
+  if (temFachadas) {
+    partesVisuais.push("tra\xE7os das fachadas (Pr\xE9dio Hist\xF3rico e Rotunda das Rocas)");
+  }
+  if (temEntreTrilhos) {
+    partesVisuais.push('assinatura "Entre Trilhos e Mem\xF3rias"');
+  }
+  const descricaoVisual = `em ${partesVisuais.slice(0, -1).join(", ")} e ${partesVisuais[partesVisuais.length - 1]}`;
+  if (slide.documentoPessoal) {
+    return `Arte do SIGAP ${descricaoVisual}, selo "${seloAlt}", sem foto nem detalhes pessoais: Documento pessoal, c\xF3digo ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Retirada na Sala D3.`;
+  }
+  return `Arte do SIGAP ${descricaoVisual}, selo "${seloAlt}"${comFoto ? ", com a foto do objeto" : ""}: ${slide.nome}, c\xF3digo ${slide.codigo}, local onde foi encontrado: ${localObjeto}, turno ${turnoLower}, em ${dataBR}. Retirada na Sala D3.`;
+}
 function gerarKitTextosFallbackInstagram(params) {
   const { slide, variacao = 0 } = params;
   const comFoto = Boolean((params.temFoto ?? Boolean(slide.fotoUrl)) && !slide.documentoPessoal);
   const dataBR = formatarDataBrSimples(slide.dataAchado);
   const turnoLower = slide.turno.toLowerCase();
+  const localObjeto = (slide.local || "").trim() || "Local n\xE3o informado";
   const obj = slide.documentoPessoal ? "um documento pessoal" : slide.nome;
-  const onde = `Encontrado em ${slide.local} (turno ${turnoLower}), em ${dataBR}.`;
+  const onde = localObjeto === "Local n\xE3o informado" ? `Registrado sem local espec\xEDfico informado (turno ${turnoLower}), em ${dataBR}.` : `Local onde foi encontrado: ${localObjeto} (turno ${turnoLower}), em ${dataBR}.`;
   const comoRetirar = "\xC9 seu? Retire na Sala D3 com documento com foto (seg\u2013sex, 07h30\u201321h00).";
   const aberturasCompleta = [
-    slide.documentoPessoal ? "Um documento pessoal foi encontrado e est\xE1 guardado em seguran\xE7a no campus." : `Achado no campus: ${slide.nome}.`,
+    slide.documentoPessoal ? "Um documento pessoal foi encontrado no campus e est\xE1 guardado em seguran\xE7a." : `Achado no IFRN Campus Natal \u2013 Centro Hist\xF3rico: ${slide.nome}.`,
     slide.documentoPessoal ? "Recolhemos um documento pessoal no campus e ele aguarda retirada na Secretaria Acad\xEAmica." : `Item aguardando dono no acervo: ${slide.nome}.`
   ];
   const abCompleta = aberturasCompleta[Math.abs(variacao) % aberturasCompleta.length];
@@ -2204,38 +2330,39 @@ function gerarKitTextosFallbackInstagram(params) {
 ${onde} C\xF3digo ${slide.codigo}.
 
 ${comoRetirar} Acervo completo: link na bio.`,
-    `${abCompleta} O registro ${slide.codigo} foi recolhido em ${slide.local} no turno ${turnoLower} (${dataBR}).
+    `${abCompleta} O registro ${slide.codigo} teve local registrado como ${localObjeto}, turno ${turnoLower} (${dataBR}).
 
 ${comoRetirar} Acervo completo: link na bio.`
   ];
   const curtas = [
     `Achado: ${obj} (${slide.codigo}). ${onde} \xC9 seu? Retire na Sala D3 com documento com foto (seg\u2013sex, 07h30\u201321h00). Acervo completo: link na bio.`,
-    `${slide.codigo} \xB7 ${slide.documentoPessoal ? "Documento pessoal" : slide.nome} encontrado em ${slide.local} (${turnoLower}, ${dataBR}). \xC9 seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`
+    `${slide.codigo} \xB7 ${slide.documentoPessoal ? "Documento pessoal" : slide.nome} \u2014 local: ${localObjeto} (${turnoLower}, ${dataBR}). \xC9 seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`
   ];
   const institucionais = [
-    `A SEAC do IFRN Campus Natal \u2013 Centro Hist\xF3rico informa que ${obj} (${slide.codigo}) encontra-se sob guarda do SIGAP. ${onde}
+    `A SEAC do IFRN Campus Natal \u2013 Centro Hist\xF3rico (Rocas, Natal/RN) informa que ${obj} (${slide.codigo}) encontra-se sob guarda do SIGAP. ${onde}
 
 \xC9 seu? Retire na Sala D3 com documento com foto, de segunda a sexta, das 07h30 \xE0s 21h00. Acervo completo: link na bio.`,
-    `Comunicado SIGAP \u2014 IFRN Campus Natal \u2013 Centro Hist\xF3rico: ${obj} (${slide.codigo}) foi registrado em ${slide.local}, turno ${turnoLower}, em ${dataBR}.
+    `Comunicado SIGAP \u2014 IFRN Campus Natal \u2013 Centro Hist\xF3rico (Rocas, Natal/RN): ${obj} (${slide.codigo}) foi registrado com localiza\xE7\xE3o "${localObjeto}", turno ${turnoLower}, em ${dataBR}.
 
 \xC9 seu? Retire na Sala D3 com documento com foto (seg\u2013sex, 07h30\u201321h00). Acervo completo: link na bio.`
   ];
+  const tituloAguardando = slide.documentoPessoal ? "Documento pessoal" : slide.nome;
   const leves = [
-    `Ser\xE1 que algu\xE9m est\xE1 procurando ${obj}? Ele est\xE1 esperando pelo dono na Sala D3!
+    `Ser\xE1 que algu\xE9m est\xE1 procurando este achado? ${tituloAguardando} aguarda o dono na Sala D3!
 
 ${onde} C\xF3digo ${slide.codigo}.
 
 Compartilhe nos stories para ajudar! \xC9 seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`,
-    `Al\xF4, Campus Natal \u2013 Centro Hist\xF3rico! Encontramos ${obj} (${slide.codigo}) em ${slide.local} no turno ${turnoLower} (${dataBR}).
+    `Al\xF4, Campus Natal \u2013 Centro Hist\xF3rico! Novo achado no acervo: ${tituloAguardando} (${slide.codigo}) aguarda o dono na Sala D3 \u2014 local: ${localObjeto}, turno ${turnoLower} (${dataBR}).
 
 Ajude a espalhar: \xE9 seu? Retire na Sala D3 com documento com foto. Acervo completo: link na bio.`
   ];
   const idx = Math.abs(variacao) % 2;
   const hashtags = normalizarHashtagsInstagram("", slide.documentoPessoal);
   const textoStory = slide.documentoPessoal ? `ACHADO: Documento pessoal
-${slide.codigo} \xB7 ${slide.local}
+${slide.codigo} \xB7 ${localObjeto}
 Retire na Sala D3` : `ACHADO: ${slide.nome}
-${slide.codigo} \xB7 ${slide.local}
+${slide.codigo} \xB7 ${localObjeto}
 Retire na Sala D3`;
   const altTema = slide.tema === "claro" ? "em fundo claro editorial (#F4F6F8) com tra\xE7os arquitet\xF4nicos do campus, filete tricolor (#2E8B3C, #D9D3BD e #C52B40) e cart\xE3o branco" : "em verde profundo institucional (#102C22) com tra\xE7os da fachada hist\xF3rica e Rotunda das Rocas, filete tricolor e cart\xE3o branco";
   if (slide.template && slide.template !== "aguardando") {
@@ -2298,7 +2425,11 @@ Sala D3 \xB7 seg\u2013sex, 07h30\u201321h00`;
       origem: "modelo"
     };
   }
-  const altText = slide.documentoPessoal ? `Arte do SIGAP ${altTema}, sem foto nem detalhes pessoais: Documento pessoal, c\xF3digo ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.` : `Arte do SIGAP ${altTema}${comFoto ? " com a foto do objeto" : ""}: ${slide.nome}, c\xF3digo ${slide.codigo}, achado em ${slide.local}, turno ${turnoLower}, em ${dataBR}. Selo "Aguardando dono". Retirada na Sala D3.`;
+  const altText = gerarAltTextAguardandoInstagram({
+    slide,
+    formato: params.formato,
+    temFoto: comFoto
+  });
   return {
     legendas: {
       completa: completas[idx],
@@ -2315,7 +2446,7 @@ Sala D3 \xB7 seg\u2013sex, 07h30\u201321h00`;
 function gerarKitTextosResumoSemanalFallback(slides) {
   const qtdMais60 = slides.filter((s) => (s.diasNoAcervo ?? 0) >= 60).length;
   const resumoLista = slides.slice(0, 6).map(
-    (s) => `\u2022 ${s.codigo}: ${s.documentoPessoal ? "Documento pessoal" : s.nome} (${s.local}, ${formatarDataBrSimples(s.dataAchado)})`
+    (s) => `\u2022 ${s.codigo}: ${s.documentoPessoal ? "Documento pessoal" : s.nome} (${(s.local || "").trim() || "Local n\xE3o informado"}, ${formatarDataBrSimples(s.dataAchado)})`
   ).join("\n");
   const trecho60 = qtdMais60 > 0 ? ` Priorizando ${qtdMais60} ${qtdMais60 === 1 ? "item que j\xE1 passou de 60 dias" : "itens que j\xE1 passaram de 60 dias"} no acervo.` : "";
   const legendaBase = `Resumo semanal do SIGAP! Reunimos ${slides.length} ${slides.length === 1 ? "objeto encontrado" : "objetos encontrados"} no IFRN Campus Natal \u2013 Centro Hist\xF3rico que ainda aguardam retirada.${trecho60}
@@ -2384,13 +2515,13 @@ function aguardarMs(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 function montarPromptKitInstagramSeguro(params) {
-  const { slide, slidesResumo, temFoto, variacao } = params;
+  const { slide, slidesResumo, temFoto, variacao, formato = "feed" } = params;
   const ehResumo = Boolean(slidesResumo && slidesResumo.length > 0);
   const lista = ehResumo ? (slidesResumo || []).map((s) => ({
     codigo: s.codigo,
     objeto: s.documentoPessoal ? "Documento pessoal" : s.nome,
     detalhes: s.documentoPessoal ? "" : s.descricao,
-    local: s.local,
+    localOndeFoiEncontrado: (s.local || "").trim() || "Local n\xE3o informado",
     turno: s.turno,
     data: formatarDataBrSimples(s.dataAchado),
     documentoPessoal: s.documentoPessoal,
@@ -2400,7 +2531,7 @@ function montarPromptKitInstagramSeguro(params) {
       codigo: slide.codigo,
       objeto: slide.documentoPessoal ? "Documento pessoal" : slide.nome,
       detalhes: slide.documentoPessoal ? "" : slide.descricao,
-      local: slide.local,
+      localOndeFoiEncontrado: (slide.local || "").trim() || "Local n\xE3o informado",
       turno: slide.turno,
       data: formatarDataBrSimples(slide.dataAchado),
       documentoPessoal: slide.documentoPessoal,
@@ -2409,18 +2540,24 @@ function montarPromptKitInstagramSeguro(params) {
   ] : [];
   const documentoPessoal = !ehResumo && Boolean(slide?.documentoPessoal);
   const incluiFoto = !ehResumo && !documentoPessoal && temFoto;
+  const ehAguardando = !ehResumo && (!slide?.template || slide.template === "aguardando");
+  const temaArte = slide?.tema === "claro" ? "tema claro (#F4F6F8)" : "tema escuro (#102C22)";
+  const seloArte = slide?.seloTexto || "Aguardando dono";
+  const temFachadas = ehAguardando && formato === "quadrado";
+  const regraAltText = ehAguardando ? `- Em "altText": descreva fielmente a arte real em ${temaArte}, selo "${seloArte}", filete tricolor e cart\xE3o branco${temFachadas ? ', incluindo tra\xE7os das fachadas (Pr\xE9dio Hist\xF3rico e Rotunda das Rocas) e assinatura "Entre Trilhos e Mem\xF3rias"' : ', SEM mencionar fachadas arquitet\xF4nicas nem "Entre Trilhos e Mem\xF3rias" (n\xE3o existem neste formato)'}${incluiFoto ? ', e inclua literalmente a express\xE3o "com a foto do objeto"' : ", sem mencionar foto e sem dados pessoais"} (at\xE9 350 caracteres).` : incluiFoto ? '- Em "altText": descreva o card visual e inclua literalmente a express\xE3o "com a foto do objeto" (at\xE9 350 caracteres).' : '- Em "altText": descreva o card tipogr\xE1fico sem mencionar foto e sem dados pessoais (at\xE9 350 caracteres).';
   return [
-    "Voc\xEA gera textos em portugu\xEAs do Brasil para a Central de Posts do Instagram do SIGAP (Achados & Perdidos do IFRN Campus Natal \u2013 Centro Hist\xF3rico).",
+    "Voc\xEA gera textos em portugu\xEAs do Brasil para a Central de Posts do Instagram do SIGAP (Achados & Perdidos do IFRN Campus Natal \u2013 Centro Hist\xF3rico, localizado no bairro das Rocas, Natal/RN).",
     `Modo: ${ehResumo ? "resumo_semanal" : "objeto_unico"}. Varia\xE7\xE3o criativa #${variacao}.`,
-    `Dados sanitizados (NUNCA invente nomes, matr\xEDculas, CPFs ou dados de pessoas): ${JSON.stringify(lista)}.`,
+    `Dados sanitizados (NUNCA invente nomes, matr\xEDculas, CPFs, coordenadas ou locais): ${JSON.stringify(lista)}.`,
     "Regras obrigat\xF3rias:",
-    "- Escreva legendas claras e acolhedoras com c\xF3digo SIG-XXXX, local, turno e data.",
+    "- Diferencie claramente a localiza\xE7\xE3o institucional (IFRN Campus Natal \u2013 Centro Hist\xF3rico, Rocas, Natal/RN) do local espec\xEDfico registrado no campo localOndeFoiEncontrado; nunca infira nem altere o local do objeto.",
+    "- Escreva legendas claras e acolhedoras com c\xF3digo SIG-XXXX, local onde foi encontrado, turno e data.",
     '- Inclua "\xC9 seu? Retire na Sala D3 com documento com foto" e "Acervo completo: link na bio" nas legendas.',
     '- Se documentoPessoal for true, NUNCA descreva nome ou detalhes do documento; use apenas "documento pessoal".',
-    '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento).',
+    ehAguardando ? '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento, evitando concord\xE2ncia de g\xEAnero com o nome do objeto, ex.: "Ser\xE1 que algu\xE9m est\xE1 procurando este achado? [T\xEDtulo] aguarda o dono na Sala D3!").' : '- Gere 4 tons em "legendas": "completa" (2-3 frases completas), "curta" (objetiva), "institucional" (tom oficial SEAC/IFRN), "leve" (engajadora para compartilhamento).',
     '- Em "hashtags": retorne 5 a 8 hashtags separadas por espa\xE7o, come\xE7ando obrigatoriamente por #SIGAP #AchadosEPerdidos #IFRN #IFRNNatal #CampusNatalCentroHistorico.',
-    '- Em "textoStory": retorne texto curto de 3 linhas para overlay no Story (t\xEDtulo curto, c\xF3digo + local, Retire na Sala D3).',
-    incluiFoto ? '- Em "altText": descreva o card visual e inclua literalmente a express\xE3o "com a foto do objeto" (at\xE9 350 caracteres).' : '- Em "altText": descreva o card tipogr\xE1fico sem mencionar foto e sem dados pessoais (at\xE9 350 caracteres).'
+    '- Em "textoStory": retorne texto curto de 3 linhas para overlay no Story (t\xEDtulo curto, c\xF3digo + local onde foi encontrado, Retire na Sala D3).',
+    regraAltText
   ].join("\n");
 }
 async function chamarGeminiInteractions(prompt, apiKey) {
@@ -2506,7 +2643,8 @@ async function gerarKitTextosInstagram(opcoes) {
   const fallback = ehResumo ? gerarKitTextosResumoSemanalFallback(opcoes.slidesResumo || []) : opcoes.slide ? gerarKitTextosFallbackInstagram({
     slide: opcoes.slide,
     temFoto: incluiFoto,
-    variacao
+    variacao,
+    formato: opcoes.formato
   }) : {
     legendas: {
       completa: "",
@@ -2527,11 +2665,13 @@ async function gerarKitTextosInstagram(opcoes) {
     slide: opcoes.slide,
     slidesResumo: opcoes.slidesResumo,
     temFoto: incluiFoto,
-    variacao
+    variacao,
+    formato: opcoes.formato
   });
   const atrasos = opcoes.atrasosMs ?? ATRASOS_PADRAO_MS;
   const executor = opcoes.executor ?? chamarGeminiInteractions;
   const maxTentativas = 3;
+  const ehAguardando = !ehResumo && Boolean(opcoes.slide) && (!opcoes.slide?.template || opcoes.slide.template === "aguardando");
   for (let tentativa = 1; tentativa <= maxTentativas; tentativa += 1) {
     try {
       const resposta = await executor(prompt, apiKey);
@@ -2542,6 +2682,11 @@ async function gerarKitTextosInstagram(opcoes) {
       if (parsed) {
         return {
           ...parsed,
+          altText: ehAguardando && opcoes.slide ? gerarAltTextAguardandoInstagram({
+            slide: opcoes.slide,
+            formato: opcoes.formato,
+            temFoto: incluiFoto
+          }) : parsed.altText,
           origem: "ia"
         };
       }
@@ -3958,8 +4103,11 @@ function criarAppSigap(opcoes) {
         return;
       }
       const validacao = validarAlegacaoServidor({
+        tipo: req.body.tipo,
         nome: req.body.nome,
         matricula: req.body.matricula,
+        cpf: req.body.cpf,
+        contato: req.body.contato,
         prova: req.body.prova,
         declarouVerdade: req.body.declarouVerdade
       });
@@ -3967,7 +4115,15 @@ function criarAppSigap(opcoes) {
         res.status(400).json({ erro: validacao.erro || "Dados da alega\xE7\xE3o inv\xE1lidos." });
         return;
       }
-      const { nome, matricula, prova } = validacao.dadosLimpos;
+      const {
+        tipo,
+        nome,
+        matricula,
+        cpf,
+        contato,
+        chaveSolicitante,
+        prova
+      } = validacao.dadosLimpos;
       const clientId = sanitizarTexto(req.body.alegacaoId || "", 120);
       const alegacaoId = clientId && /^[a-zA-Z0-9_\-]+$/.test(clientId) ? clientId : `aleg_${Date.now()}_${gerarTokenAleatorioHex(4)}`;
       const resultado = await store.executarExclusivo(async (estado) => {
@@ -3981,20 +4137,27 @@ function criarAppSigap(opcoes) {
             erro: "Este objeto j\xE1 foi devolvido e n\xE3o aceita novas alega\xE7\xF5es."
           };
         }
-        const jaExisteMesmaMatricula = estado.alegacoes.some(
-          (a) => a.itemId === itemId && a.matricula === matricula
+        const obterChaveExistente = (a) => a.chaveSolicitante || gerarChaveSolicitanteServidor({
+          tipo: a.tipo,
+          nome: a.nome,
+          matricula: a.matricula,
+          cpf: a.cpf
+        });
+        const jaExisteMesmoSolicitante = estado.alegacoes.some(
+          (a) => a.itemId === itemId && obterChaveExistente(a) === chaveSolicitante
         );
-        if (jaExisteMesmaMatricula) {
+        if (jaExisteMesmoSolicitante) {
+          const erroDuplicado = tipo === "Aluno" ? "Esta matr\xEDcula j\xE1 registrou uma alega\xE7\xE3o para este objeto." : tipo === "P\xFAblico externo" ? "Este CPF j\xE1 registrou uma alega\xE7\xE3o para este objeto." : "J\xE1 existe uma alega\xE7\xE3o registrada com este nome e v\xEDnculo para este objeto.";
           return {
             status: 409,
-            erro: "Esta matr\xEDcula j\xE1 registrou uma alega\xE7\xE3o para este objeto."
+            erro: erroDuplicado
           };
         }
         const agora = /* @__PURE__ */ new Date();
         const chaveHoraUtc = `${agora.getUTCFullYear()}-${agora.getUTCMonth()}-${agora.getUTCDate()}-${agora.getUTCHours()}`;
         let enviosNaHora = 0;
         for (const a of estado.alegacoes) {
-          if (a.matricula !== matricula) continue;
+          if (obterChaveExistente(a) !== chaveSolicitante) continue;
           const dt = new Date(a.criadoEm);
           if (Number.isNaN(dt.getTime())) continue;
           const h = `${dt.getUTCFullYear()}-${dt.getUTCMonth()}-${dt.getUTCDate()}-${dt.getUTCHours()}`;
@@ -4003,9 +4166,10 @@ function criarAppSigap(opcoes) {
           }
         }
         if (enviosNaHora >= 3) {
+          const erroCota = tipo === "Aluno" ? "Limite de 3 alega\xE7\xF5es por matr\xEDcula por hora atingido. Tente novamente mais tarde." : tipo === "P\xFAblico externo" ? "Limite de 3 alega\xE7\xF5es por CPF por hora atingido. Tente novamente mais tarde." : "Limite de 3 alega\xE7\xF5es por solicitante por hora atingido. Tente novamente mais tarde.";
           return {
             status: 429,
-            erro: "Limite de 3 alega\xE7\xF5es por matr\xEDcula por hora atingido. Tente novamente mais tarde."
+            erro: erroCota
           };
         }
         const nova = {
@@ -4013,21 +4177,26 @@ function criarAppSigap(opcoes) {
           itemId: item.id,
           codigoItem: item.codigo,
           nomeItem: sanitizarTexto(item.nome, 80) || "Objeto",
+          tipo,
           nome,
-          matricula,
+          ...matricula ? { matricula } : {},
+          ...cpf ? { cpf } : {},
+          ...contato ? { contato } : {},
+          chaveSolicitante,
           prova,
           criadoEm: agora.toISOString(),
           situacao: "pendente"
         };
         estado.alegacoes.unshift(nova);
+        const atorMascarado = tipo === "Aluno" && matricula ? `mat-${matricula.slice(-4)}` : tipo === "P\xFAblico externo" && cpf ? `cpf-${cpf.replace(/\D/g, "").slice(-2)}` : tipo === "Servidor" ? "servidor-publico" : "terceirizado-publico";
         store.registrarAuditoria(estado, {
           acao: "ALEGACAO_PUBLICA_REGISTRADA",
-          atorUid: "estudante-publico",
-          atorEmail: `mat-${matricula.slice(-4)}`,
+          atorUid: "solicitante-publico",
+          atorEmail: atorMascarado,
           atorPerfil: "publico",
           alvoTipo: "item",
           alvoId: item.codigo,
-          detalhes: `Nova alega\xE7\xE3o p\xFAblica recebida para ${item.codigo} (${item.nome}).`
+          detalhes: `Nova alega\xE7\xE3o p\xFAblica (${tipo}) recebida para ${item.codigo} (${item.nome}).`
         });
         return { status: 201, alegacao: nova };
       });
@@ -4876,12 +5045,15 @@ function criarAppSigap(opcoes) {
         }
         const agoraIso = (/* @__PURE__ */ new Date()).toISOString();
         const responsavel = sanitizarTexto(ator.nome || obterIdentificadorConta(ator), 120) || "Administrador SIGAP";
+        const tipoDonoAleg = aleg.tipo && VINCULOS_DONO.includes(aleg.tipo) ? aleg.tipo : "Aluno";
         const itemAtualizado = {
           ...alvo,
           status: "devolvido",
-          donoTipo: "Aluno",
-          donoNome: aleg.nome,
-          donoMatricula: aleg.matricula,
+          donoTipo: tipoDonoAleg,
+          donoNome: sanitizarTexto(aleg.nome, 80),
+          ...tipoDonoAleg === "Aluno" && aleg.matricula ? { donoMatricula: aleg.matricula } : {},
+          ...tipoDonoAleg === "P\xFAblico externo" && aleg.cpf ? { donoCpf: aleg.cpf } : {},
+          ...tipoDonoAleg === "P\xFAblico externo" && aleg.contato ? { donoContato: aleg.contato } : {},
           devolvidoEm: agoraIso,
           devolvidoPor: responsavel,
           devolvidoPorUid: ator.uid
@@ -4904,7 +5076,7 @@ function criarAppSigap(opcoes) {
           atorPerfil: ator.perfil,
           alvoTipo: "item",
           alvoId: itemAtualizado.codigo,
-          detalhes: `Alega\xE7\xE3o de ${aleg.nome} aprovada; objeto ${itemAtualizado.codigo} devolvido.`
+          detalhes: `Alega\xE7\xE3o de ${aleg.nome} (${tipoDonoAleg}) aprovada; objeto ${itemAtualizado.codigo} devolvido.`
         });
         return {
           status: 200,
@@ -5203,14 +5375,18 @@ function criarAppSigap(opcoes) {
       const docPessoal = typeof body.documentoPessoal === "boolean" ? body.documentoPessoal : void 0;
       const incluirFoto = typeof body.incluirFoto === "boolean" ? body.incluirFoto : true;
       const temFotoInformada = typeof body.temFoto === "boolean" ? body.temFoto : Boolean(item.fotoUrl && incluirFoto);
-      const slide = construirSlideSeguro(item, {
+      const formato = body.formato === "feed" ? "feed" : body.formato === "quadrado" ? "quadrado" : body.formato === "story" ? "story" : body.formato === "paisagem" ? "paisagem" : void 0;
+      const tema = body.tema === "claro" ? "claro" : body.tema === "escuro" ? "escuro" : void 0;
+      const slideBase = construirSlideSeguro(item, {
         documentoPessoal: docPessoal,
         incluirFoto: temFotoInformada
       });
+      const slide = tema ? { ...slideBase, tema } : slideBase;
       const kit = await gerarKitTextosInstagram({
         slide,
         temFoto: !slide.documentoPessoal && temFotoInformada,
-        variacao
+        variacao,
+        formato
       });
       const combinado = [
         ...Object.values(kit.legendas),

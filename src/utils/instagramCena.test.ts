@@ -683,4 +683,148 @@ test('refinamento Etapa 2: remove linhas repetidas, aplica pisos de fonte, remov
   assert.ok(cenaFeed.rodape.detalhe.x >= minX34);
 });
 
+test('aguardando: caixa da foto em 4:5 e 9:16 acompanha proporção até ~620/630 px com contain e respeita rodapé e zona segura', () => {
+  const formatos: Array<{ formato: 'feed' | 'story'; teto: number }> = [
+    { formato: 'feed', teto: 620 },
+    { formato: 'story', teto: 630 },
+  ];
+  const orientacoes = [
+    { nome: 'retrato 3:4', largura: 900, altura: 1200 },
+    { nome: 'quadrada 1:1', largura: 1000, altura: 1000 },
+    { nome: 'paisagem 16:9', largura: 1600, altura: 900 },
+    { nome: 'panorâmica 4:1', largura: 2400, altura: 600 },
+  ];
+
+  for (const { formato, teto } of formatos) {
+    for (const ori of orientacoes) {
+      const cena = resolverCenaPostInstagram({
+        slide: criarSlide({
+          template: 'aguardando',
+          tema: 'escuro',
+          nome: 'Garrafa térmica azul metálica',
+          descricao: 'Com adesivo branco na base.',
+          fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+        }),
+        formato,
+        medirTexto: estimarLarguraTextoSemCanvas,
+        fotoDimensoes: { largura: ori.largura, altura: ori.altura },
+        logoCampusDimensoes: { largura: 970, altura: 255 },
+      });
+
+      assert.equal(cena.metricasFit.cabe, true, `[${formato}/${ori.nome}] deve caber`);
+      assert.equal(cena.miolo.foto.modoAjuste, 'contain');
+      assert.ok(cena.miolo.foto.destinoContain);
+      assert.ok(
+        cena.miolo.foto.altura <= teto,
+        `[${formato}/${ori.nome}] altura ${cena.miolo.foto.altura} deve respeitar teto ${teto}`
+      );
+      assert.ok(
+        cena.miolo.foto.altura >= 200,
+        `[${formato}/${ori.nome}] altura ${cena.miolo.foto.altura} >= 200`
+      );
+      assert.ok(cena.metricasFit.gapMioloRodape >= 24);
+      const rodapeBottomY = cena.rodape.bio.ativo
+        ? cena.rodape.bio.y + cena.rodape.bio.alturaLinha
+        : cena.rodape.detalhe.y +
+          cena.rodape.detalhe.linhas.length * cena.rodape.detalhe.alturaLinha;
+      assert.ok(rodapeBottomY <= cena.altura - cena.zonaSegura.base);
+      assert.ok(cena.miolo.cartao.y + cena.miolo.cartao.altura < cena.rodape.topY);
+
+      const proporcaoAlvo = Math.round((cena.miolo.foto.largura * ori.altura) / ori.largura);
+      const esperado = Math.min(teto, Math.max(200, proporcaoAlvo));
+      assert.equal(
+        cena.miolo.foto.altura,
+        esperado,
+        `[${formato}/${ori.nome}] altura deve acompanhar proporção da foto até ${teto}px`
+      );
+      if (ori.nome === 'retrato 3:4') {
+        assert.equal(cena.miolo.foto.altura, teto);
+      }
+    }
+
+    // Texto longo com foto alta reduz suavemente sem invadir rodapé
+    const cenaTextoLongo = resolverCenaPostInstagram({
+      slide: criarSlide({
+        template: 'aguardando',
+        tema: 'claro',
+        nome: 'Mochila esportiva preta com múltiplos bolsos externos e zíper metálico',
+        descricao:
+          'Encontrada próxima às escadarias do bloco principal com chaveiro colorido pendurado na alça lateral.',
+        fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      }),
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      fotoDimensoes: { largura: 800, altura: 1200 },
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+    });
+    assert.equal(cenaTextoLongo.metricasFit.cabe, true);
+    assert.ok(cenaTextoLongo.miolo.foto.altura <= teto);
+    assert.ok(cenaTextoLongo.metricasFit.gapMioloRodape >= 24);
+    const rodapeLongoBottomY = cenaTextoLongo.rodape.bio.ativo
+      ? cenaTextoLongo.rodape.bio.y + cenaTextoLongo.rodape.bio.alturaLinha
+      : cenaTextoLongo.rodape.detalhe.y +
+        cenaTextoLongo.rodape.detalhe.linhas.length *
+          cenaTextoLongo.rodape.detalhe.alturaLinha;
+    assert.ok(rodapeLongoBottomY <= cenaTextoLongo.altura - cenaTextoLongo.zonaSegura.base);
+  }
+});
+
+test('aguardando: rodapé evita palavra órfã e quebra antes de "documento com foto" quando passa de 1 linha', () => {
+  const slidePadrao = criarSlide({
+    template: 'aguardando',
+    tema: 'escuro',
+    rodapeDetalhe: 'Retire na Sala D3 · seg–sex, 07h30–21h00 · documento com foto',
+  });
+
+  for (const formato of ['feed', 'quadrado', 'story'] as const) {
+    const cena = resolverCenaPostInstagram({
+      slide: slidePadrao,
+      formato,
+      medirTexto: estimarLarguraTextoSemCanvas,
+      logoCampusDimensoes: { largura: 970, altura: 255 },
+    });
+
+    const linhasDet = cena.rodape.detalhe.linhas.map((l) => l.texto);
+    assert.ok(linhasDet.length >= 1 && linhasDet.length <= 2);
+    for (const ln of linhasDet) {
+      assert.ok(
+        ln.split(/\s+/).filter(Boolean).length >= 2,
+        `[${formato}] Nenhuma linha do detalhe do rodapé deve ficar com palavra órfã: "${ln}"`
+      );
+      assert.equal(ln.endsWith('·'), false);
+    }
+    if (linhasDet.length === 2) {
+      assert.ok(
+        linhasDet[1].toLowerCase().startsWith('documento com foto'),
+        `[${formato}] Quebra de 2 linhas deve começar em "documento com foto", obtido: ${JSON.stringify(linhasDet)}`
+      );
+    }
+
+    const linhasChamada = cena.rodape.chamada.linhas.map((l) => l.texto);
+    for (const ln of linhasChamada) {
+      assert.ok(
+        ln.split(/\s+/).filter(Boolean).length >= 2,
+        `[${formato}] Chamada do rodapé não deve ter palavra órfã: "${ln}"`
+      );
+    }
+  }
+
+  // Simula instrução longa forçando quebra em 2 linhas antes de "documento com foto"
+  const cenaForcada = resolverCenaPostInstagram({
+    slide: criarSlide({
+      template: 'aguardando',
+      rodapeDetalhe:
+        'Retire na Sala D3 (SEAC) · seg a sex, 07h30–21h00 · documento com foto',
+    }),
+    formato: 'quadrado',
+    medirTexto: estimarLarguraTextoSemCanvas,
+    logoCampusDimensoes: { largura: 970, altura: 255 },
+  });
+  const linhasForcadas = cenaForcada.rodape.detalhe.linhas.map((l) => l.texto);
+  assert.equal(linhasForcadas.length, 2);
+  assert.equal(linhasForcadas[0], 'Retire na Sala D3 (SEAC) · seg a sex, 07h30–21h00');
+  assert.equal(linhasForcadas[1], 'documento com foto');
+});
+
+
 

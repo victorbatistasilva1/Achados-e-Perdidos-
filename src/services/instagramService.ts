@@ -1,4 +1,9 @@
-import type { ItemAchado, KitTextosInstagram } from '../types/sigap';
+import type {
+  FormatoArteInstagram,
+  ItemAchado,
+  KitTextosInstagram,
+  TemaArteInstagram,
+} from '../types/sigap';
 import { requisitarApi } from './apiClient';
 
 export async function gerarKitTextosInstagramApi(params: {
@@ -6,6 +11,8 @@ export async function gerarKitTextosInstagramApi(params: {
   documentoPessoal?: boolean;
   temFoto?: boolean;
   variacao?: number;
+  formato?: FormatoArteInstagram;
+  tema?: TemaArteInstagram;
 }): Promise<KitTextosInstagram> {
   const res = await requisitarApi<{ kit: KitTextosInstagram }>(
     '/api/instagram/gerar-textos',
@@ -23,6 +30,8 @@ export async function gerarKitTextosInstagramApi(params: {
         ...(typeof params.variacao === 'number'
           ? { variacao: params.variacao }
           : {}),
+        ...(params.formato ? { formato: params.formato } : {}),
+        ...(params.tema ? { tema: params.tema } : {}),
       },
     }
   );

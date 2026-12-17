@@ -176,16 +176,43 @@ test('Instagram API: RBAC, geração de textos sem PII, resumo semanal e marcaç
   const textosDoc = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
     method: 'POST',
     token: adminToken,
-    body: { modo: 'objeto', itemId: itemDoc.id },
+    body: { modo: 'objeto', itemId: itemDoc.id, formato: 'feed', tema: 'claro' },
   });
   assert.equal(textosDoc.status, 200);
   const kitDoc = textosDoc.json.kit as {
-    legendas: { completa: string };
+    legendas: { completa: string; leve: string };
     altText: string;
   };
   assert.equal(kitDoc.legendas.completa.includes('Lucas Mendes'), false);
   assert.equal(kitDoc.legendas.completa.includes('Maria Servidora'), false);
   assert.match(kitDoc.altText, /Documento pessoal/i);
+  assert.match(kitDoc.altText, /tema claro/i);
+  assert.equal(/fachadas|entre trilhos/i.test(kitDoc.altText), false);
+  assert.ok(
+    kitDoc.legendas.leve.startsWith(
+      'Será que alguém está procurando este achado? Documento pessoal aguarda o dono na Sala D3!'
+    )
+  );
+
+  // 4b. Formato quadrado inclui fachadas e "Entre Trilhos e Memórias" no altText
+  const textosGarrafaQuad = await reqJson(srv.baseUrl, '/api/instagram/gerar-textos', {
+    method: 'POST',
+    token: adminToken,
+    body: { modo: 'objeto', itemId: itemGarrafa.id, formato: 'quadrado', tema: 'escuro' },
+  });
+  assert.equal(textosGarrafaQuad.status, 200);
+  const kitGarrafaQuad = textosGarrafaQuad.json.kit as {
+    legendas: { leve: string };
+    altText: string;
+  };
+  assert.match(kitGarrafaQuad.altText, /tema escuro/i);
+  assert.match(kitGarrafaQuad.altText, /fachadas/i);
+  assert.match(kitGarrafaQuad.altText, /Entre Trilhos e Memórias/);
+  assert.ok(
+    kitGarrafaQuad.legendas.leve.startsWith(
+      'Será que alguém está procurando este achado? Garrafa térmica verde aguarda o dono na Sala D3!'
+    )
+  );
 
   // 5. Registrar download do post do item e verificar timestamp
   const marcarBaixado = await reqJson(

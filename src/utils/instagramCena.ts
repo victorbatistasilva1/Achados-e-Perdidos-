@@ -158,6 +158,87 @@ export function quebrarLinhas(
   return { linhas, truncado };
 }
 
+function evitarPalavraOrfaLinhas(
+  linhasInput: readonly string[],
+  medir: MedidorTexto,
+  fonteCss: string,
+  larguraMax: number
+): string[] {
+  const linhas = linhasInput
+    .map((ln) => ln.replace(/^\s*·\s*|\s*·\s*$/g, '').trim())
+    .filter(Boolean);
+  if (linhas.length < 2) return linhas;
+
+  for (let i = linhas.length - 1; i >= 1; i -= 1) {
+    const palavrasAtual = linhas[i].split(/\s+/).filter(Boolean);
+    if (palavrasAtual.length === 1) {
+      const palavrasPrev = linhas[i - 1].split(/\s+/).filter(Boolean);
+      if (palavrasPrev.length >= 3) {
+        const ultimaPrev = palavrasPrev[palavrasPrev.length - 1];
+        const qtdMover = ultimaPrev === '·' && palavrasPrev.length >= 4 ? 2 : 1;
+        const movidas = palavrasPrev.slice(palavrasPrev.length - qtdMover);
+        const restantePrev = palavrasPrev
+          .slice(0, palavrasPrev.length - qtdMover)
+          .join(' ')
+          .replace(/\s*·\s*$/g, '')
+          .trim();
+        const novaAtual = [...movidas, ...palavrasAtual]
+          .join(' ')
+          .replace(/^\s*·\s*/g, '')
+          .trim();
+        if (
+          restantePrev &&
+          restantePrev.split(/\s+/).filter(Boolean).length >= 2 &&
+          medir(novaAtual, fonteCss) <= larguraMax
+        ) {
+          linhas[i - 1] = restantePrev;
+          linhas[i] = novaAtual;
+        }
+      }
+    }
+  }
+  return linhas;
+}
+
+function quebrarInstrucaoRodape(
+  medir: MedidorTexto,
+  fonteCss: string,
+  textoBruto: string,
+  larguraMax: number,
+  maxLinhas: number
+): string[] {
+  const texto = (textoBruto || '').trim();
+  if (!texto) return [];
+  if (maxLinhas <= 1 || medir(texto, fonteCss) <= larguraMax) {
+    const bruto = quebrarLinhas(medir, fonteCss, texto, larguraMax, maxLinhas).linhas;
+    return (bruto.length > 0 ? bruto : [texto])
+      .map((ln) => ln.replace(/^\s*·\s*|\s*·\s*$/g, '').trim())
+      .filter(Boolean);
+  }
+
+  const matchDoc = /^(.*?)\s*(?:·\s*)?(documento com foto.*)$/i.exec(texto);
+  if (matchDoc) {
+    const antes = (matchDoc[1] || '').replace(/\s*·\s*$/g, '').trim();
+    const docParte = (matchDoc[2] || '').trim();
+    if (
+      antes &&
+      docParte &&
+      medir(antes, fonteCss) <= larguraMax &&
+      medir(docParte, fonteCss) <= larguraMax
+    ) {
+      return [antes, docParte];
+    }
+  }
+
+  const quebradas = quebrarLinhas(medir, fonteCss, texto, larguraMax, maxLinhas).linhas;
+  return evitarPalavraOrfaLinhas(
+    quebradas.length > 0 ? quebradas : [texto],
+    medir,
+    fonteCss,
+    larguraMax
+  );
+}
+
 export function deveExibirFotoNoSlide(slide: SlidePostInstagram): boolean {
   return Boolean(
     !slide.documentoPessoal &&
@@ -1079,31 +1160,54 @@ export function resolverCenaPostInstagram(
     const rodChamadaMaxW = ehPaisagem
       ? Math.max(220, rodTextoMaxW - rodEditorialW - 24)
       : rodTextoMaxW;
-    const rodChamadaLinhasTxt = quebrarLinhas(
+    const rodChamadaBrutas = quebrarLinhas(
       medirTexto,
       rodChamadaFonteCss,
       rodChamadaBruta,
       rodChamadaMaxW,
       ehPaisagem ? 1 : 2
     ).linhas;
+    const rodChamadaLinhasTxt = ehAguardando
+      ? evitarPalavraOrfaLinhas(
+          rodChamadaBrutas,
+          medirTexto,
+          rodChamadaFonteCss,
+          rodChamadaMaxW
+        )
+      : rodChamadaBrutas;
 
     const rodChamadaW =
       rodChamadaLinhasTxt.length === 1
         ? medirTexto(rodChamadaLinhasTxt[0], rodChamadaFonteCss)
         : rodChamadaMaxW;
 
-    const rodDetalheBrutasLinhas = quebrarLinhas(
-      medirTexto,
-      rodDetalheFonteCss,
-      rodDetalheBruto,
-      rodTextoMaxW,
-      ehPaisagem ? 1 : 2
-    ).linhas;
-    const rodDetalheLinhasTxt = (
-      rodDetalheBrutasLinhas.length > 0 ? rodDetalheBrutasLinhas : [rodDetalheBruto]
-    )
-      .map((ln) => ln.replace(/^\s*·\s*|\s*·\s*$/g, '').trim())
-      .filter(Boolean);
+    const rodDetalheLinhasTxt = ehAguardando
+      ? quebrarInstrucaoRodape(
+          medirTexto,
+          rodDetalheFonteCss,
+          rodDetalheBruto,
+          rodTextoMaxW,
+          ehPaisagem ? 1 : 2
+        )
+      : (
+          quebrarLinhas(
+            medirTexto,
+            rodDetalheFonteCss,
+            rodDetalheBruto,
+            rodTextoMaxW,
+            ehPaisagem ? 1 : 2
+          ).linhas.length > 0
+            ? quebrarLinhas(
+                medirTexto,
+                rodDetalheFonteCss,
+                rodDetalheBruto,
+                rodTextoMaxW,
+                ehPaisagem ? 1 : 2
+              ).linhas
+            : [rodDetalheBruto]
+        )
+          .map((ln) => ln.replace(/^\s*·\s*|\s*·\s*$/g, '').trim())
+          .filter(Boolean);
     const rodDetalheW =
       rodDetalheLinhasTxt.length > 0
         ? Math.max(...rodDetalheLinhasTxt.map((ln) => medirTexto(ln, rodDetalheFonteCss)))
@@ -1892,24 +1996,6 @@ export function resolverCenaPostInstagram(
         metaBlocoH = (opts.compacto ? 8 : 10) + cellH;
       }
 
-      // Em "aguardando" 4:5 e 9:16: foto no topo com pelo menos 480 px de altura
-      const fotoTopoH =
-        temFoto && !ehDoisColunasEfetivo
-          ? ehAguardando
-            ? opts.compacto
-              ? 480
-              : formato === 'story'
-                ? 560
-                : 510
-            : opts.compacto
-              ? formato === 'story'
-                ? 260
-                : 235
-              : formato === 'story'
-                ? 320
-                : 290
-          : 0;
-
       const painelAltTopoH =
         painelAltAtivo && !ehPaisagem
           ? opts.compacto
@@ -1951,12 +2037,52 @@ export function resolverCenaPostInstagram(
         conteudoTextoH = Math.max(conteudoTextoH, listaBlocoH);
       }
 
+      const gapAbaixoTopoVisual = opts.compacto ? 12 : 16;
+
+      // Em "aguardando" 4:5 e 9:16: altura acompanha a proporção da foto até ~620 px (4:5) e 630 px (9:16),
+      // aproveitando o espaço livre abaixo do cartão sem invadir zona segura nem encostar no rodapé.
+      let fotoTopoH = 0;
+      if (temFoto && !ehDoisColunasEfetivo) {
+        if (ehAguardando) {
+          const fotoBoxW = areaW - cardPadX * 2;
+          const tetoFotoAguardando = formato === 'story' ? 630 : 620;
+          const pisoFotoAguardando = 200;
+          const alturaProporcional =
+            fotoDimensoes && fotoDimensoes.largura > 0 && fotoDimensoes.altura > 0
+              ? Math.round((fotoBoxW * fotoDimensoes.altura) / fotoDimensoes.largura)
+              : tetoFotoAguardando;
+          const fotoAlvoH = Math.min(
+            tetoFotoAguardando,
+            Math.max(pisoFotoAguardando, alturaProporcional)
+          );
+          if (opts.compacto) {
+            const espacoDisponivelFoto =
+              cardMaxH - (cardPadY * 2 + 6 + gapAbaixoTopoVisual + conteudoTextoH);
+            const pisoCompacto = Math.min(fotoAlvoH, 420);
+            fotoTopoH = Math.max(
+              pisoCompacto,
+              Math.min(fotoAlvoH, espacoDisponivelFoto)
+            );
+          } else {
+            fotoTopoH = fotoAlvoH;
+          }
+        } else {
+          fotoTopoH = opts.compacto
+            ? formato === 'story'
+              ? 260
+              : 235
+            : formato === 'story'
+              ? 320
+              : 290;
+        }
+      }
+
       const topoVisualH = fotoTopoH > 0 ? fotoTopoH : painelAltTopoH;
       const cardNeededH =
         cardPadY * 2 +
         6 +
         topoVisualH +
-        (topoVisualH > 0 ? (opts.compacto ? 12 : 16) : 0) +
+        (topoVisualH > 0 ? gapAbaixoTopoVisual : 0) +
         conteudoTextoH;
 
       const cabe = cardNeededH <= cardMaxH;

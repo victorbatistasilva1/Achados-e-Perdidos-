@@ -235,3 +235,81 @@ test('formatarLocalSeguroPost preserva locais cadastrados e aplica fallback neut
   assert.match(kitVazio.textoStory, /Local não informado/);
 });
 
+import { gerarAltTextAguardandoInstagram } from './instagramLogic';
+
+test('aguardando: altText descreve exatamente tema, selo e presença/ausência de fachadas e Entre Trilhos e Memórias por formato', () => {
+  const slideFotoClaro = construirSlideSeguro(
+    criarItemExemplo({
+      codigo: 'SIG-0777',
+      nome: 'Mochila preta',
+      fotoUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+    })
+  );
+  slideFotoClaro.tema = 'claro';
+
+  // 4:5 (feed), 9:16 (story) e 1,91:1 (paisagem): sem fachadas nem "Entre Trilhos e Memórias"
+  for (const formato of ['feed', 'story', 'paisagem'] as const) {
+    const kit = gerarKitTextosFallbackInstagram({
+      slide: slideFotoClaro,
+      temFoto: true,
+      formato,
+    });
+    assert.match(kit.altText, /tema claro/i);
+    assert.match(kit.altText, /Selo "Aguardando dono"/i);
+    assert.match(kit.altText, /com a foto do objeto/i);
+    assert.equal(/fachadas|rotunda|prédio histórico/i.test(kit.altText), false);
+    assert.equal(/entre trilhos e memórias/i.test(kit.altText), false);
+  }
+
+  // 1:1 (quadrado): com fachadas e "Entre Trilhos e Memórias"
+  const kitQuadEscuro = gerarKitTextosFallbackInstagram({
+    slide: { ...slideFotoClaro, tema: 'escuro' },
+    temFoto: false,
+    formato: 'quadrado',
+  });
+  assert.match(kitQuadEscuro.altText, /tema escuro/i);
+  assert.match(kitQuadEscuro.altText, /Selo "Aguardando dono"/i);
+  assert.match(kitQuadEscuro.altText, /fachadas/i);
+  assert.match(kitQuadEscuro.altText, /Entre Trilhos e Memórias/);
+  assert.equal(/com a foto do objeto/i.test(kitQuadEscuro.altText), false);
+
+  const altDoc = gerarAltTextAguardandoInstagram({
+    slide: construirSlideSeguro(
+      criarItemExemplo({ nome: 'RG escolar', codigo: 'SIG-0888' })
+    ),
+    formato: 'feed',
+  });
+  assert.match(altDoc, /sem foto nem detalhes pessoais: Documento pessoal/i);
+  assert.equal(/fachadas|entre trilhos/i.test(altDoc), false);
+});
+
+test('aguardando: legenda "Leve e engajadora" evita concordância de gênero com o objeto', () => {
+  const slideFem = construirSlideSeguro(
+    criarItemExemplo({ nome: 'Garrafa térmica azul' })
+  );
+  const kitV0 = gerarKitTextosFallbackInstagram({ slide: slideFem, variacao: 0 });
+  assert.ok(
+    kitV0.legendas.leve.startsWith(
+      'Será que alguém está procurando este achado? Garrafa térmica azul aguarda o dono na Sala D3!'
+    )
+  );
+  assert.equal(/Ele está esperando/i.test(kitV0.legendas.leve), false);
+
+  const kitV1 = gerarKitTextosFallbackInstagram({ slide: slideFem, variacao: 1 });
+  assert.match(
+    kitV1.legendas.leve,
+    /Novo achado no acervo: Garrafa térmica azul \(SIG-0042\) aguarda o dono na Sala D3/
+  );
+
+  const slideDoc = construirSlideSeguro(
+    criarItemExemplo({ nome: 'Carteira de estudante' })
+  );
+  const kitDocV0 = gerarKitTextosFallbackInstagram({ slide: slideDoc, variacao: 0 });
+  assert.ok(
+    kitDocV0.legendas.leve.startsWith(
+      'Será que alguém está procurando este achado? Documento pessoal aguarda o dono na Sala D3!'
+    )
+  );
+});
+
+

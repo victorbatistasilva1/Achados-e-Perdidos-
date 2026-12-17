@@ -3298,16 +3298,34 @@ export function criarAppSigap(opcoes?: OpcoesAppSigap) {
         typeof body.temFoto === 'boolean'
           ? body.temFoto
           : Boolean(item.fotoUrl && incluirFoto);
+      const formato =
+        body.formato === 'feed'
+          ? ('feed' as const)
+          : body.formato === 'quadrado'
+            ? ('quadrado' as const)
+            : body.formato === 'story'
+              ? ('story' as const)
+              : body.formato === 'paisagem'
+                ? ('paisagem' as const)
+                : undefined;
+      const tema =
+        body.tema === 'claro'
+          ? ('claro' as const)
+          : body.tema === 'escuro'
+            ? ('escuro' as const)
+            : undefined;
 
-      const slide = construirSlideSeguro(item, {
+      const slideBase = construirSlideSeguro(item, {
         documentoPessoal: docPessoal,
         incluirFoto: temFotoInformada,
       });
+      const slide = tema ? { ...slideBase, tema } : slideBase;
 
       const kit = await gerarKitTextosInstagram({
         slide,
         temFoto: !slide.documentoPessoal && temFotoInformada,
         variacao,
+        formato,
       });
 
       const combinado = [
